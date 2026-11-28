@@ -92,9 +92,29 @@ class ProjectWorkflow:
 
 
 @dataclass(frozen=True)
+class ProjectViewField:
+    field_id: str
+    name: str
+    is_issue_field: bool = False
+
+
+@dataclass(frozen=True)
+class ProjectViewSort:
+    field: ProjectViewField
+    direction: str
+
+
+@dataclass(frozen=True)
 class ProjectView:
     name: str
     layout: str
+    view_id: str | None = None
+    number: int | None = None
+    filter: str | None = None
+    visible_fields: tuple[ProjectViewField, ...] = ()
+    group_by_fields: tuple[ProjectViewField, ...] = ()
+    vertical_group_by_fields: tuple[ProjectViewField, ...] = ()
+    sort_by_fields: tuple[ProjectViewSort, ...] = ()
 
 
 @dataclass(frozen=True)

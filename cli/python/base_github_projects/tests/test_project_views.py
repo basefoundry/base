@@ -1,0 +1,282 @@
+from __future__ import annotations
+
+from dataclasses import fields as dataclass_fields
+from types import SimpleNamespace
+
+from base_github_projects.project_config import ProjectConfig
+from base_github_projects.project_config_resolution import ResolvedProjectConfig
+from base_github_projects.project_doctor_command import doctor_command
+from base_github_projects.project_model import (
+    OwnerInfo, ProjectArguments, ProjectField, ProjectInfo, ProjectView, ProjectViewField, ProjectViewSort,
+)
+from base_github_projects.project_operations import ProjectOperations
+from base_github_projects.project_views import STANDARD_VIEW_SPECS, analyze_project_views, resolve_view_field
+from base_github_projects.project_views_command import views_command
+
+
+def fields_for_all_modes() -> tuple[ProjectField, ...]:
+    regular_names = (
+        "Title", "Linked pull requests", "Status", "Priority", "Size", "Created", "Milestone",
+        "Area", "Initiative", "Updated", "Closed", "Labels", "Assignees", "Sub-issues progress",
+    )
+    issue_names = ("Priority", "Effort", "Risk tier", "Start date", "Target date")
+    return tuple(
+        [ProjectField(f"project-{name}", name, "TEXT") for name in regular_names]
+        + [ProjectField(f"issue-{name}", name, "SINGLE_SELECT", is_issue_field=True) for name in issue_names]
+    )
+
+
+def test_standard_view_spec_pins_layout_filters_columns_grouping_and_sort() -> None:
+    assert [(spec.name, spec.layout, spec.filter) for spec in STANDARD_VIEW_SPECS] == [
+        ("Backlog", "TABLE_LAYOUT", 'is:issue is:open status:"Backlog"'),
+        ("By Status", "TABLE_LAYOUT", None),
+        ("Board", "BOARD_LAYOUT", None),
+        ("Roadmap", "ROADMAP_LAYOUT", None),
+    ]
+    assert STANDARD_VIEW_SPECS[0].columns == (
+        "Title", "Priority", "Risk tier", "Effort", "Created", "Target date", "Milestone",
+        "Area", "Initiative", "Updated",
+    )
+    assert STANDARD_VIEW_SPECS[0].group_by == ("Effort",)
+    assert [(item.field, item.direction) for item in STANDARD_VIEW_SPECS[0].sort_by] == [("Priority", "ASC")]
+    assert STANDARD_VIEW_SPECS[1].columns == (
+        "Title", "Linked pull requests", "Status", "Priority", "Risk tier", "Effort",
+        "Milestone", "Created", "Closed", "Labels", "Area", "Initiative", "Assignees",
+    )
+    assert STANDARD_VIEW_SPECS[1].group_by == ("Status",)
+    assert [(item.field, item.direction) for item in STANDARD_VIEW_SPECS[1].sort_by] == [("Closed", "DESC")]
+    assert STANDARD_VIEW_SPECS[2].columns == (
+        "Title", "Assignees", "Status", "Linked pull requests", "Sub-issues progress",
+    )
+    assert STANDARD_VIEW_SPECS[2].vertical_group_by == ("Status",)
+    assert STANDARD_VIEW_SPECS[3].group_by == ("Priority",)
+    assert [(item.field, item.direction) for item in STANDARD_VIEW_SPECS[3].sort_by] == [("Target date", "ASC")]
+
+
+def test_issue_fields_mode_uses_issue_marker_even_when_legacy_project_fields_exist() -> None:
+    fields = fields_for_all_modes() + (
+        ProjectField("legacy-priority", "Legacy priority", "SINGLE_SELECT"),
+        ProjectField("legacy-size", "Legacy size", "SINGLE_SELECT"),
+    )
+    config = ProjectConfig(field_source="issue_fields")
+
+    assert resolve_view_field("Priority", fields, config)[0].field_id == "issue-Priority"
+    assert resolve_view_field("Effort", fields, config)[0].field_id == "issue-Effort"
+    assert resolve_view_field("Risk tier", fields, config)[0].field_id == "issue-Risk tier"
+    assert resolve_view_field("Start date", fields, config)[0].field_id == "issue-Start date"
+    assert resolve_view_field("Target date", fields, config)[0].field_id == "issue-Target date"
+
+
+def test_project_fields_mode_uses_standard_then_legacy_project_resolution() -> None:
+    legacy_only = tuple(
+        field for field in fields_for_all_modes()
+        if field.name not in {"Priority", "Size"} or field.is_issue_field
+    ) + (
+        ProjectField("legacy-priority", "Legacy priority", "SINGLE_SELECT"),
+        ProjectField("legacy-size", "Legacy size", "SINGLE_SELECT"),
+    )
+    config = ProjectConfig(field_source="project_fields")
+
+    assert resolve_view_field("Priority", legacy_only, config)[0].field_id == "legacy-priority"
+    assert resolve_view_field("Effort", legacy_only, config)[0].field_id == "legacy-size"
+    assert resolve_view_field("Risk tier", legacy_only, config)[0].field_id == "issue-Risk tier"
+    assert resolve_view_field("Start date", legacy_only, config)[0].field_id == "issue-Start date"
+    assert resolve_view_field("Target date", legacy_only, config)[0].field_id == "issue-Target date"
+
+
+def test_unset_mode_skips_risk_and_dates_without_resolving_them() -> None:
+    fields = fields_for_all_modes()
+    config = ProjectConfig()
+
+    priority, priority_reason = resolve_view_field("Priority", fields, config)
+    effort, effort_reason = resolve_view_field("Effort", fields, config)
+    risk, risk_reason = resolve_view_field("Risk tier", fields, config)
+    start, start_reason = resolve_view_field("Start date", fields, config)
+    target, target_reason = resolve_view_field("Target date", fields, config)
+
+    assert priority is not None and priority.field_id == "project-Priority"
+    assert effort is not None and effort.field_id == "project-Size"
+    assert priority_reason is effort_reason is None
+    assert risk is start is target is None
+    assert all("field_source is unset" in reason for reason in (risk_reason, start_reason, target_reason))
+
+
+def test_view_preview_is_read_only_and_reports_deferred_and_manual_items(capsys) -> None:
+    writes: list[str] = []
+    ops = SimpleNamespace(
+        require_owner=lambda args: "basefoundry",
+        find_owner_and_project=lambda owner, title: OwnerInfo(
+            "owner-id", owner, ProjectInfo("project-id", title, 10, owner, "Organization")
+        ),
+        fetch_project_fields=lambda _: fields_for_all_modes(),
+        fetch_project_views=lambda _: (
+            ProjectView(
+                "Backlog",
+                "TABLE_LAYOUT",
+                "backlog-id",
+                1,
+                None,
+                (),
+                (ProjectViewField("wrong-group", "Area"),),
+                (),
+                (ProjectViewSort(ProjectViewField("wrong-sort", "Closed"), "DESC"),),
+            ),
+            ProjectView("Notes", "TABLE_LAYOUT"),
+        ),
+        update_project=lambda *args, **kwargs: writes.append("update_project"),
+    )
+    args = ProjectArguments(area="project", command="views", project_title="base", owner="basefoundry")
+
+    status = views_command(args, ops, resolved=ResolvedProjectConfig(config=ProjectConfig(field_source="issue_fields")))
+    output = capsys.readouterr().out
+
+    assert status == 0
+    assert "Preview only: no Project views, fields or items were written." in output
+    assert "configuration.visibleFields order" in output
+    assert "Would update Backlog in place; its URL stays the same" in output
+    assert "Change Backlog grouping, sort by recreating the view" in output
+    assert "`basectl gh project views --write --recreate`" in output
+    assert "Would create Board (BOARD_LAYOUT); its new view URL would differ." in output
+    assert "Leave unmanaged view 'Notes' unchanged." in output
+    assert "Manual steps:" in output
+    assert "Roadmap date fields Start date and Target date are manual" in output
+    assert "View column widths are manual" in output
+    assert not writes
+
+
+def test_doctor_view_findings_do_not_change_schema_exit_code(capsys) -> None:
+    owner = "basefoundry"
+    ops = SimpleNamespace(
+        require_owner=lambda args: owner,
+        find_owner_and_project=lambda *_: OwnerInfo(
+            "owner-id", owner, ProjectInfo("project-id", "base", 10, owner, "Organization")
+        ),
+        fetch_project_fields=lambda _: fields_for_all_modes(),
+        fetch_project_workflows=lambda _: (),
+        fetch_project_views=lambda _: (
+            ProjectView(
+                "Backlog", "TABLE_LAYOUT", "backlog-id", 1, None, (),
+                (ProjectViewField("wrong-group", "Area"),),
+            ),
+            ProjectView("Notes", "TABLE_LAYOUT"),
+        ),
+        compare_schema=lambda *_: (),
+    )
+    args = ProjectArguments(area="project", command="doctor", project_title="base", owner=owner)
+
+    status = doctor_command(
+        args,
+        ops,
+        resolved=ResolvedProjectConfig(config=ProjectConfig()),
+    )
+    output = capsys.readouterr().out
+
+    assert status == 0
+    assert "VIEW-MISSING" in output
+    assert "VIEW-DRIFT" in output
+    assert "VIEW-DEFERRED" in output
+    assert "VIEW-SKIPPED" in output
+    assert "VIEW-UNMANAGED" in output
+    assert "VIEW-MANUAL" in output
+    assert output.endswith("OK      Project base\n")
+    assert "S1" not in output and "S2" not in output
+
+
+def test_unset_mode_preview_reports_unresolved_required_fields() -> None:
+    analysis = analyze_project_views(fields_for_all_modes(), (), ProjectConfig())
+
+    assert any(finding.status == "view-skipped" and "Risk tier" in finding.message for finding in analysis.findings)
+    assert any(finding.status == "view-skipped" and "Target date" in finding.message for finding in analysis.findings)
+
+
+def fields_without_project_priority_and_size() -> tuple[ProjectField, ...]:
+    return tuple(
+        field for field in fields_for_all_modes()
+        if field.is_issue_field or field.name not in {"Priority", "Size"}
+    )
+
+
+def test_unset_preview_allows_intentionally_skipped_fields(capsys) -> None:
+    ops = SimpleNamespace(
+        require_owner=lambda args: "basefoundry",
+        find_owner_and_project=lambda owner, title: OwnerInfo(
+            "owner-id", owner, ProjectInfo("project-id", title, 8, owner, "Organization")
+        ),
+        fetch_project_fields=lambda _: fields_for_all_modes(),
+        fetch_project_views=lambda _: (),
+    )
+    args = ProjectArguments(area="project", command="views", project_title="base-bash-libs", owner="basefoundry")
+
+    status = views_command(args, ops, resolved=ResolvedProjectConfig(config=ProjectConfig()))
+    output = capsys.readouterr().out
+
+    assert status == 0
+    assert "Risk tier: field_source is unset" in output
+    assert "Target date: field_source is unset" in output
+    assert "ERROR: one or more required fields" not in output
+
+
+def test_preview_exits_one_when_required_project_fields_cannot_be_resolved(capsys) -> None:
+    ops = SimpleNamespace(
+        require_owner=lambda args: "basefoundry",
+        find_owner_and_project=lambda owner, title: OwnerInfo(
+            "owner-id", owner, ProjectInfo("project-id", title, 7, owner, "Organization")
+        ),
+        fetch_project_fields=lambda _: fields_without_project_priority_and_size(),
+        fetch_project_views=lambda _: (),
+    )
+    args = ProjectArguments(area="project", command="views", project_title="base-project-template", owner="basefoundry")
+
+    status = views_command(args, ops, resolved=ResolvedProjectConfig(config=ProjectConfig()))
+
+    assert status == 1
+    output = capsys.readouterr().out
+    assert "Priority: Project field Priority is unavailable" in output
+    assert "Effort: Project field Size is unavailable" in output
+    assert "ERROR: one or more required fields could not be resolved" in output
+
+
+def test_unset_preview_keeps_visible_issue_fields_when_project_roles_are_missing() -> None:
+    fields = fields_without_project_priority_and_size()
+    issue_field_names = {"Priority", "Risk tier", "Effort", "Target date"}
+    visible_fields = tuple(
+        ProjectViewField(
+            f"issue-{name}" if name in issue_field_names else f"project-{name}",
+            name,
+            name in issue_field_names,
+        )
+        for name in (
+            "Title", "Priority", "Risk tier", "Effort", "Created", "Target date", "Milestone",
+            "Area", "Initiative", "Updated",
+        )
+    )
+    analysis = analyze_project_views(
+        fields,
+        (
+            ProjectView(
+                "Backlog",
+                "TABLE_LAYOUT",
+                filter='is:issue is:open status:"Backlog"',
+                visible_fields=visible_fields,
+            ),
+        ),
+        ProjectConfig(),
+    )
+
+    assert not any(finding.status == "view-drift" and finding.name == "Backlog" for finding in analysis.findings)
+    skipped = [
+        finding.message
+        for finding in analysis.findings
+        if finding.status == "view-skipped" and finding.name == "Backlog"
+    ]
+    assert any("Priority:" in message for message in skipped)
+    assert any("Effort:" in message for message in skipped)
+    assert any("Risk tier:" in message for message in skipped)
+
+
+def test_s1_adds_no_project_view_write_operation_to_configure_or_repo_paths() -> None:
+    view_operations = {item.name for item in dataclass_fields(ProjectOperations) if "view" in item.name}
+
+    # configure and repo init/configure can still read or verify copied template
+    # views, but S1 adds no API operation that can write a Project view.
+    assert view_operations == {"fetch_project_views", "verify_standard_template_views"}

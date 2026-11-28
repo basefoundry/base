@@ -449,6 +449,7 @@ def test_doctor_command_fails_when_schema_is_incomplete(
     )
     monkeypatch.setattr(engine, "fetch_project_fields", lambda project_id: ())
     monkeypatch.setattr(engine, "fetch_project_workflows", lambda project_id: ())
+    monkeypatch.setattr(engine, "fetch_project_views", lambda project_id: ())
 
     status = engine.doctor_command(
         engine.ProjectArguments(

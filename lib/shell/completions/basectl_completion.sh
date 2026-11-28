@@ -919,7 +919,7 @@ _base_basectl_completion() {
                     ;;
                 project)
                     if ((COMP_CWORD == 3)); then
-                        _base_basectl_completion_compgen "doctor configure issue" "$cur"
+                        _base_basectl_completion_compgen "doctor views configure issue" "$cur"
                     else
                         case "${COMP_WORDS[3]:-}" in
                         doctor)
@@ -927,6 +927,9 @@ _base_basectl_completion() {
                             ;;
                         configure)
                             _base_basectl_completion_compgen "--project --owner --schema --config --copy-fields-from --initiative-option --repo --replace-project --dry-run -h --help" "$cur"
+                            ;;
+                        views)
+                            _base_basectl_completion_compgen "--project --owner --config -h --help" "$cur"
                             ;;
                         issue)
                             if ((COMP_CWORD == 4)); then

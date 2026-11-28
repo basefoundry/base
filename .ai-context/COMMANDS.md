@@ -226,7 +226,13 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     enabled Pull request linked to issue workflow as a WORKFLOW finding and
     exits 1. REST prints an INFO skip for that check and preserves its schema
     result. Every Base Project keeps that workflow and Sync with issue status
-    off; verify sync in the Project's UI.
+    off; verify sync in the Project's UI. It also reports standard-view drift
+    without changing the schema/workflow exit code; the REST fallback reports
+    when the view check is skipped.
+  - `basectl gh project views --project <title> [--owner <login>] [--config <path>]` -
+    preview Base's standard Project view changes and report unresolved columns,
+    deferred grouping/sort drift, URL effects and manual settings. This command
+    is read-only; it does not accept view-write or recreation options.
   - `basectl gh project configure --project <title>` - create or repair the
     standard Project metadata schema; pass `--replace-project` with `--repo`
     to archive and recreate a repo Project whose views are nonstandard; Projects

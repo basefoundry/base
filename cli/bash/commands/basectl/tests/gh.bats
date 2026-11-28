@@ -969,6 +969,7 @@ EOF
 
     [ "$status" -eq 0 ]
     [[ "$output" == *"basectl gh project doctor --project <title>"* ]]
+    [[ "$output" == *"basectl gh project views --project <title>"* ]]
     [[ "$output" == *"basectl gh project configure --project <title>"* ]]
     [[ "$output" == *"basectl gh project issue set-fields <number>"* ]]
     [[ "$output" == *"Project operations delegate to Base's Python Project engine."* ]]
@@ -993,6 +994,12 @@ EOF
     [[ "$output" == *"--config <path>"* ]]
     [[ "$output" != *"--dry-run"* ]]
     [[ "$output" != *"basectl gh project configure"* ]]
+
+    run_basectl gh project views --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"basectl gh project views --project <title> [--owner <login>] [--config <path>]"* ]]
+    [[ "$output" == *"This command is read-only."* ]]
+    [[ "$output" != *"--write"* ]]
 
     run_basectl gh branch stale --help
     [ "$status" -eq 0 ]
@@ -1559,6 +1566,19 @@ EOF
 
     [ "$status" -eq 0 ]
     [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project doctor --project base-bash-libs --owner basefoundry --config $config_path" ]
+
+    run env \
+        HOME="$TEST_HOME" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_CACHE_DIR="$TEST_TMPDIR/cache" \
+        BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" \
+        BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        PATH="$TEST_MOCKBIN:$TEST_BASH_BIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin" \
+        "$BASE_REPO_ROOT/bin/basectl" gh project views \
+        --project base-bash-libs --owner basefoundry --config "$config_path"
+
+    [ "$status" -eq 0 ]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project views --project base-bash-libs --owner basefoundry --config $config_path" ]
 }
 
 @test "basectl forwards project issue config to the Python Project engine" {

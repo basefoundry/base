@@ -58,8 +58,47 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
                     "node": {
                         "views": {
                             "nodes": [
-                                {"name": "Backlog", "layout": "TABLE_LAYOUT"},
-                                {"name": "Board", "layout": "BOARD_LAYOUT"},
+                                {
+                                    "id": "view-backlog",
+                                    "number": 1,
+                                    "name": "Backlog",
+                                    "layout": "TABLE_LAYOUT",
+                                    "filter": 'is:issue is:open status:"Backlog"',
+                                    "configuration": {
+                                        "visibleFields": {
+                                            "nodes": [
+                                                {"__typename": "ProjectV2Field", "id": "created", "name": "Created"},
+                                                {"__typename": "ProjectV2Field", "id": "title-field", "name": "Title"},
+                                            ]
+                                        }
+                                    },
+                                    "fields": {"nodes": [
+                                        {"__typename": "ProjectV2Field", "id": "title-field", "name": "Title"},
+                                        {"__typename": "ProjectV2Field", "id": "created", "name": "Created"},
+                                    ]},
+                                    "groupByFields": {
+                                        "nodes": [{"id": "effort", "name": "Effort", "isIssueField": True}]
+                                    },
+                                    "verticalGroupByFields": {"nodes": []},
+                                    "sortByFields": {"nodes": [
+                                        {
+                                            "direction": "ASC",
+                                            "field": {"id": "priority", "name": "Priority", "isIssueField": True},
+                                        }
+                                    ]},
+                                },
+                                {
+                                    "id": "view-board",
+                                    "number": 3,
+                                    "name": "Board",
+                                    "layout": "BOARD_LAYOUT",
+                                    "filter": None,
+                                    "configuration": {"visibleFields": {"nodes": []}},
+                                    "fields": {"nodes": []},
+                                    "groupByFields": {"nodes": []},
+                                    "verticalGroupByFields": {"nodes": [{"id": "status-field", "name": "Status"}]},
+                                    "sortByFields": {"nodes": []},
+                                },
                             ]
                         }
                     }
@@ -81,9 +120,31 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
         ),
     )
     assert views == (
-        engine.ProjectView("Backlog", "TABLE_LAYOUT"),
-        engine.ProjectView("Board", "BOARD_LAYOUT"),
+        engine.ProjectView(
+            "Backlog",
+            "TABLE_LAYOUT",
+            "view-backlog",
+            1,
+            'is:issue is:open status:"Backlog"',
+            (
+                engine.ProjectViewField("created", "Created"),
+                engine.ProjectViewField("title-field", "Title"),
+            ),
+            (engine.ProjectViewField("effort", "Effort", True),),
+            (),
+            (engine.ProjectViewSort(engine.ProjectViewField("priority", "Priority", True), "ASC"),),
+        ),
+        engine.ProjectView(
+            "Board", "BOARD_LAYOUT", "view-board", 3, None, (), (),
+            (engine.ProjectViewField("status-field", "Status"),), (),
+        ),
     )
+    # The fixture's fields connection deliberately has the opposite order. Display
+    # order is read from configuration.visibleFields, and the query needs no fields
+    # connection for that readback.
+    assert "configuration" in queries.FETCH_PROJECT_VIEWS
+    assert "visibleFields" in queries.FETCH_PROJECT_VIEWS
+    assert "fields(first: 50)" not in queries.FETCH_PROJECT_VIEWS
     assert calls == [
         (queries.FETCH_PROJECT_FIELDS, {"id": "project-id"}),
         (queries.FETCH_PROJECT_VIEWS, {"id": "project-id"}),

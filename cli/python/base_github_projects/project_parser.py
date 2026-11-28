@@ -71,6 +71,7 @@ def print_usage(file=sys.stdout) -> None:
                 "Usage:",
                 f"  {command} project doctor --project <title> "
                 "[--owner <login>] [--schema base-project] [--config <path>]",
+                f"  {command} project views --project <title> [--owner <login>] [--config <path>]",
                 f"  {command} project configure --project <title> "
                 "[--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] "
                 "[--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]",
@@ -103,6 +104,10 @@ def parse_args(
 
     command = arguments[1]
     remaining = list(arguments[2:])
+    if command == "views":
+        state = parse_views_options(remaining, infer_owner)
+        require_project_title(state)
+        return state_to_args("views", state)
     if command in {"doctor", "configure"}:
         state = parse_project_options(
             remaining,
@@ -115,6 +120,33 @@ def parse_args(
     if command == "issue":
         return parse_issue_arguments(remaining, infer_owner, infer_repo)
     raise ProjectUsageError(f"Unknown project command '{command}'.")
+
+
+def parse_views_options(
+    remaining: list[str], infer_owner_from_git: Callable[[], str | None]
+) -> OptionState:
+    """Parse the S1 read-only view preview's deliberately small option set."""
+    state = OptionState(initiative_options=[], field_values={})
+    index = 0
+    while index < len(remaining):
+        argument = remaining[index]
+        if argument in HELP_OPTIONS:
+            print_usage()
+            raise SystemExit(0)
+        if argument.startswith("--") and "=" in argument:
+            option, value = argument.split("=", 1)
+            if option not in {"--project", "--owner", "--config"}:
+                raise ProjectUsageError(f"Unknown option '{option}'.")
+            apply_project_option(state, option, value)
+            index += 1
+            continue
+        if argument not in {"--project", "--owner", "--config"}:
+            raise ProjectUsageError(f"Unknown option '{argument}'.")
+        apply_project_option(state, argument, option_value(remaining, index))
+        index += SPACED_OPTION_TOKEN_COUNT
+    if not state.owner:
+        state.owner = infer_owner_from_git()
+    return state
 
 
 def parse_issue_arguments(

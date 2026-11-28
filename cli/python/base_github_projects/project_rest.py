@@ -356,6 +356,7 @@ def rest_doctor_command(
     if report_config:
         render_config_resolution(resolved)
     print("INFO    Workflow check skipped (REST fallback); GitHub's REST API does not expose Project workflows.")
+    print("INFO    View check skipped (REST fallback); GitHub's REST API does not expose Project views.")
     owner_info = transport.find_owner_and_project(owner, args.project_title or "")
     if owner_info.project is None:
         print(f"MISSING Project {args.project_title}")

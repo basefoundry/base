@@ -384,6 +384,7 @@ run_zsh_positional_completion() {
     assert_bash_completion_options_match_help gh-review-fetch gh review fetch 2621
     assert_bash_completion_options_match_help gh-review-prune gh review prune
     assert_bash_completion_options_match_help gh-project-doctor gh project doctor
+    assert_bash_completion_options_match_help gh-project-views gh project views
     assert_bash_completion_options_match_help gh-project-configure gh project configure
 }
 
@@ -412,6 +413,7 @@ run_zsh_positional_completion() {
     assert_zsh_completion_options_match_help gh-review-fetch gh review fetch 2621
     assert_zsh_completion_options_match_help gh-review-prune gh review prune
     assert_zsh_completion_options_match_help gh-project-doctor gh project doctor
+    assert_zsh_completion_options_match_help gh-project-views gh project views
     assert_zsh_completion_options_match_help gh-project-configure gh project configure
 }
 
@@ -652,6 +654,15 @@ run_zsh_positional_completion() {
     block="$(zsh_completion_deep_nested_block gh project doctor)"
 
     [[ "$block" == *"--config[Project intake config]:path:_files"* ]]
+}
+
+@test "Zsh gh project views completion includes config option" {
+    local block
+
+    block="$(zsh_completion_deep_nested_block gh project views)"
+
+    [[ "$block" == *"--config[Project intake config]:path:_files"* ]]
+    [[ "$block" != *"--write"* ]]
 }
 
 @test "Zsh gh project configure completion includes replace-project option" {
