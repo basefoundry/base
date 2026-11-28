@@ -20,6 +20,7 @@ def doctor_command(
         print(f"MISSING Project {args.project_title}")
         return base_cli.ExitCode.FAILURE
     fields = ops.fetch_project_fields(owner_info.project.project_id)
+    workflows = ops.fetch_project_workflows(owner_info.project.project_id)
     render_legacy_schema_fields(fields, schema)
     findings = ops.compare_schema(fields, schema)
     findings += tuple(
@@ -29,7 +30,7 @@ def doctor_command(
             "Enabled; it writes Status outside DESIGN §5.2. "
             "Turn it off in the Project's Workflows settings.",
         )
-        for workflow in ops.fetch_project_workflows(owner_info.project.project_id)
+        for workflow in workflows
         if workflow.name == "Pull request linked to issue" and workflow.enabled
     )
     if not findings:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -141,3 +142,27 @@ def test_workflow_transport_failure_uses_rest_skip(
     assert SKIPPED_CHECK in output.out
     assert "using REST Projects API" in output.err
     assert output.out.count("Config:") == 1
+
+
+def test_workflow_transport_fallback_reports_legacy_fields_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    transport = mock_project(monkeypatch, True)
+    fields = tuple(replace(field, name="Legacy priority") if field.name == "Priority" else field
+                   for field in schema_fields())
+    monkeypatch.setattr(engine, "fetch_project_fields", lambda _: fields)
+    transport.fetch_project_fields = lambda _: fields
+
+    def unavailable(*_) -> dict:
+        raise engine.ProjectTransportError("GraphQL quota exhausted")
+
+    monkeypatch.setattr(engine, "run_graphql", unavailable)
+    monkeypatch.setattr(engine, "RestProjectTransport", lambda: transport)
+    assert engine.doctor_command(engine.ProjectArguments(
+        area="project", command="doctor", owner="basefoundry", project_title="base",
+    )) == 0
+    output = capsys.readouterr().out
+    assert output.count("Using Legacy priority for Priority") == 1
+    assert output.count("Config:") == 1
+    assert SKIPPED_CHECK in output
