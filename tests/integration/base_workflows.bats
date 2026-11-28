@@ -245,6 +245,76 @@ run_basectl_separate_stderr() {
     [[ "$output" == *"Base doctor found no blocking issues for project 'demo'."* ]]
 }
 
+assert_stale_creation_venv_reused() {
+    local command created_version current_patch python_minor
+    local venv_dir="$1"
+
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r python_minor current_patch < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print("%d.%d %d" % sys.version_info[:3])')
+    created_version="$python_minor.$((current_patch + 1))"
+    printf 'home = %s\nversion = %s\nexecutable = %s\n' \
+        "$venv_dir/bin" "$created_version" "$TEST_TMPDIR/removed/python$python_minor" \
+        > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+    printf 'keep this environment\n' > "$venv_dir/marker"
+
+    run_basectl setup demo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Creating Python virtual environment"* ]]
+    [[ "$output" != *"Moving existing virtual environment"* ]]
+
+    for command in check doctor; do
+        run_basectl_separate_stderr "$command" demo --verify-project-runtime --format json
+        [ "$status" -eq 0 ]
+        [ "${stderr:-}" = "" ]
+        [[ "$output" == *'"id":"BASE-D004","status":"ok"'* ]]
+        [[ "$output" == *'"id":"BASE-P050","status":"ok"'* ]]
+        [[ "$output" != *"--recreate-venv"* ]]
+    done
+
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+    [ "$(cat "$venv_dir/marker")" = 'keep this environment' ]
+    [ -z "$(find "$(dirname "$venv_dir")" -maxdepth 1 -name '.venv.backup.*' -print)" ]
+}
+
+@test "setup check and doctor reuse the Base venv after its creation-time Python is removed" {
+    assert_stale_creation_venv_reused "$TEST_HOME/.base.d/base/.venv"
+}
+
+@test "setup check and doctor reuse the project venv after its creation-time Python is removed" {
+    assert_stale_creation_venv_reused "$TEST_PROJECT_ROOT/.venv"
+}
+
+@test "setup check and doctor reject project Python minor drift with recreate guidance" {
+    local command created_major created_minor
+    local venv_dir="$TEST_PROJECT_ROOT/.venv"
+
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print(*sys.version_info[:2])')
+    printf 'version = %s.%s.0\nhome = %s\n' \
+        "$created_major" "$((created_minor + 1))" "$venv_dir/bin" \
+        > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+
+    run_basectl setup demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Virtual environment was created with Python"* ]]
+    [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
+
+    for command in check doctor; do
+        run_basectl_separate_stderr "$command" demo --verify-project-runtime --format json
+        [ "$status" -eq 1 ]
+        [ "${stderr:-}" = "" ]
+        [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]
+        [[ "$output" == *"Virtual environment was created with Python"* ]]
+        [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
+    done
+
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+}
+
 @test "fresh project setup preview completes without creating its runtime" {
     rm -rf "$TEST_PROJECT_ROOT/.venv"
     cat > "$TEST_PROJECT_ROOT/base_manifest.yaml" <<'YAML'

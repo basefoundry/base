@@ -109,7 +109,7 @@ setup_virtualenv_homebrew_architecture_compatible() {
 }
 
 setup_virtualenv_healthy_path() {
-    local executable_path home_path pyvenv_cfg python_bin venv_dir="$1"
+    local created_minor created_version current_minor home_path pyvenv_cfg python_bin venv_dir="$1"
 
     pyvenv_cfg="$venv_dir/pyvenv.cfg"
     python_bin="$venv_dir/bin/python"
@@ -130,10 +130,22 @@ setup_virtualenv_healthy_path() {
         return 1
     fi
 
-    executable_path="$(setup_pyvenv_cfg_value executable "$pyvenv_cfg" || true)"
-    if [[ -n "$executable_path" && ! -x "$executable_path" ]]; then
-        _BASE_SETUP_VENV_HEALTH_MESSAGE="Virtual environment Python is broken because '$executable_path' no longer exists."
-        return 1
+    # The creation-time executable can disappear after a Homebrew patch upgrade.
+    # Compare the initialized runtime's major.minor instead: a change there uses
+    # a different site-packages directory and requires recreating the venv.
+    created_version="$(setup_pyvenv_cfg_value version "$pyvenv_cfg" ||
+        setup_pyvenv_cfg_value version_info "$pyvenv_cfg" || true)"
+    if [[ "$created_version" =~ ^([0-9]+\.[0-9]+)(\.|$) ]]; then
+        created_minor="${BASH_REMATCH[1]}"
+        if ! current_minor="$("$python_bin" -I -c \
+            'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)"; then
+            _BASE_SETUP_VENV_HEALTH_MESSAGE="Virtual environment Python failed to run at '$python_bin'."
+            return 1
+        fi
+        if [[ "$current_minor" != "$created_minor" ]]; then
+            _BASE_SETUP_VENV_HEALTH_MESSAGE="Virtual environment was created with Python $created_minor but '$python_bin' now runs Python ${current_minor:-unknown}."
+            return 1
+        fi
     fi
 
     home_path="$(setup_pyvenv_cfg_value home "$pyvenv_cfg" || true)"

@@ -30,6 +30,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Accept working virtual environments after Homebrew Python patch upgrades
+  remove the creation-time executable recorded in `pyvenv.cfg`, avoiding
+  unnecessary `--recreate-venv` errors in setup, check, and doctor. Require a
+  recreate when the running Python major.minor differs from the recorded version.
 - Keep displayed organization issue fields separate from Project fields in
   configure, doctor, field copying, set-fields, readiness and both Intake
   transports. Resolve genuine standard fields before Legacy fields, including
