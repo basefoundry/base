@@ -17,6 +17,7 @@ from .project_model import ProjectIssueData
 from .project_model import ProjectItemState
 from .project_model import ProjectSchema
 from .project_model import ProjectView
+from .project_model import ProjectWorkflow
 from .project_model import SelectFieldSpec
 
 
@@ -74,6 +75,7 @@ class ProjectOperations:
     organization_issue_field_ids: Callable[[str], dict[str, int]]
     fetch_project_repository_names: Callable[[str], set[str]]
     fetch_project_views: Callable[[str], tuple[ProjectView, ...]]
+    fetch_project_workflows: Callable[[str], tuple[ProjectWorkflow, ...]]
     find_owner_and_project: Callable[[str, str], OwnerInfo]
     find_project_item_id: Callable[[str, str], str | None]
     find_project_item_state: Callable[[str, str], ProjectItemState | None]

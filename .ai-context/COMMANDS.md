@@ -222,7 +222,11 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     roots are rejected before GitHub or Git mutation.
   - `basectl gh project doctor --project <title> [--config <path>]` - inspect
     Project metadata fields against the resolved Base Project schema, with the
-    same config and Legacy guard on the REST fallback.
+    same config and Legacy guard on the REST fallback. GraphQL also reports an
+    enabled Pull request linked to issue workflow as a WORKFLOW finding and
+    exits 1. REST prints an INFO skip for that check and preserves its schema
+    result. Every Base Project keeps that workflow and Sync with issue status
+    off; verify sync in the Project's UI.
   - `basectl gh project configure --project <title>` - create or repair the
     standard Project metadata schema; pass `--replace-project` with `--repo`
     to archive and recreate a repo Project whose views are nonstandard; Projects
