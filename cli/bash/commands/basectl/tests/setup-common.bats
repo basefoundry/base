@@ -273,6 +273,71 @@ run_setup_common_script() {
     done
 }
 
+@test "virtualenv health accepts patch updates recorded by stdlib and uv" {
+    local version_key
+    local venv_dir="$TEST_HOME/.base.d/base/.venv"
+
+    create_base_venv_stub "$venv_dir"
+    for version_key in version version_info; do
+        printf '%s = 3.13.0\nhome = %s\nexecutable = %s\n' \
+            "$version_key" "$venv_dir/bin" "$TEST_TMPDIR/removed/python3.13" \
+            > "$venv_dir/pyvenv.cfg"
+
+        run_setup_common_script '
+            setup_virtualenv_healthy_path "$HOME/.base.d/base/.venv"
+            result=$?
+            printf "%s\n" "$_BASE_SETUP_VENV_HEALTH_MESSAGE"
+            exit "$result"
+        '
+
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"Virtual environment is healthy"* ]]
+    done
+}
+
+@test "virtualenv health rejects major or minor drift recorded by stdlib and uv" {
+    local created_version version_key
+    local venv_dir="$TEST_HOME/.base.d/base/.venv"
+
+    create_base_venv_stub "$venv_dir"
+    for version_key in version version_info; do
+        for created_version in 2.7.18 3.12.99; do
+            printf '%s = %s\nhome = %s\n' \
+                "$version_key" "$created_version" "$venv_dir/bin" \
+                > "$venv_dir/pyvenv.cfg"
+
+            run_setup_common_script '
+                setup_virtualenv_healthy_path "$HOME/.base.d/base/.venv"
+                result=$?
+                printf "%s\n" "$_BASE_SETUP_VENV_HEALTH_MESSAGE"
+                exit "$result"
+            '
+
+            [ "$status" -eq 1 ]
+            [[ "$output" == *"was created with Python ${created_version%.*}"* ]]
+            [[ "$output" == *"now runs Python 3.13"* ]]
+        done
+    done
+}
+
+@test "virtualenv health rejects Python that reports a version but cannot initialize" {
+    local venv_dir="$TEST_HOME/.base.d/base/.venv"
+
+    create_base_venv_stub "$venv_dir"
+    printf 'version = 3.13.0\n' > "$venv_dir/pyvenv.cfg"
+    export BASE_SETUP_TEST_PYTHON_INITIALIZES=false
+
+    run_setup_common_script '
+        setup_virtualenv_healthy_path "$HOME/.base.d/base/.venv"
+        result=$?
+        printf "%s\n" "$_BASE_SETUP_VENV_HEALTH_MESSAGE"
+        exit "$result"
+    '
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Python failed to run"* ]]
+}
+
 @test "setup platform adapters share Python setup order and omit user config in CI" {
     run_setup_common_script '
         setup_trace_add() { SETUP_TRACE="${SETUP_TRACE:+$SETUP_TRACE,}$1"; }
