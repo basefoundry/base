@@ -3,7 +3,7 @@ from __future__ import annotations
 import base_cli
 
 from .project_config_resolution import ResolvedProjectConfig, render_config_resolution, resolve_project_config
-from .project_model import ProjectArguments
+from .project_model import Finding, ProjectArguments
 from .project_operations import ProjectOperations
 from .project_schema import render_legacy_schema_fields, schema_for_config
 
@@ -20,11 +20,23 @@ def doctor_command(
         print(f"MISSING Project {args.project_title}")
         return base_cli.ExitCode.FAILURE
     fields = ops.fetch_project_fields(owner_info.project.project_id)
+    workflows = ops.fetch_project_workflows(owner_info.project.project_id)
     render_legacy_schema_fields(fields, schema)
     findings = ops.compare_schema(fields, schema)
+    findings += tuple(
+        Finding(
+            "workflow",
+            workflow.name,
+            "Enabled; it writes Status outside DESIGN §5.2. "
+            "Turn it off in the Project's Workflows settings.",
+        )
+        for workflow in workflows
+        if workflow.name == "Pull request linked to issue" and workflow.enabled
+    )
     if not findings:
         print(f"OK      Project {args.project_title}")
         return base_cli.ExitCode.SUCCESS
     for finding in findings:
-        print(f"{finding.status.upper():<8}{finding.name}  {finding.message}")
+        separator = " " if finding.status == "workflow" else ""
+        print(f"{finding.status.upper():<8}{separator}{finding.name}  {finding.message}")
     return base_cli.ExitCode.FAILURE

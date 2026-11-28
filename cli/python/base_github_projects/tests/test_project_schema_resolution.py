@@ -108,6 +108,7 @@ def project_calls_fixture(monkeypatch: pytest.MonkeyPatch) -> dict[str, list]:
 
     monkeypatch.setattr(engine, "find_owner_and_project", find_project)
     monkeypatch.setattr(engine, "fetch_project_fields", lambda _project: schema_fields())
+    monkeypatch.setattr(engine, "fetch_project_workflows", lambda _project: ())
     monkeypatch.setattr(engine, "create_single_select_field", lambda _project, spec: calls["creates"].append(spec))
     monkeypatch.setattr(engine, "update_single_select_field", lambda actual, _spec: calls["updates"].append(actual))
     monkeypatch.setattr(engine, "link_project_to_repository", lambda *_args: None)

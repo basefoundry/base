@@ -86,6 +86,12 @@ class ProjectInfo:
 
 
 @dataclass(frozen=True)
+class ProjectWorkflow:
+    name: str
+    enabled: bool
+
+
+@dataclass(frozen=True)
 class ProjectView:
     name: str
     layout: str

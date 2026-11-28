@@ -121,6 +121,7 @@ def test_command_matrix(case, source, tmp_path, monkeypatch):
         engine.project_operations(),
         find_owner_and_project=lambda *_: owner,
         fetch_project_fields=lambda *_: fields,
+        fetch_project_workflows=lambda *_: (),
         fetch_project_repository_names=lambda *_: {"basefoundry/fixture"},
         fetch_issue_id=lambda *_: "ISSUE",
         find_project_item_state=lambda *_: engine.ProjectItemState("ITEM", {}),

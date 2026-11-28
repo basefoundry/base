@@ -30,7 +30,7 @@ from .project_git import split_repo
 from .project_model import BASE_PROJECT_SCHEMA, DEFAULT_TEMPLATE_PROJECT
 from .project_model import ConfigureAction, FieldUpdate, Finding, OwnerInfo
 from .project_model import ProjectArguments, ProjectField, ProjectInfo, ProjectIssueData
-from .project_model import ProjectItemState, ProjectSchema, ProjectView
+from .project_model import ProjectItemState, ProjectSchema, ProjectView, ProjectWorkflow
 from .project_model import SelectFieldSpec, SelectOption
 from .project_operations import ProjectOperations
 from .project_schema import ISSUE_DEFAULT_OUTPUT_ORDER  # pylint: disable=unused-import
@@ -141,6 +141,7 @@ def project_operations() -> ProjectOperations:
         organization_issue_field_ids=organization_issue_field_ids,
         fetch_project_repository_names=fetch_project_repository_names,
         fetch_project_views=fetch_project_views,
+        fetch_project_workflows=fetch_project_workflows,
         find_owner_and_project=find_owner_and_project,
         find_project_item_id=find_project_item_id,
         find_project_item_state=find_project_item_state,
@@ -423,6 +424,21 @@ def fetch_project_issue_items(project_id: str) -> tuple[ProjectIssueData, ...]:
         if not items["pageInfo"]["hasNextPage"]:
             return tuple(items_found)
         cursor = items["pageInfo"]["endCursor"]
+
+
+def fetch_project_workflows(project_id: str) -> tuple[ProjectWorkflow, ...]:
+    workflows: list[ProjectWorkflow] = []
+    cursor: str | None = None
+    while True:
+        payload = run_graphql(queries.FETCH_PROJECT_WORKFLOWS, {"id": project_id, "cursor": cursor})
+        node = payload["data"].get("node")
+        if node is None:
+            raise ProjectError("GitHub Project was not found.")
+        connection = node["workflows"]
+        workflows.extend(ProjectWorkflow(raw["name"], raw["enabled"]) for raw in connection["nodes"])
+        if not connection["pageInfo"]["hasNextPage"]:
+            return tuple(workflows)
+        cursor = connection["pageInfo"]["endCursor"]
 
 
 def fetch_project_views(project_id: str) -> tuple[ProjectView, ...]:

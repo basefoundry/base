@@ -911,6 +911,15 @@ Use one operational GitHub Project per repository. The repo Project title should
 match the repository name, and new repo Projects should be copied from
 `base-project-template`.
 
+Every Base Project keeps the built-in **Pull request linked to issue** workflow
+and **Sync with issue status** off. Status records the decisions in
+[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership--decided).
+On GraphQL, `project doctor` reports an enabled linked-PR workflow as a
+`WORKFLOW` finding and exits 1. The REST fallback prints an INFO line that the
+workflow check was skipped and preserves the exit code from its schema checks.
+The API does not expose the sync setting; check that it is off in each
+Project's Workflows UI.
+
 Recommended metadata depends on `project.field_source`:
 
 - `Status`: Triage, Backlog, Ready, In Progress, In Review, Done

@@ -10,6 +10,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Keep Pull request linked to issue and Sync with issue status off on Base
+  Projects under DESIGN v1.7 and implementation plan v4.7. Project doctor
+  reports an enabled linked-PR workflow on GraphQL and explicitly skips that
+  check on REST fallback. Breaking / action required: yes. Doctor now exits 1
+  when the workflow is enabled; turn it off in the Project's Workflows settings.
 - Use organization issue fields for Base's own issue Priority and Effort defaults,
   with `Medium` and `Small` as the configured values.
 - Save default `basectl export-context` bundles under checkout-specific Base

@@ -22,6 +22,19 @@ query($id: ID!) {
 }
 """
 
+FETCH_PROJECT_WORKFLOWS = """
+query($id: ID!, $cursor: String) {
+  node(id: $id) {
+    ... on ProjectV2 {
+      workflows(first: 100, after: $cursor) {
+        nodes { name enabled }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}
+"""
+
 FETCH_PROJECT_VIEWS = """
 query($id: ID!) {
   node(id: $id) {
