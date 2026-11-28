@@ -109,7 +109,7 @@ setup_virtualenv_homebrew_architecture_compatible() {
 }
 
 setup_virtualenv_healthy_path() {
-    local executable_path home_path pyvenv_cfg python_bin venv_dir="$1"
+    local home_path pyvenv_cfg python_bin venv_dir="$1"
 
     pyvenv_cfg="$venv_dir/pyvenv.cfg"
     python_bin="$venv_dir/bin/python"
@@ -130,11 +130,9 @@ setup_virtualenv_healthy_path() {
         return 1
     fi
 
-    executable_path="$(setup_pyvenv_cfg_value executable "$pyvenv_cfg" || true)"
-    if [[ -n "$executable_path" && ! -x "$executable_path" ]]; then
-        _BASE_SETUP_VENV_HEALTH_MESSAGE="Virtual environment Python is broken because '$executable_path' no longer exists."
-        return 1
-    fi
+    # pyvenv.cfg's executable records the interpreter used at creation. Homebrew
+    # can remove that patch release while bin/python follows a working opt link;
+    # the runtime probe above determines whether the current executable works.
 
     home_path="$(setup_pyvenv_cfg_value home "$pyvenv_cfg" || true)"
     if [[ -n "$home_path" ]] && ! setup_virtualenv_home_has_python "$home_path"; then

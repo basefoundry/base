@@ -245,6 +245,37 @@ run_basectl_separate_stderr() {
     [[ "$output" == *"Base doctor found no blocking issues for project 'demo'."* ]]
 }
 
+@test "setup check and doctor reuse venvs after the creation-time Python is removed" {
+    local command venv_dir
+
+    for venv_dir in "$TEST_HOME/.base.d/base/.venv" "$TEST_PROJECT_ROOT/.venv"; do
+        printf 'home = %s\nversion = 3.13.15\nexecutable = %s\n' \
+            "$venv_dir/bin" "$TEST_TMPDIR/Cellar/python@3.13/3.13.15/bin/python3.13" \
+            > "$venv_dir/pyvenv.cfg"
+        cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+        printf 'keep this environment\n' > "$venv_dir/marker"
+    done
+
+    run_basectl setup demo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Creating Python virtual environment"* ]]
+    [[ "$output" != *"Moving existing virtual environment"* ]]
+
+    for command in check doctor; do
+        run_basectl_separate_stderr "$command" demo --format json
+        [ "$status" -eq 0 ]
+        [ "${stderr:-}" = "" ]
+        [[ "$output" == *'"id":"BASE-D004","status":"ok"'* ]]
+        [[ "$output" != *"--recreate-venv"* ]]
+    done
+
+    for venv_dir in "$TEST_HOME/.base.d/base/.venv" "$TEST_PROJECT_ROOT/.venv"; do
+        cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+        [ "$(cat "$venv_dir/marker")" = 'keep this environment' ]
+        [ -z "$(find "$(dirname "$venv_dir")" -maxdepth 1 -name '.venv.backup.*' -print)" ]
+    done
+}
+
 @test "fresh project setup preview completes without creating its runtime" {
     rm -rf "$TEST_PROJECT_ROOT/.venv"
     cat > "$TEST_PROJECT_ROOT/base_manifest.yaml" <<'YAML'

@@ -132,6 +132,15 @@ Doctor commands use the same diagnostic item fields. The top-level
 | `BASE-D107` | AI developer tool availability and version status |
 | `BASE-D108` | Multipass availability and version status for the `linux-lab` profile |
 
+`BASE-D004` checks the environment's current Python executable, configuration,
+Python home, and Homebrew architecture compatibility. The `executable` entry in
+`pyvenv.cfg` records the interpreter used when the environment was created; that
+historical file does not need to remain installed. A Homebrew Python patch
+upgrade can remove it while the environment continues to run through Homebrew's
+stable `opt` symlink. Setup reuses such an environment, and check/doctor report
+it as healthy without rewriting its metadata or requiring `--recreate-venv`.
+Missing or failing environment Python and an invalid Python home remain errors.
+
 ## Project Findings
 
 | ID | Finding |
