@@ -1183,9 +1183,3 @@ The rows in Appendix A remain the verbatim consolidation-era record. This table 
 | A36 | Revise | Fresh-session independence is required; different-tool is configurable and has repository-specific defaults: §6.1 and Appendix E 15–16. |
 
 Appendix B's row dispositions are individually listed in Appendix F; the historical B rows above them are unchanged. In particular, B2 now refers to Backlog and Triage, and B14 follows the current reviewer-verifies/author-resolves rule in §§8.5, 9.3 and 14.6.
-
-## Change log
-
-| Version | Date | Change |
-|---|---|---|
-| 1.8 | 29 November 2026 | #2727: record the one-PR after-merge evidence exception, its link step and the narrowed dashboard gap; align template guidance and current A9 disposition; add decision 32 while preserving #2719's linked-PR definition and Status-writer decisions. |

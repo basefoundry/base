@@ -714,6 +714,9 @@ PR bodies should include:
 - a short summary of the change
 - the validation commands that were run
 - `Fixes #<issue>` or `Closes #<issue>` when the merge should close the issue
+- `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
+  and one-PR issues whose acceptance needs the merged change (see
+  [Projects](#projects))
 - `Demo Impact` when the issue or PR carries `needs-demo`
 
 Prefer small PR trains over large mixed PRs. A train may contain several

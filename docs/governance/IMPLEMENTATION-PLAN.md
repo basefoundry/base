@@ -363,9 +363,3 @@ The plan deliberately does not invent decisions that belong in the package contr
 - any issue-specific fields, dependency corrections, release note behavior and local milestone assignments identified in Claude's comments.
 
 No issue moves to Ready with an unresolved blocking question. No design change is smuggled into an implementation package; if the accepted design must change, it gets its own issue, decision record and PR.
-
-## Change log
-
-| Version | Date | Change |
-|---|---|---|
-| 4.8 | 29 November 2026 | #2727: add Stage 1 missing-link and unsafe-link audits, accept valid after-merge Part of links, and align #2669 and PR-loop guidance with DESIGN v1.8's one-PR exception. |
