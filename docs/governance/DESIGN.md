@@ -1,10 +1,10 @@
 # Base Governance Design
 
-**Version:** 1.7, 28 November 2026
+**Version:** 1.8, 29 November 2026
 **Owner:** Ramesh (codeforester)
-**Status:** v1.7 amendment tracked in #2719; earlier decisions accepted through PR #2708 (#2706); implementation proceeds through the companion plan's issue/PR trains
+**Status:** v1.8 amendment tracked in #2727; earlier decisions accepted through PR #2725 (#2719); implementation proceeds through the companion plan's issue/PR trains
 **Intended home:** `docs/governance/DESIGN.md` in `basefoundry/base`
-**Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.7, which sequences the proposed work
+**Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.8, which sequences the proposed work
 
 **Sources consolidated:** Base Direction Memo v12 (19 Oct 2026); Base Working Notes Parts 1–37 (22 Oct–2 Nov 2026); the supplied governance drafts (3 Nov 2026); current Base workflow, configuration, review and documentation contracts; Ramesh's clarifications (7–23 Nov 2026); and accepted implementation plan v4.4.
 
@@ -356,7 +356,9 @@ Every PR belongs to exactly one issue and declares one planned slice. One PR per
 
 ### 8.2 Linking — DECIDED
 
-For a single-PR issue, use `Fixes #N`. For a multi-PR issue, every PR uses `Part of #N`; none uses `Fixes`, because an early merge must not close the issue while other slices remain. The maintainer closes the issue when all slices satisfy §5.2; later automation may do so. A superseding PR links the same issue and slice and states which earlier PR it replaces.
+For a single-PR issue whose required evidence is available before merge, use `Fixes #N`. If acceptance needs the merged change, use `Part of #N` instead; the maintainer closes the issue after accepting the after-merge evidence (decision of 27 November 2026). For a multi-PR issue, every PR uses `Part of #N`; none uses `Fixes`, because an early merge must not close the issue while other slices remain. The maintainer closes the issue when all slices satisfy §5.2; later automation may do so. A superseding PR links the same issue and slice and states which earlier PR it replaces.
+
+After a one-PR `Part of #N` PR merges, whoever records the after-merge evidence links the merged PR to the issue in its Development section or with `addCloseIssueReferences`, and confirms that the issue is still open. Never link an open PR for this step: merging a linked PR into the default branch closes the issue before the maintainer can accept that evidence. Linking does not authorize the evidence agent to close the issue or change Status.
 
 In this design, a PR is linked to an issue when its description names the issue with a closing keyword or with `Part of #N`. A `Part of` reference alone creates no GitHub link: it appears as a cross-reference in the issue's timeline, not in the Development section or the Project's "Linked pull requests" field. A check that uses linked PRs reads both kinds. A timeline cross-reference only finds candidate PRs; the PR's description decides whether it is linked.
 
@@ -368,7 +370,7 @@ A draft PR is implementation in progress. It does not count toward In Review. Th
 
 Use one PR template with these sections: Summary; linked issue and slice; plan/acceptance trace; the impact-and-evidence matrix using exact §12.10 categories; Risk, rollback and reviewer notes; and a release-note entry or reasoned none with the breaking/action-required marker from §12.10. In Risk, rollback and reviewer notes, say where review should start and what was not verified; `Not verified: nothing` is valid when all relevant behavior was checked. Every PR body also carries one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). Category 6 carries validation commands/results and test exclusions, so it does not create a second validation section. Decision records, demos/examples, docs and the current .ai-context transition are handled in the common matrix. Do not ask authors to copy Project fields from the linked issue.
 
-The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, AI-context disposition, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with the single-issue Fixes #N or multi-PR Part of #N rule. Until the context replacement ships and tracked .ai-context is removed in separate trains, retain an explicit impact disposition for it. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
+The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, AI-context disposition, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. Until the context replacement ships and tracked .ai-context is removed in separate trains, retain an explicit impact disposition for it. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
 
 ### 8.5 Review comments, responses and approval freshness — DECIDED
 
@@ -384,7 +386,7 @@ Required approving reviews remain **0** during Stage 1 because the reviewer App 
 
 Issues are the canonical records. Priority, Effort, Risk tier, Start date and Target date live in issue fields; Status, Area and Initiative remain Project fields. During migration or rollback, the repository's field-source setting controls which Priority and Effort values `basectl` and Project Intake use (§10.2). Milestone is native issue metadata, not a Project field to copy. Do not create PR Project items or copy issue fields onto PRs. Use GitHub's native linked-pull-request view and issue relationships. A PR retains its title, author, branch, checks, review state, slice identifier and release evidence.
 
-GitHub's native linked-pull-request view shows only GitHub links; a `Part of` reference alone does not put a PR in that view or the Project's "Linked pull requests" column. Ramesh accepted this dashboard gap on 28 November 2026 (#2719), rather than adopt the post-merge manual-link workaround tested on #2722.
+GitHub's native linked-pull-request view shows only GitHub links; a `Part of` reference alone does not put a PR in that view or the Project's "Linked pull requests" column. A one-PR `Part of` issue has no native PR link before merge; the after-merge step in §8.2 makes the merged PR appear in its Development section and the column. On 28 November 2026, Ramesh narrowed the dashboard gap accepted in #2719 to issues with more than one PR (#2727; Appendix E, decision 32). The gap remains accepted for multi-PR issues. Native column visibility is not a prerequisite for the linked-PR process-miss signal in §5.2 or the every-slice evidence rule in §8.3: both use §8.2's description-based association, including open `Part of` PRs.
 
 ## 9. Reviewer rule sets
 
@@ -1075,9 +1077,9 @@ Public sources behind the choices in this document:
 
 Internal sources: Base Direction Memo v12; Base Working Notes Parts 1–37; Base Governance Implementation Plan (2 Nov 2026); Base Documentation Governance — Working Draft for 1.11 (Codex, 21 Oct 2026).
 
-## Appendix E. Maintainer clarifications recorded 8–23 November 2026
+## Appendix E. Maintainer clarifications recorded 8–28 November 2026
 
-These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November.
+These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November; item 31 records #2719's Status-writer decision from 27 November; item 32 records #2727's one-PR rule and dashboard-gap narrowing from 27–28 November.
 
 1. Keep Triage between Backlog and Ready, and use separate repository-owned issue and PR round limits, each initially three.
 2. Draft PRs keep the issue In Progress. Use delivery slices rather than fixed PR numbers. In Review requires reviewable evidence for every slice; Done requires every slice merged or an explicit maintainer-approved terminal disposition.
@@ -1111,6 +1113,8 @@ These decisions are incorporated in the current body and supersede any inconsist
 30. (23 Nov) **#2706, loop-extension rule.** The maintainer may extend an issue or PR loop past its configured limit only when every open finding is a bounded correction or evidence check the reviewer can recheck within the granted rounds. Any finding requiring a contract or scope change stays with the maintainer. Grant one or two rounds at a time, up to two extra rounds per loop in total, and apply the eligibility test to every extension. An extended round checks only the recorded findings and their fixes, not the whole issue or PR. Before the next round starts, record the rounds granted, the new limit and why each finding is bounded on the issue or PR. Disputes and findings still open at the final limit go to the maintainer; no extension, timeout or exhausted limit implies approval. See §6.2 step 6.
 
 31. (27 Nov) **#2719, Status writers.** Pull request linked to issue stays off on every Base Project, and Sync with issue status stays off. Ramesh disabled the workflow on all ten Projects on 27 November after the unexpected Status writes recorded in #2719. Turning either setting on requires a maintainer decision and a DESIGN change. This supersedes decision 18 and the last sentence of decision 19 (the linked-PR process-miss signal); both entries remain unchanged as historical records. The current process-miss signal and audit are in §5.2. The other five built-in workflows remain enabled and their transitions remain subject to the audit.
+
+32. (27–28 Nov) **#2727, one-PR after-merge evidence and navigation.** A one-PR issue whose acceptance needs the merged change uses `Part of #N`, as Ramesh decided on 27 November. After merge, whoever records the after-merge evidence links the merged PR through Development or `addCloseIssueReferences` and confirms that the issue is still open; never link an open PR for this step. Ramesh accepts the evidence and closes the issue under §5.2. On 28 November he limited the accepted dashboard gap to multi-PR issues. This amends only #2719's dashboard decision in §8.7. Decision 31's disabled-workflow and sync requirements and §8.2's description-based linked-PR definition remain unchanged; an open `Part of` PR still counts for §5.2's process-miss signal and §8.3 before it has a native GitHub link.
 
 ## Appendix F. Disposition of original B1–B18 items
 
@@ -1149,7 +1153,7 @@ The rows in Appendix A remain the verbatim consolidation-era record. This table 
 | A6 | Revise | Affected Areas and separate document-impact evidence: §§4.2, 12.10. |
 | A7 | Retain | Medium remains the middle Risk tier: §7.1. |
 | A8 | Retain | One issue per PR by default; planned multi-PR slices are supported: §§4.3, 8.1. |
-| A9 | Retain | Use Part of for multi-PR slices and Fixes for the single-PR case: §8.2. |
+| A9 | Retain | Follow §8.2: use Part of for multi-PR slices and for the one-PR exception when acceptance needs the merged change; otherwise use Fixes for the single-PR case. |
 | A10 | Retire | PRs do not mirror issue planning fields or become Project items: §§8.7, 10.1. |
 | A11 | Retire | Issue remains the canonical source for planning fields; use native linked-PR navigation: §§8.7, 10.1. |
 | A12 | Revise | Keep useful current PR checks and map them into the one template: §8.4. |
@@ -1179,3 +1183,9 @@ The rows in Appendix A remain the verbatim consolidation-era record. This table 
 | A36 | Revise | Fresh-session independence is required; different-tool is configurable and has repository-specific defaults: §6.1 and Appendix E 15–16. |
 
 Appendix B's row dispositions are individually listed in Appendix F; the historical B rows above them are unchanged. In particular, B2 now refers to Backlog and Triage, and B14 follows the current reviewer-verifies/author-resolves rule in §§8.5, 9.3 and 14.6.
+
+## Change log
+
+| Version | Date | Change |
+|---|---|---|
+| 1.8 | 29 November 2026 | #2727: record the one-PR after-merge evidence exception, its link step and the narrowed dashboard gap; align template guidance and current A9 disposition; add decision 32 while preserving #2719's linked-PR definition and Status-writer decisions. |
