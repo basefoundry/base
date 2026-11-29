@@ -10,6 +10,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Record the one-PR `Part of` exception for acceptance that needs a merged
+  change, link its PR only after merge, and limit the accepted Project-column
+  gap to multi-PR issues under DESIGN v1.8 and implementation plan v4.8.
+  Document `basectl gh pr create --no-fixes` and the Stage 1 link audits.
+  Breaking / action required: no.
 - Keep Pull request linked to issue and Sync with issue status off on Base
   Projects under DESIGN v1.7 and implementation plan v4.7. Project doctor
   reports an enabled linked-PR workflow on GraphQL and explicitly skips that

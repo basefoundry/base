@@ -336,7 +336,10 @@ tooling is authenticated.
 default for one issue. `basectl gh pr create` requires the current branch to
 follow the Base `<category>/<issue>-<YYYYMMDD>-<slug>` convention and
 auto-injects `Fixes #<issue>`; pass `--no-fixes` when the PR should not close
-the issue automatically. An invalid branch fails before `gh pr create` runs.
+the issue automatically. A one-PR issue whose acceptance needs the merged
+change uses `Part of #<issue>` in the description and is created with
+`basectl gh pr create --no-fixes`. An invalid branch fails before
+`gh pr create` runs.
 `basectl gh issue start` updates the linked repo Project to `In Progress` and
 verifies the transition before printing the worktree handoff. If the target
 repository has no linked Project, it reports that condition and continues;
@@ -711,6 +714,9 @@ PR bodies should include:
 - a short summary of the change
 - the validation commands that were run
 - `Fixes #<issue>` or `Closes #<issue>` when the merge should close the issue
+- `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
+  and one-PR issues whose acceptance needs the merged change (see
+  [Projects](#projects))
 - `Demo Impact` when the issue or PR carries `needs-demo`
 
 Prefer small PR trains over large mixed PRs. A train may contain several
@@ -919,6 +925,22 @@ On GraphQL, `project doctor` reports an enabled linked-PR workflow as a
 workflow check was skipped and preserves the exit code from its schema checks.
 The API does not expose the sync setting; check that it is off in each
 Project's Workflows UI.
+
+When a one-PR issue needs the merged change for acceptance, its PR description
+uses `Part of #<issue>` instead of a closing keyword. Before merge, that
+reference alone does not show the PR in the issue's Development section or the
+Project's "Linked pull requests" column. After the PR merges, whoever records
+the after-merge evidence links the merged PR through the Development section
+or `addCloseIssueReferences` and confirms that the issue is still open. Never
+link an open PR for this step: merging a linked PR into the default branch
+closes the issue before the maintainer can accept the evidence. The maintainer
+accepts the evidence and closes the issue under
+[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership--decided);
+linking does not authorize a Status change or closure. The link then fills the
+Development section and the column. The persistent column gap remains accepted
+for multi-PR issues; see
+[DESIGN §8.2](governance/DESIGN.md#82-linking--decided) and
+[§8.7](governance/DESIGN.md#87-project-fields-and-linked-prs--decided).
 
 Recommended metadata depends on `project.field_source`:
 
