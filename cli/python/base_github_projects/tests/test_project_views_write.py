@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import stat
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -211,7 +210,11 @@ class StubOperations:
             ids = configuration.get("visibleFieldIds", [])
             by_id = {field.field_id: field for field in self.fields}
             visible = tuple(
-                ProjectViewField(by_id[str(field_id)].field_id, by_id[str(field_id)].name, by_id[str(field_id)].is_issue_field)
+                ProjectViewField(
+                    by_id[str(field_id)].field_id,
+                    by_id[str(field_id)].name,
+                    by_id[str(field_id)].is_issue_field,
+                )
                 for field_id in ids
             )
         self.views[index] = ProjectView(
@@ -273,7 +276,7 @@ def test_write_creates_missing_views_with_rest_stub_and_readback(capsys) -> None
     assert not any(finding.status == "view-missing" for finding in analysis.findings)
 
 
-def test_write_updates_columns_in_place_and_keeps_view_url(capsys) -> None:
+def test_write_updates_columns_in_place_and_keeps_view_url() -> None:
     config = ProjectConfig(field_source="issue_fields")
     fields = all_fields()
     views = list(standard_views(fields, config))
@@ -460,7 +463,9 @@ def test_interrupted_delete_resumes_by_recorded_id_and_leaves_decoy_untouched(
     journal = tmp_path / "resume.jsonl"
 
     with pytest.raises(ProjectError, match="injected delete failure"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
     replacement = next(view for view in ops.views if view.name == "Backlog" + RESERVED_SUFFIX)
     decoy = ProjectView("Backlog" + RESERVED_SUFFIX, "TABLE_LAYOUT", "decoy-id", 99, url="decoy-url")
     ops.views.append(decoy)
@@ -471,8 +476,14 @@ def test_interrupted_delete_resumes_by_recorded_id_and_leaves_decoy_untouched(
     )
 
     assert status == 0
-    assert any(kind == "delete-view" and value == backlog.view_id for kind, value in ops.mutations[calls_before_resume:])
-    assert any(kind == "update-view" and value[0] == replacement.view_id for kind, value in ops.mutations[calls_before_resume:])
+    assert any(
+        kind == "delete-view" and value == backlog.view_id
+        for kind, value in ops.mutations[calls_before_resume:]
+    )
+    assert any(
+        kind == "update-view" and value[0] == replacement.view_id
+        for kind, value in ops.mutations[calls_before_resume:]
+    )
     assert any(view.view_id == "decoy-id" and view.name == "Backlog" + RESERVED_SUFFIX for view in final_views)
     assert any(view.view_id == replacement.view_id and view.name == "Backlog" for view in final_views)
     capsys.readouterr()
@@ -494,7 +505,9 @@ def test_create_failure_resumes_without_rewriting_journal(tmp_path: Path, capsys
     journal = tmp_path / "create-failure.jsonl"
 
     with pytest.raises(ProjectError, match="injected create failure"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
     original_bytes = journal.read_bytes()
     assert not any(view.name == "Backlog" + RESERVED_SUFFIX for view in ops.views)
     assert [json.loads(line)["type"] for line in original_bytes.decode().splitlines()][-1] == "create_started"
@@ -526,7 +539,9 @@ def test_missing_recorded_replacement_is_recreated_by_id(tmp_path: Path, capsys)
     journal = tmp_path / "replacement-missing.jsonl"
 
     with pytest.raises(ProjectError, match="injected delete failure"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
     recorded = next(view for view in ops.views if view.name == "Backlog" + RESERVED_SUFFIX)
     ops.views = [view for view in ops.views if view.view_id != recorded.view_id]
     original_bytes = journal.read_bytes()
@@ -560,10 +575,20 @@ def test_lost_create_response_is_not_adopted_on_resume(tmp_path: Path, capsys) -
     journal = tmp_path / "lost-response.jsonl"
 
     with pytest.raises(ProjectError, match="did not return the node id"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
     call_count = len(ops.mutations)
     with pytest.raises(ProjectError, match="reserved-name collision"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(ops.views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal),
+            "basefoundry",
+            PROJECT,
+            fields,
+            tuple(ops.views),
+            config,
+            ops,
+        )
 
     assert len(ops.mutations) == call_count
     assert any(view.name == "Backlog" + RESERVED_SUFFIX for view in ops.views)
@@ -586,7 +611,9 @@ def test_validation_failure_keeps_original_then_rerun_recreates(tmp_path: Path, 
     journal = tmp_path / "validation.jsonl"
 
     with pytest.raises(ProjectError, match="did not match the journaled spec"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
     assert any(view.view_id == backlog.view_id for view in ops.views)
     assert not any(view.name == "Backlog" + RESERVED_SUFFIX for view in ops.views)
 
@@ -615,7 +642,9 @@ def test_rename_failure_resumes_after_original_deleted(tmp_path: Path, capsys) -
     journal = tmp_path / "rename.jsonl"
 
     with pytest.raises(ProjectError, match="injected rename failure"):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
     records = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
     assert records[-1]["type"] == "original_deleted"
     assert not any(view.view_id == backlog.view_id for view in ops.views)
@@ -674,7 +703,15 @@ def test_invalid_or_wrong_project_journal_is_refused_without_writes(
     journal.write_text(content, encoding="utf-8")
 
     with pytest.raises(ProjectError):
-        write_project_views(args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(ops.views), config, ops)
+        write_project_views(
+            args(recreate=True, journal=journal),
+            "basefoundry",
+            PROJECT,
+            fields,
+            tuple(ops.views),
+            config,
+            ops,
+        )
 
     assert not ops.mutations
 

@@ -142,10 +142,7 @@ def parse_views_options(
             option, value = argument.split("=", 1)
             if option not in value_options:
                 raise ProjectUsageError(f"Unknown option '{option}'.")
-            if option == "--journal":
-                state.journal_path = value
-            else:
-                apply_project_option(state, option, value)
+            _apply_views_value_option(state, option, value)
             index += 1
             continue
         if argument in boolean_options:
@@ -155,10 +152,7 @@ def parse_views_options(
         if argument not in value_options:
             raise ProjectUsageError(f"Unknown option '{argument}'.")
         value = option_value(remaining, index)
-        if argument == "--journal":
-            state.journal_path = value
-        else:
-            apply_project_option(state, argument, value)
+        _apply_views_value_option(state, argument, value)
         index += SPACED_OPTION_TOKEN_COUNT
     if state.journal_path is not None and not state.recreate:
         raise ProjectUsageError("--journal requires --recreate.")
@@ -167,6 +161,13 @@ def parse_views_options(
     if not state.owner:
         state.owner = infer_owner_from_git()
     return state
+
+
+def _apply_views_value_option(state: OptionState, option: str, value: str) -> None:
+    if option == "--journal":
+        state.journal_path = value
+    else:
+        apply_project_option(state, option, value)
 
 
 def parse_issue_arguments(

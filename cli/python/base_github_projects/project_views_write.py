@@ -43,6 +43,14 @@ class ViewTarget:
     skipped_sort: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class RecreationContext:
+    project: ProjectInfo
+    fields: tuple[ProjectField, ...]
+    ops: ProjectOperations
+    rest_field_ids: dict[tuple[str, bool], int]
+
+
 @dataclass
 class JournalEntry:
     capture: dict[str, Any]
@@ -359,7 +367,9 @@ def _target_sort_fields(
         elif spec.field in planned_issue_adds:
             result.append((ProjectViewField("", spec.field, True), spec.direction))
         else:
-            skipped.append(next((item for item in resolved.skipped_sort if item.startswith(spec.field + ":")), spec.field))
+            skipped.append(
+                next((item for item in resolved.skipped_sort if item.startswith(spec.field + ":")), spec.field)
+            )
             preserved = next((item for item in current_sorts if item.field.name == spec.field), None)
             if preserved is not None:
                 result.append((preserved.field, preserved.direction))
@@ -419,18 +429,17 @@ def _required_issue_fields(config: ProjectConfig) -> tuple[str, ...]:
 
 
 def _ensure_issue_fields(
-    owner: str,
     project: ProjectInfo,
     fields: tuple[ProjectField, ...],
     config: ProjectConfig,
     ops: ProjectOperations,
-    issue_field_ids: dict[str, int] | None = None,
+    issue_field_ids: dict[str, int],
 ) -> tuple[ProjectField, ...]:
     existing = {field.name for field in fields if field.is_issue_field}
     missing = tuple(name for name in _required_issue_fields(config) if name not in existing)
     if not missing:
         return fields
-    owner_fields = issue_field_ids if issue_field_ids is not None else ops.organization_issue_field_ids(owner)
+    owner_fields = issue_field_ids
     unavailable = [name for name in missing if name not in owner_fields]
     if unavailable:
         raise ProjectError("Organization issue field(s) not found: " + ", ".join(unavailable) + ".")
@@ -525,7 +534,8 @@ def _duplicate_names(views: tuple[ProjectView, ...]) -> tuple[str, ...]:
     counts: dict[str, int] = {}
     for view in views:
         counts[view.name] = counts.get(view.name, 0) + 1
-    return tuple(name for name in counts if counts[name] > 1 and name in {spec.name for spec in STANDARD_VIEW_SPECS})
+    standard_names = {spec.name for spec in STANDARD_VIEW_SPECS}
+    return tuple(name for name, count in counts.items() if count > 1 and name in standard_names)
 
 
 def _target_deferred_settings(view: ProjectView, target: ViewTarget) -> tuple[str, ...]:
@@ -538,9 +548,9 @@ def _target_deferred_settings(view: ProjectView, target: ViewTarget) -> tuple[st
         field.field_id for field in view.vertical_group_by_fields
     ) != tuple(field.field_id for field in target.vertical_group_by):
         settings.append("board columns")
-    if not target.skipped_sort and tuple((item.field.field_id, item.direction) for item in view.sort_by_fields) != tuple(
-        (field.field_id, direction) for field, direction in target.sort_by
-    ):
+    current_sort = tuple((item.field.field_id, item.direction) for item in view.sort_by_fields)
+    target_sort = tuple((field.field_id, direction) for field, direction in target.sort_by)
+    if not target.skipped_sort and current_sort != target_sort:
         settings.append("sort")
     return tuple(settings)
 
@@ -626,17 +636,14 @@ def _create_replacement(
     journal: ViewJournal,
     entry: JournalEntry,
     target: ViewTarget,
-    project: ProjectInfo,
-    fields: tuple[ProjectField, ...],
-    ops: ProjectOperations,
-    rest_ids: dict[tuple[str, bool], int],
+    context: RecreationContext,
 ) -> ProjectView:
     original_id = entry.original_id
     reserved_name = entry.capture["original_name"] + RESERVED_SUFFIX
     _record_event(journal, original_id, "create_started", reserved_name=reserved_name)
-    response = ops.create_project_view(
-        project,
-        _rest_view_payload(target, name=reserved_name, rest_field_ids=rest_ids),
+    response = context.ops.create_project_view(
+        context.project,
+        _rest_view_payload(target, name=reserved_name, rest_field_ids=context.rest_field_ids),
     )
     replacement_id = response.get("node_id")
     if not replacement_id:
@@ -649,7 +656,7 @@ def _create_replacement(
         replacement_number=response.get("number"),
         replacement_name=response.get("name", reserved_name),
     )
-    refreshed = ops.fetch_project_views(project.project_id)
+    refreshed = context.ops.fetch_project_views(context.project.project_id)
     replacement = _current_by_id(refreshed, str(replacement_id))
     if replacement is None:
         raise ProjectError(
@@ -657,8 +664,13 @@ def _create_replacement(
             "rerun with the same journal to resume."
         )
     if not _target_view_matches(replacement, target):
-        ops.delete_project_view(str(replacement_id))
-        _record_event(journal, original_id, "replacement_deleted", reason="replacement did not match its journaled spec")
+        context.ops.delete_project_view(str(replacement_id))
+        _record_event(
+            journal,
+            original_id,
+            "replacement_deleted",
+            reason="replacement did not match its journaled spec",
+        )
         raise ProjectError(
             f"Replacement for {entry.capture['original_name']} did not match the journaled spec; "
             "the original view was left untouched."
@@ -667,20 +679,19 @@ def _create_replacement(
     return replacement
 
 
+# This state machine mirrors the recovery table; keep each transition together for review.
+# pylint: disable=too-many-branches,too-many-statements,too-many-return-statements
 def _resume_entry(
     journal: ViewJournal,
     entry: JournalEntry,
-    project: ProjectInfo,
-    fields: tuple[ProjectField, ...],
     views: tuple[ProjectView, ...],
-    ops: ProjectOperations,
-    rest_ids: dict[tuple[str, bool], int],
+    context: RecreationContext,
 ) -> tuple[ProjectView, ...]:
     if entry.state == "complete":
         return views
     original_id = entry.original_id
     original = _current_by_id(views, original_id)
-    target = _target_from_capture(entry.capture, fields)
+    target = _target_from_capture(entry.capture, context.fields)
     if entry.state == "capture":
         if original is None:
             raise ProjectError(
@@ -701,9 +712,9 @@ def _resume_entry(
             raise ProjectError(
                 f"Unrecorded view '{reserved_name}' blocks journal resumption; it was not adopted."
             )
-        _create_replacement(journal, entry, target, project, fields, ops, rest_ids)
+        _create_replacement(journal, entry, target, context)
         entry = journal.entries()[original_id]
-        views = ops.fetch_project_views(project.project_id)
+        views = context.ops.fetch_project_views(context.project.project_id)
         original = _current_by_id(views, original_id)
 
     replacement_id = entry.replacement_id
@@ -716,8 +727,8 @@ def _resume_entry(
             )
         _record_event(journal, original_id, "replacement_missing")
         entry = journal.entries()[original_id]
-        _create_replacement(journal, entry, target, project, fields, ops, rest_ids)
-        views = ops.fetch_project_views(project.project_id)
+        _create_replacement(journal, entry, target, context)
+        views = context.ops.fetch_project_views(context.project.project_id)
         replacement_id = journal.entries()[original_id].replacement_id
         replacement = _current_by_id(views, replacement_id)
         original = _current_by_id(views, original_id)
@@ -730,8 +741,13 @@ def _resume_entry(
                 f"Replacement for {entry.capture['original_name']} failed validation after the original was removed; "
                 "the replacement was retained for manual recovery."
             )
-        ops.delete_project_view(replacement_id)
-        _record_event(journal, original_id, "replacement_deleted", reason="replacement failed resumed validation")
+        context.ops.delete_project_view(replacement_id)
+        _record_event(
+            journal,
+            original_id,
+            "replacement_deleted",
+            reason="replacement failed resumed validation",
+        )
         raise ProjectError(
             f"Replacement for {entry.capture['original_name']} failed validation; "
             "the original view was left untouched."
@@ -740,14 +756,20 @@ def _resume_entry(
         _record_event(journal, original_id, "replacement_validated", replacement_view_id=replacement_id)
 
     if original is not None:
-        ops.delete_project_view(original_id)
+        context.ops.delete_project_view(original_id)
         _record_event(journal, original_id, "original_deleted", replacement_view_id=replacement_id)
     elif entry.state != "original_deleted":
-        _record_event(journal, original_id, "original_deleted", replacement_view_id=replacement_id, observed_missing=True)
+        _record_event(
+            journal,
+            original_id,
+            "original_deleted",
+            replacement_view_id=replacement_id,
+            observed_missing=True,
+        )
 
     if replacement.name != entry.capture["original_name"]:
-        ops.update_project_view(replacement_id, {"name": entry.capture["original_name"]})
-    refreshed = ops.fetch_project_views(project.project_id)
+        context.ops.update_project_view(replacement_id, {"name": entry.capture["original_name"]})
+    refreshed = context.ops.fetch_project_views(context.project.project_id)
     renamed = _current_by_id(refreshed, replacement_id)
     if renamed is None or renamed.name != entry.capture["original_name"] or not _target_view_matches(renamed, target):
         raise ProjectError(
@@ -781,6 +803,8 @@ def _show_view_readback(views: tuple[ProjectView, ...]) -> None:
         )
 
 
+# The coordinator keeps preflight, journal, writes, and readback in the issue's required order.
+# pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-branches,too-many-statements
 def write_project_views(
     args: ProjectArguments,
     owner: str,
@@ -833,7 +857,7 @@ def write_project_views(
             if current_targets and not new_targets:
                 print(f"Resuming recreation journal: {journal.path}")
 
-    fields = _ensure_issue_fields(owner, project, fields, config, ops, issue_field_ids)
+    fields = _ensure_issue_fields(project, fields, config, ops, issue_field_ids)
     analysis = analyze_project_views(fields, views, config)
     if analysis.has_unresolved_required_columns:
         print("ERROR: required Project view fields remain unresolved after issue-field readback.")
@@ -847,10 +871,11 @@ def write_project_views(
             tuple(_target_from_capture(entry.capture, fields) for entry in active_entries),
             ops,
         ) if active_entries else {}
-        for original_id, entry in list(entries.items()):
+        recreation_context = RecreationContext(project, fields, ops, rest_ids)
+        for entry in list(entries.values()):
             if entry.state == "complete":
                 continue
-            views = _resume_entry(journal, entry, project, fields, views, ops, rest_ids)
+            views = _resume_entry(journal, entry, views, recreation_context)
 
     # Refresh after journal work before ordinary create/update handling.
     if args.recreate and journal is not None:
@@ -940,9 +965,13 @@ def preview_recreation(
     for name in deferred:
         print(f"  {name}: capture -> preflight -> create reserved replacement -> validate -> delete original -> rename")
         if journal is None:
-            print(f"    Would start a journal at {path}.") if path is not None else None
+            if path is not None:
+                print(f"    Would start a journal at {path}.")
         else:
-            entry = next((item for item in journal.entries().values() if item.capture.get("original_name") == name), None)
+            entry = next(
+                (item for item in journal.entries().values() if item.capture.get("original_name") == name),
+                None,
+            )
             if entry is None:
                 print(f"    Journal has no capture for {name}; a new capture would be appended.")
             else:
