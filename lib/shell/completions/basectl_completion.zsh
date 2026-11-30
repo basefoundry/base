@@ -1174,6 +1174,9 @@ _base_basectl_completion() {
                                 '--project[GitHub Project title]:title:' \
                                 '--owner[GitHub Project owner]:owner:' \
                                 '--config[Project intake config]:path:_files' \
+                                '--write[Apply the standard view spec]' \
+                                '--recreate[Recreate deferred grouping and sort drift]' \
+                                '--journal[Append-only recreation journal]:path:_files' \
                                 '(-h --help)'{-h,--help}'[Show help text]'
                             ;;
                         doctor)

@@ -83,6 +83,7 @@ class ProjectInfo:
     project_number: int | None = None
     owner_login: str | None = None
     owner_type: str | None = None
+    owner_database_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +116,7 @@ class ProjectView:
     group_by_fields: tuple[ProjectViewField, ...] = ()
     vertical_group_by_fields: tuple[ProjectViewField, ...] = ()
     sort_by_fields: tuple[ProjectViewSort, ...] = ()
+    url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +141,8 @@ class ProjectArguments:
     allow_cross_repo: bool = False
     dry_run: bool = False
     write: bool = False
+    recreate: bool = False
+    journal_path: str | None = None
     copy_direction: str | None = None
     export_path: str | None = None
     start_date_today_if_empty: bool = False

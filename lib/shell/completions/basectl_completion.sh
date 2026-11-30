@@ -929,7 +929,14 @@ _base_basectl_completion() {
                             _base_basectl_completion_compgen "--project --owner --schema --config --copy-fields-from --initiative-option --repo --replace-project --dry-run -h --help" "$cur"
                             ;;
                         views)
-                            _base_basectl_completion_compgen "--project --owner --config -h --help" "$cur"
+                            if [[ "${COMP_WORDS[COMP_CWORD - 1]:-}" == "--journal" ]]; then
+                                local candidate
+                                while IFS= read -r candidate; do
+                                    COMPREPLY+=("$candidate")
+                                done < <(compgen -f -- "$cur")
+                            else
+                                _base_basectl_completion_compgen "--project --owner --config --write --recreate --journal -h --help" "$cur"
+                            fi
                             ;;
                         issue)
                             if ((COMP_CWORD == 4)); then

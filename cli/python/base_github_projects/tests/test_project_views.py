@@ -135,7 +135,7 @@ def test_view_preview_is_read_only_and_reports_deferred_and_manual_items(capsys)
     assert "configuration.visibleFields order" in output
     assert "Would update Backlog in place; its URL stays the same" in output
     assert "Change Backlog grouping, sort by recreating the view" in output
-    assert "`basectl gh project views --write --recreate`" in output
+    assert "`basectl gh project views --write --recreate --journal <path>`" in output
     assert "Would create Board (BOARD_LAYOUT); its new view URL would differ." in output
     assert "Leave unmanaged view 'Notes' unchanged." in output
     assert "Manual steps:" in output
@@ -274,9 +274,12 @@ def test_unset_preview_keeps_visible_issue_fields_when_project_roles_are_missing
     assert any("Risk tier:" in message for message in skipped)
 
 
-def test_s1_adds_no_project_view_write_operation_to_configure_or_repo_paths() -> None:
+def test_s2_view_writes_are_separate_operations_from_project_configure() -> None:
     view_operations = {item.name for item in dataclass_fields(ProjectOperations) if "view" in item.name}
 
-    # configure and repo init/configure can still read or verify copied template
-    # views, but S1 adds no API operation that can write a Project view.
-    assert view_operations == {"fetch_project_views", "verify_standard_template_views"}
+    # Writes are exposed only to the explicit views command. Configure and repo
+    # init/configure continue to read or verify copied template views only.
+    assert view_operations == {
+        "fetch_project_views", "verify_standard_template_views", "create_project_view",
+        "update_project_view", "delete_project_view",
+    }

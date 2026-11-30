@@ -1016,7 +1016,12 @@ def test_find_owner_and_project_uses_user_lookup_without_organization_error(monk
     assert owner == engine.OwnerInfo(
         owner_id="owner-id",
         login="codeforester",
-        project=engine.ProjectInfo(project_id="project-id", title="Base Roadmap"),
+        project=engine.ProjectInfo(
+            project_id="project-id",
+            title="Base Roadmap",
+            owner_login="codeforester",
+            owner_type="User",
+        ),
     )
 
 

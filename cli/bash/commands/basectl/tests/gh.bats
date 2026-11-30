@@ -997,9 +997,9 @@ EOF
 
     run_basectl gh project views --help
     [ "$status" -eq 0 ]
-    [[ "$output" == *"basectl gh project views --project <title> [--owner <login>] [--config <path>]"* ]]
-    [[ "$output" == *"This command is read-only."* ]]
-    [[ "$output" != *"--write"* ]]
+    [[ "$output" == *"basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]"* ]]
+    [[ "$output" == *"--write            Create missing views and issue fields"* ]]
+    [[ "$output" == *"--journal <path>   Append-only JSONL recovery journal"* ]]
 
     run_basectl gh branch stale --help
     [ "$status" -eq 0 ]

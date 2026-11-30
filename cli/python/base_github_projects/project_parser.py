@@ -56,6 +56,8 @@ class OptionState:
     allow_cross_repo: bool = False
     dry_run: bool = False
     write: bool = False
+    recreate: bool = False
+    journal_path: str | None = None
     copy_direction: str | None = None
     export_path: str | None = None
     start_date_today_if_empty: bool = False
@@ -71,7 +73,8 @@ def print_usage(file=sys.stdout) -> None:
                 "Usage:",
                 f"  {command} project doctor --project <title> "
                 "[--owner <login>] [--schema base-project] [--config <path>]",
-                f"  {command} project views --project <title> [--owner <login>] [--config <path>]",
+                f"  {command} project views --project <title> [--owner <login>] [--config <path>] "
+                "[--write] [--recreate [--journal <path>]]",
                 f"  {command} project configure --project <title> "
                 "[--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] "
                 "[--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]",
@@ -125,8 +128,10 @@ def parse_args(
 def parse_views_options(
     remaining: list[str], infer_owner_from_git: Callable[[], str | None]
 ) -> OptionState:
-    """Parse the S1 read-only view preview's deliberately small option set."""
+    """Parse the standard Project view preview and write options."""
     state = OptionState(initiative_options=[], field_values={})
+    value_options = {"--project", "--owner", "--config", "--journal"}
+    boolean_options = {"--write", "--recreate"}
     index = 0
     while index < len(remaining):
         argument = remaining[index]
@@ -135,15 +140,30 @@ def parse_views_options(
             raise SystemExit(0)
         if argument.startswith("--") and "=" in argument:
             option, value = argument.split("=", 1)
-            if option not in {"--project", "--owner", "--config"}:
+            if option not in value_options:
                 raise ProjectUsageError(f"Unknown option '{option}'.")
-            apply_project_option(state, option, value)
+            if option == "--journal":
+                state.journal_path = value
+            else:
+                apply_project_option(state, option, value)
             index += 1
             continue
-        if argument not in {"--project", "--owner", "--config"}:
+        if argument in boolean_options:
+            setattr(state, argument[2:].replace("-", "_"), True)
+            index += 1
+            continue
+        if argument not in value_options:
             raise ProjectUsageError(f"Unknown option '{argument}'.")
-        apply_project_option(state, argument, option_value(remaining, index))
+        value = option_value(remaining, index)
+        if argument == "--journal":
+            state.journal_path = value
+        else:
+            apply_project_option(state, argument, value)
         index += SPACED_OPTION_TOKEN_COUNT
+    if state.journal_path is not None and not state.recreate:
+        raise ProjectUsageError("--journal requires --recreate.")
+    if state.write and state.recreate and not state.journal_path:
+        raise ProjectUsageError("--write --recreate requires --journal <path>.")
     if not state.owner:
         state.owner = infer_owner_from_git()
     return state
@@ -310,6 +330,8 @@ def state_to_args(command: str, state: OptionState, issue_number: int | None = N
         allow_cross_repo=state.allow_cross_repo,
         dry_run=state.dry_run,
         write=state.write,
+        recreate=state.recreate,
+        journal_path=state.journal_path,
         copy_direction=state.copy_direction,
         export_path=state.export_path,
         start_date_today_if_empty=state.start_date_today_if_empty,

@@ -139,9 +139,12 @@ def project_operations() -> ProjectOperations:
         copy_missing_project_item_fields=copy_missing_project_item_fields,
         copy_template_project=copy_template_project,
         create_project=create_project,
+        create_project_issue_field=create_project_issue_field,
+        create_project_view=create_project_view,
         create_single_select_field=create_single_select_field,
         fetch_issue_id=fetch_issue_id,
         fetch_project_fields=fetch_project_fields,
+        fetch_rest_project_fields=fetch_rest_project_fields,
         fetch_project_issue_items=fetch_project_issue_items,
         organization_issue_field_ids=organization_issue_field_ids,
         fetch_project_repository_names=fetch_project_repository_names,
@@ -163,6 +166,8 @@ def project_operations() -> ProjectOperations:
         update_item_field=update_item_field,
         write_issue_field_values=write_issue_field_values,
         update_project=update_project,
+        update_project_view=update_project_view,
+        delete_project_view=delete_project_view,
         update_single_select_field=update_single_select_field,
         verify_standard_template_views=verify_standard_template_views,
     )
@@ -321,15 +326,26 @@ def update_rest_issue_fields(
 
 
 def find_owner_and_project(owner: str, title: str) -> OwnerInfo:
+    owner_type = "User"
     owner_node = find_owner_node("user", owner)
     if owner_node is None:
+        owner_type = "Organization"
         owner_node = find_owner_node("organization", owner)
     if owner_node is None:
         raise ProjectError(f"GitHub owner '{owner}' was not found.")
     project = None
     for node in owner_node.get("projectsV2", {}).get("nodes", []):
         if node.get("title") == title:
-            project = ProjectInfo(project_id=node["id"], title=node["title"])
+            project = ProjectInfo(
+                project_id=node["id"],
+                title=node["title"],
+                project_number=int(node["number"]) if node.get("number") is not None else None,
+                owner_login=str(owner_node["login"]),
+                owner_type=owner_type,
+                owner_database_id=(
+                    str(owner_node.get("databaseId")) if owner_node.get("databaseId") is not None else None
+                ),
+            )
             break
     return OwnerInfo(owner_id=owner_node["id"], login=owner_node["login"], project=project)
 
@@ -346,8 +362,9 @@ def find_owner_node(kind: str, owner: str) -> dict[str, object] | None:
 query($login: String!) {{
   {kind}(login: $login) {{
     id
+    databaseId
     login
-    projectsV2(first: 100) {{ nodes {{ id title }} }}
+    projectsV2(first: 100) {{ nodes {{ id number title }} }}
   }}
 }}
 """
@@ -482,6 +499,7 @@ def fetch_project_views(project_id: str) -> tuple[ProjectView, ...]:
                 group_by_fields=group_by_fields,
                 vertical_group_by_fields=vertical_group_by_fields,
                 sort_by_fields=sorts,
+                url=raw.get("url"),
             )
         )
     return tuple(views)
@@ -545,6 +563,41 @@ mutation({', '.join(variable_defs)}) {{
 }}
 """
     run_graphql(query, variables)
+
+
+def create_project_issue_field(project_id: str, issue_field_id: str) -> None:
+    payload = run_graphql(
+        queries.CREATE_PROJECT_ISSUE_FIELD,
+        {"projectId": project_id, "issueFieldId": issue_field_id},
+    )
+    field = payload.get("data", {}).get("createProjectV2IssueField", {}).get("projectV2Field")
+    if not field or not field.get("id"):
+        raise ProjectError("GitHub did not return the created Project issue field.")
+
+
+def update_project_view(view_id: str, updates: dict[str, object]) -> None:
+    payload = run_graphql(
+        queries.UPDATE_PROJECT_VIEW,
+        {"input": {"viewId": view_id, **updates}},
+    )
+    view = payload.get("data", {}).get("updateProjectV2View", {}).get("projectV2View")
+    if not view or view.get("id") != view_id:
+        raise ProjectError("GitHub did not confirm the Project view update.")
+
+
+def delete_project_view(view_id: str) -> None:
+    payload = run_graphql(queries.DELETE_PROJECT_VIEW, {"viewId": view_id})
+    view = payload.get("data", {}).get("deleteProjectV2View", {}).get("projectV2View")
+    if not view or view.get("id") != view_id:
+        raise ProjectError("GitHub did not confirm the Project view deletion.")
+
+
+def fetch_rest_project_fields(project: ProjectInfo) -> tuple[ProjectField, ...]:
+    return RestProjectTransport().fetch_project_fields(project)
+
+
+def create_project_view(project: ProjectInfo, payload: dict[str, object]) -> dict[str, object]:
+    return RestProjectTransport().create_project_view(project, payload)
 
 
 def fetch_repository_id(repo: str) -> str:

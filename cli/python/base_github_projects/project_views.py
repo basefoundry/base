@@ -186,7 +186,8 @@ def _analyze_standard_view(
             findings.append(Finding("view-deferred", spec.name, message))
             actions.append(
                 f"Change {spec.name} {', '.join(deferred)} by recreating the view with "
-                "`basectl gh project views --write --recreate`; a replacement would get a new URL."
+                "`basectl gh project views --write --recreate --journal <path>`; "
+                "a replacement would get a new URL."
             )
     elif view_skipped:
         actions.append(f"Skipped unresolved columns for missing {spec.name} view; see findings.")

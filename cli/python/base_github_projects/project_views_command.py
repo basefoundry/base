@@ -7,6 +7,7 @@ from .project_config_resolution import ResolvedProjectConfig, render_config_reso
 from .project_model import ProjectArguments
 from .project_operations import ProjectOperations
 from .project_views import analyze_project_views
+from .project_views_write import preview_recreation, write_project_views
 
 
 def views_command(
@@ -24,6 +25,19 @@ def views_command(
 
     fields = ops.fetch_project_fields(owner_info.project.project_id)
     views = ops.fetch_project_views(owner_info.project.project_id)
+    if args.write:
+        print("Write requested: applying only the four standard Project views.")
+        status, _fields, _views, _analysis = write_project_views(
+            args,
+            owner,
+            owner_info.project,
+            fields,
+            views,
+            resolved.config,
+            ops,
+        )
+        return status
+
     analysis = analyze_project_views(fields, views, resolved.config)
 
     mode = resolved.config.field_source or "unset"
@@ -51,6 +65,7 @@ def views_command(
         print("Manual steps:")
         for item in analysis.manual_steps:
             print(f"  - {item}")
+    preview_recreation(args, owner, owner_info.project, resolved.config, analysis)
 
     if analysis.has_unresolved_required_columns:
         print("ERROR: one or more required fields could not be resolved; no writes were attempted.")
