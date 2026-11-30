@@ -17,7 +17,7 @@ from .project_parser import OptionState, apply_project_option, apply_spaced_opti
 from .project_parser import parse_project_options, print_usage, require_project_title, state_to_args
 # pylint: enable=unused-import
 from .project_configure import standard_template_view_errors
-from .project_config_resolution import resolve_project_config
+from .project_config_resolution import render_config_resolution, resolve_project_config
 from .project_item_fields import FieldCopySummary
 from .project_item_fields import apply_missing_project_item_defaults as _apply_missing_project_item_defaults
 from .project_item_fields import copy_missing_project_item_fields as _copy_missing_project_item_fields
@@ -175,6 +175,7 @@ def doctor_command(args: ProjectArguments) -> int:
     try:
         return command(args, ops=project_operations(), resolved=resolved)
     except ProjectTransportError as exc:
+        render_config_resolution(resolved)
         print(
             f"WARNING: GraphQL Project transport unavailable; using REST Projects API: {exc}",
             file=sys.stderr,

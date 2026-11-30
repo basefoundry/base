@@ -16,13 +16,23 @@ def doctor_command(
     owner = ops.require_owner(args)
     resolved = resolved or resolve_project_config(args, owner)
     schema = schema_for_config(args, resolved.config)
-    render_config_resolution(resolved)
     owner_info = ops.find_owner_and_project(owner, args.project_title or "")
     if owner_info.project is None:
+        render_config_resolution(resolved)
         print(f"MISSING Project {args.project_title}")
         return base_cli.ExitCode.FAILURE
     fields = ops.fetch_project_fields(owner_info.project.project_id)
     workflows = ops.fetch_project_workflows(owner_info.project.project_id)
+    view_error: ProjectError | None = None
+    try:
+        views = ops.fetch_project_views(owner_info.project.project_id)
+    except ProjectTransportError:
+        raise
+    except ProjectError as exc:
+        views = ()
+        view_error = exc
+
+    render_config_resolution(resolved)
     render_legacy_schema_fields(fields, schema)
     status_findings = ops.compare_schema(fields, schema) + tuple(
         Finding(
@@ -37,17 +47,10 @@ def doctor_command(
     for finding in status_findings:
         separator = " " if finding.status == "workflow" else ""
         print(f"{finding.status.upper():<8}{separator}{finding.name}  {finding.message}")
-    try:
-        view_analysis = analyze_project_views(
-            fields,
-            ops.fetch_project_views(owner_info.project.project_id),
-            resolved.config,
-        )
-    except ProjectTransportError:
-        raise
-    except ProjectError as exc:
-        print(f"WARNING  Project view readback unavailable; schema result is unchanged: {exc}")
+    if view_error is not None:
+        print(f"WARNING  Project view readback unavailable; schema result is unchanged: {view_error}")
     else:
+        view_analysis = analyze_project_views(fields, views, resolved.config)
         for finding in view_analysis.findings:
             print(f"{finding.status.upper():<16}{finding.name}  {finding.message}")
     if not status_findings:
