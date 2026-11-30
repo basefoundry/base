@@ -1,10 +1,10 @@
 # Base Governance Design
 
-**Version:** 1.8, 29 November 2026
+**Version:** 1.9, 30 November 2026
 **Owner:** Ramesh (codeforester)
-**Status:** v1.8 amendment tracked in #2727; earlier decisions accepted through PR #2725 (#2719); implementation proceeds through the companion plan's issue/PR trains
+**Status:** v1.9 amendment tracked in #2732; earlier decisions accepted through PR #2731 (#2727); implementation proceeds through the companion plan's issue/PR trains
 **Intended home:** `docs/governance/DESIGN.md` in `basefoundry/base`
-**Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.8, which sequences the proposed work
+**Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.9, which sequences the proposed work
 
 **Sources consolidated:** Base Direction Memo v12 (19 Oct 2026); Base Working Notes Parts 1–37 (22 Oct–2 Nov 2026); the supplied governance drafts (3 Nov 2026); current Base workflow, configuration, review and documentation contracts; Ramesh's clarifications (7–23 Nov 2026); and accepted implementation plan v4.4.
 
@@ -413,7 +413,7 @@ Existing language-specific and architectural rules remain in their canonical sta
 | GitHub feature | Canonical purpose | Base use |
 |---|---|---|
 | **Issue Type** | Classifies the kind of work | Native `Task`, `Bug`, `Feature` today; assess any additional types only through a separate migration. |
-| **Project fields** | Operational tracking and per-repository workflow | Status, Area and Initiative. Priority and Size remain here only while a repository's source setting is unset or as the one-release rollback fields in §10.2. |
+| **Project fields** | Operational tracking and per-repository workflow | Status, Area and Initiative. Priority and Size remain here while a repository's source setting is unset or as rollback fields under §10.2: Stage 4 repositories keep them for one release, while Base Project #10 deletes them before the first release that ships its cutover. |
 | **Issue Fields** | Organization-wide structured metadata on issues | Priority, Effort, Risk tier, Start date and Target date. All five fields are Public and pinned to every Issue Type. Each repository's `.github/base-project.yml` selects which source `basectl` and Project Intake use; see §10.2. |
 | **Labels** | Cross-cutting tags and repository workflow signals | Current category labels drive branch policy; other labels such as `good first issue` and `help wanted` remain plain labels. |
 | **Milestone** | Release planning | Native issue milestone; not copied to PR Project fields. |
@@ -435,7 +435,9 @@ Existing language-specific and architectural rules remain in their canonical sta
 | **Milestone** | Native issue milestone | Repository-local release or planning window. | No. |
 | **Issue Type** | Native issue Type: Task, Bug, Feature | Classifies work; it is not a category label. | At Ready. |
 
-**Migration and source of truth (Appendix E, decisions 23–24).** Package 8 migrates Base Project #10 and its template, Project #7. First export the before-state, then write issue-field values for every Project #10 item (open and closed), read them back and compare counts; test the procedure on `basefoundry/app-scratch` first. The issue field is the source of truth from each repository's migration onward. The unused Project `Target date` fields are deleted during migration. Keep the legacy Project Priority and Size fields for one release as rollback fields, renamed `Legacy priority` and `Legacy size` and hidden from views. A follow-up deletes them after that release using §10.3's export-first rule.
+**Migration and source of truth (Appendix E, decisions 23–24 and 33).** Package 8 migrates Base Project #10 and its template, Project #7. First export the before-state, then write issue-field values for every Project #10 item (open and closed), read them back and compare counts; test the procedure on `basefoundry/app-scratch` first. The issue field is the source of truth from each repository's migration onward. The unused Project `Target date` fields are deleted during migration. Stage 4 repositories keep the legacy Project Priority and Size fields for one release as rollback fields, renamed `Legacy priority` and `Legacy size` and hidden from views; a follow-up deletes them after that release using §10.3's export-first rule. Base Project #10 instead deletes both Legacy fields before the first release that ships its cutover (v1.11.0), after a final export, under Ramesh's 29 November 2026 decision (Appendix E, decision 33).
+
+**Base rollback after deletion.** Re-create `Legacy priority` with options P0, P1, P2 and P3, and `Legacy size` with options T, S, M and L. Reverse-copy every Project #10 item's current issue-field Priority and Effort into the re-created fields with `copy-fields --direction issue-to-project`. The reverse copy writes one Project-field value per request, with eight seconds between requests: allow about six hours of pacing for both fields at the migration's item count, plus field creation, API and verification time. Read back and verify all copied values against the mapped issue-field values, with zero mismatches; only then switch Base's config to `project_fields`. Risk tier and dates remain in issue fields under the source-setting rules below.
 
 Each repository's `.github/base-project.yml` field-source setting tells `basectl` and Project Intake which fields to use:
 - **Not set (default):** preserve current behavior. Priority and Size come from Project fields; no Risk tier or dates are read. Other `basefoundry` repositories remain here until their own migration.
@@ -454,7 +456,7 @@ Today, cli/python/base_github_projects/project_model.py defines shared defaults 
 
 Map area: docs to the current Area Docs and area: runtime to Runtime. There is no current Area named Release or Community, so area: release and area: community have no automatic mapping. Keep those labels and current Area values on open items until package 22 supplies an approved active option or a maintainer selects an existing valid Area with a recorded rationale. Then remove the legacy label. Stop assigning retired labels, remove them from open issues after mapping, and preserve their associations on closed issues. Do not delete a repository label if that erases closed-issue history.
 
-Project field-option retirement is separate: first move every open item carrying the old option to an active option. Keep the legacy Project Priority and Size fields, renamed `Legacy priority` and `Legacy size` and hidden from views, for one release as rollback; after that release, delete them in a follow-up using the export-first procedure. Prefer keeping other unused options as retired; if deleting one is necessary, export and preserve the item/value mapping first, and state that GitHub clears the option from both open and closed items. A value remap such as P0→Urgent is a migration, not retirement. Before deleting any Project option, verify the backup and rollback map.
+Project field-option retirement is separate: first move every open item carrying the old option to an active option. Stage 4 repositories keep the legacy Project Priority and Size fields, renamed `Legacy priority` and `Legacy size` and hidden from views, for one release as rollback; after that release, delete them in a follow-up using the export-first procedure. Base Project #10 follows §10.2's exception: delete both Legacy fields after a final export, before the first release that ships its cutover (Appendix E, decision 33). Prefer keeping other unused options as retired; if deleting one is necessary, export and preserve the item/value mapping first, and state that GitHub clears the option from both open and closed items. A value remap such as P0→Urgent is a migration, not retirement. Before deleting any Project option, verify the backup and rollback map.
 
 Dependabot's generated python:uv label is not an exception to the flat-label rule. Override it in base-cli/.github/dependabot.yml with the existing plain dependencies label; verify that config in its own migration.
 
@@ -1077,9 +1079,9 @@ Public sources behind the choices in this document:
 
 Internal sources: Base Direction Memo v12; Base Working Notes Parts 1–37; Base Governance Implementation Plan (2 Nov 2026); Base Documentation Governance — Working Draft for 1.11 (Codex, 21 Oct 2026).
 
-## Appendix E. Maintainer clarifications recorded 8–28 November 2026
+## Appendix E. Maintainer clarifications recorded 8–29 November 2026
 
-These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November; item 31 records #2719's Status-writer decision from 27 November; item 32 records #2727's one-PR rule and dashboard-gap narrowing from 27–28 November.
+These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November; item 31 records #2719's Status-writer decision from 27 November; item 32 records #2727's one-PR rule and dashboard-gap narrowing from 27–28 November; item 33 records #2732's Base-only Legacy-field deletion decision from 29 November.
 
 1. Keep Triage between Backlog and Ready, and use separate repository-owned issue and PR round limits, each initially three.
 2. Draft PRs keep the issue In Progress. Use delivery slices rather than fixed PR numbers. In Review requires reviewable evidence for every slice; Done requires every slice merged or an explicit maintainer-approved terminal disposition.
@@ -1115,6 +1117,8 @@ These decisions are incorporated in the current body and supersede any inconsist
 31. (27 Nov) **#2719, Status writers.** Pull request linked to issue stays off on every Base Project, and Sync with issue status stays off. Ramesh disabled the workflow on all ten Projects on 27 November after the unexpected Status writes recorded in #2719. Turning either setting on requires a maintainer decision and a DESIGN change. This supersedes decision 18 and the last sentence of decision 19 (the linked-PR process-miss signal); both entries remain unchanged as historical records. The current process-miss signal and audit are in §5.2. The other five built-in workflows remain enabled and their transitions remain subject to the audit.
 
 32. (27–28 Nov) **#2727, one-PR after-merge evidence and navigation.** A one-PR issue whose acceptance needs the merged change uses `Part of #N`, as Ramesh decided on 27 November. After merge, whoever records the after-merge evidence links the merged PR through Development or `addCloseIssueReferences` and confirms that the issue is still open; never link an open PR for this step. Ramesh accepts the evidence and closes the issue under §5.2. On 28 November he limited the accepted dashboard gap to multi-PR issues. This amends only #2719's dashboard decision in §8.7. Decision 31's disabled-workflow and sync requirements and §8.2's description-based linked-PR definition remain unchanged; an open `Part of` PR still counts for §5.2's process-miss signal and §8.3 before it has a native GitHub link.
+
+33. (29 Nov) **#2732, Base's Legacy-field deletion before its first cutover release.** Project #10 deletes `Legacy priority` and `Legacy size` before v1.11.0, the first release that ships Base's issue-field cutover, after a final export verifies that the issue fields carry every Legacy value: zero Legacy-only values, zero mapped mismatches and no unmapped Legacy option for Priority or Effort. This amends decision 23 for Project #10 only; decision 23 remains unchanged as history. Stage 4 repositories keep their Legacy fields for one release after their own migrations, and their per-repository field-source rules remain unchanged. A Base rollback after deletion re-creates both fields with their options, reverse-copies every value from the issue fields (about six hours of pacing), verifies the copied values against the issue fields, and only then switches Base's config to `project_fields`, as described in §10.2.
 
 ## Appendix F. Disposition of original B1–B18 items
 
