@@ -356,7 +356,7 @@ EOF
     [[ "$output" == *"gh_areas=auth issue pr branch worktree project review"* ]]
     [[ "$output" == *"gh_auth_commands=status refresh"* ]]
     [[ "$output" == *"gh_auth_refresh_options=--hostname --scope --scopes --clipboard --help"* ]]
-    [[ "$output" == *"gh_project_commands=doctor configure issue"* ]]
+    [[ "$output" == *"gh_project_commands=doctor views configure issue"* ]]
     [[ "$output" == *"gh_project_configure_options=--project --owner --schema --config --copy-fields-from --initiative-option --repo --replace-project --dry-run"* ]]
     [[ "$output" == *"gh_project_issue_set_fields_options=--repo --project --owner --config --allow-cross-repo --status --priority --area --initiative --size --dry-run"* ]]
     [[ "$output" == *"gh_worktree_commands=prune"* ]]

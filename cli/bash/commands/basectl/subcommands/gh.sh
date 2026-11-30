@@ -360,11 +360,12 @@ base_gh_project_usage() {
     cat <<'EOF'
 Usage:
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
+  basectl gh project views --project <title> [--owner <login>] [--config <path>]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
   basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--allow-cross-repo] [field options...]
 
 Purpose:
-  Diagnose, configure, and update GitHub Project metadata for Base-managed repositories.
+  Diagnose, preview standard views, configure, and update GitHub Project metadata for Base-managed repositories.
 
 Notes:
   - Project operations delegate to Base's Python Project engine.
@@ -390,6 +391,21 @@ Options:
   --project <title>  Project title to inspect.
   --owner <login>    Project owner.
   --schema base-project  Project schema. This is the only supported value.
+  --config <path>    Project intake config; overrides checkout discovery.
+  -h, --help         Show this help text.
+EOF
+            ;;
+        views)
+            cat <<'EOF'
+Usage:
+  basectl gh project views --project <title> [--owner <login>] [--config <path>]
+
+Purpose:
+  Preview Base's standard Project views and report view drift. This command is read-only.
+
+Options:
+  --project <title>  Project title to inspect.
+  --owner <login>    Project owner.
   --config <path>    Project intake config; overrides checkout discovery.
   -h, --help         Show this help text.
 EOF
@@ -1079,7 +1095,7 @@ base_gh_do_project() {
         base_gh_project_issue_copy_fields_usage
         return 0
     fi
-    if [[ "${1:-}" == doctor || "${1:-}" == configure ]] && base_gh_args_request_help "$@"; then
+    if [[ "${1:-}" == doctor || "${1:-}" == configure || "${1:-}" == views ]] && base_gh_args_request_help "$@"; then
         base_gh_project_leaf_usage "$1"
         return $?
     fi

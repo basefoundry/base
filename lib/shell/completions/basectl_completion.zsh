@@ -1168,9 +1168,17 @@ _base_basectl_completion() {
                     ;;
                 project)
                     case "${words[4]:-}" in
+                        views)
+                            _arguments '2:gh area:(auth issue pr branch worktree project review)' \
+                                '3:project command:(doctor views configure issue)' \
+                                '--project[GitHub Project title]:title:' \
+                                '--owner[GitHub Project owner]:owner:' \
+                                '--config[Project intake config]:path:_files' \
+                                '(-h --help)'{-h,--help}'[Show help text]'
+                            ;;
                         doctor)
                             _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)' \
+                                '3:project command:(doctor views configure issue)' \
                                 '--project[GitHub Project title]:title:' \
                                 '--owner[GitHub Project owner]:owner:' \
                                 '--schema[Project metadata schema]:schema:(base-project)' \
@@ -1179,7 +1187,7 @@ _base_basectl_completion() {
                             ;;
                         configure)
                             _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)' \
+                                '3:project command:(doctor views configure issue)' \
                                 '--project[GitHub Project title]:title:' \
                                 '--owner[GitHub Project owner]:owner:' \
                                 '--schema[Project metadata schema]:schema:(base-project)' \
@@ -1194,7 +1202,7 @@ _base_basectl_completion() {
                         issue)
                             if [[ "${words[5]:-}" == copy-fields ]]; then
                                 _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                    '3:project command:(doctor configure issue)' \
+                                    '3:project command:(doctor views configure issue)' \
                                     '4:issue command:(set-fields copy-fields)' \
                                     '--project[GitHub Project title]:title:' \
                                     '--owner[GitHub Project owner]:owner:' \
@@ -1204,7 +1212,7 @@ _base_basectl_completion() {
                                     '(-h --help)'{-h,--help}'[Show help text]'
                             else
                                 _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                    '3:project command:(doctor configure issue)' \
+                                    '3:project command:(doctor views configure issue)' \
                                     '4:issue command:(set-fields copy-fields)' \
                                     '5:issue number:' \
                                     '--repo[GitHub repository]:repo:' \
@@ -1223,7 +1231,7 @@ _base_basectl_completion() {
                             ;;
                         *)
                             _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)'
+                                '3:project command:(doctor views configure issue)'
                             ;;
                     esac
                     ;;

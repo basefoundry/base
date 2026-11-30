@@ -12,6 +12,7 @@ from base_github_projects import engine, project_rest
 
 LINKED_PR_WORKFLOW = "Pull request linked to issue"
 SKIPPED_CHECK = "INFO    Workflow check skipped (REST fallback)"
+SKIPPED_VIEWS = "INFO    View check skipped (REST fallback)"
 FIXTURE = Path(__file__).resolve().parents[4] / "tests" / "fixtures" / "project-workflows.json"
 
 
@@ -58,6 +59,7 @@ def test_graphql_doctor_checks_recorded_workflows(
         return workflow_response(variant)
 
     monkeypatch.setattr(engine, "run_graphql", run)
+    monkeypatch.setattr(engine, "fetch_project_views", lambda _: ())
     status = engine.doctor_command(engine.ProjectArguments(
         area="project", command="doctor", owner="basefoundry", project_title="base",
     ))
@@ -118,6 +120,7 @@ def test_rest_doctor_skips_workflows_without_changing_schema_exit(
     output = capsys.readouterr().out
     assert status == (0 if healthy_schema else 1)
     assert SKIPPED_CHECK in output
+    assert SKIPPED_VIEWS in output
     assert "WORKFLOW " not in output
     assert ("OK      Project base (REST fallback)" if healthy_schema else "Status field is missing.") in output
 
@@ -140,6 +143,7 @@ def test_workflow_transport_failure_uses_rest_skip(
     output = capsys.readouterr()
     assert status == (0 if healthy_schema else 1)
     assert SKIPPED_CHECK in output.out
+    assert SKIPPED_VIEWS in output.out
     assert "using REST Projects API" in output.err
     assert output.out.count("Config:") == 1
 
@@ -166,3 +170,42 @@ def test_workflow_transport_fallback_reports_legacy_fields_once(
     assert output.count("Using Legacy priority for Priority") == 1
     assert output.count("Config:") == 1
     assert SKIPPED_CHECK in output
+
+
+def test_view_transport_fallback_does_not_print_graphql_findings(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    transport = mock_project(monkeypatch, True)
+    fields = tuple(
+        replace(field, name=f"Legacy {field.name.lower()}")
+        if field.name in {"Priority", "Size"} else field
+        for field in schema_fields()
+    )
+    monkeypatch.setattr(engine, "fetch_project_fields", lambda _: fields)
+    transport.fetch_project_fields = lambda _: fields
+
+    def run(query: str, variables: dict) -> dict:
+        del variables
+        if "workflows(first: 100" in query:
+            return workflow_response("enabled")
+        if "views(first: 100" in query:
+            raise engine.ProjectTransportError("GraphQL quota exhausted")
+        raise AssertionError(f"Unexpected GraphQL query: {query}")
+
+    monkeypatch.setattr(engine, "run_graphql", run)
+    monkeypatch.setattr(engine, "RestProjectTransport", lambda: transport)
+    status = engine.doctor_command(engine.ProjectArguments(
+        area="project", command="doctor", owner="basefoundry", project_title="base",
+    ))
+    output = capsys.readouterr()
+
+    assert status == 0
+    assert "WORKFLOW " not in output.out
+    assert output.out.count("Using Legacy priority for Priority") == 1
+    assert output.out.count("Using Legacy size for Size") == 1
+    assert output.out.count("Config:") == 1
+    assert SKIPPED_CHECK in output.out
+    assert SKIPPED_VIEWS in output.out
+    assert output.out.endswith("OK      Project base (REST fallback)\n")
+    assert "using REST Projects API" in output.err

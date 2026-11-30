@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from io import StringIO
+
 import pytest
 
 from base_github_projects import engine
@@ -93,3 +95,30 @@ def test_parse_project_issue_copy_fields_rejects_missing_direction() -> None:
         assert "requires --direction" in str(exc)
     else:
         raise AssertionError("copy-fields must require an explicit direction")
+
+
+def test_parse_read_only_project_views_accepts_only_project_owner_and_config() -> None:
+    args = engine.parse_args((
+        "project", "views", "--project", "base", "--owner", "basefoundry", "--config", ".github/base-project.yml",
+    ))
+
+    assert args.command == "views"
+    assert args.project_title == "base"
+    assert args.owner == "basefoundry"
+    assert args.config_path == ".github/base-project.yml"
+    assert args.write is False
+
+    for option in ("--write", "--recreate", "--journal", "--schema"):
+        try:
+            engine.parse_args(("project", "views", "--project", "base", option))
+        except engine.ProjectUsageError as exc:
+            assert "Unknown option" in str(exc)
+        else:
+            raise AssertionError(f"S1 project views unexpectedly accepted {option}")
+
+
+def test_project_usage_includes_the_s1_views_surface() -> None:
+    output = StringIO()
+    engine.project_parser.print_usage(file=output)
+
+    assert "project views --project <title> [--owner <login>] [--config <path>]" in output.getvalue()

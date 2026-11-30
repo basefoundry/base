@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 from datetime import date
+from typing import Any
 
 import base_cli
 from base_cli_profile import base_cli_app
@@ -16,7 +17,7 @@ from .project_parser import OptionState, apply_project_option, apply_spaced_opti
 from .project_parser import parse_project_options, print_usage, require_project_title, state_to_args
 # pylint: enable=unused-import
 from .project_configure import standard_template_view_errors
-from .project_config_resolution import resolve_project_config
+from .project_config_resolution import render_config_resolution, resolve_project_config
 from .project_item_fields import FieldCopySummary
 from .project_item_fields import apply_missing_project_item_defaults as _apply_missing_project_item_defaults
 from .project_item_fields import copy_missing_project_item_fields as _copy_missing_project_item_fields
@@ -30,7 +31,8 @@ from .project_git import split_repo
 from .project_model import BASE_PROJECT_SCHEMA, DEFAULT_TEMPLATE_PROJECT
 from .project_model import ConfigureAction, FieldUpdate, Finding, OwnerInfo
 from .project_model import ProjectArguments, ProjectField, ProjectInfo, ProjectIssueData
-from .project_model import ProjectItemState, ProjectSchema, ProjectView, ProjectWorkflow
+from .project_model import ProjectItemState, ProjectSchema, ProjectView, ProjectViewField, ProjectViewSort
+from .project_model import ProjectWorkflow
 from .project_model import SelectFieldSpec, SelectOption
 from .project_operations import ProjectOperations
 from .project_schema import ISSUE_DEFAULT_OUTPUT_ORDER  # pylint: disable=unused-import
@@ -51,6 +53,7 @@ from .project_schema import schema_with_extra_options  # pylint: disable=unused-
 from .project_schema import schema_with_initiatives  # pylint: disable=unused-import
 from .project_schema import schema_with_project_config  # pylint: disable=unused-import
 # pylint: enable=unused-import
+from .project_views_command import views_command as standard_views_command
 from .project_errors import ProjectAuthError, ProjectError, ProjectTransportError
 # pylint: disable=unused-import
 from .project_graphql import GITHUB_GRAPHQL_TIMEOUT_SECONDS, is_project_scope_error, run_graphql
@@ -111,6 +114,8 @@ def parse_args(arguments: tuple[str, ...]) -> ProjectArguments:
 def run_command(args: ProjectArguments) -> int:
     if args.command == "doctor":
         return doctor_command(args)
+    if args.command == "views":
+        return views_command(args)
     if args.command == "configure":
         return configure_command(args)
     if args.command == "issue-set-fields":
@@ -170,6 +175,7 @@ def doctor_command(args: ProjectArguments) -> int:
     try:
         return command(args, ops=project_operations(), resolved=resolved)
     except ProjectTransportError as exc:
+        render_config_resolution(resolved)
         print(
             f"WARNING: GraphQL Project transport unavailable; using REST Projects API: {exc}",
             file=sys.stderr,
@@ -180,6 +186,12 @@ def doctor_command(args: ProjectArguments) -> int:
             compare_schema=compare_schema,
             resolved=resolved,
         )
+
+
+def views_command(args: ProjectArguments) -> int:
+    owner = require_owner(args)
+    resolved = resolve_project_config(args, owner)
+    return standard_views_command(args, project_operations(), resolved=resolved)
 
 
 def configure_command(args: ProjectArguments) -> int:
@@ -446,7 +458,47 @@ def fetch_project_views(project_id: str) -> tuple[ProjectView, ...]:
     node = payload["data"].get("node")
     if node is None:
         raise ProjectError("GitHub Project was not found.")
-    return tuple(ProjectView(raw["name"], raw["layout"]) for raw in node["views"]["nodes"])
+    views: list[ProjectView] = []
+    for raw in node["views"]["nodes"]:
+        configuration = raw.get("configuration") or {}
+        visible_fields = _view_fields(configuration.get("visibleFields"))
+        group_by_fields = _view_fields(raw.get("groupByFields"))
+        vertical_group_by_fields = _view_fields(raw.get("verticalGroupByFields"))
+        sorts = tuple(
+            ProjectViewSort(_view_field(sort["field"]), str(sort["direction"]).upper())
+            for sort in raw.get("sortByFields", {}).get("nodes", ())
+            if sort.get("field") is not None
+        )
+        views.append(
+            ProjectView(
+                name=raw["name"],
+                layout=raw["layout"],
+                view_id=raw.get("id"),
+                number=raw.get("number"),
+                filter=raw.get("filter") or None,
+                # GitHub's `fields` connection is in creation order. Display order is
+                # defined by configuration.visibleFields, so only that connection is read.
+                visible_fields=visible_fields,
+                group_by_fields=group_by_fields,
+                vertical_group_by_fields=vertical_group_by_fields,
+                sort_by_fields=sorts,
+            )
+        )
+    return tuple(views)
+
+
+def _view_fields(connection: dict[str, Any] | None) -> tuple[ProjectViewField, ...]:
+    if not connection:
+        return ()
+    return tuple(_view_field(raw) for raw in connection.get("nodes", ()) if raw is not None)
+
+
+def _view_field(raw: dict[str, Any]) -> ProjectViewField:
+    return ProjectViewField(
+        field_id=str(raw["id"]),
+        name=str(raw["name"]),
+        is_issue_field=bool(raw.get("isIssueField", False)),
+    )
 
 
 def verify_standard_template_views(views: tuple[ProjectView, ...]) -> None:

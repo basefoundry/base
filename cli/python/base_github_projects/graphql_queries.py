@@ -39,12 +39,44 @@ FETCH_PROJECT_VIEWS = """
 query($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
-      views(first: 20) {
-        nodes { name layout }
+      views(first: 100) {
+        nodes {
+          id
+          number
+          name
+          layout
+          filter
+          configuration {
+            visibleFields(first: 50) {
+              nodes {
+                ...ViewFieldIdentity
+              }
+            }
+          }
+          groupByFields(first: 10) {
+            nodes {
+              ...ViewFieldIdentity
+            }
+          }
+          verticalGroupByFields(first: 10) {
+            nodes {
+              ...ViewFieldIdentity
+            }
+          }
+          sortByFields(first: 10) {
+            nodes {
+              direction
+              field {
+                ...ViewFieldIdentity
+              }
+            }
+          }
+        }
       }
     }
   }
 }
+fragment ViewFieldIdentity on ProjectV2FieldCommon { id name isIssueField }
 """
 
 CREATE_PROJECT = """
