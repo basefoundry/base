@@ -963,18 +963,29 @@ Useful views:
 
 - Backlog table for open Backlog issues
 - Board by status
-- By Status table
+- By Status table, grouped by Status, with columns in this order: Title, Linked
+  pull requests, Status, Priority, Effort, Risk tier, Milestone, Labels, Created,
+  Closed, Area, Initiative, Assignees, Start date, Target date, Updated,
+  Reviewers, Parent issue, Sub-issues progress, Repository. Its descending sort
+  by Closed is a manual UI setting because the API cannot set sorts on Created,
+  Updated, or Closed. Doctor compares the live setting and says whether it
+  already matches, needs a UI change, or includes an extra value to remove.
 - Roadmap timeline
 
 `basectl gh project views --project <title> [--owner <login>] [--config <path>]`
 previews drift from Base's four-view definition. Add `--write` to create missing
 views and configured issue fields and to update layout, filter and visible
-columns in place. Grouping, board-column and sort drift stays deferred unless
-you also pass `--write --recreate --journal <path>`. The journal is created exclusively
-with mode `0600`, records each original view before writes, and lets a rerun
-resume by recorded view IDs. Recreation changes the view URL; keep the journal
-for recovery. Roadmap date fields and column widths still need manual changes.
-Views outside the four standard names are left alone.
+columns in place. REST creation does not preserve display-column order and
+rejects Created, Updated and Closed fields, so Base immediately applies the full
+ordered column list with GraphQL before checking the readback. Grouping or sort
+settings on those three fields are reported as manual UI work and never trigger
+recreation; set By Status's Closed descending sort in the UI. Other grouping,
+board-column and sort drift stays deferred unless you also pass
+`--write --recreate --journal <path>`. The journal is created exclusively with
+mode `0600`, records each original view before writes, and lets a rerun resume by
+recorded view IDs. Recreation changes the view URL; keep the journal for
+recovery. Roadmap date fields and column widths still need manual changes. Views
+outside the four standard names are left alone.
 
 If a repo Project exists with nonstandard views such as GitHub's default
 `View 1`, repair it with `basectl repo configure --replace-project`. Base

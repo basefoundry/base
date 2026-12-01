@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from dataclasses import fields as dataclass_fields
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ from base_github_projects.project_model import (
 )
 from base_github_projects.project_operations import ProjectOperations
 from base_github_projects.project_views import STANDARD_VIEW_SPECS, analyze_project_views, resolve_view_field
+from base_github_projects import project_views
 from base_github_projects.project_views_command import views_command
 
 
@@ -18,10 +20,12 @@ def fields_for_all_modes() -> tuple[ProjectField, ...]:
     regular_names = (
         "Title", "Linked pull requests", "Status", "Priority", "Size", "Created", "Milestone",
         "Area", "Initiative", "Updated", "Closed", "Labels", "Assignees", "Sub-issues progress",
+        "Reviewers", "Parent issue", "Repository",
     )
     issue_names = ("Priority", "Effort", "Risk tier", "Start date", "Target date")
+    data_types = {"Created": "CREATED", "Updated": "UPDATED", "Closed": "CLOSED"}
     return tuple(
-        [ProjectField(f"project-{name}", name, "TEXT") for name in regular_names]
+        [ProjectField(f"project-{name}", name, data_types.get(name, "TEXT")) for name in regular_names]
         + [ProjectField(f"issue-{name}", name, "SINGLE_SELECT", is_issue_field=True) for name in issue_names]
     )
 
@@ -40,8 +44,10 @@ def test_standard_view_spec_pins_layout_filters_columns_grouping_and_sort() -> N
     assert STANDARD_VIEW_SPECS[0].group_by == ("Effort",)
     assert [(item.field, item.direction) for item in STANDARD_VIEW_SPECS[0].sort_by] == [("Priority", "ASC")]
     assert STANDARD_VIEW_SPECS[1].columns == (
-        "Title", "Linked pull requests", "Status", "Priority", "Risk tier", "Effort",
-        "Milestone", "Created", "Closed", "Labels", "Area", "Initiative", "Assignees",
+        "Title", "Linked pull requests", "Status", "Priority", "Effort", "Risk tier",
+        "Milestone", "Labels", "Created", "Closed", "Area", "Initiative", "Assignees",
+        "Start date", "Target date", "Updated", "Reviewers", "Parent issue",
+        "Sub-issues progress", "Repository",
     )
     assert STANDARD_VIEW_SPECS[1].group_by == ("Status",)
     assert [(item.field, item.direction) for item in STANDARD_VIEW_SPECS[1].sort_by] == [("Closed", "DESC")]
@@ -146,6 +152,7 @@ def test_view_preview_is_read_only_and_reports_deferred_and_manual_items(capsys)
 
 def test_doctor_view_findings_do_not_change_schema_exit_code(capsys) -> None:
     owner = "basefoundry"
+    rest_calls: list[str] = []
     ops = SimpleNamespace(
         require_owner=lambda args: owner,
         find_owner_and_project=lambda *_: OwnerInfo(
@@ -158,8 +165,13 @@ def test_doctor_view_findings_do_not_change_schema_exit_code(capsys) -> None:
                 "Backlog", "TABLE_LAYOUT", "backlog-id", 1, None, (),
                 (ProjectViewField("wrong-group", "Area"),),
             ),
+            ProjectView(
+                "By Status", "TABLE_LAYOUT", "status-id", 2, None,
+                sort_by_fields=(ProjectViewSort(ProjectViewField("project-Closed", "Closed"), "DESC"),),
+            ),
             ProjectView("Notes", "TABLE_LAYOUT"),
         ),
+        fetch_rest_project_fields=lambda *_: rest_calls.append("called"),
         compare_schema=lambda *_: (),
     )
     args = ProjectArguments(area="project", command="doctor", project_title="base", owner=owner)
@@ -178,8 +190,105 @@ def test_doctor_view_findings_do_not_change_schema_exit_code(capsys) -> None:
     assert "VIEW-SKIPPED" in output
     assert "VIEW-UNMANAGED" in output
     assert "VIEW-MANUAL" in output
+    assert any(
+        line.startswith("VIEW-MANUAL")
+        and "By Status" in line
+        and "Sort by Closed DESC is a manual setting; the view already has it." in line
+        for line in output.splitlines()
+    )
+    assert not any("VIEW-DEFERRED     By Status" in line for line in output.splitlines())
     assert output.endswith("OK      Project base\n")
     assert "S1" not in output and "S2" not in output
+    assert not rest_calls
+
+
+def test_graphql_only_grouping_is_manual_and_never_deferred(monkeypatch) -> None:
+    spec = replace(STANDARD_VIEW_SPECS[1], group_by=("Closed",), sort_by=())
+    monkeypatch.setattr(project_views, "STANDARD_VIEW_SPECS", (spec,))
+    fields = fields_for_all_modes()
+    view = ProjectView(
+        "By Status", "TABLE_LAYOUT", "status-id", 2, None,
+        group_by_fields=(ProjectViewField("project-Closed", "Closed"),),
+    )
+
+    analysis = analyze_project_views(fields, (view,), ProjectConfig(field_source="issue_fields"))
+
+    assert any(
+        finding.status == "view-manual"
+        and "Grouping by Closed is a manual setting; the view already has it." in finding.message
+        for finding in analysis.findings
+    )
+    assert not any(finding.status == "view-deferred" for finding in analysis.findings)
+
+
+def test_manual_sort_finding_describes_different_or_missing_live_sort() -> None:
+    fields = fields_for_all_modes()
+    priority = ProjectViewField("project-Priority", "Priority")
+    cases = (
+        ((ProjectViewSort(priority, "ASC"),), "the view currently sorts by Priority ASC"),
+        ((), "the view has no sort"),
+    )
+    for sorts, expected_state in cases:
+        view = ProjectView("By Status", "TABLE_LAYOUT", "status-id", 2, sort_by_fields=sorts)
+        analysis = analyze_project_views(fields, (view,), ProjectConfig(field_source="issue_fields"))
+        assert any(
+            finding.status == "view-manual"
+            and finding.name == "By Status"
+            and "Set sort to Closed DESC in the UI" in finding.message
+            and expected_state in finding.message
+            for finding in analysis.findings
+        )
+
+
+def test_manual_sort_and_group_not_in_spec_are_reported_for_removal() -> None:
+    fields = fields_for_all_modes()
+    created = ProjectViewField("project-Created", "Created", data_type="CREATED")
+    effort = ProjectViewField("issue-Effort", "Effort", is_issue_field=True)
+    backlog = ProjectView("Backlog", "TABLE_LAYOUT", "backlog-id", 1,
+                          group_by_fields=(effort,),
+                          sort_by_fields=(ProjectViewSort(created, "DESC"),))
+    by_status = ProjectView("By Status", "TABLE_LAYOUT", "status-id", 2,
+                            group_by_fields=(created,))
+
+    analysis = analyze_project_views(
+        fields, (backlog, by_status), ProjectConfig(field_source="issue_fields")
+    )
+
+    assert any(
+        finding.status == "view-manual"
+        and finding.name == "Backlog"
+        and finding.message == "Remove the sort by Created DESC in the UI; the spec doesn't include it."
+        for finding in analysis.findings
+    )
+    assert any(
+        finding.status == "view-manual"
+        and finding.name == "By Status"
+        and finding.message == "Remove the grouping by Created in the UI; the spec doesn't include it."
+        for finding in analysis.findings
+    )
+    assert not any(finding.status == "view-deferred" for finding in analysis.findings)
+
+
+def test_plain_view_preview_names_reserved_replacement_and_write_refusal(capsys) -> None:
+    owner = "basefoundry"
+    ops = SimpleNamespace(
+        require_owner=lambda _args: owner,
+        find_owner_and_project=lambda *_: OwnerInfo(
+            "owner-id", owner, ProjectInfo("project-id", "base", 10, owner, "Organization")
+        ),
+        fetch_project_fields=lambda _: fields_for_all_modes(),
+        fetch_project_views=lambda _: (
+            ProjectView("By Status (basectl replacement)", "TABLE_LAYOUT", "reserved-view", 9),
+        ),
+    )
+    args = ProjectArguments(area="project", command="views", project_title="base", owner=owner)
+
+    status = views_command(args, ops, resolved=ResolvedProjectConfig(config=ProjectConfig(field_source="issue_fields")))
+    output = capsys.readouterr().out
+
+    assert status == 0
+    assert "Reserved replacement 'By Status (basectl replacement)' exists" in output
+    assert "--write will refuse until it is resumed with --write --recreate --journal <path>" in output
 
 
 def test_unset_mode_preview_reports_unresolved_required_fields() -> None:

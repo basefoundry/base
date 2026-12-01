@@ -145,7 +145,6 @@ def project_operations() -> ProjectOperations:
         create_single_select_field=create_single_select_field,
         fetch_issue_id=fetch_issue_id,
         fetch_project_fields=fetch_project_fields,
-        fetch_rest_project_fields=fetch_rest_project_fields,
         fetch_project_issue_items=fetch_project_issue_items,
         organization_issue_field_ids=organization_issue_field_ids,
         organization_issue_field_node_ids=organization_issue_field_node_ids,
@@ -594,10 +593,6 @@ def delete_project_view(view_id: str) -> None:
     view = payload.get("data", {}).get("deleteProjectV2View", {}).get("projectV2View")
     if not view or view.get("id") != view_id:
         raise ProjectError("GitHub did not confirm the Project view deletion.")
-
-
-def fetch_rest_project_fields(project: ProjectInfo) -> tuple[ProjectField, ...]:
-    return RestProjectTransport().fetch_project_fields(project)
 
 
 def create_project_view(project: ProjectInfo, payload: dict[str, object]) -> dict[str, object]:

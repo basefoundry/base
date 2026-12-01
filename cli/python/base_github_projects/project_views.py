@@ -12,6 +12,7 @@ from .project_model import Finding, ProjectField, ProjectView, ProjectViewField,
 BACKLOG_FILTER = 'is:issue is:open status:"Backlog"'
 ISSUE_FIELD_COLUMNS = {"Priority", "Effort", "Risk tier", "Start date", "Target date"}
 UNSET_SKIPPED_COLUMNS = {"Risk tier", "Start date", "Target date"}
+REST_UNSUPPORTED_VIEW_DATA_TYPES = {"CREATED", "UPDATED", "CLOSED"}
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,10 @@ STANDARD_VIEW_SPECS = (
         "TABLE_LAYOUT",
         None,
         (
-            "Title", "Linked pull requests", "Status", "Priority", "Risk tier", "Effort",
-            "Milestone", "Created", "Closed", "Labels", "Area", "Initiative", "Assignees",
+            "Title", "Linked pull requests", "Status", "Priority", "Effort", "Risk tier",
+            "Milestone", "Labels", "Created", "Closed", "Area", "Initiative", "Assignees",
+            "Start date", "Target date", "Updated", "Reviewers", "Parent issue",
+            "Sub-issues progress", "Repository",
         ),
         group_by=("Status",),
         sort_by=(ViewSortSpec("Closed", "DESC"),),
@@ -99,6 +102,9 @@ class ResolvedViewSpec:
     skipped_group_by: tuple[str, ...]
     skipped_vertical_group_by: tuple[str, ...]
     skipped_sort: tuple[str, ...]
+    manual_group_by: tuple[ProjectViewField, ...]
+    manual_vertical_group_by: tuple[ProjectViewField, ...]
+    manual_sort: tuple[tuple[ProjectViewField, str], ...]
 
 
 def analyze_project_views(
@@ -161,6 +167,9 @@ def _analyze_standard_view(
         findings.append(Finding("view-drift", spec.name, f"Found {len(matches)} views with this standard name."))
 
     resolved = _resolve_view_spec(spec, fields, config)
+    manual_findings, discovered_manual_steps, actual_manual = _manual_findings(spec, view, fields, resolved)
+    findings.extend(manual_findings)
+    manual_steps.extend(discovered_manual_steps)
     view_skipped = list(dict.fromkeys(
         resolved.skipped_columns
         + resolved.skipped_group_by
@@ -180,7 +189,7 @@ def _analyze_standard_view(
         else:
             actions.append(f"No layout, filter or visible-column changes needed for {spec.name}.")
 
-        deferred = _deferred_view_settings(view, resolved)
+        deferred = _deferred_view_settings(view, resolved, actual_manual)
         if deferred:
             message = ", ".join(deferred) + "; changing them requires view recreation."
             findings.append(Finding("view-deferred", spec.name, message))
@@ -192,9 +201,6 @@ def _analyze_standard_view(
     elif view_skipped:
         actions.append(f"Skipped unresolved columns for missing {spec.name} view; see findings.")
 
-    for item in spec.manual_items:
-        manual_steps.append(f"{spec.name}: {item}")
-        findings.append(Finding("view-manual", spec.name, item))
     return (
         findings,
         actions,
@@ -204,6 +210,109 @@ def _analyze_standard_view(
     )
 
 
+def _manual_findings(
+    spec: ProjectViewSpec,
+    view: ProjectView | None,
+    fields: tuple[ProjectField, ...],
+    resolved: ResolvedViewSpec,
+) -> tuple[list[Finding], list[str], tuple[tuple[str, ProjectViewField, str | None], ...]]:
+    findings: list[Finding] = []
+    steps: list[str] = []
+    actual_manual = _manual_view_settings(view, fields) if view is not None else ()
+    expected_groups = _ordered_fields(spec.group_by, resolved.group_by, resolved.manual_group_by)
+    expected_vertical = _ordered_fields(
+        spec.vertical_group_by, resolved.vertical_group_by, resolved.manual_vertical_group_by
+    )
+    expected_sorts = _ordered_sorts(spec, resolved)
+
+    messages = list(spec.manual_items)
+    if resolved.manual_group_by:
+        current = view.group_by_fields if view is not None else ()
+        messages.append(_manual_state_message("group", expected_groups, current, view))
+    if resolved.manual_vertical_group_by:
+        current = view.vertical_group_by_fields if view is not None else ()
+        messages.append(_manual_state_message("vertical", expected_vertical, current, view))
+    if resolved.manual_sort:
+        current = view.sort_by_fields if view is not None else ()
+        messages.append(_manual_state_message("sort", expected_sorts, current, view))
+
+    spec_names = {
+        "group": set(spec.group_by),
+        "vertical": set(spec.vertical_group_by),
+        "sort": {item.field for item in spec.sort_by},
+    }
+    for kind, field, direction in actual_manual:
+        if field.name in spec_names[kind]:
+            continue
+        messages.append(_remove_manual_message(kind, field.name, direction))
+
+    for message in messages:
+        steps.append(f"{spec.name}: {message}")
+        findings.append(Finding("view-manual", spec.name, message))
+    return findings, steps, actual_manual
+
+
+def _ordered_fields(
+    names: tuple[str, ...],
+    configurable: tuple[ProjectViewField, ...],
+    manual: tuple[ProjectViewField, ...],
+) -> tuple[ProjectViewField, ...]:
+    by_name = {field.name: field for field in (*configurable, *manual)}
+    return tuple(by_name[name] for name in names if name in by_name)
+
+
+def _ordered_sorts(
+    spec: ProjectViewSpec, resolved: ResolvedViewSpec
+) -> tuple[tuple[ProjectViewField, str], ...]:
+    by_name = {field.name: (field, direction) for field, direction in (*resolved.sort_by, *resolved.manual_sort)}
+    return tuple(by_name[item.field] for item in spec.sort_by if item.field in by_name)
+
+
+def _manual_state_message(
+    kind: str,
+    expected: tuple[ProjectViewField, ...] | tuple[tuple[ProjectViewField, str], ...],
+    current: tuple[ProjectViewField, ...] | tuple[ProjectViewSort, ...],
+    view: ProjectView | None,
+) -> str:
+    if kind == "sort":
+        expected_text = ", ".join(f"{field.name} {direction}" for field, direction in expected)
+        current_text = ", ".join(f"{item.field.name} {item.direction}" for item in current)
+        matches = tuple((field.field_id, direction) for field, direction in expected) == tuple(
+            (item.field.field_id, item.direction) for item in current
+        )
+        prefix = "Sort by"
+        current_verb = "sorts by"
+    else:
+        expected_text = ", ".join(field.name for field in expected)
+        current_text = ", ".join(field.name for field in current)
+        matches = tuple(field.field_id for field in expected) == tuple(field.field_id for field in current)
+        prefix = "Grouping by" if kind == "group" else "Board grouping by"
+        current_verb = "groups by" if kind == "group" else "uses board columns"
+
+    if view is not None and matches:
+        return f"{prefix} {expected_text} is a manual setting; the view already has it."
+    if kind == "sort":
+        if not current_text:
+            current_description = "the view has no sort"
+        else:
+            current_description = f"the view currently sorts by {current_text}"
+        return f"Set sort to {expected_text} in the UI; {current_description}."
+    if not current_text:
+        current_description = "the view has no grouping"
+    else:
+        current_description = f"the view currently {current_verb} {current_text}"
+    setting_name = "grouping" if kind == "group" else "board columns"
+    return f"Set {setting_name} to {expected_text} in the UI; {current_description}."
+
+
+def _remove_manual_message(kind: str, name: str, direction: str | None) -> str:
+    if kind == "sort":
+        return f"Remove the sort by {name} {direction} in the UI; the spec doesn't include it."
+    if kind == "group":
+        return f"Remove the grouping by {name} in the UI; the spec doesn't include it."
+    return f"Remove {name} from the board columns in the UI; the spec doesn't include it."
+
+
 def _resolve_view_spec(
     spec: ProjectViewSpec, fields: tuple[ProjectField, ...], config: ProjectConfig
 ) -> ResolvedViewSpec:
@@ -211,13 +320,24 @@ def _resolve_view_spec(
         spec.columns, fields, config
     )
     group_by, skipped_group_by, _, _ = _resolve_names(spec.group_by, fields, config)
+    manual_group_by = tuple(field for field in group_by if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES)
+    group_by = tuple(field for field in group_by if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES)
     vertical_group_by, skipped_vertical_group_by, _, _ = _resolve_names(spec.vertical_group_by, fields, config)
+    manual_vertical_group_by = tuple(
+        field for field in vertical_group_by if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES
+    )
+    vertical_group_by = tuple(
+        field for field in vertical_group_by if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
+    )
     sort_by: list[tuple[ProjectViewField, str]] = []
+    manual_sort: list[tuple[ProjectViewField, str]] = []
     skipped_sort: list[str] = []
     for item in spec.sort_by:
         field, reason = resolve_view_field(item.field, fields, config)
         if field is None:
             skipped_sort.append(f"{item.field}: {reason}")
+        elif field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES:
+            manual_sort.append((field, item.direction))
         else:
             sort_by.append((field, item.direction))
     return ResolvedViewSpec(
@@ -231,6 +351,9 @@ def _resolve_view_spec(
         skipped_group_by=tuple(skipped_group_by),
         skipped_vertical_group_by=tuple(skipped_vertical_group_by),
         skipped_sort=tuple(skipped_sort),
+        manual_group_by=manual_group_by,
+        manual_vertical_group_by=manual_vertical_group_by,
+        manual_sort=tuple(manual_sort),
     )
 
 
@@ -257,13 +380,28 @@ def _visible_view_drift(
     return "; ".join(drift) if drift else None
 
 
-def _deferred_view_settings(view: ProjectView, resolved: ResolvedViewSpec) -> list[str]:
+def _deferred_view_settings(
+    view: ProjectView,
+    resolved: ResolvedViewSpec,
+    actual_manual: tuple[tuple[str, ProjectViewField, str | None], ...] = (),
+) -> list[str]:
     settings: list[str] = []
-    group_drift = not resolved.skipped_group_by and _field_ids(view.group_by_fields) != _field_ids(resolved.group_by)
-    vertical_drift = not resolved.skipped_vertical_group_by and _field_ids(view.vertical_group_by_fields) != _field_ids(
-        resolved.vertical_group_by
+    manual_group_setting = bool(resolved.manual_group_by) or any(
+        kind == "group" for kind, _field, _direction in actual_manual
     )
-    sort_drift = not resolved.skipped_sort and _sort_values(view.sort_by_fields) != tuple(
+    manual_vertical_setting = bool(resolved.manual_vertical_group_by) or any(
+        kind == "vertical" for kind, _field, _direction in actual_manual
+    )
+    manual_sort_setting = bool(resolved.manual_sort) or any(
+        kind == "sort" for kind, _field, _direction in actual_manual
+    )
+    group_drift = not manual_group_setting and not resolved.skipped_group_by and _field_ids(
+        view.group_by_fields
+    ) != _field_ids(resolved.group_by)
+    vertical_drift = not manual_vertical_setting and not resolved.skipped_vertical_group_by and _field_ids(
+        view.vertical_group_by_fields
+    ) != _field_ids(resolved.vertical_group_by)
+    sort_drift = not manual_sort_setting and not resolved.skipped_sort and _sort_values(view.sort_by_fields) != tuple(
         (field.field_id, direction) for field, direction in resolved.sort_by
     )
     if group_drift:
@@ -273,6 +411,30 @@ def _deferred_view_settings(view: ProjectView, resolved: ResolvedViewSpec) -> li
     if sort_drift:
         settings.append("sort")
     return settings
+
+
+def _manual_view_settings(
+    view: ProjectView, fields: tuple[ProjectField, ...]
+) -> tuple[tuple[str, ProjectViewField, str | None], ...]:
+    field_types = {
+        (field.field_id, field.is_issue_field): field.data_type
+        for field in fields
+    }
+    manual: list[tuple[str, ProjectViewField, str | None]] = []
+    for kind, view_fields in (
+        ("group", view.group_by_fields),
+        ("vertical", view.vertical_group_by_fields),
+    ):
+        for field in view_fields:
+            data_type = field_types.get((field.field_id, field.is_issue_field), field.data_type)
+            if data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES:
+                manual.append((kind, field, None))
+    for sort in view.sort_by_fields:
+        field = sort.field
+        data_type = field_types.get((field.field_id, field.is_issue_field), field.data_type)
+        if data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES:
+            manual.append(("sort", field, sort.direction))
+    return tuple(manual)
 
 
 def resolve_view_field(
@@ -324,6 +486,7 @@ def _as_view_field(field: ProjectField | None) -> ProjectViewField | None:
         field_id=field.field_id,
         name=field.name,
         is_issue_field=field.is_issue_field,
+        data_type=field.data_type,
     )
 
 

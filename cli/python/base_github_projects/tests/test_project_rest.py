@@ -14,6 +14,7 @@ from base_github_projects import project_rest
 from base_github_projects.project_transport_errors import PROJECT_TRANSPORT_ERROR_MARKERS
 from base_github_projects.project_errors import ProjectAuthError
 from base_github_projects.project_errors import ProjectDuplicateItemError
+from base_github_projects.project_errors import ProjectError
 from base_github_projects.project_errors import ProjectTransportError
 from base_github_projects.project_model import FieldUpdate
 from base_github_projects.project_model import ProjectArguments
@@ -123,6 +124,18 @@ def test_run_rest_keeps_auth_transport_and_duplicate_failures_distinct(
         )
         with pytest.raises(error_type, match=message.split(" ", maxsplit=1)[0]):
             project_rest.run_rest("users/basefoundry")
+
+
+def test_run_rest_includes_github_validation_response_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    completed = project_rest.subprocess.CompletedProcess(
+        ["gh"], 1, stdout='{"unsupported_ids":[453656907]}', stderr="gh: Field validation errors (HTTP 400)"
+    )
+    monkeypatch.setattr(project_rest.subprocess, "run", lambda *_args, **_kwargs: completed)
+
+    with pytest.raises(ProjectError) as exc_info:
+        project_rest.run_rest("orgs/basefoundry/projectsV2/10/views", method="POST", payload={"name": "By Status"})
+    assert "unsupported_ids" in str(exc_info.value)
+    assert "453656907" in str(exc_info.value)
 
 
 def test_run_rest_passes_json_patch_and_timeout(monkeypatch: pytest.MonkeyPatch) -> None:

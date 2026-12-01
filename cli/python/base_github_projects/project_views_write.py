@@ -1,4 +1,5 @@
 """Write and safely recreate Base's standard GitHub Project views."""
+# pylint: disable=too-many-lines
 from __future__ import annotations
 
 import json
@@ -15,6 +16,7 @@ from .project_errors import ProjectError
 from .project_model import ProjectArguments, ProjectField, ProjectInfo, ProjectView, ProjectViewField
 from .project_operations import ProjectOperations
 from .project_views import (
+    REST_UNSUPPORTED_VIEW_DATA_TYPES,
     STANDARD_VIEW_SPECS,
     ResolvedViewSpec,
     ViewAnalysis,
@@ -41,6 +43,9 @@ class ViewTarget:
     skipped_group_by: tuple[str, ...] = ()
     skipped_vertical_group_by: tuple[str, ...] = ()
     skipped_sort: tuple[str, ...] = ()
+    manual_group_by: tuple[ProjectViewField, ...] = ()
+    manual_vertical_group_by: tuple[ProjectViewField, ...] = ()
+    manual_sort: tuple[tuple[ProjectViewField, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -214,7 +219,12 @@ def _write_json_line(stream: Any, record: dict[str, Any]) -> None:
 
 
 def _field_ref(field: ProjectViewField) -> dict[str, Any]:
-    return {"field_id": field.field_id, "name": field.name, "is_issue_field": field.is_issue_field}
+    return {
+        "field_id": field.field_id,
+        "name": field.name,
+        "is_issue_field": field.is_issue_field,
+        "data_type": field.data_type,
+    }
 
 
 def _target_json(target: ViewTarget) -> dict[str, Any]:
@@ -233,6 +243,12 @@ def _target_json(target: ViewTarget) -> dict[str, Any]:
         "skipped_group_by": list(target.skipped_group_by),
         "skipped_vertical_group_by": list(target.skipped_vertical_group_by),
         "skipped_sort": list(target.skipped_sort),
+        "manual_group_by": [_field_ref(field) for field in target.manual_group_by],
+        "manual_vertical_group_by": [_field_ref(field) for field in target.manual_vertical_group_by],
+        "manual_sort": [
+            {"field": _field_ref(field), "direction": direction}
+            for field, direction in target.manual_sort
+        ],
     }
 
 
@@ -247,25 +263,54 @@ def _resolve_field_ref(raw: dict[str, Any], fields: tuple[ProjectField, ...]) ->
     if len(exact) != 1:
         raise ProjectError(f"Journal field '{name}' cannot be resolved uniquely in the Project.")
     field = exact[0]
-    return ProjectViewField(field.field_id, field.name, field.is_issue_field)
+    return ProjectViewField(field.field_id, field.name, field.is_issue_field, field.data_type)
 
 
 def _target_from_json(raw: dict[str, Any], fields: tuple[ProjectField, ...]) -> ViewTarget:
+    group_fields = tuple(_resolve_field_ref(item, fields) for item in raw.get("group_by", []))
+    vertical_fields = tuple(_resolve_field_ref(item, fields) for item in raw.get("vertical_group_by", []))
+    sort_fields = tuple(
+        (_resolve_field_ref(item["field"], fields), str(item["direction"]))
+        for item in raw.get("sort_by", [])
+    )
+    manual_group = _merge_fields(
+        tuple(_resolve_field_ref(item, fields) for item in raw.get("manual_group_by", [])),
+        tuple(field for field in group_fields if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES),
+    )
+    manual_vertical = _merge_fields(
+        tuple(_resolve_field_ref(item, fields) for item in raw.get("manual_vertical_group_by", [])),
+        tuple(field for field in vertical_fields if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES),
+    )
+    manual_sort = _merge_sorts(
+        tuple(
+            (_resolve_field_ref(item["field"], fields), str(item["direction"]))
+            for item in raw.get("manual_sort", [])
+        ),
+        tuple(
+            (field, direction)
+            for field, direction in sort_fields if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES
+        ),
+    )
     return ViewTarget(
         name=str(raw["name"]),
         layout=str(raw["layout"]),
         filter=raw.get("filter"),
         columns=tuple(_resolve_field_ref(item, fields) for item in raw.get("columns", [])),
-        group_by=tuple(_resolve_field_ref(item, fields) for item in raw.get("group_by", [])),
-        vertical_group_by=tuple(_resolve_field_ref(item, fields) for item in raw.get("vertical_group_by", [])),
+        group_by=tuple(field for field in group_fields if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES),
+        vertical_group_by=tuple(
+            field for field in vertical_fields if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
+        ),
         sort_by=tuple(
-            (_resolve_field_ref(item["field"], fields), str(item["direction"]))
-            for item in raw.get("sort_by", [])
+            (field, direction)
+            for field, direction in sort_fields if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
         ),
         skipped_columns=tuple(raw.get("skipped_columns", [])),
         skipped_group_by=tuple(raw.get("skipped_group_by", [])),
         skipped_vertical_group_by=tuple(raw.get("skipped_vertical_group_by", [])),
         skipped_sort=tuple(raw.get("skipped_sort", [])),
+        manual_group_by=manual_group,
+        manual_vertical_group_by=manual_vertical,
+        manual_sort=manual_sort,
     )
 
 
@@ -277,6 +322,10 @@ def _target_for(
     planned_issue_adds: frozenset[str] = frozenset(),
 ) -> ViewTarget:
     resolved = _resolve_view_spec(spec, fields, config)
+    actual_manual_group, actual_manual_vertical, actual_manual_sort = _observed_manual_settings(original, fields)
+    manual_group = _merge_fields(resolved.manual_group_by, actual_manual_group)
+    manual_vertical = _merge_fields(resolved.manual_vertical_group_by, actual_manual_vertical)
+    manual_sort = _merge_sorts(resolved.manual_sort, actual_manual_sort)
     current_columns = original.visible_fields if original is not None else ()
     columns: list[ProjectViewField] = []
     skipped_columns: list[str] = []
@@ -295,21 +344,26 @@ def _target_for(
                 columns.append(preserved[0])
 
     group_by, skipped_group_by = _target_fields(
-        spec.group_by,
+        tuple(name for name in spec.group_by if name not in {field.name for field in manual_group}),
         resolved.group_by,
         resolved.skipped_group_by,
         planned_issue_adds,
         original.group_by_fields if original else (),
     )
     vertical_group_by, skipped_vertical_group_by = _target_fields(
-        spec.vertical_group_by,
+        tuple(name for name in spec.vertical_group_by if name not in {field.name for field in manual_vertical}),
         resolved.vertical_group_by,
         resolved.skipped_vertical_group_by,
         planned_issue_adds,
         original.vertical_group_by_fields if original else (),
     )
-    sort_by, skipped_sort = _target_sort_fields(spec.sort_by, resolved, planned_issue_adds,
-                                               original.sort_by_fields if original else ())
+    sort_by, skipped_sort = _target_sort_fields(
+        spec.sort_by,
+        resolved,
+        planned_issue_adds,
+        original.sort_by_fields if original else (),
+        {field.name for field, _direction in manual_sort},
+    )
     return ViewTarget(
         spec.name,
         spec.layout,
@@ -322,6 +376,9 @@ def _target_for(
         skipped_group_by,
         skipped_vertical_group_by,
         skipped_sort,
+        manual_group,
+        manual_vertical,
+        manual_sort,
     )
 
 
@@ -356,11 +413,14 @@ def _target_sort_fields(
     resolved: ResolvedViewSpec,
     planned_issue_adds: frozenset[str],
     current_sorts: tuple[Any, ...],
+    manual_names: set[str],
 ) -> tuple[tuple[tuple[ProjectViewField, str], ...], tuple[str, ...]]:
     resolved_by_name = {field.name: (field, direction) for field, direction in resolved.sort_by}
     result: list[tuple[ProjectViewField, str]] = []
     skipped: list[str] = []
     for spec in specs:
+        if spec.field in manual_names:
+            continue
         value = resolved_by_name.get(spec.field)
         if value is not None:
             result.append(value)
@@ -377,6 +437,54 @@ def _target_sort_fields(
         tuple((item.field, item.direction) for item in current_sorts) if skipped else tuple(result),
         tuple(skipped),
     )
+
+
+def _observed_manual_settings(
+    view: ProjectView | None,
+    fields: tuple[ProjectField, ...],
+) -> tuple[
+    tuple[ProjectViewField, ...],
+    tuple[ProjectViewField, ...],
+    tuple[tuple[ProjectViewField, str], ...],
+]:
+    if view is None:
+        return (), (), ()
+    field_by_id = {
+        (field.field_id, field.is_issue_field): field
+        for field in fields
+    }
+
+    def manual(field: ProjectViewField) -> ProjectViewField | None:
+        source = field_by_id.get((field.field_id, field.is_issue_field))
+        data_type = source.data_type if source is not None else field.data_type
+        if data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES:
+            return None
+        return ProjectViewField(field.field_id, field.name, field.is_issue_field, data_type)
+
+    groups = tuple(value for field in view.group_by_fields if (value := manual(field)) is not None)
+    vertical = tuple(value for field in view.vertical_group_by_fields if (value := manual(field)) is not None)
+    sorts = tuple(
+        (value, sort.direction)
+        for sort in view.sort_by_fields
+        if (value := manual(sort.field)) is not None
+    )
+    return groups, vertical, sorts
+
+
+def _merge_fields(*groups: tuple[ProjectViewField, ...]) -> tuple[ProjectViewField, ...]:
+    merged: dict[str, ProjectViewField] = {}
+    for group in groups:
+        merged.update((field.field_id, field) for field in group)
+    return tuple(merged.values())
+
+
+def _merge_sorts(
+    *groups: tuple[tuple[ProjectViewField, str], ...],
+) -> tuple[tuple[ProjectViewField, str], ...]:
+    merged: dict[tuple[str, str], tuple[ProjectViewField, str]] = {}
+    for group in groups:
+        merged.update(((field.field_id, direction), (field, direction)) for field, direction in group)
+    return tuple(merged.values())
 
 
 def _original_config(view: ProjectView) -> dict[str, Any]:
@@ -407,13 +515,42 @@ def _target_view_matches(view: ProjectView, target: ViewTarget) -> bool:
         and view.filter == target.filter
         and tuple(field.field_id for field in view.visible_fields)
         == tuple(field.field_id for field in target.columns)
-        and tuple(field.field_id for field in view.group_by_fields)
-        == tuple(field.field_id for field in target.group_by)
-        and tuple(field.field_id for field in view.vertical_group_by_fields)
-        == tuple(field.field_id for field in target.vertical_group_by)
-        and tuple((sort.field.field_id, sort.direction) for sort in view.sort_by_fields)
-        == tuple((field.field_id, direction) for field, direction in target.sort_by)
+        and (
+            bool(target.manual_group_by)
+            or tuple(field.field_id for field in view.group_by_fields)
+            == tuple(field.field_id for field in target.group_by)
+        )
+        and (
+            bool(target.manual_vertical_group_by)
+            or tuple(field.field_id for field in view.vertical_group_by_fields)
+            == tuple(field.field_id for field in target.vertical_group_by)
+        )
+        and (
+            bool(target.manual_sort)
+            or tuple((sort.field.field_id, sort.direction) for sort in view.sort_by_fields)
+            == tuple((field.field_id, direction) for field, direction in target.sort_by)
+        )
     )
+
+
+def _target_view_matches_except_columns(view: ProjectView, target: ViewTarget) -> bool:
+    without_columns = ViewTarget(
+        name=target.name,
+        layout=target.layout,
+        filter=target.filter,
+        columns=tuple(field for field in view.visible_fields),
+        group_by=target.group_by,
+        vertical_group_by=target.vertical_group_by,
+        sort_by=target.sort_by,
+        skipped_columns=target.skipped_columns,
+        skipped_group_by=target.skipped_group_by,
+        skipped_vertical_group_by=target.skipped_vertical_group_by,
+        skipped_sort=target.skipped_sort,
+        manual_group_by=target.manual_group_by,
+        manual_vertical_group_by=target.manual_vertical_group_by,
+        manual_sort=target.manual_sort,
+    )
+    return _target_view_matches(view, without_columns)
 
 
 def _required_issue_fields(config: ProjectConfig) -> tuple[str, ...]:
@@ -480,6 +617,7 @@ def _rest_field_id_map(
             *target.vertical_group_by,
             *(item[0] for item in target.sort_by),
         )
+        if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
     }
     project_fields = ops.fetch_project_fields(project.project_id)
     result: dict[tuple[str, bool], int] = {}
@@ -508,18 +646,31 @@ def _rest_view_payload(
     if target.filter is not None:
         payload["filter"] = target.filter
     if target.layout != "ROADMAP_LAYOUT":
-        payload["visible_fields"] = [rest_field_ids[(field.name, field.is_issue_field)] for field in target.columns]
+        payload["visible_fields"] = [
+            rest_field_ids[(field.name, field.is_issue_field)]
+            for field in target.columns if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
+        ]
     if target.group_by:
-        payload["group_by"] = [rest_field_ids[(field.name, field.is_issue_field)] for field in target.group_by]
+        values = [
+            rest_field_ids[(field.name, field.is_issue_field)]
+            for field in target.group_by if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
+        ]
+        if values:
+            payload["group_by"] = values
     if target.vertical_group_by:
-        payload["vertical_group_by"] = [
-            rest_field_ids[(field.name, field.is_issue_field)] for field in target.vertical_group_by
+        values = [
+            rest_field_ids[(field.name, field.is_issue_field)]
+            for field in target.vertical_group_by if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
         ]
+        if values:
+            payload["vertical_group_by"] = values
     if target.sort_by:
-        payload["sort_by"] = [
+        values = [
             [rest_field_ids[(field.name, field.is_issue_field)], direction.lower()]
-            for field, direction in target.sort_by
+            for field, direction in target.sort_by if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
         ]
+        if values:
+            payload["sort_by"] = values
     return payload
 
 
@@ -540,19 +691,28 @@ def _duplicate_names(views: tuple[ProjectView, ...]) -> tuple[str, ...]:
 
 def _target_deferred_settings(view: ProjectView, target: ViewTarget) -> tuple[str, ...]:
     settings: list[str] = []
-    if not target.skipped_group_by and tuple(field.field_id for field in view.group_by_fields) != tuple(
-        field.field_id for field in target.group_by
-    ):
+    if not target.manual_group_by and not target.skipped_group_by and tuple(
+        field.field_id for field in view.group_by_fields
+    ) != tuple(field.field_id for field in target.group_by):
         settings.append("grouping")
-    if not target.skipped_vertical_group_by and tuple(
+    if not target.manual_vertical_group_by and not target.skipped_vertical_group_by and tuple(
         field.field_id for field in view.vertical_group_by_fields
     ) != tuple(field.field_id for field in target.vertical_group_by):
         settings.append("board columns")
-    current_sort = tuple((item.field.field_id, item.direction) for item in view.sort_by_fields)
     target_sort = tuple((field.field_id, direction) for field, direction in target.sort_by)
-    if not target.skipped_sort and current_sort != target_sort:
+    current_sort = tuple((item.field.field_id, item.direction) for item in view.sort_by_fields)
+    if not target.manual_sort and not target.skipped_sort and current_sort != target_sort:
         settings.append("sort")
     return tuple(settings)
+
+
+def _set_created_view_columns(ops: ProjectOperations, view_id: str, target: ViewTarget) -> None:
+    if target.layout == "ROADMAP_LAYOUT":
+        return
+    ops.update_project_view(
+        view_id,
+        {"configuration": {"visibleFieldIds": [field.field_id for field in target.columns]}},
+    )
 
 
 def _journal_path(args: ProjectArguments) -> Path | None:
@@ -658,6 +818,7 @@ def _create_replacement(
         replacement_number=response.get("number"),
         replacement_name=response.get("name", reserved_name),
     )
+    _set_created_view_columns(context.ops, str(replacement_id), target)
     refreshed = context.ops.fetch_project_views(context.project.project_id)
     replacement = _current_by_id(refreshed, str(replacement_id))
     if replacement is None:
@@ -736,6 +897,7 @@ def _resume_entry(
         _record_event(journal, original_id, "replacement_missing")
         entry = journal.entries()[original_id]
         _create_replacement(journal, entry, target, context)
+        entry = journal.entries()[original_id]
         views = context.ops.fetch_project_views(context.project.project_id)
         replacement_id = journal.entries()[original_id].replacement_id
         replacement = _current_by_id(views, replacement_id)
@@ -743,11 +905,24 @@ def _resume_entry(
     if replacement is None or replacement_id is None:
         raise ProjectError(f"Replacement for journal capture line {entry.capture_line} is not available.")
 
-    if not _target_view_matches(replacement, target):
+    repaired_columns = False
+    if not _target_view_matches(replacement, target) and _target_view_matches_except_columns(replacement, target):
+        repaired_columns = True
+        _set_created_view_columns(context.ops, replacement_id, target)
+        views = context.ops.fetch_project_views(context.project.project_id)
+        replacement = _current_by_id(views, replacement_id)
+        original = _current_by_id(views, original_id)
+
+    if replacement is None or not _target_view_matches(replacement, target):
         if original is None:
             raise ProjectError(
                 f"Replacement for {entry.capture['original_name']} failed validation after the original was removed; "
                 "the replacement was retained for manual recovery."
+            )
+        if repaired_columns:
+            raise ProjectError(
+                f"Replacement for {entry.capture['original_name']} still failed column readback after update; "
+                "the replacement and original were retained for journal recovery."
             )
         context.ops.delete_project_view(replacement_id)
         _record_event(
@@ -916,6 +1091,7 @@ def write_project_views(
         )
         if not response.get("node_id"):
             raise ProjectError(f"REST did not return the created view id for {target.name}.")
+        _set_created_view_columns(ops, str(response["node_id"]), target)
         created_names.add(target.name)
 
     for spec in STANDARD_VIEW_SPECS:

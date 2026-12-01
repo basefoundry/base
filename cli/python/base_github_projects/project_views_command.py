@@ -10,7 +10,7 @@ from .project_config_resolution import ResolvedProjectConfig, render_config_reso
 from .project_model import ProjectArguments, ProjectInfo
 from .project_operations import ProjectOperations
 from .project_views import ViewAnalysis, analyze_project_views
-from .project_views_write import ViewJournal, write_project_views
+from .project_views_write import RESERVED_SUFFIX, ViewJournal, write_project_views
 
 
 def preview_recreation(
@@ -100,6 +100,13 @@ def views_command(
     print("Preview actions:")
     for action in analysis.actions:
         print(f"  - {action}")
+    if not args.recreate:
+        for view in views:
+            if view.name.endswith(RESERVED_SUFFIX):
+                print(
+                    f"  - Reserved replacement '{view.name}' exists; --write will refuse until it is resumed "
+                    "with --write --recreate --journal <path>."
+                )
     if analysis.skipped_columns:
         print("Skipped columns:")
         for item in analysis.skipped_columns:
