@@ -134,6 +134,20 @@ def project_environment_check(
         )
     if not verify_project_runtime:
         return unverified_runtime_check(manifest, name, finding_id, details={"venv": str(venv_dir)})
+    if not uses_uv:
+        version_change = project_venv_version_change(venv_dir)
+        if version_change is not None:
+            return ArtifactCheck(
+                name=name,
+                ok=False,
+                status="error",
+                message=version_change,
+                fix=(
+                    f"Run 'basectl setup {manifest.project_name} --recreate-venv' "
+                    "to recreate the project virtual environment."
+                ),
+                finding_id=finding_id,
+            )
     return ArtifactCheck(
         name=name,
         ok=True,

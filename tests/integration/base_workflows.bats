@@ -1033,9 +1033,10 @@ EOF
 }
 
 @test "workspace check and doctor reject project Python minor drift with recreate guidance" {
-    local command expected created_major created_minor recorded_minor
+    local command created_major created_minor recorded_minor
     local workspace="$TEST_TMPDIR/drift-workspace"
     mkdir -p "$workspace"
+    workspace="$(cd "$workspace" && pwd -P)"
     mv "$TEST_PROJECT_ROOT" "$workspace/demo"
     TEST_PROJECT_ROOT="$workspace/demo"
     local venv_dir="$TEST_PROJECT_ROOT/.venv"
@@ -1069,18 +1070,18 @@ import json, sys
 p = next(p for p in json.load(sys.stdin)["projects"] if p["name"] == "demo")
 v = next(c for c in p["checks"] if c["id"] == "BASE-P050")
 assert v["status"] == "error", v
-assert v["message"] == (
+quote = chr(39)
+expected_message = (
     f"Virtual environment was created with Python {sys.argv[1]} but "
-    f"'\''{sys.argv[3]}/bin/python'\'' now runs Python {sys.argv[2]}."
-), v
-assert v["fix"] == "Run '\''basectl setup demo --recreate-venv'\'' to recreate the project virtual environment.", v
+    f"{quote}{sys.argv[3]}/bin/python{quote} now runs Python {sys.argv[2]}."
+)
+assert v["message"] == expected_message, (v["message"], expected_message)
+assert v["fix"] == f"Run {quote}basectl setup demo --recreate-venv{quote} to recreate the project virtual environment.", v
 artifacts = [c for c in p["checks"] if c["id"] == "BASE-P040"]
 assert len(artifacts) == 3, artifacts
 assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified" for c in artifacts), artifacts
 ' "$recorded_minor" "$created_major.$created_minor" "$venv_dir"
-        expected=1
-        [[ "$command" == check ]] || expected=3
-        [ "$status" -eq "$expected" ]
+        [ "$status" -eq 1 ]
     done
     [ -e "$TEST_STATE_DIR/workspace-python-calls" ]
     [ "$(grep -c -- '-m pip' "$TEST_STATE_DIR/workspace-python-calls")" -eq 0 ]

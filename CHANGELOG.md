@@ -41,6 +41,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Report a non-uv project venv's Python major.minor change as `BASE-P050` in
+  workspace check and doctor when `--verify-project-runtime` is requested, with
+  recreate guidance and dependent pip artifacts left unverified. Preserve static
+  non-execution, patch upgrades and uv behavior. Breaking / action required: no.
+
 - Accept working virtual environments after Homebrew Python patch upgrades
   remove the creation-time executable recorded in `pyvenv.cfg`, avoiding
   unnecessary `--recreate-venv` errors in setup, check, and doctor. Require a
