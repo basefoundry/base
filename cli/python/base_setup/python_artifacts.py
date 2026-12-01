@@ -19,6 +19,7 @@ from .python_policy import resolve_python_interpreter
 from .python_policy import version_label
 from .project_environment import project_venv_dir_override
 from .registry import ArtifactDefinition
+from .runtime_inspection import project_venv_version_change
 
 PIP_INSTALL_COMMAND_PREFIX = ("-m", "pip", "install", "--disable-pip-version-check")
 PYTHON_ARTIFACT_PROBE_TIMEOUT_SECONDS = process.DIAGNOSTIC_TIMEOUT_SECONDS
@@ -56,8 +57,8 @@ def reconcile_python_artifacts(
 
     if recreate_venv:
         backup_existing_project_venv(ctx, venv_dir, dry_run=dry_run)
-    elif python_requirement is not None and python_bin.exists():
-        ensure_existing_project_venv_matches_requirement(python_bin, runtime_config.name, python_requirement)
+    elif python_bin.exists():
+        ensure_existing_project_venv_usable(venv_dir, runtime_config.name, python_requirement)
 
     for definition, version in artifact_definitions:
         if not recreate_venv and python_artifact_installed(python_bin, definition.package, version):
@@ -168,6 +169,25 @@ def ensure_existing_project_venv_matches_requirement(
         f"Project virtual environment '{python_bin.parent.parent}' uses Python {actual}, "
         f"but python.requires_python '{python_requirement}' selects Python {expected}. "
         f"Run 'basectl setup {project} --recreate-venv' to recreate the project virtual environment."
+    )
+
+
+def ensure_existing_project_venv_usable(venv_dir: Path, project: str, python_requirement: str | None) -> None:
+    # The requirement guard runs first, so its message is unchanged where it already fires.
+    if python_requirement is not None:
+        ensure_existing_project_venv_matches_requirement(venv_dir / "bin" / "python", project, python_requirement)
+    ensure_existing_project_venv_python_unchanged(venv_dir, project)
+
+
+def ensure_existing_project_venv_python_unchanged(venv_dir: Path, project: str) -> None:
+    # Without this, a venv whose Python minor changed fails later on `pip`
+    # ("No module named pip") instead of naming the cause.
+    version_change = project_venv_version_change(venv_dir)
+    if version_change is None:
+        return
+    raise ArtifactError(
+        f"{version_change} Run 'basectl setup {project} --recreate-venv' "
+        "to back up and recreate the project virtual environment."
     )
 
 

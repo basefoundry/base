@@ -34,6 +34,7 @@ from .manifest_checks import pre_venv_manifest_checks
 from .manifest_checks import setup_profile_enabled  # pylint: disable=unused-import
 from .project_routing import route_for_manifest
 from .project_routing import route_to_text
+from .runtime_inspection import runtime_verification_command
 from .setup_reconcile import effective_manifest_with_user_config  # pylint: disable=unused-import
 from .setup_reconcile import project_runtime_argument  # pylint: disable=unused-import
 from .setup_reconcile import reconcile_bootstrap_artifacts
@@ -300,6 +301,42 @@ def log_check_text_result(ctx: base_cli.Context, check: ArtifactCheck) -> None:
         log_result("Fix: %s", check.fix)
 
 
+def log_project_check_text_results(
+    ctx: base_cli.Context,
+    checks: tuple[ArtifactCheck, ...],
+    manifest: BaseManifest,
+    *,
+    verify_project_runtime: bool,
+) -> None:
+    grouped = tuple(check for check in checks if check.details.get("verification") == "unverified")
+    ordinary = tuple(check for check in checks if check.details.get("verification") != "unverified")
+    for check in ordinary:
+        log_check_text_result(ctx, check)
+    if not grouped:
+        return
+
+    if verify_project_runtime:
+        reason = "runtime verification is incomplete"
+        ctx.log.info(
+            "Project '%s': runtime verification incomplete; %d checks were not performed. "
+            "Follow the prerequisite findings above.",
+            manifest.project_name, len(grouped),
+        )
+    else:
+        reason = "runtime verification was not requested"
+        result = {"ok": "passed", "warn": "completed with warnings", "error": "found errors"}[checks_status(ordinary)]
+        ctx.log.info(
+            "Project '%s': static inspection %s; runtime verification was not requested (%d checks skipped).",
+            manifest.project_name, result, len(grouped),
+        )
+        ctx.log.info(
+            "Review the project runtime and configuration, then run '%s'.",
+            runtime_verification_command(manifest.path),
+        )
+    for check in grouped:
+        ctx.log.debug("Runtime check %s (%s): %s.", check.finding_id, check.name, reason)
+
+
 def emit_checks_json(checks: tuple[ArtifactCheck, ...], project: str | None = None) -> None:
     payload: object
     if project is None:
@@ -343,8 +380,7 @@ def check_manifest(
         emit_checks_json(checks, project=manifest.project_name)
     elif output_format == "text":
         ctx.log.info("Checking project '%s' manifest requirements.", manifest.project_name)
-        for check in checks:
-            log_check_text_result(ctx, check)
+        log_project_check_text_results(ctx, checks, manifest, verify_project_runtime=verify_project_runtime)
     else:
         return unsupported_output_format(ctx, "check", output_format)
     publish_check_status(checks_status(checks))

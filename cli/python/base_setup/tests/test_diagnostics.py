@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -24,6 +25,133 @@ from base_setup.manifest import read_manifest
 from base_setup.python_policy import PythonInterpreter
 from base_setup.registry import get_artifact_definition
 from base_setup.tests.helpers import fake_context, run_engine
+from base_setup.runtime_inspection import unverified_runtime_check, runtime_verification_command
+
+
+class ProjectCheckPresentationTests(unittest.TestCase):
+    """T1-T9: presentation changes must preserve the underlying diagnostics."""
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        self.manifest = BaseManifest(
+            path=self.root / "other checkout" / "base_manifest.yaml",
+            project_name="demo", brewfile=None, artifacts=(),
+        )
+        self.unverified = tuple(
+            unverified_runtime_check(self.manifest, f"runtime-{index}", f"BASE-P{index:03}")
+            for index in range(7)
+        )
+        self.warning = setup_checks.ArtifactCheck(
+            name="real warning", ok=False, status="warn", finding_id="BASE-P900",
+            message="A real warning.", fix="Keep this warning fix.",
+        )
+        self.error = setup_checks.ArtifactCheck(
+            name="prerequisite", ok=False, finding_id="BASE-P050",
+            message="A prerequisite failed.", fix="Repair this prerequisite.",
+        )
+
+    def render(self, findings: tuple, *, verify: bool = False, output_format: str = "text") -> tuple:
+        ctx = fake_context()
+        stdout = io.StringIO()
+        status_file = self.root / "status"
+        with (
+            mock.patch("base_setup.engine.manifest_checks", return_value=findings),
+            mock.patch.dict(os.environ, {"BASE_SETUP_CHECK_STATUS_FILE": str(status_file)}),
+            redirect_stdout(stdout),
+        ):
+            status = engine.check_manifest(
+                ctx, self.manifest, self.manifest, output_format, verify_project_runtime=verify,
+            )
+        messages = [
+            (call[0], call.args[0] % call.args[1:] if len(call.args) > 1 else call.args[0])
+            for call in ctx.log.mock_calls
+        ]
+        return status, messages, stdout.getvalue(), status_file.read_text(encoding="utf-8")
+
+    def test_static_matrix_and_single_review_cue(self) -> None:
+        cases = (
+            ((), None, "ok\n", 0),
+            ((self.warning,), None, "warn\n", 0),
+            (self.unverified, "passed", "warn\n", 0),
+            ((self.warning, *self.unverified), "completed with warnings", "warn\n", 0),
+            ((self.error, *self.unverified), "found errors", "error\n", 1),
+            ((self.error,), None, "error\n", 1),
+        )
+        for findings, summary, aggregate, exit_code in cases:
+            with self.subTest(summary=summary, aggregate=aggregate):
+                status, messages, _stdout, word = self.render(findings)
+                visible = [message for level, message in messages if level != "debug"]
+                expected = ["Checking project 'demo' manifest requirements."]
+                for finding in findings:
+                    if finding.details.get("verification") != "unverified":
+                        expected.extend([finding.message, f"Fix: {finding.fix}"])
+                if summary:
+                    expected.extend([
+                        f"Project 'demo': static inspection {summary}; "
+                        "runtime verification was not requested (7 checks skipped).",
+                        "Review the project runtime and configuration, then run "
+                        f"'{runtime_verification_command(self.manifest.path)}'.",
+                    ])
+                self.assertEqual(visible, expected)
+                self.assertEqual((status, word), (exit_code, aggregate))
+
+    def test_requested_incomplete_keeps_error_and_avoids_opt_in_hint(self) -> None:
+        status, messages, _stdout, word = self.render((self.error, *self.unverified), verify=True)
+        visible = [message for level, message in messages if level != "debug"]
+        self.assertEqual(visible, [
+            "Checking project 'demo' manifest requirements.",
+            self.error.message, f"Fix: {self.error.fix}",
+            "Project 'demo': runtime verification incomplete; 7 checks were not performed. "
+            "Follow the prerequisite findings above.",
+        ])
+        self.assertEqual((status, word), (1, "error\n"))
+        debug = [message for level, message in messages if level == "debug"]
+        self.assertEqual(len(debug), 7)
+        self.assertTrue(all("incomplete" in message and "then run" not in message for message in debug))
+
+    def test_debug_details_identify_each_grouped_check_without_repeating_fixes(self) -> None:
+        _status, messages, _stdout, _word = self.render(self.unverified)
+        debug = [message for level, message in messages if level == "debug"]
+        self.assertEqual(len(debug), 7)
+        for finding, message in zip(self.unverified, debug, strict=True):
+            self.assertIn(finding.finding_id, message)
+            self.assertIn(finding.name, message)
+            self.assertIn("not requested", message)
+            self.assertNotIn("then run", message)
+
+    def test_compatibility_json_doctor_status_and_source_records(self) -> None:
+        findings = (self.warning, *self.unverified)
+        original = setup_checks.checks_payload_to_json(findings, project="demo")
+        status, messages, stdout, word = self.render(findings, output_format="json")
+        self.assertEqual(json.loads(stdout), original)
+        self.assertEqual(messages, [])
+        self.assertEqual((status, word), (0, "warn\n"))
+        self.render(findings)
+        self.assertEqual(setup_checks.checks_payload_to_json(findings, project="demo"), original)
+        for output_format in ("text", "json"):
+            with self.subTest(output_format=output_format):
+                output = io.StringIO()
+                with (
+                    mock.patch("base_setup.engine.manifest_checks", return_value=findings),
+                    mock.patch("base_setup.engine.print_doctor_finding") as print_finding,
+                    redirect_stdout(output),
+                ):
+                    status = engine.doctor_manifest(self.manifest, self.manifest, output_format)
+                self.assertEqual(status, 0)
+                if output_format == "json":
+                    self.assertEqual(json.loads(output.getvalue()), original["checks"])
+                else:
+                    self.assertEqual(print_finding.call_args_list, [
+                        mock.call("warn", item.finding_id, item.name, item.message, item.fix)
+                        for item in findings
+                    ])
+
+    def test_requested_without_unverified_checks_has_no_extra_notice(self) -> None:
+        for findings in ((), (self.warning,), (self.error,)):
+            with self.subTest(findings=findings):
+                _status, messages, _stdout, _word = self.render(findings, verify=True)
+                self.assertFalse(any("runtime verification" in message for _level, message in messages))
 
 class ProjectCheckTests(unittest.TestCase):
 

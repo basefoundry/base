@@ -204,6 +204,24 @@ Missing or failing environment Python and an invalid Python home remain errors.
 | `BASE-P180` | Declared project test requirements file |
 | `BASE-P181` | Project test requirements environment |
 
+Normal project `basectl check` text groups findings tagged as intentionally
+unverified into one INFO notice, after the ordinary findings. It reports the
+count and distinguishes clean static inspection from real warnings/errors.
+One review cue supplies an absolute-manifest verification command. `-v` adds
+one DEBUG detail per grouped finding, with its ID/name and skip reason, without
+repeating the opt-in fixes. If verification was requested but a prerequisite
+blocked it in the normal check path, the notice says "runtime verification
+incomplete" and points to the prerequisite findings instead.
+
+The final static warning line is neutral: "static inspection completed; see
+the notices above." Original warnings and errors still appear individually;
+the grouped records remain `warn` in JSON and saved evidence. JSON,
+doctor/workspace output and source message/fix strings are unchanged. This
+grouping excludes precheck diagnostics: an unhealthy project venv can still
+produce the existing unverified `BASE-P171` opt-in guidance even when
+`--verify-project-runtime` was already supplied. That precheck consent path is
+unchanged.
+
 `BASE-P050` is the stable project virtual-environment readiness finding. The
 Bash setup/check path reports detailed venv health messages when a project venv
 is missing, incomplete, or has a broken Python executable. Workspace-level

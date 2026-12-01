@@ -96,8 +96,12 @@ interpreter when its minor matches.
 
 If an existing Base-managed project virtual environment uses a different Python
 minor than `python.requires_python` selects, setup stops and asks the user to
-rerun with `--recreate-venv`. Base does not rewrite an existing virtual
-environment in place.
+rerun with `--recreate-venv`. Setup also stops with that guidance, with or
+without `python.requires_python`, when the venv now runs a different Python
+major.minor than the `version` (or uv's `version_info`) recorded in its
+`pyvenv.cfg`. This happens, for example, when the unversioned `python3` the venv
+was created from moves to a new minor version. A patch change is accepted. Base
+does not rewrite an existing virtual environment in place.
 
 Projects that need to preserve the historical external Base-managed project
 venv can opt in explicitly:

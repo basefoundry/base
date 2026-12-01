@@ -10,10 +10,17 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Group intentionally unverified runtime checks in normal project-check text,
+  distinguish static inspection from requested runtime checks, and retain real
+  findings. Add grouped DEBUG details under `-v`, preserve manifest targets and
+  verification mode in rerun hints, and keep JSON, doctor/workspace output,
+  saved evidence and consent unchanged. Breaking / action required: no.
+
 - Create standard Project views with REST-compatible fields, then apply their
   full display-column order through GraphQL and verify it by readback. Report
   grouping or sorting on Created, Updated, and Closed as manual UI settings;
   these settings never trigger view recreation.
+
 - Record the one-PR `Part of` exception for acceptance that needs a merged
   change, link its PR only after merge, and limit the accepted Project-column
   gap to multi-PR issues under DESIGN v1.8 and implementation plan v4.8.
@@ -43,6 +50,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   remove the creation-time executable recorded in `pyvenv.cfg`, avoiding
   unnecessary `--recreate-venv` errors in setup, check, and doctor. Require a
   recreate when the running Python major.minor differs from the recorded version.
+- Stop project setup with `--recreate-venv` guidance when an existing project
+  virtual environment now runs a different Python major.minor than the one
+  recorded in its `pyvenv.cfg`, instead of failing in bootstrap with
+  `No module named pip`. This also applies when `python.requires_python` is not
+  set. Breaking / action required: no.
 - Keep displayed organization issue fields separate from Project fields in
   configure, doctor, field copying, set-fields, readiness and both Intake
   transports. Resolve genuine standard fields before Legacy fields, including

@@ -254,12 +254,30 @@ setup_project_artifact_handle_unhealthy_venv() {
 }
 
 setup_project_artifact_execute() {
+    local check_log_env=()
+    local python_log_level="${BASE_CLI_LOG_LEVEL:-}"
+    if [[ "$_BASE_SETUP_PROJECT_ARTIFACT_ACTION" == check &&
+        "$_BASE_SETUP_PROJECT_ARTIFACT_OUTPUT_FORMAT" == text ]]; then
+        if [[ "${BASE_BASH_LIBS_LOG_DEBUG:-}" == 1 ]]; then
+            check_log_env+=(BASE_CLI_LOG_LEVEL=debug)
+            python_log_level=debug
+        elif [[ -z "${BASE_CLI_LOG_LEVEL+x}" ]]; then
+            case "${LOG_DEBUG:-}" in 1|[tT][rR][uU][eE]) python_log_level=debug ;; esac
+        fi
+        case "$python_log_level" in
+            [dD][eE][bB][uU][gG])
+                # Base's raw-config profile does not provide a FrameworkConfig.
+                # Use the provider's standard --debug lifecycle option for its stream level.
+                _BASE_SETUP_PROJECT_ARTIFACT_ARGS+=(--debug)
+                ;;
+        esac
+    fi
     if [[ "$_BASE_SETUP_PROJECT_ARTIFACT_ACTION" == check ||
         "$_BASE_SETUP_PROJECT_ARTIFACT_ACTION" == doctor ||
         "$_BASE_SETUP_PROJECT_ARTIFACT_USES_UV_MANAGER" == true ||
         "$_BASE_SETUP_PROJECT_ARTIFACT_REQUIRES_PYTHON" != true ]] ||
         { [[ "$_BASE_SETUP_PROJECT_ARTIFACT_ACTION" == setup ]] && setup_is_dry_run; }; then
-        env "${_BASE_SETUP_PROJECT_ARTIFACT_PROJECT_ENV_ARGS[@]}" \
+        env "${_BASE_SETUP_PROJECT_ARTIFACT_PROJECT_ENV_ARGS[@]}" "${check_log_env[@]}" \
             BASE_HOME="$BASE_HOME" \
             BASE_PLATFORM="$_BASE_SETUP_PROJECT_ARTIFACT_PLATFORM" \
             BASE_PROJECT="$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT" \

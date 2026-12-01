@@ -1094,6 +1094,37 @@ setup_write_collected_check_result_files() {
     done
 }
 
+setup_print_project_check_summary() {
+    local project="$1" aggregate_status="$2" target mode=check
+    target="project '$project'"
+    [[ -n "$project" ]] || target="selected manifest"
+    [[ "${BASE_SETUP_VERIFY_PROJECT_RUNTIME:-}" == true ]] || mode="static inspection"
+    if [[ "$aggregate_status" == error ]]; then
+        base_std_log_error "Base CLI environment or $target $mode found errors."
+    elif [[ "$aggregate_status" == warn && "$mode" == "static inspection" ]]; then
+        base_std_log_info "Base CLI environment and $target static inspection completed; see the notices above."
+    elif [[ "$aggregate_status" == warn ]]; then
+        base_std_log_info "Base CLI environment and $target check completed with warnings."
+    else
+        base_std_log_info "Base CLI environment and $target $mode passed."
+    fi
+}
+
+setup_project_check_rerun_hint() {
+    local project="$1" quoted command="basectl check"
+    if [[ -n "${BASE_SETUP_MANIFEST:-}" ]]; then
+        printf -v quoted '%q' "$BASE_SETUP_MANIFEST"
+        command+=" --manifest $quoted"
+    elif [[ -n "$project" ]]; then
+        printf -v quoted '%q' "$project"
+        command+=" $quoted"
+    fi
+    if [[ "${BASE_SETUP_VERIFY_PROJECT_RUNTIME:-}" == true ]]; then
+        command+=" --verify-project-runtime"
+    fi
+    base_std_log_error "Review the specific Fix lines above and rerun '$command' after resolving the missing requirements."
+}
+
 setup_run_check() {
     local aggregate_status
     local layer_status
@@ -1145,8 +1176,8 @@ setup_run_check() {
 
     if ((missing == 0)) && [[ "$aggregate_status" != error ]]; then
         setup_record_project_check_result "$project" "$aggregate_status"
-        if [[ -n "$project" ]]; then
-            base_std_log_info "Base CLI environment and project '$project' check passed."
+        if [[ -n "$project" || -n "${BASE_SETUP_MANIFEST:-}" ]]; then
+            setup_print_project_check_summary "$project" "$aggregate_status"
         else
             base_std_log_info "Base CLI environment check passed."
         fi
@@ -1154,9 +1185,9 @@ setup_run_check() {
     fi
 
     setup_record_project_check_result "$project" error
-    if [[ -n "$project" ]]; then
-        base_std_log_error "Base CLI environment or project '$project' check found missing requirements."
-        base_std_log_error "Review the specific Fix lines above and rerun 'basectl check $project' after resolving the missing requirements."
+    if [[ -n "$project" || -n "${BASE_SETUP_MANIFEST:-}" ]]; then
+        setup_project_check_rerun_hint "$project"
+        setup_print_project_check_summary "$project" error
     else
         base_std_log_error "Base CLI environment check found missing requirements."
         base_std_log_error "Review the specific Fix lines above and rerun 'basectl check' after resolving the missing requirements."
