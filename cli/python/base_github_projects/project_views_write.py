@@ -431,20 +431,20 @@ def _required_issue_fields(config: ProjectConfig) -> tuple[str, ...]:
 def _ensure_issue_fields(
     project: ProjectInfo,
     fields: tuple[ProjectField, ...],
+    owner: str,
     config: ProjectConfig,
     ops: ProjectOperations,
-    issue_field_ids: dict[str, int],
 ) -> tuple[ProjectField, ...]:
     existing = {field.name for field in fields if field.is_issue_field}
     missing = tuple(name for name in _required_issue_fields(config) if name not in existing)
     if not missing:
         return fields
-    owner_fields = issue_field_ids
+    owner_fields = ops.organization_issue_field_node_ids(owner)
     unavailable = [name for name in missing if name not in owner_fields]
     if unavailable:
-        raise ProjectError("Organization issue field(s) not found: " + ", ".join(unavailable) + ".")
+        raise ProjectError("Organization issue field node ID(s) not found: " + ", ".join(unavailable) + ".")
     for name in missing:
-        ops.create_project_issue_field(project.project_id, str(owner_fields[name]))
+        ops.create_project_issue_field(project.project_id, owner_fields[name])
         print(f"Created Project issue field: {name}")
     return ops.fetch_project_fields(project.project_id)
 
@@ -481,20 +481,20 @@ def _rest_field_id_map(
             *(item[0] for item in target.sort_by),
         )
     }
-    rest_fields = ops.fetch_rest_project_fields(project)
+    project_fields = ops.fetch_project_fields(project.project_id)
     result: dict[tuple[str, bool], int] = {}
-    for field in rest_fields:
+    for field in project_fields:
         key = (field.name, field.is_issue_field)
         if key not in needed:
             continue
-        if not field.field_id.isdigit():
-            raise ProjectError(f"REST Project field '{field.name}' did not return a numeric field id.")
         if key in result:
-            raise ProjectError(f"REST Project field '{field.name}' is ambiguous for view creation.")
-        result[key] = int(field.field_id)
+            raise ProjectError(f"GraphQL Project field '{field.name}' is ambiguous for view creation.")
+        if field.database_id is None:
+            raise ProjectError(f"GraphQL Project field '{field.name}' did not return its numeric database ID.")
+        result[key] = field.database_id
     missing = sorted(name for name, issue in needed if (name, issue) not in result)
     if missing:
-        raise ProjectError("REST Project field readback is missing view field(s): " + ", ".join(missing) + ".")
+        raise ProjectError("GraphQL Project field readback is missing view field(s): " + ", ".join(missing) + ".")
     return result
 
 
@@ -560,7 +560,9 @@ def _journal_path(args: ProjectArguments) -> Path | None:
 
 
 def _check_reserved_collisions(views: tuple[ProjectView, ...], journal: ViewJournal | None) -> None:
-    entries = tuple(journal.entries().values()) if journal is not None else ()
+    entries = tuple(
+        entry for entry in journal.entries().values() if entry.state != "complete"
+    ) if journal is not None else ()
     for view in views:
         if not view.name.endswith(RESERVED_SUFFIX):
             continue
@@ -720,6 +722,12 @@ def _resume_entry(
     replacement_id = entry.replacement_id
     replacement = _current_by_id(views, replacement_id)
     if replacement is None:
+        if replacement_id is None:
+            reserved_name = entry.capture["original_name"] + RESERVED_SUFFIX
+            if any(view.name == reserved_name for view in views):
+                raise ProjectError(
+                    f"Unrecorded view '{reserved_name}' blocks journal resumption; it was not adopted."
+                )
         if original is None:
             raise ProjectError(
                 f"Original and replacement for journal capture line {entry.capture_line} are both gone; "
@@ -819,6 +827,12 @@ def write_project_views(
     if duplicates:
         raise ProjectError("Duplicate standard view names prevent safe writes: " + ", ".join(duplicates) + ".")
 
+    if not args.recreate and any(view.name.endswith(RESERVED_SUFFIX) for view in views):
+        raise ProjectError(
+            "A reserved-name replacement view is present; resume it with "
+            "--write --recreate --journal <path>. No writes were attempted."
+        )
+
     if args.recreate and not args.journal_path:
         raise ops.ProjectUsageError("--write --recreate requires --journal <path>.")
 
@@ -857,7 +871,7 @@ def write_project_views(
             if current_targets and not new_targets:
                 print(f"Resuming recreation journal: {journal.path}")
 
-    fields = _ensure_issue_fields(project, fields, config, ops, issue_field_ids)
+    fields = _ensure_issue_fields(project, fields, owner, config, ops)
     analysis = analyze_project_views(fields, views, config)
     if analysis.has_unresolved_required_columns:
         print("ERROR: required Project view fields remain unresolved after issue-field readback.")
@@ -936,6 +950,19 @@ def write_project_views(
     if any(finding.status == "view-drift" for finding in final_analysis.findings):
         print("ERROR: one or more standard view writes did not match readback.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
+    final_by_name = {view.name: view for view in views}
+    for name in sorted(created_names):
+        view = final_by_name.get(name)
+        target = targets_by_name[name]
+        if view is None:
+            continue
+        deferred = _target_deferred_settings(view, target)
+        if deferred:
+            print(
+                f"ERROR: newly created view {name} did not match readback for "
+                f"{', '.join(deferred)}."
+            )
+            return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     for finding in final_analysis.findings:
         if finding.status in {"view-deferred", "view-skipped", "view-manual"}:
             print(f"{finding.status.upper()}: {finding.name}: {finding.message}")
@@ -943,40 +970,3 @@ def write_project_views(
         print("ERROR: view recreation did not converge grouping, board columns or sort.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     return base_cli.ExitCode.SUCCESS, fields, views, final_analysis
-
-
-def preview_recreation(
-    args: ProjectArguments,
-    owner: str,
-    project: ProjectInfo,
-    config: ProjectConfig,
-    analysis: ViewAnalysis,
-) -> None:
-    if not args.recreate:
-        return
-    path = _journal_path(args)
-    journal = None
-    if path is not None:
-        journal = ViewJournal.open_existing(path, owner=owner, project=project, config=config)
-    print("Safe recreation preview:")
-    deferred = [finding.name for finding in analysis.findings if finding.status == "view-deferred"]
-    if not deferred:
-        print("  No existing standard view needs recreation.")
-    for name in deferred:
-        print(f"  {name}: capture -> preflight -> create reserved replacement -> validate -> delete original -> rename")
-        if journal is None:
-            if path is not None:
-                print(f"    Would start a journal at {path}.")
-        else:
-            entry = next(
-                (item for item in journal.entries().values() if item.capture.get("original_name") == name),
-                None,
-            )
-            if entry is None:
-                print(f"    Journal has no capture for {name}; a new capture would be appended.")
-            else:
-                print(f"    Journal resumes {name} after: {entry.state} (capture line {entry.capture_line}).")
-    if path is None:
-        print("  Apply with --write --recreate --journal <path>; no journal will be written by this preview.")
-    else:
-        print(f"  Journal preview only: {path}; this command will not create or append it.")

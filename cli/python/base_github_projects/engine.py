@@ -57,7 +57,8 @@ from .project_views_command import views_command as standard_views_command
 from .project_errors import ProjectAuthError, ProjectError, ProjectTransportError
 # pylint: disable=unused-import
 from .project_graphql import GITHUB_GRAPHQL_TIMEOUT_SECONDS, is_project_scope_error, run_graphql
-from .issue_field_values import organization_issue_field_ids, read_issue_field_values, write_issue_field_values
+from .issue_field_values import organization_issue_field_ids, organization_issue_field_node_ids
+from .issue_field_values import read_issue_field_values, write_issue_field_values
 from .project_rest import RestIssueFieldRequest, RestProjectTransport, rest_doctor_command
 # pylint: enable=unused-import
 
@@ -147,6 +148,7 @@ def project_operations() -> ProjectOperations:
         fetch_rest_project_fields=fetch_rest_project_fields,
         fetch_project_issue_items=fetch_project_issue_items,
         organization_issue_field_ids=organization_issue_field_ids,
+        organization_issue_field_node_ids=organization_issue_field_node_ids,
         fetch_project_repository_names=fetch_project_repository_names,
         fetch_project_views=fetch_project_views,
         fetch_project_workflows=fetch_project_workflows,
@@ -403,7 +405,8 @@ def fetch_project_fields(project_id: str) -> tuple[ProjectField, ...]:
             for option in raw.get("options", ())
         )
         fields.append(ProjectField(
-            raw["id"], raw["name"], raw["dataType"], options, bool(raw.get("isIssueField", False))
+            raw["id"], raw["name"], raw["dataType"], options, bool(raw.get("isIssueField", False)),
+            int(raw["databaseId"]) if raw.get("databaseId") is not None else None,
         ))
     return tuple(fields)
 
@@ -476,6 +479,7 @@ def fetch_project_views(project_id: str) -> tuple[ProjectView, ...]:
     if node is None:
         raise ProjectError("GitHub Project was not found.")
     views: list[ProjectView] = []
+    project_url = str(node.get("url", "")).rstrip("/")
     for raw in node["views"]["nodes"]:
         configuration = raw.get("configuration") or {}
         visible_fields = _view_fields(configuration.get("visibleFields"))
@@ -499,7 +503,7 @@ def fetch_project_views(project_id: str) -> tuple[ProjectView, ...]:
                 group_by_fields=group_by_fields,
                 vertical_group_by_fields=vertical_group_by_fields,
                 sort_by_fields=sorts,
-                url=raw.get("url"),
+                url=f"{project_url}/views/{raw['number']}" if project_url and raw.get("number") is not None else None,
             )
         )
     return tuple(views)

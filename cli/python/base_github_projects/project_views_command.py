@@ -1,13 +1,56 @@
 """Read-only preview command for the standard GitHub Project views."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import base_cli
 
+from .project_config import ProjectConfig
 from .project_config_resolution import ResolvedProjectConfig, render_config_resolution
-from .project_model import ProjectArguments
+from .project_model import ProjectArguments, ProjectInfo
 from .project_operations import ProjectOperations
-from .project_views import analyze_project_views
-from .project_views_write import preview_recreation, write_project_views
+from .project_views import ViewAnalysis, analyze_project_views
+from .project_views_write import ViewJournal, write_project_views
+
+
+def preview_recreation(
+    args: ProjectArguments,
+    owner: str,
+    project: ProjectInfo,
+    config: ProjectConfig,
+    analysis: ViewAnalysis,
+) -> None:
+    if not args.recreate:
+        return
+    path = Path(args.journal_path).expanduser() if args.journal_path else None
+    journal = ViewJournal.open_existing(path, owner=owner, project=project, config=config) if path else None
+    print("Safe recreation preview:")
+    deferred = [finding.name for finding in analysis.findings if finding.status == "view-deferred"]
+    active_entries = tuple(
+        entry for entry in journal.entries().values() if entry.state != "complete"
+    ) if journal else ()
+    if not deferred and not active_entries:
+        print("  No existing standard view needs recreation.")
+    for name in deferred:
+        print(f"  {name}: capture -> preflight -> create reserved replacement -> validate -> delete original -> rename")
+        if path is not None and journal is None:
+            print(f"    Would start a journal at {path}.")
+        elif journal is not None and not any(
+            entry.capture.get("original_name") == name for entry in active_entries
+        ):
+            print(f"    Journal has no active capture for {name}; a new capture would be appended.")
+    if active_entries:
+        print("  Incomplete journal entries (recorded IDs and last step):")
+        for entry in active_entries:
+            replacement_id = entry.replacement_id or "(not recorded)"
+            print(
+                f"    original={entry.original_id}, replacement={replacement_id}, "
+                f"last_step={entry.state}, capture_line={entry.capture_line}"
+            )
+    if path is None:
+        print("  Apply with --write --recreate --journal <path>; no journal will be written by this preview.")
+    else:
+        print(f"  Journal preview only: {path}; this command will not create or append it.")
 
 
 def views_command(

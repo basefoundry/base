@@ -35,6 +35,7 @@ class ProjectField:
     data_type: str
     options: tuple[SelectOption, ...] = ()
     is_issue_field: bool = False
+    database_id: int | None = None
 
 
 @dataclass(frozen=True)

@@ -196,6 +196,8 @@ class RestProjectTransport:
             payload=payload,
             headers=(f"X-GitHub-Api-Version: {PROJECT_VIEWS_API_VERSION}",),
         )
+        if isinstance(response, dict) and response.get("node_id"):
+            return response
         value = response.get("value") if isinstance(response, dict) else None
         if not isinstance(value, dict) or not value.get("node_id"):
             raise ProjectError("GitHub REST did not return the created Project view node id.")

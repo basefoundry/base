@@ -76,6 +76,7 @@ class ProjectOperations:
     fetch_rest_project_fields: Callable[[ProjectInfo], tuple[ProjectField, ...]]
     fetch_project_issue_items: Callable[[str], tuple[ProjectIssueData, ...]]
     organization_issue_field_ids: Callable[[str], dict[str, int]]
+    organization_issue_field_node_ids: Callable[[str], dict[str, str]]
     fetch_project_repository_names: Callable[[str], set[str]]
     fetch_project_views: Callable[[str], tuple[ProjectView, ...]]
     fetch_project_workflows: Callable[[str], tuple[ProjectWorkflow, ...]]

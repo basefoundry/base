@@ -7,9 +7,10 @@ query($id: ID!) {
       fields(first: 50) {
         nodes {
           __typename
-          ... on ProjectV2Field { id name dataType isIssueField }
+          ... on ProjectV2Field { id databaseId name dataType isIssueField }
           ... on ProjectV2SingleSelectField {
             id
+            databaseId
             name
             dataType
             isIssueField
@@ -39,12 +40,12 @@ FETCH_PROJECT_VIEWS = """
 query($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
+      url
       views(first: 100) {
         nodes {
           id
           number
           name
-          url
           layout
           filter
           configuration {
