@@ -235,7 +235,9 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     columns in place, applying the full display order with GraphQL after REST
     creation. Grouping or sorting on Created, Updated or Closed is manual UI
     work and never triggers recreation; By Status's Closed descending sort must
-    be set in the UI. Other grouping, board-column and sort drift stays deferred
+    be set in the UI. Doctor compares the live manual value and reports whether
+    it matches the spec or needs a UI change. Other grouping, board-column and
+    sort drift stays deferred
     unless recreation is requested with a journal; recreation changes the view
     URL and can resume from recorded IDs. Reports skipped columns and manual
     Roadmap settings.

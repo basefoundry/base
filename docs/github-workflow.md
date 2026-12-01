@@ -968,7 +968,8 @@ Useful views:
   Closed, Area, Initiative, Assignees, Start date, Target date, Updated,
   Reviewers, Parent issue, Sub-issues progress, Repository. Its descending sort
   by Closed is a manual UI setting because the API cannot set sorts on Created,
-  Updated, or Closed.
+  Updated, or Closed. Doctor compares the live setting and says whether it
+  already matches, needs a UI change, or includes an extra value to remove.
 - Roadmap timeline
 
 `basectl gh project views --project <title> [--owner <login>] [--config <path>]`

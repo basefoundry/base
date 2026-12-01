@@ -510,26 +510,26 @@ def _target_from_capture(capture: dict[str, Any], fields: tuple[ProjectField, ..
 
 
 def _target_view_matches(view: ProjectView, target: ViewTarget) -> bool:
-    manual_group_ids = {field.field_id for field in target.manual_group_by}
-    manual_vertical_ids = {field.field_id for field in target.manual_vertical_group_by}
-    manual_sort_ids = {field.field_id for field, _direction in target.manual_sort}
     return (
         view.layout == target.layout
         and view.filter == target.filter
         and tuple(field.field_id for field in view.visible_fields)
         == tuple(field.field_id for field in target.columns)
-        and tuple(field.field_id for field in view.group_by_fields if field.field_id not in manual_group_ids)
-        == tuple(field.field_id for field in target.group_by)
-        and tuple(
-            field.field_id for field in view.vertical_group_by_fields
-            if field.field_id not in manual_vertical_ids
+        and (
+            bool(target.manual_group_by)
+            or tuple(field.field_id for field in view.group_by_fields)
+            == tuple(field.field_id for field in target.group_by)
         )
-        == tuple(field.field_id for field in target.vertical_group_by)
-        and tuple(
-            (sort.field.field_id, sort.direction)
-            for sort in view.sort_by_fields if sort.field.field_id not in manual_sort_ids
+        and (
+            bool(target.manual_vertical_group_by)
+            or tuple(field.field_id for field in view.vertical_group_by_fields)
+            == tuple(field.field_id for field in target.vertical_group_by)
         )
-        == tuple((field.field_id, direction) for field, direction in target.sort_by)
+        and (
+            bool(target.manual_sort)
+            or tuple((sort.field.field_id, sort.direction) for sort in view.sort_by_fields)
+            == tuple((field.field_id, direction) for field, direction in target.sort_by)
+        )
     )
 
 
@@ -691,27 +691,17 @@ def _duplicate_names(views: tuple[ProjectView, ...]) -> tuple[str, ...]:
 
 def _target_deferred_settings(view: ProjectView, target: ViewTarget) -> tuple[str, ...]:
     settings: list[str] = []
-    manual_group_ids = {field.field_id for field in target.manual_group_by}
-    manual_vertical_ids = {field.field_id for field in target.manual_vertical_group_by}
-    manual_sort_ids = {field.field_id for field, _direction in target.manual_sort}
-    current_group = tuple(field for field in view.group_by_fields if field.field_id not in manual_group_ids)
-    current_vertical = tuple(
-        field for field in view.vertical_group_by_fields if field.field_id not in manual_vertical_ids
-    )
-    current_sort_fields = tuple(
-        item for item in view.sort_by_fields if item.field.field_id not in manual_sort_ids
-    )
-    if not target.skipped_group_by and tuple(field.field_id for field in current_group) != tuple(
-        field.field_id for field in target.group_by
-    ):
+    if not target.manual_group_by and not target.skipped_group_by and tuple(
+        field.field_id for field in view.group_by_fields
+    ) != tuple(field.field_id for field in target.group_by):
         settings.append("grouping")
-    if not target.skipped_vertical_group_by and tuple(
-        field.field_id for field in current_vertical
+    if not target.manual_vertical_group_by and not target.skipped_vertical_group_by and tuple(
+        field.field_id for field in view.vertical_group_by_fields
     ) != tuple(field.field_id for field in target.vertical_group_by):
         settings.append("board columns")
-    current_sort = tuple((item.field.field_id, item.direction) for item in current_sort_fields)
     target_sort = tuple((field.field_id, direction) for field, direction in target.sort_by)
-    if not target.skipped_sort and current_sort != target_sort:
+    current_sort = tuple((item.field.field_id, item.direction) for item in view.sort_by_fields)
+    if not target.manual_sort and not target.skipped_sort and current_sort != target_sort:
         settings.append("sort")
     return tuple(settings)
 

@@ -191,7 +191,9 @@ def test_doctor_view_findings_do_not_change_schema_exit_code(capsys) -> None:
     assert "VIEW-UNMANAGED" in output
     assert "VIEW-MANUAL" in output
     assert any(
-        line.startswith("VIEW-MANUAL") and "By Status" in line and "Sort by Closed DESC is manual" in line
+        line.startswith("VIEW-MANUAL")
+        and "By Status" in line
+        and "Sort by Closed DESC is a manual setting; the view already has it." in line
         for line in output.splitlines()
     )
     assert not any("VIEW-DEFERRED     By Status" in line for line in output.splitlines())
@@ -212,7 +214,56 @@ def test_graphql_only_grouping_is_manual_and_never_deferred(monkeypatch) -> None
     analysis = analyze_project_views(fields, (view,), ProjectConfig(field_source="issue_fields"))
 
     assert any(
-        finding.status == "view-manual" and "Grouping by Closed is manual" in finding.message
+        finding.status == "view-manual"
+        and "Grouping by Closed is a manual setting; the view already has it." in finding.message
+        for finding in analysis.findings
+    )
+    assert not any(finding.status == "view-deferred" for finding in analysis.findings)
+
+
+def test_manual_sort_finding_describes_different_or_missing_live_sort() -> None:
+    fields = fields_for_all_modes()
+    priority = ProjectViewField("project-Priority", "Priority")
+    cases = (
+        ((ProjectViewSort(priority, "ASC"),), "the view currently sorts by Priority ASC"),
+        ((), "the view has no sort"),
+    )
+    for sorts, expected_state in cases:
+        view = ProjectView("By Status", "TABLE_LAYOUT", "status-id", 2, sort_by_fields=sorts)
+        analysis = analyze_project_views(fields, (view,), ProjectConfig(field_source="issue_fields"))
+        assert any(
+            finding.status == "view-manual"
+            and finding.name == "By Status"
+            and "Set sort to Closed DESC in the UI" in finding.message
+            and expected_state in finding.message
+            for finding in analysis.findings
+        )
+
+
+def test_manual_sort_and_group_not_in_spec_are_reported_for_removal() -> None:
+    fields = fields_for_all_modes()
+    created = ProjectViewField("project-Created", "Created", data_type="CREATED")
+    effort = ProjectViewField("issue-Effort", "Effort", is_issue_field=True)
+    backlog = ProjectView("Backlog", "TABLE_LAYOUT", "backlog-id", 1,
+                          group_by_fields=(effort,),
+                          sort_by_fields=(ProjectViewSort(created, "DESC"),))
+    by_status = ProjectView("By Status", "TABLE_LAYOUT", "status-id", 2,
+                            group_by_fields=(created,))
+
+    analysis = analyze_project_views(
+        fields, (backlog, by_status), ProjectConfig(field_source="issue_fields")
+    )
+
+    assert any(
+        finding.status == "view-manual"
+        and finding.name == "Backlog"
+        and finding.message == "Remove the sort by Created DESC in the UI; the spec doesn't include it."
+        for finding in analysis.findings
+    )
+    assert any(
+        finding.status == "view-manual"
+        and finding.name == "By Status"
+        and finding.message == "Remove the grouping by Created in the UI; the spec doesn't include it."
         for finding in analysis.findings
     )
     assert not any(finding.status == "view-deferred" for finding in analysis.findings)

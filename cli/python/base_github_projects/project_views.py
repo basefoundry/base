@@ -219,20 +219,98 @@ def _manual_findings(
     findings: list[Finding] = []
     steps: list[str] = []
     actual_manual = _manual_view_settings(view, fields) if view is not None else ()
-    settings = [
-        (key, field.name, direction)
-        for key, field, direction in actual_manual
-        if not _manual_key_exists(key, field, direction, resolved)
-    ]
-    settings.extend(("item", item, None) for item in spec.manual_items)
-    settings.extend(("group", field.name, None) for field in resolved.manual_group_by)
-    settings.extend(("vertical", field.name, None) for field in resolved.manual_vertical_group_by)
-    settings.extend(("sort", field.name, direction) for field, direction in resolved.manual_sort)
-    for kind, name, direction in settings:
-        message = name if kind == "item" else _manual_message(kind, name, direction)
+    expected_groups = _ordered_fields(spec.group_by, resolved.group_by, resolved.manual_group_by)
+    expected_vertical = _ordered_fields(
+        spec.vertical_group_by, resolved.vertical_group_by, resolved.manual_vertical_group_by
+    )
+    expected_sorts = _ordered_sorts(spec, resolved)
+
+    messages = list(spec.manual_items)
+    if resolved.manual_group_by:
+        current = view.group_by_fields if view is not None else ()
+        messages.append(_manual_state_message("group", expected_groups, current, view))
+    if resolved.manual_vertical_group_by:
+        current = view.vertical_group_by_fields if view is not None else ()
+        messages.append(_manual_state_message("vertical", expected_vertical, current, view))
+    if resolved.manual_sort:
+        current = view.sort_by_fields if view is not None else ()
+        messages.append(_manual_state_message("sort", expected_sorts, current, view))
+
+    spec_names = {
+        "group": set(spec.group_by),
+        "vertical": set(spec.vertical_group_by),
+        "sort": {item.field for item in spec.sort_by},
+    }
+    for kind, field, direction in actual_manual:
+        if field.name in spec_names[kind]:
+            continue
+        messages.append(_remove_manual_message(kind, field.name, direction))
+
+    for message in messages:
         steps.append(f"{spec.name}: {message}")
         findings.append(Finding("view-manual", spec.name, message))
     return findings, steps, actual_manual
+
+
+def _ordered_fields(
+    names: tuple[str, ...],
+    configurable: tuple[ProjectViewField, ...],
+    manual: tuple[ProjectViewField, ...],
+) -> tuple[ProjectViewField, ...]:
+    by_name = {field.name: field for field in (*configurable, *manual)}
+    return tuple(by_name[name] for name in names if name in by_name)
+
+
+def _ordered_sorts(
+    spec: ProjectViewSpec, resolved: ResolvedViewSpec
+) -> tuple[tuple[ProjectViewField, str], ...]:
+    by_name = {field.name: (field, direction) for field, direction in (*resolved.sort_by, *resolved.manual_sort)}
+    return tuple(by_name[item.field] for item in spec.sort_by if item.field in by_name)
+
+
+def _manual_state_message(
+    kind: str,
+    expected: tuple[ProjectViewField, ...] | tuple[tuple[ProjectViewField, str], ...],
+    current: tuple[ProjectViewField, ...] | tuple[ProjectViewSort, ...],
+    view: ProjectView | None,
+) -> str:
+    if kind == "sort":
+        expected_text = ", ".join(f"{field.name} {direction}" for field, direction in expected)
+        current_text = ", ".join(f"{item.field.name} {item.direction}" for item in current)
+        matches = tuple((field.field_id, direction) for field, direction in expected) == tuple(
+            (item.field.field_id, item.direction) for item in current
+        )
+        prefix = "Sort by"
+        current_verb = "sorts by"
+    else:
+        expected_text = ", ".join(field.name for field in expected)
+        current_text = ", ".join(field.name for field in current)
+        matches = tuple(field.field_id for field in expected) == tuple(field.field_id for field in current)
+        prefix = "Grouping by" if kind == "group" else "Board grouping by"
+        current_verb = "groups by" if kind == "group" else "uses board columns"
+
+    if view is not None and matches:
+        return f"{prefix} {expected_text} is a manual setting; the view already has it."
+    if kind == "sort":
+        if not current_text:
+            current_description = "the view has no sort"
+        else:
+            current_description = f"the view currently sorts by {current_text}"
+        return f"Set sort to {expected_text} in the UI; {current_description}."
+    if not current_text:
+        current_description = "the view has no grouping"
+    else:
+        current_description = f"the view currently {current_verb} {current_text}"
+    setting_name = "grouping" if kind == "group" else "board columns"
+    return f"Set {setting_name} to {expected_text} in the UI; {current_description}."
+
+
+def _remove_manual_message(kind: str, name: str, direction: str | None) -> str:
+    if kind == "sort":
+        return f"Remove the sort by {name} {direction} in the UI; the spec doesn't include it."
+    if kind == "group":
+        return f"Remove the grouping by {name} in the UI; the spec doesn't include it."
+    return f"Remove {name} from the board columns in the UI; the spec doesn't include it."
 
 
 def _resolve_view_spec(
@@ -308,25 +386,22 @@ def _deferred_view_settings(
     actual_manual: tuple[tuple[str, ProjectViewField, str | None], ...] = (),
 ) -> list[str]:
     settings: list[str] = []
-    manual_group_ids = set(_field_ids(resolved.manual_group_by)) | {
-        field.field_id for kind, field, _direction in actual_manual if kind == "group"
-    }
-    manual_vertical_ids = set(_field_ids(resolved.manual_vertical_group_by)) | {
-        field.field_id for kind, field, _direction in actual_manual if kind == "vertical"
-    }
-    manual_sort_ids = set(_field_ids(tuple(field for field, _direction in resolved.manual_sort))) | {
-        field.field_id for kind, field, _direction in actual_manual if kind == "sort"
-    }
-    observed_group = tuple(field for field in view.group_by_fields if field.field_id not in manual_group_ids)
-    observed_vertical = tuple(
-        field for field in view.vertical_group_by_fields if field.field_id not in manual_vertical_ids
+    manual_group_setting = bool(resolved.manual_group_by) or any(
+        kind == "group" for kind, _field, _direction in actual_manual
     )
-    observed_sort = tuple(sort for sort in view.sort_by_fields if sort.field.field_id not in manual_sort_ids)
-    group_drift = not resolved.skipped_group_by and _field_ids(observed_group) != _field_ids(resolved.group_by)
-    vertical_drift = not resolved.skipped_vertical_group_by and _field_ids(observed_vertical) != _field_ids(
-        resolved.vertical_group_by
+    manual_vertical_setting = bool(resolved.manual_vertical_group_by) or any(
+        kind == "vertical" for kind, _field, _direction in actual_manual
     )
-    sort_drift = not resolved.skipped_sort and _sort_values(observed_sort) != tuple(
+    manual_sort_setting = bool(resolved.manual_sort) or any(
+        kind == "sort" for kind, _field, _direction in actual_manual
+    )
+    group_drift = not manual_group_setting and not resolved.skipped_group_by and _field_ids(
+        view.group_by_fields
+    ) != _field_ids(resolved.group_by)
+    vertical_drift = not manual_vertical_setting and not resolved.skipped_vertical_group_by and _field_ids(
+        view.vertical_group_by_fields
+    ) != _field_ids(resolved.vertical_group_by)
+    sort_drift = not manual_sort_setting and not resolved.skipped_sort and _sort_values(view.sort_by_fields) != tuple(
         (field.field_id, direction) for field, direction in resolved.sort_by
     )
     if group_drift:
@@ -360,30 +435,6 @@ def _manual_view_settings(
         if data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES:
             manual.append(("sort", field, sort.direction))
     return tuple(manual)
-
-
-def _manual_key_exists(
-    key: str,
-    field: ProjectViewField,
-    direction: str | None,
-    resolved: ResolvedViewSpec,
-) -> bool:
-    if key == "group":
-        return any(item.field_id == field.field_id for item in resolved.manual_group_by)
-    if key == "vertical":
-        return any(item.field_id == field.field_id for item in resolved.manual_vertical_group_by)
-    return any(item.field_id == field.field_id and item_direction == direction
-               for item, item_direction in resolved.manual_sort)
-
-
-def _manual_message(kind: str, name: str, direction: str | None = None) -> str:
-    if kind == "group":
-        detail = f"Grouping by {name}"
-    elif kind == "vertical":
-        detail = f"Board grouping by {name}"
-    else:
-        detail = f"Sort by {name} {direction}"
-    return f"{detail} is manual; set it in the UI because the API cannot set it."
 
 
 def resolve_view_field(

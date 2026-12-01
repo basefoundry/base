@@ -695,6 +695,76 @@ def test_by_status_manual_closed_sort_is_never_recreated(
     capsys.readouterr()
 
 
+def test_by_status_priority_sort_is_manual_and_never_captured_or_written(
+    tmp_path: Path, capsys
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    status_view = views[1]
+    priority = next(field for field in status_view.visible_fields if field.name == "Priority")
+    views[1] = ProjectView(
+        status_view.name, status_view.layout, status_view.view_id, status_view.number,
+        status_view.filter, status_view.visible_fields, status_view.group_by_fields,
+        status_view.vertical_group_by_fields, (ProjectViewSort(priority, "ASC"),), status_view.url,
+    )
+    ops = ops_for(fields, tuple(views))
+    journal = tmp_path / "priority-manual-sort.jsonl"
+
+    status, _fields, _final_views, analysis = write_project_views(
+        args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+    )
+
+    assert status == 0
+    assert not journal.exists()
+    assert not ops.mutations
+    assert any(
+        finding.status == "view-manual"
+        and finding.name == "By Status"
+        and "Set sort to Closed DESC in the UI; the view currently sorts by Priority ASC." == finding.message
+        for finding in analysis.findings
+    )
+    assert not any(finding.status == "view-deferred" and finding.name == "By Status" for finding in analysis.findings)
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize(
+    ("view_index", "setting"),
+    ((1, "group_by_fields"), (2, "vertical_group_by_fields")),
+)
+def test_manual_grouping_setting_is_never_captured_or_written(
+    tmp_path: Path, capsys, view_index: int, setting: str
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    view = views[view_index]
+    created = next(field for field in fields if field.name == "Created")
+    created_view_field = ProjectViewField(created.field_id, created.name, data_type=created.data_type)
+    grouping = (created_view_field,)
+    kwargs = {
+        "group_by_fields": grouping if setting == "group_by_fields" else view.group_by_fields,
+        "vertical_group_by_fields": grouping if setting == "vertical_group_by_fields"
+        else view.vertical_group_by_fields,
+    }
+    views[view_index] = ProjectView(
+        view.name, view.layout, view.view_id, view.number, view.filter, view.visible_fields,
+        sort_by_fields=view.sort_by_fields, url=view.url, **kwargs,
+    )
+    ops = ops_for(fields, tuple(views))
+    journal = tmp_path / f"manual-{setting}.jsonl"
+
+    status, _fields, _final_views, analysis = write_project_views(
+        args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+    )
+
+    assert status == 0
+    assert not journal.exists()
+    assert not ops.mutations
+    assert not any(finding.status == "view-deferred" for finding in analysis.findings)
+    capsys.readouterr()
+
+
 def test_resumed_replacement_with_only_column_difference_updates_without_deleting_it(
     tmp_path: Path, capsys
 ) -> None:
