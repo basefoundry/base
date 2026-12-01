@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -10,6 +11,10 @@ from pathlib import Path
 from . import process
 from .checks import ArtifactCheck
 from .manifest_model import BaseManifest
+
+# Same pattern as the Bash venv health check (setup_virtualenv_healthy_path).
+_PYVENV_MAJOR_MINOR = re.compile(r"([0-9]+\.[0-9]+)(?:\.|$)")
+_RUNNING_MAJOR_MINOR = 'import sys; print("%d.%d" % sys.version_info[:2])'
 
 
 def runtime_verification_command(manifest_path: Path) -> str:
@@ -49,6 +54,61 @@ def project_venv_ready(venv_dir: Path) -> bool:
     except (OSError, subprocess.TimeoutExpired):
         return False
     return True
+
+
+def pyvenv_cfg_value(pyvenv_cfg: Path, key: str) -> str | None:
+    prefix = f"{key} = "
+    try:
+        lines = pyvenv_cfg.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    for line in lines:
+        if line.startswith(prefix):
+            return line[len(prefix):]
+    return None
+
+
+def venv_created_major_minor(venv_dir: Path) -> str | None:
+    """Return the major.minor recorded in pyvenv.cfg ('version', else uv's 'version_info')."""
+    pyvenv_cfg = venv_dir / "pyvenv.cfg"
+    value = pyvenv_cfg_value(pyvenv_cfg, "version")
+    if value is None:
+        value = pyvenv_cfg_value(pyvenv_cfg, "version_info")
+    if value is None:
+        return None
+    match = _PYVENV_MAJOR_MINOR.match(value)
+    return match.group(1) if match else None
+
+
+def project_venv_version_change(venv_dir: Path) -> str | None:
+    """Describe a venv whose Python major.minor differs from the one it was created with.
+
+    A minor change means the interpreter reads a different site-packages directory,
+    so the venv must be recreated. Patch changes are accepted. Returns None when the
+    versions match, pyvenv.cfg records no major.minor, or the interpreter fails to run.
+    The interpreter is executed only when pyvenv.cfg records a version.
+    """
+    created = venv_created_major_minor(venv_dir)
+    if created is None:
+        return None
+    python_bin = venv_dir / "bin" / "python"
+    try:
+        completed = process.run_capture(
+            [str(python_bin), "-I", "-c", _RUNNING_MAJOR_MINOR],
+            stderr=subprocess.DEVNULL,
+            timeout_seconds=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if completed.returncode:
+        return None
+    current = completed.stdout.strip()
+    if current == created:
+        return None
+    return (
+        f"Virtual environment was created with Python {created} "
+        f"but '{python_bin}' now runs Python {current or 'unknown'}."
+    )
 
 
 def project_environment_check(

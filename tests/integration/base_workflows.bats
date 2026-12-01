@@ -315,6 +315,33 @@ assert_stale_creation_venv_reused() {
     cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 }
 
+@test "setup rejects project Python minor drift in bootstrap with recreate guidance" {
+    local created_major created_minor recorded_minor
+    local venv_dir="$TEST_PROJECT_ROOT/.venv"
+
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print(*sys.version_info[:2])')
+    recorded_minor="$created_major.$((created_minor + 1))"
+    # After a real minor-version change the interpreter reads another
+    # site-packages directory, so pip is no longer importable; -S does the same.
+    cat > "$venv_dir/bin/python" <<EOF
+#!/usr/bin/env bash
+exec "$TEST_INTEGRATION_PYTHON" -S "\$@"
+EOF
+    chmod +x "$venv_dir/bin/python"
+    printf 'version = %s.0\nhome = %s\n' "$recorded_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+
+    run_basectl setup demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Virtual environment was created with Python $recorded_minor but '$venv_dir/bin/python' now runs Python $created_major.$created_minor."* ]]
+    [[ "$output" == *"Run 'basectl setup demo --recreate-venv' to back up and recreate the project virtual environment."* ]]
+    [[ "$output" != *"No module named pip"* ]]
+
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+}
+
 @test "fresh project setup preview completes without creating its runtime" {
     rm -rf "$TEST_PROJECT_ROOT/.venv"
     cat > "$TEST_PROJECT_ROOT/base_manifest.yaml" <<'YAML'

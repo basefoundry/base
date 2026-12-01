@@ -45,6 +45,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   remove the creation-time executable recorded in `pyvenv.cfg`, avoiding
   unnecessary `--recreate-venv` errors in setup, check, and doctor. Require a
   recreate when the running Python major.minor differs from the recorded version.
+- Stop project setup with `--recreate-venv` guidance when an existing project
+  virtual environment now runs a different Python major.minor than the one
+  recorded in its `pyvenv.cfg`, instead of failing in bootstrap with
+  `No module named pip`. This also applies when `python.requires_python` is not
+  set. Breaking / action required: no.
 - Keep displayed organization issue fields separate from Project fields in
   configure, doctor, field copying, set-fields, readiness and both Intake
   transports. Resolve genuine standard fields before Legacy fields, including
