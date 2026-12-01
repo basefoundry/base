@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Create standard Project views with REST-compatible fields, then apply their
+  full display-column order through GraphQL and verify it by readback. Report
+  grouping or sorting on Created, Updated, and Closed as manual UI settings;
+  these settings never trigger view recreation.
 - Record the one-PR `Part of` exception for acceptance that needs a merged
   change, link its PR only after merge, and limit the accepted Project-column
   gap to multi-PR issues under DESIGN v1.8 and implementation plan v4.8.

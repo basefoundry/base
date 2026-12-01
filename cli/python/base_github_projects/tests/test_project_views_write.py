@@ -1,3 +1,6 @@
+"""Stubbed tests for safe Project view creation and journaled recovery."""
+# pylint: disable=too-many-lines
+
 from __future__ import annotations
 
 import json
@@ -53,9 +56,11 @@ def all_fields() -> tuple[ProjectField, ...]:
     regular = (
         "Title", "Linked pull requests", "Status", "Priority", "Size", "Created", "Milestone",
         "Area", "Initiative", "Updated", "Closed", "Labels", "Assignees", "Sub-issues progress",
+        "Reviewers", "Parent issue", "Repository",
     )
+    data_types = {"Created": "CREATED", "Updated": "UPDATED", "Closed": "CLOSED"}
     project_fields = [
-        ProjectField(f"project-{name}", name, "TEXT", database_id=1000 + index)
+        ProjectField(f"project-{name}", name, data_types.get(name, "TEXT"), database_id=1000 + index)
         for index, name in enumerate(regular, 1)
     ]
     issue_fields = [
@@ -122,7 +127,7 @@ class StubOperations:
         self.issue_field_node_ids = {name: f"IFSS_{name.replace(' ', '')}" for name in self.issue_fields}
         self.mutations: list[tuple[str, Any]] = []
         self.rest_fields: dict[int, ProjectField] = {}
-        self.rest_id_by_graphql: dict[str, int] = {}
+        self.rest_field_list: tuple[ProjectField, ...] = ()
         self.next_view = 20
         self.fail_delete_once = False
         self.fail_create_once = False
@@ -131,8 +136,8 @@ class StubOperations:
         self.corrupt_created_view_once = False
         self.ignore_update = False
         self.journal_to_check: Path | None = None
-        self.rest_field_fetches = 0
         self.drop_group_and_sort_on_create = False
+        self.events: list[tuple[str, Any]] = []
 
     def organization_issue_field_ids(self, _owner: str) -> dict[str, int]:
         return dict(self.issue_fields)
@@ -153,39 +158,40 @@ class StubOperations:
             ))
 
     def fetch_project_fields(self, _project_id: str) -> tuple[ProjectField, ...]:
+        self.events.append(("fetch-fields", None))
+        self.rest_field_list = tuple(
+            field for field in self.fields if field.name not in {"Created", "Updated", "Closed"}
+        )
         self.rest_fields = {
-            field.database_id: field for field in self.fields if field.database_id is not None
-        }
-        self.rest_id_by_graphql = {
-            field.field_id: field.database_id for field in self.fields if field.database_id is not None
+            field.database_id: field for field in self.rest_field_list if field.database_id is not None
         }
         return tuple(self.fields)
 
     def fetch_project_views(self, _project_id: str) -> tuple[ProjectView, ...]:
+        self.events.append(("fetch-views", None))
         return tuple(self.views)
-
-    def fetch_rest_project_fields(self, _project: ProjectInfo) -> tuple[ProjectField, ...]:
-        self.rest_field_fetches += 1
-        self.rest_fields = {}
-        self.rest_id_by_graphql = {}
-        result: list[ProjectField] = []
-        for index, field in enumerate(self.fields, 1):
-            if field.name in {"Created", "Updated", "Closed"}:
-                continue
-            rest_id = 1000 + index
-            self.rest_fields[rest_id] = field
-            self.rest_id_by_graphql[field.field_id] = rest_id
-            result.append(ProjectField(str(rest_id), field.name, field.data_type, field.options, field.is_issue_field))
-        return tuple(result)
 
     def create_project_view(self, _project: ProjectInfo, payload: dict[str, object]) -> dict[str, object]:
         self.mutations.append(("create-view", payload.copy()))
+        self.events.append(("create-view", payload.copy()))
         if self.fail_create_once:
             self.fail_create_once = False
             raise ProjectError("injected create failure")
         view_id = f"replacement-node-{self.next_view}"
         self.next_view += 1
         create_payload = payload.copy()
+        unsupported_ids: list[int] = []
+        for key in ("visible_fields", "group_by", "vertical_group_by"):
+            for value in create_payload.get(key, []):
+                if int(value) not in self.rest_fields:
+                    unsupported_ids.append(int(value))
+        for value in create_payload.get("sort_by", []):
+            if int(value[0]) not in self.rest_fields:
+                unsupported_ids.append(int(value[0]))
+        if unsupported_ids:
+            message = "GitHub REST Field validation errors (HTTP 400): "
+            raise ProjectError(message + f"{{'unsupported_ids': {unsupported_ids}}}")
+        create_payload["visible_fields"] = sorted(create_payload.get("visible_fields", []))
         if self.drop_group_and_sort_on_create:
             create_payload.pop("group_by", None)
             create_payload.pop("vertical_group_by", None)
@@ -244,6 +250,7 @@ class StubOperations:
 
     def update_project_view(self, view_id: str, updates: dict[str, object]) -> None:
         self.mutations.append(("update-view", (view_id, updates.copy())))
+        self.events.append(("update-view", (view_id, updates.copy())))
         if self.fail_rename_once and "name" in updates:
             self.fail_rename_once = False
             raise ProjectError("injected rename failure")
@@ -282,6 +289,7 @@ class StubOperations:
 
     def delete_project_view(self, view_id: str) -> None:
         self.mutations.append(("delete-view", view_id))
+        self.events.append(("delete-view", view_id))
         if self.fail_delete_once:
             self.fail_delete_once = False
             raise ProjectError("injected delete failure")
@@ -321,6 +329,12 @@ def test_write_creates_missing_views_with_rest_stub_and_readback(capsys) -> None
     assert status == 0
     assert len(final_fields) == len(fields)
     assert {view.name for view in final_views} == {spec.name for spec in STANDARD_VIEW_SPECS}
+    assert not {field.name for field in ops.rest_field_list} & {"Created", "Updated", "Closed"}
+    for spec in STANDARD_VIEW_SPECS:
+        if spec.layout == "ROADMAP_LAYOUT":
+            continue
+        view = next(item for item in final_views if item.name == spec.name)
+        assert [field.name for field in view.visible_fields] == list(spec.columns)
     assert len([call for call in ops.mutations if call[0] == "create-view"]) == 4
     assert "Post-write view readback:" in capsys.readouterr().out
     assert not any(finding.status == "view-missing" for finding in analysis.findings)
@@ -361,7 +375,7 @@ def test_write_adds_required_issue_fields_then_creates_views(capsys) -> None:
 
     assert status == 0
     assert {name for kind, name in ops.mutations if kind == "create-issue-field"} == {
-        "Priority", "Effort", "Risk tier", "Target date"
+        "Priority", "Effort", "Risk tier", "Start date", "Target date"
     }
     assert all(any(field.name == name and field.is_issue_field for field in final_fields)
                for name in ("Priority", "Effort", "Risk tier", "Target date"))
@@ -369,7 +383,7 @@ def test_write_adds_required_issue_fields_then_creates_views(capsys) -> None:
     assert "Post-write view readback:" in capsys.readouterr().out
 
 
-def test_write_uses_graphql_database_ids_for_rest_payloads(capsys) -> None:
+def test_write_omits_created_updated_closed_from_rest_and_sets_order_with_graphql(capsys) -> None:
     config = ProjectConfig(field_source="issue_fields")
     fields = all_fields()
     ops = ops_for(fields, ())
@@ -379,12 +393,17 @@ def test_write_uses_graphql_database_ids_for_rest_payloads(capsys) -> None:
     )
 
     assert status == 0
-    assert ops.rest_field_fetches == 0
     by_status = next(value for kind, value in ops.mutations if kind == "create-view" and value["name"] == "By Status")
-    assert 1011 in by_status["visible_fields"]  # Closed is absent from the REST field list.
+    assert set(by_status["visible_fields"]).isdisjoint({1006, 1011, 1010})
     assert by_status["group_by"] == [1003]  # Status databaseId.
-    rest_names = {field.name for field in ops.fetch_rest_project_fields(PROJECT)}
-    assert not {"Created", "Updated", "Closed"} & rest_names
+    assert "sort_by" not in by_status  # Closed is a manual setting.
+    expected_ids = [
+        field.field_id for field in next(view for view in _views if view.name == "By Status").visible_fields
+    ]
+    assert any(
+        kind == "update-view" and value[1].get("configuration", {}).get("visibleFieldIds") == expected_ids
+        for kind, value in ops.mutations
+    )
     capsys.readouterr()
 
 
@@ -479,6 +498,20 @@ def test_recreate_uses_secure_append_only_journal_and_converges(tmp_path: Path, 
     assert [record["type"] for record in records[1:]] == [
         "capture", "create_started", "replacement_created", "replacement_validated", "original_deleted", "complete"
     ]
+    replacement_id = next(
+        record["replacement_view_id"] for record in records if record["type"] == "replacement_created"
+    )
+    create_index = next(i for i, event in enumerate(ops.events) if event[0] == "create-view")
+    update_index = next(
+        i for i, event in enumerate(ops.events)
+        if event[0] == "update-view" and event[1][0] == replacement_id
+        and "configuration" in event[1][1]
+    )
+    readback_index = next(
+        i for i, event in enumerate(ops.events[update_index + 1:], update_index + 1)
+        if event[0] == "fetch-views"
+    )
+    assert create_index < update_index < readback_index
     first_mutation_line = next(index for index, record in enumerate(records) if record["type"] == "capture")
     assert first_mutation_line < len(records) - 1
     original_bytes = journal.read_bytes()
@@ -623,8 +656,138 @@ def test_missing_recorded_replacement_is_recreated_by_id(tmp_path: Path, capsys)
     assert journal.read_bytes().startswith(original_bytes)
     events = [json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()]
     assert any(event["type"] == "replacement_missing" for event in events)
+    validated = [event for event in events if event["type"] == "replacement_validated"]
+    assert len(validated) == 2  # One validation for each replacement ID across the recovery history.
+    assert len({event["replacement_view_id"] for event in validated}) == 2
     final_backlog = next(view for view in final_views if view.name == "Backlog")
     assert final_backlog.view_id not in {backlog.view_id, recorded.view_id}
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("keep_manual_sort", [True, False])
+def test_by_status_manual_closed_sort_is_never_recreated(
+    tmp_path: Path, capsys, keep_manual_sort: bool
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    if not keep_manual_sort:
+        status_view = views[1]
+        views[1] = ProjectView(
+            status_view.name, status_view.layout, status_view.view_id, status_view.number, status_view.filter,
+            status_view.visible_fields, status_view.group_by_fields, status_view.vertical_group_by_fields, (),
+            status_view.url,
+        )
+    analysis = analyze_project_views(fields, tuple(views), config)
+    assert any(finding.status == "view-manual" and finding.name == "By Status" for finding in analysis.findings)
+    assert not any(finding.status == "view-deferred" and finding.name == "By Status" for finding in analysis.findings)
+
+    ops = ops_for(fields, tuple(views))
+    journal = tmp_path / "manual-sort.jsonl"
+    status, _fields, _final_views, final_analysis = write_project_views(
+        args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+    )
+
+    assert status == 0
+    assert not journal.exists()
+    assert not any(kind in {"create-view", "delete-view"} for kind, _value in ops.mutations)
+    assert any(finding.status == "view-manual" and finding.name == "By Status" for finding in final_analysis.findings)
+    capsys.readouterr()
+
+
+def test_resumed_replacement_with_only_column_difference_updates_without_deleting_it(
+    tmp_path: Path, capsys
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    backlog = views[0]
+    status_field = next(field for field in fields if field.name == "Status" and not field.is_issue_field)
+    views[0] = ProjectView(
+        backlog.name, backlog.layout, backlog.view_id, backlog.number, backlog.filter,
+        backlog.visible_fields, (ProjectViewField(status_field.field_id, status_field.name),),
+        backlog.vertical_group_by_fields, (), backlog.url,
+    )
+    ops = ops_for(fields, tuple(views))
+    ops.fail_delete_once = True
+    journal = tmp_path / "column-recovery.jsonl"
+    with pytest.raises(ProjectError, match="injected delete failure"):
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
+    replacement = next(view for view in ops.views if view.name == "Backlog" + RESERVED_SUFFIX)
+    ops.views = [
+        ProjectView(
+            view.name, view.layout, view.view_id, view.number, view.filter,
+            tuple(reversed(view.visible_fields)) if view.view_id == replacement.view_id else view.visible_fields,
+            view.group_by_fields, view.vertical_group_by_fields, view.sort_by_fields, view.url,
+        )
+        for view in ops.views
+    ]
+    mutations_before_resume = len(ops.mutations)
+
+    status, _fields, final_views, _analysis = write_project_views(
+        args(recreate=True, journal=journal), "basefoundry", PROJECT, tuple(ops.fields), tuple(ops.views), config, ops
+    )
+
+    resumed_mutations = ops.mutations[mutations_before_resume:]
+    assert status == 0
+    assert any(
+        kind == "update-view" and value[0] == replacement.view_id and "configuration" in value[1]
+        for kind, value in resumed_mutations
+    )
+    assert not any(kind == "delete-view" and value == replacement.view_id for kind, value in resumed_mutations)
+    final_backlog = next(view for view in final_views if view.name == "Backlog")
+    assert [field.name for field in final_backlog.visible_fields] == list(STANDARD_VIEW_SPECS[0].columns)
+    capsys.readouterr()
+
+
+def test_failed_column_readback_retains_both_original_and_recorded_replacement(
+    tmp_path: Path, capsys
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    backlog = views[0]
+    status_field = next(field for field in fields if field.name == "Status" and not field.is_issue_field)
+    views[0] = ProjectView(
+        backlog.name, backlog.layout, backlog.view_id, backlog.number, backlog.filter,
+        backlog.visible_fields, (ProjectViewField(status_field.field_id, status_field.name),),
+        backlog.vertical_group_by_fields, (), backlog.url,
+    )
+    ops = ops_for(fields, tuple(views))
+    ops.fail_delete_once = True
+    journal = tmp_path / "column-recovery-failure.jsonl"
+    with pytest.raises(ProjectError, match="injected delete failure"):
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
+    replacement = next(view for view in ops.views if view.name == "Backlog" + RESERVED_SUFFIX)
+    ops.views = [
+        ProjectView(
+            view.name, view.layout, view.view_id, view.number, view.filter,
+            tuple(reversed(view.visible_fields)) if view.view_id == replacement.view_id else view.visible_fields,
+            view.group_by_fields, view.vertical_group_by_fields, view.sort_by_fields, view.url,
+        )
+        for view in ops.views
+    ]
+    ops.ignore_update = True
+    mutations_before_resume = len(ops.mutations)
+
+    with pytest.raises(ProjectError, match="still failed column readback"):
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, tuple(ops.fields), tuple(ops.views),
+            config, ops,
+        )
+
+    resumed_mutations = ops.mutations[mutations_before_resume:]
+    assert any(
+        kind == "update-view" and value[0] == replacement.view_id and "configuration" in value[1]
+        for kind, value in resumed_mutations
+    )
+    assert not any(kind == "delete-view" and value == replacement.view_id for kind, value in resumed_mutations)
+    assert any(view.view_id == backlog.view_id for view in ops.views)
+    assert any(view.view_id == replacement.view_id for view in ops.views)
     capsys.readouterr()
 
 

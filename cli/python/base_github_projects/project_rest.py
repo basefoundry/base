@@ -94,7 +94,10 @@ def run_rest(
         raise ProjectTransportError(f"Could not run GitHub REST request: {exc}") from exc
 
     if result.returncode != 0:
-        message = (result.stderr or result.stdout).strip()
+        message_parts = list(dict.fromkeys(
+            part.strip() for part in (result.stderr, result.stdout) if part and part.strip()
+        ))
+        message = "\n".join(message_parts)
         if is_project_auth_error(message):
             raise ProjectAuthError(message or "GitHub Project REST access requires authentication.")
         if is_project_transport_error(message):

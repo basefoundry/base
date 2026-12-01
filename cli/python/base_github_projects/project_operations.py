@@ -73,7 +73,6 @@ class ProjectOperations:
     create_single_select_field: Callable[[str, SelectFieldSpec], None]
     fetch_issue_id: Callable[[str, str, int], str]
     fetch_project_fields: Callable[[str], tuple[ProjectField, ...]]
-    fetch_rest_project_fields: Callable[[ProjectInfo], tuple[ProjectField, ...]]
     fetch_project_issue_items: Callable[[str], tuple[ProjectIssueData, ...]]
     organization_issue_field_ids: Callable[[str], dict[str, int]]
     organization_issue_field_node_ids: Callable[[str], dict[str, str]]

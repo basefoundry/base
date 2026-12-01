@@ -232,7 +232,10 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
   - `basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate --journal <path>]` -
     preview Base's standard Project view changes by default. `--write` creates
     missing views and configured issue fields and updates layout, filter and
-    columns in place. Grouping, board-column and sort drift stays deferred
+    columns in place, applying the full display order with GraphQL after REST
+    creation. Grouping or sorting on Created, Updated or Closed is manual UI
+    work and never triggers recreation; By Status's Closed descending sort must
+    be set in the UI. Other grouping, board-column and sort drift stays deferred
     unless recreation is requested with a journal; recreation changes the view
     URL and can resume from recorded IDs. Reports skipped columns and manual
     Roadmap settings.

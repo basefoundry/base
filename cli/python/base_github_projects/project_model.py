@@ -98,6 +98,7 @@ class ProjectViewField:
     field_id: str
     name: str
     is_issue_field: bool = False
+    data_type: str = ""
 
 
 @dataclass(frozen=True)
