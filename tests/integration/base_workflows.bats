@@ -902,3 +902,101 @@ assert len(items) == 1 and items[0]["last_check"]["status"] == "warn", items
         done
     done
 }
+
+@test "static presentation groups the seven Base runtime checks and bridges debug only for text" {
+    local text normal_json debug_json
+    cp "$BASE_REPO_ROOT/requirements-dev.txt" "$TEST_BASE_HOME/requirements-dev.txt"
+    cp -R "$BASE_REPO_ROOT/demo" "$TEST_BASE_HOME/demo"
+    run_basectl check base
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Project 'base': static inspection passed; runtime verification was not requested (7 checks skipped)."* ]]
+    [[ "$output" == *"Base CLI environment and project 'base' static inspection completed; see the notices above."* ]]
+    [ "$(printf '%s\n' "$output" | grep -c "Review the project runtime and configuration, then run")" -eq 1 ]
+    [[ "$output" != *"DEBUG"*"Runtime check"* ]]
+    text="$output"
+    run_basectl check -v base
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s\n' "$output" | grep -c 'DEBUG.*Runtime check')" -eq 7 ]
+    [ "$(printf '%s\n' "$output" | grep -c "Review the project runtime and configuration, then run")" -eq 1 ]
+    [[ "$output" == *"BASE-P050"*"project_virtualenv"* ]]
+    [[ "$output" == *"BASE-P181"*"test requirements environment"* ]]
+    [[ "$text" != *"Fix:"*"--verify-project-runtime"* ]]
+    run_basectl_separate_stderr check base --format json
+    [ "$status" -eq 0 ]
+    normal_json="$output"
+    run_basectl_separate_stderr check -v base --format json
+    [ "$status" -eq 0 ]
+    debug_json="$output"
+    [ "$normal_json" = "$debug_json" ]
+    [[ "$output" != *"checks skipped"* ]]
+    [[ "$output" != *"DEBUG"* ]]
+    printf '%s' "$output" | "$TEST_INTEGRATION_PYTHON" -c 'import json,sys; p=json.load(sys.stdin); assert p["status"]=="warn"'
+}
+
+@test "static presentation incomplete verification retains the P050 error without another opt-in hint" {
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    cat > "$TEST_PROJECT_ROOT/.venv/bin/python" <<'EOF'
+#!/usr/bin/env bash
+[[ "${1:-}" != --version ]] || { printf 'Python 3.13.test\n'; exit 0; }
+exit 1
+EOF
+    run_basectl check demo --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Project virtual environment is missing or incomplete"* ]]
+    [[ "$output" == *"runtime verification incomplete;"*"Follow the prerequisite findings above."* ]]
+    [[ "$output" != *"Review the project runtime"* ]]
+    [[ "$output" != *"Fix:"*"--verify-project-runtime"* ]]
+    run_basectl_separate_stderr check demo --verify-project-runtime --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]
+    [[ "$output" == *"unverified; static inspection does not execute"* ]]
+    [[ "$output" == *"Review the project runtime"* ]]
+    [[ "$output" != *"runtime verification incomplete"* ]]
+}
+
+@test "static presentation targets a same-named checkout with spaces and preserves rerun consent" {
+    local target="$TEST_WORKSPACE/other checkout/base_manifest.yaml" quoted
+    mkdir -p "$(dirname "$target")"
+    cp -R "$TEST_PROJECT_ROOT/.venv" "$(dirname "$target")/.venv"
+    cat > "$target" <<'EOF'
+project:
+  name: demo
+python: {}
+health:
+  required_env: [BASE_2730_MISSING]
+EOF
+    printf -v quoted '%q' "$target"
+    run_basectl check --manifest "$target"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--manifest '$target' --verify-project-runtime"* ]]
+    [[ "$output" == *"Base CLI environment or selected manifest static inspection found errors."* ]]
+    [[ "$output" == *"rerun 'basectl check --manifest $quoted'"* ]]
+    run_basectl check --manifest "$target" --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Base CLI environment or selected manifest check found errors."* ]]
+    [[ "$output" == *"rerun 'basectl check --manifest $quoted --verify-project-runtime'"* ]]
+}
+
+@test "presentation compatibility leaves the precheck P171 opt-in wording and consent unchanged" {
+    printf '\npython:\n  requires_python: "3.13"\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    rm "$TEST_PROJECT_ROOT/.venv/bin/python"
+    cat > "$TEST_MOCKBIN/candidate-python" <<EOF
+#!/usr/bin/env bash
+touch "$TEST_STATE_DIR/candidate-probed"
+exit 1
+EOF
+    chmod +x "$TEST_MOCKBIN/candidate-python"
+    export BASE_PROJECT_PYTHON_BIN="$TEST_MOCKBIN/candidate-python"
+    run_basectl check demo --verify-project-runtime --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-P171","status":"warn"'* ]]
+    [[ "$output" == *"python.interpreter is unverified; static inspection does not execute project runtimes or configuration."* ]]
+    [[ "$output" == *"--verify-project-runtime"* ]]
+    [ ! -e "$TEST_STATE_DIR/candidate-probed" ]
+    run_basectl check demo --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"python.interpreter is unverified"* ]]
+    [[ "$output" == *"Fix:"*"--verify-project-runtime"* ]]
+    [[ "$output" != *"checks skipped"* ]]
+    [ ! -e "$TEST_STATE_DIR/candidate-probed" ]
+}

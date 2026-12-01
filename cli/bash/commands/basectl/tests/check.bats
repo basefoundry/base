@@ -1266,3 +1266,100 @@ EOF
     [[ "$output" == *"Manifest not found: $manifest_path"* ]]
     [[ "$output" == *"Unable to resolve a project from manifest '$manifest_path'."* ]]
 }
+
+prepare_static_presentation_fixture() {
+    local workspace="$TEST_TMPDIR/presentation"
+    create_brew_stub
+    create_xcode_stubs
+    touch "$TEST_STATE_DIR/xcode-installed" "$TEST_STATE_DIR/python-installed"
+    touch "$TEST_STATE_DIR/pyyaml-installed" "$TEST_STATE_DIR/click-installed"
+    mkdir -p "$TEST_TMPDIR/CommandLineTools" "$workspace/demo"
+    printf 'project:\n  name: demo\nartifacts: []\n' > "$workspace/demo/base_manifest.yaml"
+    BASE_SETUP_TEST_WORKSPACE="$workspace" create_project_setup_venv_stub "$TEST_HOME/.base.d/base/.venv"
+    BASE_SETUP_TEST_WORKSPACE="$workspace" create_project_setup_venv_stub "$workspace/demo/.venv"
+}
+
+@test "static presentation wrapper follows the aggregate and verification mode" {
+    local aggregate verify expected
+    local options=()
+    prepare_static_presentation_fixture
+    for verify in false true; do
+        options=()
+        [[ "$verify" != true ]] || options+=(--verify-project-runtime)
+        for aggregate in ok warn error; do
+            printf '%s\n' "$aggregate" > "$TEST_STATE_DIR/project-check-status"
+            run_base_command BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo "${options[@]}"
+            if [[ "$aggregate" == error ]]; then
+                [ "$status" -eq 1 ]
+                if [[ "$verify" == true ]]; then
+                    expected="Base CLI environment or project 'demo' check found errors."
+                else
+                    expected="Base CLI environment or project 'demo' static inspection found errors."
+                fi
+            else
+                [ "$status" -eq 0 ]
+                if [[ "$verify" == true ]]; then
+                    expected="Base CLI environment and project 'demo' check passed."
+                    [[ "$aggregate" != warn ]] ||
+                        expected="Base CLI environment and project 'demo' check completed with warnings."
+                elif [[ "$aggregate" == warn ]]; then
+                    expected="Base CLI environment and project 'demo' static inspection completed; see the notices above."
+                else
+                    expected="Base CLI environment and project 'demo' static inspection passed."
+                fi
+            fi
+            [[ "$output" == *"$expected"* ]]
+            grep -Fq "\"status\": \"$aggregate\"" "$TEST_HOME/.base.d/demo/checks/last.json"
+        done
+    done
+}
+
+@test "static presentation Base warning with clean project uses the neutral line" {
+    prepare_static_presentation_fixture
+    touch "$TEST_STATE_DIR/xcode-outdated"
+    run_base_command BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection completed; see the notices above."* ]]
+    grep -Fq '"status": "warn"' "$TEST_HOME/.base.d/demo/checks/last.json"
+}
+
+@test "static presentation explicit manifest rerun hint keeps selector quoting and mode" {
+    local verify quoted target="$TEST_TMPDIR/other checkout/base_manifest.yaml"
+    local options=()
+    prepare_static_presentation_fixture
+    mkdir -p "$(dirname "$target")"
+    cp "$TEST_TMPDIR/presentation/demo/base_manifest.yaml" "$target"
+    printf 'error\n' > "$TEST_STATE_DIR/project-check-status"
+    printf -v quoted '%q' "$target"
+    for verify in false true; do
+        options=()
+        [[ "$verify" != true ]] || options+=(--verify-project-runtime)
+        run_base_command check --manifest "$target" "${options[@]}"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"Base CLI environment or selected manifest"* ]]
+        [[ "$output" == *"rerun 'basectl check --manifest $quoted"* ]]
+        [[ "$output" != *"rerun 'basectl check demo"* ]]
+        if [[ "$verify" == true ]]; then
+            [[ "$output" == *"rerun 'basectl check --manifest $quoted --verify-project-runtime'"* ]]
+        else
+            [[ "$output" == *"rerun 'basectl check --manifest $quoted'"* ]]
+        fi
+    done
+    run_base_command check --manifest "$TEST_TMPDIR/not found/base_manifest.yaml" --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Base CLI environment or selected manifest"* ]]
+    [[ "$output" == *"--verify-project-runtime'"* ]]
+}
+
+@test "presentation compatibility preserves JSON and saved warn evidence" {
+    prepare_static_presentation_fixture
+    printf 'warn\n' > "$TEST_STATE_DIR/project-check-status"
+    run_base_command_separate_stderr BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo --format json
+    [ "$status" -eq 0 ]
+    [ "$stderr" = "" ]
+    [[ "$output" == *'"status": "warn"'* ]]
+    [[ "$output" != *"static inspection"* ]]
+    [[ "$output" != *"checks skipped"* ]]
+    grep -Fq '"status": "warn"' "$TEST_HOME/.base.d/demo/checks/last.json"
+}
