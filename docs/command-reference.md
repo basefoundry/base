@@ -204,6 +204,44 @@ manifest trust.
 | `basectl config show` | Show local Base config as redacted JSON. | none |
 | `basectl config doctor` | Diagnose local Base config. | none |
 
+### Project Check Text
+
+Normal project-check text groups intentionally unverified runtime checks into
+one counted INFO notice after the ordinary findings. A clean static result says
+"static inspection passed"; real warnings or errors change that notice to
+"completed with warnings" or "found errors". One review cue gives an absolute
+manifest command for opting in to runtime verification. Setup and `--yes` do
+not grant that consent.
+
+With the flag off, a combined warning result ends with:
+
+```text
+Base CLI environment and project 'P' static inspection completed; see the notices above.
+```
+
+This line also covers real Base/project warnings, which remain visible above
+it. A clean result ends with "static inspection passed", and errors with
+"static inspection found errors". With `--verify-project-runtime`, the wrapper
+says "check", without claiming verification completed. If the normal Python
+check is blocked by a prerequisite, its grouped notice says "runtime verification
+incomplete" and points to the prerequisite findings rather than asking for the
+flag again.
+
+Use `-v` to include one DEBUG detail per grouped check, with its ID/name and
+the reason it was skipped. The INFO notice and review cue still appear once.
+An explicitly selected Python debug level also enables these details.
+Failure rerun hints retain `--verify-project-runtime` when requested and preserve
+an explicit `--manifest` selector, including shell quoting. The wrapper labels
+that target "selected manifest", including when resolution failed.
+
+JSON stdout, doctor/workspace output, saved check evidence, aggregate statuses
+and exit codes are unchanged: unverified evidence remains `warn`, warning-only
+results exit 0, and errors exit 1. Base-only `basectl check` is unchanged.
+The earlier precheck path is excluded from this presentation change. In
+particular, `BASE-P171` can still say the interpreter is unverified and offer
+the flag again when an unhealthy venv forces precheck, even if that flag was
+already supplied.
+
 ## Workspace
 
 | Command | What it does | Important flags |

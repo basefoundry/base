@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -31,10 +32,10 @@ class ProjectCheckPresentationTests(unittest.TestCase):
     """T1-T9: presentation changes must preserve the underlying diagnostics."""
 
     def setUp(self) -> None:
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
         self.manifest = BaseManifest(
-            path=Path(self.temp.name) / "other checkout" / "base_manifest.yaml",
+            path=self.root / "other checkout" / "base_manifest.yaml",
             project_name="demo", brewfile=None, artifacts=(),
         )
         self.unverified = tuple(
@@ -53,7 +54,7 @@ class ProjectCheckPresentationTests(unittest.TestCase):
     def render(self, findings: tuple, *, verify: bool = False, output_format: str = "text") -> tuple:
         ctx = fake_context()
         stdout = io.StringIO()
-        status_file = Path(self.temp.name) / "status"
+        status_file = self.root / "status"
         with (
             mock.patch("base_setup.engine.manifest_checks", return_value=findings),
             mock.patch.dict(os.environ, {"BASE_SETUP_CHECK_STATUS_FILE": str(status_file)}),

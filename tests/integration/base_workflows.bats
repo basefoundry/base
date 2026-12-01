@@ -236,7 +236,7 @@ run_basectl_separate_stderr() {
 
     run_basectl check demo
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
 
     run_basectl doctor demo
     [ "$status" -eq 0 ]
@@ -920,7 +920,11 @@ assert len(items) == 1 and items[0]["last_check"]["status"] == "warn", items
     [ "$(printf '%s\n' "$output" | grep -c "Review the project runtime and configuration, then run")" -eq 1 ]
     [[ "$output" == *"BASE-P050"*"project_virtualenv"* ]]
     [[ "$output" == *"BASE-P181"*"test requirements environment"* ]]
+    [[ "$output" == *"Checking project 'base'"*"Demo script"*"7 checks skipped"*"Review the project runtime"*"DEBUG"*"Runtime check"*"static inspection completed; see the notices above."* ]]
     [[ "$text" != *"Fix:"*"--verify-project-runtime"* ]]
+    BASE_CLI_LOG_LEVEL=debug run_basectl check base
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s\n' "$output" | grep -c 'DEBUG.*Runtime check')" -eq 7 ]
     run_basectl_separate_stderr check base --format json
     [ "$status" -eq 0 ]
     normal_json="$output"
@@ -945,7 +949,7 @@ EOF
     [[ "$output" == *"Project virtual environment is missing or incomplete"* ]]
     [[ "$output" == *"runtime verification incomplete;"*"Follow the prerequisite findings above."* ]]
     [[ "$output" != *"Review the project runtime"* ]]
-    [[ "$output" != *"Fix:"*"--verify-project-runtime"* ]]
+    [ "$(printf '%s\n' "$output" | grep -c 'Fix:.*--verify-project-runtime')" -eq 0 ]
     run_basectl_separate_stderr check demo --verify-project-runtime --format json
     [ "$status" -eq 1 ]
     [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]

@@ -446,7 +446,7 @@ EOF
     [[ "$output" != *"Resolved project 'demo' at '$workspace/demo'."* ]]
     [[ "$output" != *"Running Python project check layer."* ]]
     [[ "$output" == *"Project artifact check passed."* ]]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
     [ "$(cat "$TEST_STATE_DIR/project-setup-project")" = "demo" ]
     [ "$(cat "$TEST_STATE_DIR/project-setup-args")" = "$(printf '%s\n' --manifest "$workspace/demo/base_manifest.yaml" --action check --format text demo)" ]
 }
@@ -534,7 +534,7 @@ EOF
 
     [ "$status" -eq 0 ]
     [[ "$output" == *"WARN"*"Unable to persist latest check record"* ]]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
     [[ "$output" != *"Traceback"* ]]
 }
 
@@ -623,8 +623,8 @@ EOF
     [ "$status" -eq 1 ]
     project_venv_error_line="$(printf '%s\n' "$output" | grep -F "Virtual environment is missing at '$resolved_demo_root/.venv'.")"
     project_venv_recovery_error_line="$(printf '%s\n' "$output" | grep -F "Run 'basectl setup demo --recreate-venv' to back up and recreate the project virtual environment.")"
-    summary_error_line="$(printf '%s\n' "$output" | grep -F "Base CLI environment or project 'demo' check found missing requirements.")"
-    summary_recovery_error_line="$(printf '%s\n' "$output" | grep -F "Review the specific Fix lines above and rerun 'basectl check demo' after resolving the missing requirements.")"
+    summary_error_line="$(printf '%s\n' "$output" | grep -F "Base CLI environment or project 'demo' check found errors.")"
+    summary_recovery_error_line="$(printf '%s\n' "$output" | grep -F "Review the specific Fix lines above and rerun 'basectl check demo --verify-project-runtime' after resolving the missing requirements.")"
     [[ "$project_venv_error_line" == *"ERROR"* ]]
     [[ "$project_venv_recovery_error_line" == *"ERROR"* ]]
     [[ "$summary_error_line" == *"ERROR"* ]]
@@ -735,7 +735,7 @@ EOF
         check --manifest "$workspace/demo/base_manifest.yaml" --remote-network
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and selected manifest static inspection passed."* ]]
     [ "$(cat "$TEST_STATE_DIR/project-setup-args")" = "$(printf '%s\n' --manifest "$workspace/demo/base_manifest.yaml" --action check --format text --remote-network demo)" ]
 }
 
@@ -1362,4 +1362,13 @@ prepare_static_presentation_fixture() {
     [[ "$output" != *"static inspection"* ]]
     [[ "$output" != *"checks skipped"* ]]
     grep -Fq '"status": "warn"' "$TEST_HOME/.base.d/demo/checks/last.json"
+}
+
+@test "presentation compatibility rejects an invalid published status instead of claiming success" {
+    prepare_static_presentation_fixture
+    printf 'unverified\n' > "$TEST_STATE_DIR/project-check-status"
+    run_base_command BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"did not report a valid aggregate status"* ]]
+    grep -Fq '"status": "error"' "$TEST_HOME/.base.d/demo/checks/last.json"
 }
