@@ -1186,8 +1186,8 @@ setup_run_check() {
 
     setup_record_project_check_result "$project" error
     if [[ -n "$project" || -n "${BASE_SETUP_MANIFEST:-}" ]]; then
-        setup_print_project_check_summary "$project" error
         setup_project_check_rerun_hint "$project"
+        setup_print_project_check_summary "$project" error
     else
         base_std_log_error "Base CLI environment check found missing requirements."
         base_std_log_error "Review the specific Fix lines above and rerun 'basectl check' after resolving the missing requirements."

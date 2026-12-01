@@ -1309,6 +1309,7 @@ prepare_static_presentation_fixture() {
                 fi
             fi
             [[ "$output" == *"$expected"* ]]
+            [[ "$(printf '%s\n' "$output" | tail -n 1)" == *"$expected"* ]]
             grep -Fq "\"status\": \"$aggregate\"" "$TEST_HOME/.base.d/demo/checks/last.json"
         done
     done
