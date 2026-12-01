@@ -1097,7 +1097,7 @@ setup_write_collected_check_result_files() {
 setup_print_project_check_summary() {
     local project="$1" aggregate_status="$2" target mode=check
     target="project '$project'"
-    [[ -z "${BASE_SETUP_MANIFEST:-}" ]] || target="selected manifest"
+    [[ -n "$project" ]] || target="selected manifest"
     [[ "${BASE_SETUP_VERIFY_PROJECT_RUNTIME:-}" == true ]] || mode="static inspection"
     if [[ "$aggregate_status" == error ]]; then
         base_std_log_error "Base CLI environment or $target $mode found errors."

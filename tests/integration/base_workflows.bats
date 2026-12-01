@@ -973,11 +973,11 @@ EOF
     run_basectl check --manifest "$target"
     [ "$status" -eq 1 ]
     [[ "$output" == *"--manifest '$target' --verify-project-runtime"* ]]
-    [[ "$output" == *"Base CLI environment or selected manifest static inspection found errors."* ]]
+    [[ "$output" == *"Base CLI environment or project 'demo' static inspection found errors."* ]]
     [[ "$output" == *"rerun 'basectl check --manifest $quoted'"* ]]
     run_basectl check --manifest "$target" --verify-project-runtime
     [ "$status" -eq 1 ]
-    [[ "$output" == *"Base CLI environment or selected manifest check found errors."* ]]
+    [[ "$output" == *"Base CLI environment or project 'demo' check found errors."* ]]
     [[ "$output" == *"rerun 'basectl check --manifest $quoted --verify-project-runtime'"* ]]
 }
 

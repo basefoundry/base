@@ -231,8 +231,9 @@ Use `-v` to include one DEBUG detail per grouped check, with its ID/name and
 the reason it was skipped. The INFO notice and review cue still appear once.
 An explicitly selected Python debug level also enables these details.
 Failure rerun hints retain `--verify-project-runtime` when requested and preserve
-an explicit `--manifest` selector, including shell quoting. The wrapper labels
-that target "selected manifest", including when resolution failed.
+an explicit `--manifest` selector, including shell quoting. The wrapper names the
+resolved project, or labels the target "selected manifest" only when no project
+can be resolved.
 
 JSON stdout, doctor/workspace output, saved check evidence, aggregate statuses
 and exit codes are unchanged: unverified evidence remains `warn`, warning-only

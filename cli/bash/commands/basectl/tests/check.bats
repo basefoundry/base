@@ -735,7 +735,7 @@ EOF
         check --manifest "$workspace/demo/base_manifest.yaml" --remote-network
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Base CLI environment and selected manifest static inspection passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
     [ "$(cat "$TEST_STATE_DIR/project-setup-args")" = "$(printf '%s\n' --manifest "$workspace/demo/base_manifest.yaml" --action check --format text --remote-network demo)" ]
 }
 
@@ -1338,7 +1338,7 @@ prepare_static_presentation_fixture() {
         [[ "$verify" != true ]] || options+=(--verify-project-runtime)
         run_base_command check --manifest "$target" "${options[@]}"
         [ "$status" -eq 1 ]
-        [[ "$output" == *"Base CLI environment or selected manifest"* ]]
+        [[ "$output" == *"Base CLI environment or project 'demo'"* ]]
         [[ "$output" == *"rerun 'basectl check --manifest $quoted"* ]]
         [[ "$output" != *"rerun 'basectl check demo"* ]]
         if [[ "$verify" == true ]]; then

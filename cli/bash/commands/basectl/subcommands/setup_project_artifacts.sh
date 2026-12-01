@@ -267,7 +267,7 @@ setup_project_artifact_execute() {
         case "$python_log_level" in
             [dD][eE][bB][uU][gG])
                 # Base's raw-config profile does not provide a FrameworkConfig.
-                # Use the provider's existing private option to select its stream level.
+                # Use the provider's standard --debug lifecycle option for its stream level.
                 _BASE_SETUP_PROJECT_ARTIFACT_ARGS+=(--debug)
                 ;;
         esac
