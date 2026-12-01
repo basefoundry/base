@@ -10,6 +10,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Group intentionally unverified runtime checks in normal project-check text,
+  distinguish static inspection from requested runtime checks, and retain real
+  findings. Add grouped DEBUG details under `-v`, preserve manifest targets and
+  verification mode in rerun hints, and keep JSON, doctor/workspace output,
+  saved evidence and consent unchanged. Breaking / action required: no.
+
 - Record the one-PR `Part of` exception for acceptance that needs a merged
   change, link its PR only after merge, and limit the accepted Project-column
   gap to multi-PR issues under DESIGN v1.8 and implementation plan v4.8.
