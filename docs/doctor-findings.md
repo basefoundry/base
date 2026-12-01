@@ -224,9 +224,15 @@ unchanged.
 
 `BASE-P050` is the stable project virtual-environment readiness finding. The
 Bash setup/check path reports detailed venv health messages when a project venv
-is missing, incomplete, or has a broken Python executable. Workspace-level
-project discovery verifies that the expected project venv Python executable can
-start. The finding should be treated as the project-venv readiness contract, not
+is missing, incomplete, or has a broken Python executable. With
+`--verify-project-runtime`, workspace check and doctor verify that the expected
+project venv Python can start and reject a non-uv venv whose recorded Python
+major.minor differs from the running interpreter, using the same version rule
+as project-level check. The finding
+names both versions and gives `basectl setup <project> --recreate-venv` guidance;
+dependent pip artifacts remain unverified. Patch-only differences pass. Static
+inspection does not execute the interpreter, and uv diagnostics are unchanged.
+The finding should be treated as the project-venv readiness contract, not
 as a guarantee that every project dependency import succeeds.
 
 `BASE-P140` through `BASE-P143` are read-only `pyproject.toml` diagnostics.

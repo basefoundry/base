@@ -10,6 +10,7 @@ from base_projects import workspace_report_common
 from base_projects import workspace_statuses
 from base_setup import runtime_inspection
 from base_setup import uv
+from base_setup.manifest_model import BaseManifest, PythonConfig
 
 
 def test_project_interpreter_static_checks_share_one_nonexecuting_probe(tmp_path: Path) -> None:
@@ -178,3 +179,105 @@ def test_project_venv_version_change_does_not_execute_without_a_recorded_version
     ) as run:
         assert runtime_inspection.project_venv_version_change(venv_dir) is None
     run.assert_not_called()
+
+
+def _environment_manifest(tmp_path: Path, *, manager: str | None = None) -> BaseManifest:
+    return BaseManifest(
+        path=tmp_path / "base_manifest.yaml", project_name="demo", brewfile=None, artifacts=(),
+        python=PythonConfig(manager=manager), python_declared=True,
+    )
+
+
+def test_project_environment_rejects_minor_change_with_existing_recreate_fix(tmp_path: Path) -> None:
+    venv_dir = _venv_with_interpreter(tmp_path, "version = 3.10.21\n", "#!/bin/sh\nprintf '3.13\\n'\n")
+
+    result = runtime_inspection.project_environment_check(
+        _environment_manifest(tmp_path), venv_dir, verify_project_runtime=True,
+    )
+
+    assert not result.ok
+    assert result.status == "error" and result.finding_id == "BASE-P050"
+    assert result.message == (
+        f"Virtual environment was created with Python 3.10 but '{venv_dir / 'bin' / 'python'}' "
+        "now runs Python 3.13."
+    )
+    assert result.fix == (
+        "Run 'basectl setup demo --recreate-venv' to recreate the project virtual environment."
+    )
+
+
+def test_project_environment_accepts_patch_change_without_modification(tmp_path: Path) -> None:
+    venv_dir = _venv_with_interpreter(tmp_path, "version = 3.13.1\n", "#!/bin/sh\nprintf '3.13\\n'\n")
+    before = {p.relative_to(venv_dir): p.read_bytes() if p.is_file() else None for p in venv_dir.rglob("*")}
+
+    result = runtime_inspection.project_environment_check(
+        _environment_manifest(tmp_path), venv_dir, verify_project_runtime=True,
+    )
+
+    assert result.ok and result.finding_id == "BASE-P050"
+    assert result.details == {"verification": "verified"}
+    assert {p.relative_to(venv_dir): p.read_bytes() if p.is_file() else None for p in venv_dir.rglob("*")} == before
+
+
+@pytest.mark.parametrize("pyvenv_cfg", [None, "home = /usr/bin\n", "version = unknown\n"])
+def test_project_environment_keeps_behavior_without_version_metadata(tmp_path: Path, pyvenv_cfg: str | None) -> None:
+    venv_dir = _venv_with_interpreter(tmp_path, pyvenv_cfg, "#!/bin/sh\nprintf '3.13\\n'\n")
+
+    result = runtime_inspection.project_environment_check(
+        _environment_manifest(tmp_path), venv_dir, verify_project_runtime=True,
+    )
+
+    assert result.ok and result.finding_id == "BASE-P050"
+    assert result.details == {"verification": "verified"}
+
+
+def test_project_environment_keeps_startup_failure_and_skips_version_check(tmp_path: Path) -> None:
+    venv_dir = _venv_with_interpreter(tmp_path, "version = 3.10.21\n", "#!/bin/sh\nexit 1\n")
+
+    with mock.patch("base_setup.runtime_inspection.project_venv_version_change") as version_change:
+        result = runtime_inspection.project_environment_check(
+            _environment_manifest(tmp_path), venv_dir, verify_project_runtime=True,
+        )
+    version_change.assert_not_called()
+    assert not result.ok and result.status == "error" and result.finding_id == "BASE-P050"
+    assert result.message == f"Project virtual environment is missing or incomplete at '{venv_dir}'."
+
+
+def test_project_environment_static_mode_never_executes_drifted_interpreter(tmp_path: Path) -> None:
+    marker = tmp_path / "interpreter-ran"
+    venv_dir = _venv_with_interpreter(
+        tmp_path, "version = 3.10.21\n", f"#!/bin/sh\ntouch '{marker}'\nprintf '3.13\\n'\n",
+    )
+
+    with mock.patch("base_setup.runtime_inspection.project_venv_version_change") as version_change:
+        result = runtime_inspection.project_environment_check(_environment_manifest(tmp_path), venv_dir)
+    version_change.assert_not_called()
+    assert not marker.exists()
+    assert not result.ok and result.status == "warn" and result.finding_id == "BASE-P050"
+    assert result.details["verification"] == "unverified"
+
+
+@pytest.mark.parametrize("sync_status", [0, 1])
+def test_uv_environment_findings_ignore_minor_change(tmp_path: Path, sync_status: int) -> None:
+    manifest = _environment_manifest(tmp_path, manager="uv")
+    venv_dir = _venv_with_interpreter(tmp_path, "version = 3.10.21\n", "#!/bin/sh\nprintf '3.13\\n'\n")
+    completed = subprocess.CompletedProcess(["uv"], sync_status, stdout="{}")
+
+    with (
+        mock.patch("base_setup.runtime_inspection.project_venv_version_change") as version_change,
+        mock.patch("base_setup.uv.process.run_capture", return_value=completed),
+    ):
+        environment = runtime_inspection.project_environment_check(
+            manifest, venv_dir, verify_project_runtime=True,
+        )
+        sync = uv.uv_project_environment_check(tmp_path, tmp_path / "uv", manifest)
+    version_change.assert_not_called()
+    assert environment.ok and environment.finding_id == "BASE-P154"
+    assert environment.details == {"verification": "verified"}
+    assert sync.finding_id == "BASE-P155" and sync.ok == (sync_status == 0)
+    if sync_status == 0:
+        assert sync.message == f"uv project environment is synchronized at '{tmp_path}'."
+        assert sync.fix == ""
+    else:
+        assert sync.message == f"uv project environment is not synchronized with '{tmp_path}'."
+        assert sync.fix == f"Run 'uv sync' from '{tmp_path}' to reconcile the environment."
