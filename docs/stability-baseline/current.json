@@ -734,6 +734,34 @@
         }
       }
     },
+    "basectl gh project views": {
+      "flags": {
+        "--config": {
+          "takes_value": true
+        },
+        "--help": {
+          "takes_value": false
+        },
+        "--journal": {
+          "takes_value": true
+        },
+        "--owner": {
+          "takes_value": true
+        },
+        "--project": {
+          "takes_value": true
+        },
+        "--recreate": {
+          "takes_value": false
+        },
+        "--write": {
+          "takes_value": false
+        },
+        "-h": {
+          "takes_value": false
+        }
+      }
+    },
     "basectl gh review fetch <number>": {
       "flags": {
         "--help": {

@@ -7,9 +7,10 @@ query($id: ID!) {
       fields(first: 50) {
         nodes {
           __typename
-          ... on ProjectV2Field { id name dataType isIssueField }
+          ... on ProjectV2Field { id databaseId name dataType isIssueField }
           ... on ProjectV2SingleSelectField {
             id
+            databaseId
             name
             dataType
             isIssueField
@@ -39,6 +40,7 @@ FETCH_PROJECT_VIEWS = """
 query($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
+      url
       views(first: 100) {
         nodes {
           id
@@ -142,6 +144,32 @@ mutation($fieldId: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]) {
     singleSelectOptions: $options
   }) {
     projectV2Field { ... on ProjectV2SingleSelectField { id name } }
+  }
+}
+"""
+
+CREATE_PROJECT_ISSUE_FIELD = """
+mutation($projectId: ID!, $issueFieldId: ID!) {
+  createProjectV2IssueField(input: {projectId: $projectId, issueFieldId: $issueFieldId}) {
+    projectV2Field {
+      ... on ProjectV2FieldCommon { id name isIssueField }
+    }
+  }
+}
+"""
+
+UPDATE_PROJECT_VIEW = """
+mutation($input: UpdateProjectV2ViewInput!) {
+  updateProjectV2View(input: $input) {
+    projectV2View { id name layout filter }
+  }
+}
+"""
+
+DELETE_PROJECT_VIEW = """
+mutation($viewId: ID!) {
+  deleteProjectV2View(input: {viewId: $viewId}) {
+    projectV2View { id }
   }
 }
 """

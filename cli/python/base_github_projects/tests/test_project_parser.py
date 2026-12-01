@@ -97,7 +97,7 @@ def test_parse_project_issue_copy_fields_rejects_missing_direction() -> None:
         raise AssertionError("copy-fields must require an explicit direction")
 
 
-def test_parse_read_only_project_views_accepts_only_project_owner_and_config() -> None:
+def test_parse_project_views_write_and_recreation_options() -> None:
     args = engine.parse_args((
         "project", "views", "--project", "base", "--owner", "basefoundry", "--config", ".github/base-project.yml",
     ))
@@ -108,17 +108,31 @@ def test_parse_read_only_project_views_accepts_only_project_owner_and_config() -
     assert args.config_path == ".github/base-project.yml"
     assert args.write is False
 
-    for option in ("--write", "--recreate", "--journal", "--schema"):
+    write_args = engine.parse_args(("project", "views", "--project", "base", "--write"))
+    assert write_args.write is True
+
+    preview_recreate = engine.parse_args((
+        "project", "views", "--project", "base", "--recreate", "--journal", "state.jsonl",
+    ))
+    assert preview_recreate.recreate is True and preview_recreate.write is False
+    assert preview_recreate.journal_path == "state.jsonl"
+
+    for arguments, expected in (
+        (("--write", "--recreate"), "requires --journal"),
+        (("--journal", "state.jsonl"), "requires --recreate"),
+        (("--schema", "base-project"), "Unknown option"),
+    ):
         try:
-            engine.parse_args(("project", "views", "--project", "base", option))
+            engine.parse_args(("project", "views", "--project", "base", *arguments))
         except engine.ProjectUsageError as exc:
-            assert "Unknown option" in str(exc)
+            assert expected in str(exc)
         else:
-            raise AssertionError(f"S1 project views unexpectedly accepted {option}")
+            raise AssertionError(f"project views unexpectedly accepted {arguments}")
 
 
-def test_project_usage_includes_the_s1_views_surface() -> None:
+def test_project_usage_includes_the_s2_views_surface() -> None:
     output = StringIO()
     engine.project_parser.print_usage(file=output)
 
     assert "project views --project <title> [--owner <login>] [--config <path>]" in output.getvalue()
+    assert "[--write] [--recreate [--journal <path>]]" in output.getvalue()

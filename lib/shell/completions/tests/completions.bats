@@ -656,13 +656,25 @@ run_zsh_positional_completion() {
     [[ "$block" == *"--config[Project intake config]:path:_files"* ]]
 }
 
-@test "Zsh gh project views completion includes config option" {
+@test "Zsh gh project views completion includes write and journal options" {
     local block
 
     block="$(zsh_completion_deep_nested_block gh project views)"
 
     [[ "$block" == *"--config[Project intake config]:path:_files"* ]]
-    [[ "$block" != *"--write"* ]]
+    [[ "$block" == *"--write[Apply the standard view spec]"* ]]
+    [[ "$block" == *"--recreate[Recreate deferred grouping and sort drift]"* ]]
+    [[ "$block" == *"--journal[Append-only recreation journal]:path:_files"* ]]
+}
+
+@test "Bash gh project views journal completion offers paths" {
+    local journal_path="${TEST_TMPDIR}/views-journal.jsonl"
+    local candidates
+
+    : > "$journal_path"
+    candidates="$(bash_completion_candidates basectl gh project views --journal "$journal_path")"
+
+    [[ "$candidates" == *"$journal_path"* ]]
 }
 
 @test "Zsh gh project configure completion includes replace-project option" {

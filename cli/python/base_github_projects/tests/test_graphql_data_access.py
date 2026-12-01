@@ -35,12 +35,14 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
                                 {
                                     "__typename": "ProjectV2Field",
                                     "id": "title-field",
+                                    "databaseId": 101,
                                     "name": "Title",
                                     "dataType": "TITLE",
                                 },
                                 {
                                     "__typename": "ProjectV2SingleSelectField",
                                     "id": "status-field",
+                                    "databaseId": 102,
                                     "name": "Status",
                                     "dataType": "SINGLE_SELECT",
                                     "options": [
@@ -56,6 +58,7 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
             {
                 "data": {
                     "node": {
+                        "url": "https://github.com/orgs/basefoundry/projects/10",
                         "views": {
                             "nodes": [
                                 {
@@ -111,12 +114,13 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
     views = engine.fetch_project_views("project-id")
 
     assert fields == (
-        engine.ProjectField("title-field", "Title", "TITLE"),
+        engine.ProjectField("title-field", "Title", "TITLE", database_id=101),
         engine.ProjectField(
             "status-field",
             "Status",
             "SINGLE_SELECT",
             (engine.SelectOption("Ready", "GREEN", "", "ready"),),
+            database_id=102,
         ),
     )
     assert views == (
@@ -133,10 +137,12 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
             (engine.ProjectViewField("effort", "Effort", True),),
             (),
             (engine.ProjectViewSort(engine.ProjectViewField("priority", "Priority", True), "ASC"),),
+            "https://github.com/orgs/basefoundry/projects/10/views/1",
         ),
         engine.ProjectView(
             "Board", "BOARD_LAYOUT", "view-board", 3, None, (), (),
             (engine.ProjectViewField("status-field", "Status"),), (),
+            "https://github.com/orgs/basefoundry/projects/10/views/3",
         ),
     )
     # The fixture's fields connection deliberately has the opposite order. Display
@@ -145,10 +151,18 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
     assert "configuration" in queries.FETCH_PROJECT_VIEWS
     assert "visibleFields" in queries.FETCH_PROJECT_VIEWS
     assert "fields(first: 50)" not in queries.FETCH_PROJECT_VIEWS
+    assert "url" not in queries.FETCH_PROJECT_VIEWS.split("views(first: 100) {", 1)[1].split("\n      }", 1)[0]
+    assert fields[0].database_id == 101
     assert calls == [
         (queries.FETCH_PROJECT_FIELDS, {"id": "project-id"}),
         (queries.FETCH_PROJECT_VIEWS, {"id": "project-id"}),
     ]
+
+
+def test_project_view_query_does_not_select_unsupported_view_url() -> None:
+    selection = queries.FETCH_PROJECT_VIEWS.split("views(first: 100) {", 1)[1].split("\n      }", 1)[0]
+    assert "url" not in selection
+    assert "... on ProjectV2 {\n      url\n      views" in queries.FETCH_PROJECT_VIEWS
 
 
 @pytest.mark.parametrize("fetch", [engine.fetch_project_fields, engine.fetch_project_views])

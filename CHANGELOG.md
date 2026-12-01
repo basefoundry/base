@@ -71,6 +71,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- Stability compatibility: add `basectl gh project views` and its `--write`,
+  `--recreate`, and `--journal` options to the Stable command contract. It
+  previews Base's four standard views by default; `--write` applies supported
+  changes, and recreation requires an append-only journal. Breaking / action
+  required: no.
 - Stability compatibility: add `basectl gh project doctor --config <path>` to
   the Stable command contract and shell completions. Existing invocations need
   no migration; pass `--config` to select a file explicitly instead of discovery.

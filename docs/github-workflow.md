@@ -966,6 +966,16 @@ Useful views:
 - By Status table
 - Roadmap timeline
 
+`basectl gh project views --project <title> [--owner <login>] [--config <path>]`
+previews drift from Base's four-view definition. Add `--write` to create missing
+views and configured issue fields and to update layout, filter and visible
+columns in place. Grouping, board-column and sort drift stays deferred unless
+you also pass `--write --recreate --journal <path>`. The journal is created exclusively
+with mode `0600`, records each original view before writes, and lets a rerun
+resume by recorded view IDs. Recreation changes the view URL; keep the journal
+for recovery. Roadmap date fields and column widths still need manual changes.
+Views outside the four standard names are left alone.
+
 If a repo Project exists with nonstandard views such as GitHub's default
 `View 1`, repair it with `basectl repo configure --replace-project`. Base
 archives the old Project by renaming and closing it, creates a fresh Project

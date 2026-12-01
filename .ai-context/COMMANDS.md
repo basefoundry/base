@@ -229,10 +229,13 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     off; verify sync in the Project's UI. It also reports standard-view drift
     without changing the schema/workflow exit code; the REST fallback reports
     when the view check is skipped.
-  - `basectl gh project views --project <title> [--owner <login>] [--config <path>]` -
-    preview Base's standard Project view changes and report unresolved columns,
-    deferred grouping/sort drift, URL effects and manual settings. This command
-    is read-only; it does not accept view-write or recreation options.
+  - `basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate --journal <path>]` -
+    preview Base's standard Project view changes by default. `--write` creates
+    missing views and configured issue fields and updates layout, filter and
+    columns in place. Grouping, board-column and sort drift stays deferred
+    unless recreation is requested with a journal; recreation changes the view
+    URL and can resume from recorded IDs. Reports skipped columns and manual
+    Roadmap settings.
   - `basectl gh project configure --project <title>` - create or repair the
     standard Project metadata schema; pass `--replace-project` with `--repo`
     to archive and recreate a repo Project whose views are nonstandard; Projects

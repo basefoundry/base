@@ -63,6 +63,7 @@ Usage:
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
+  basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
   basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--config <path>] [--allow-cross-repo] [field options...]
   basectl gh project issue copy-fields --project <title> --direction <project-to-issue|issue-to-project> [--write --export <path>]
@@ -360,7 +361,7 @@ base_gh_project_usage() {
     cat <<'EOF'
 Usage:
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
-  basectl gh project views --project <title> [--owner <login>] [--config <path>]
+  basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
   basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--allow-cross-repo] [field options...]
 
@@ -398,15 +399,18 @@ EOF
         views)
             cat <<'EOF'
 Usage:
-  basectl gh project views --project <title> [--owner <login>] [--config <path>]
+  basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
 
 Purpose:
-  Preview Base's standard Project views and report view drift. This command is read-only.
+  Preview Base's standard Project views by default; --write applies them. --recreate previews recreation, and applying it requires --journal.
 
 Options:
   --project <title>  Project title to inspect.
   --owner <login>    Project owner.
   --config <path>    Project intake config; overrides checkout discovery.
+  --write            Create missing views and issue fields; update supported settings in place.
+  --recreate         Preview recreation; with --write, recreate views whose grouping or sort differs.
+  --journal <path>   Append-only JSONL recovery journal for safe recreation.
   -h, --help         Show this help text.
 EOF
             ;;

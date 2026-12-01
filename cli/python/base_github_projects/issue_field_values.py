@@ -78,14 +78,29 @@ def issue_field_value_map(payload: Any) -> dict[str, str]:
 
 
 def organization_issue_field_ids(owner: str) -> dict[str, int]:
-    payload = run_issue_fields_api(f"orgs/{owner}/issue-fields?per_page=100")
-    if not isinstance(payload, list):
-        raise ProjectError(f"GitHub returned an invalid issue-field list for organization '{owner}'.")
+    payload = _organization_issue_field_payload(owner)
     fields: dict[str, int] = {}
     for item in payload:
         if isinstance(item, dict) and item.get("name") and item.get("id") is not None:
             fields[str(item["name"])] = int(item["id"])
     return fields
+
+
+def organization_issue_field_node_ids(owner: str) -> dict[str, str]:
+    """Return GraphQL node IDs used to add organization issue fields to a Project."""
+    payload = _organization_issue_field_payload(owner)
+    return {
+        str(item["name"]): str(item["node_id"])
+        for item in payload
+        if isinstance(item, dict) and item.get("name") and item.get("node_id")
+    }
+
+
+def _organization_issue_field_payload(owner: str) -> list[Any]:
+    payload = run_issue_fields_api(f"orgs/{owner}/issue-fields?per_page=100")
+    if not isinstance(payload, list):
+        raise ProjectError(f"GitHub returned an invalid issue-field list for organization '{owner}'.")
+    return payload
 
 
 def write_issue_field_values(

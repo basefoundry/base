@@ -30,6 +30,7 @@ from .project_transport_errors import is_project_transport_error as _is_project_
 
 
 GITHUB_REST_TIMEOUT_SECONDS = 60
+PROJECT_VIEWS_API_VERSION = "2026-03-10"
 REST_MANAGED_FIELDS = (
     "Status", "Priority", "Area", "Initiative", "Size", "Legacy priority", "Legacy size"
 )
@@ -63,10 +64,13 @@ def run_rest(
     method: str = "GET",
     payload: Mapping[str, object] | None = None,
     paginate: bool = False,
+    headers: tuple[str, ...] = (),
 ) -> Any:
     command = ["gh", "api"]
     if paginate:
         command.extend(["--paginate", "--slurp"])
+    for header in headers:
+        command.extend(["-H", header])
     if method != "GET":
         command.extend(["--method", method])
     command.append(path)
@@ -176,6 +180,28 @@ class RestProjectTransport:
         path = self._project_path(project, "fields?per_page=100")
         fields = self._run(path)
         return tuple(_parse_project_field(raw) for raw in _list_payload(fields, "fields"))
+
+    def create_project_view(self, project: ProjectInfo, payload: dict[str, object]) -> dict[str, object]:
+        if project.project_number is None or not project.owner_login or not project.owner_type:
+            raise ProjectError("REST Project metadata is missing its owner or project number.")
+        if project.owner_type == "Organization":
+            path = f"orgs/{project.owner_login}/projectsV2/{project.project_number}/views"
+        elif project.owner_type == "User" and project.owner_database_id:
+            path = f"users/{project.owner_database_id}/projectsV2/{project.project_number}/views"
+        else:
+            raise ProjectError("REST Project view creation requires a supported Project owner.")
+        response = self._run(
+            path,
+            method="POST",
+            payload=payload,
+            headers=(f"X-GitHub-Api-Version: {PROJECT_VIEWS_API_VERSION}",),
+        )
+        if isinstance(response, dict) and response.get("node_id"):
+            return response
+        value = response.get("value") if isinstance(response, dict) else None
+        if not isinstance(value, dict) or not value.get("node_id"):
+            raise ProjectError("GitHub REST did not return the created Project view node id.")
+        return value
 
     def fetch_issue(self, owner: str, repo: str, number: int) -> dict[str, Any]:
         issue = self._run(f"repos/{owner}/{repo}/issues/{number}")
@@ -422,7 +448,11 @@ def _parse_project_field(raw: Mapping[str, Any]) -> ProjectField:
             )
     data_type = str(raw.get("data_type", raw.get("dataType", "SINGLE_SELECT" if raw_options is not None else "")))
     return ProjectField(
-        str(raw.get("id", "")), str(raw.get("name", "")), data_type.upper(), tuple(options), "issue_field_id" in raw
+        str(raw.get("id", "")),
+        str(raw.get("name", "")),
+        data_type.upper(),
+        tuple(options),
+        raw.get("issue_field_id") is not None,
     )
 
 
