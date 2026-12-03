@@ -365,6 +365,61 @@ def test_write_updates_columns_in_place_and_keeps_view_url() -> None:
     assert any(call[0] == "update-view" and call[1][0] == backlog.view_id for call in ops.mutations)
 
 
+@pytest.mark.parametrize(
+    ("drift_kind", "expected_drift"),
+    [
+        (
+            "filter",
+            "filter is 'milestone:v1.11.0'; expected 'is:issue is:open status:\"Backlog\"'",
+        ),
+        (
+            "columns",
+            "visible columns differ (expected Title, Priority, Risk tier, Effort, Created, Target date, "
+            "Milestone, Area, Initiative, Updated; found Updated, Initiative, Area, Milestone, Target date, "
+            "Created, Effort, Risk tier, Priority, Title)",
+        ),
+        (
+            "both",
+            "filter is 'milestone:v1.11.0'; expected 'is:issue is:open status:\"Backlog\"'; "
+            "visible columns differ (expected Title, Priority, Risk tier, Effort, Created, Target date, "
+            "Milestone, Area, Initiative, Updated; found Updated, Initiative, Area, Milestone, Target date, "
+            "Created, Effort, Risk tier, Priority, Title)",
+        ),
+    ],
+)
+def test_write_update_message_reports_full_preview_drift(
+    capsys, drift_kind: str, expected_drift: str
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    backlog = views[0]
+    if drift_kind in {"filter", "both"}:
+        backlog = replace(backlog, filter="milestone:v1.11.0")
+    if drift_kind in {"columns", "both"}:
+        backlog = replace(backlog, visible_fields=tuple(reversed(backlog.visible_fields)))
+    views[0] = backlog
+
+    preview = analyze_project_views(fields, tuple(views), config)
+    preview_line = next(
+        action for action in preview.actions if action.startswith("Would update Backlog in place;")
+    )
+    ops = ops_for(fields, tuple(views))
+
+    status, _fields, _final_views, _analysis = write_project_views(
+        args(), "basefoundry", PROJECT, fields, tuple(views), config, ops
+    )
+    output = capsys.readouterr().out.splitlines()
+
+    assert status == 0
+    assert (
+        "Updating Backlog in place; its URL stays the same (" + expected_drift + ")."
+    ) in output
+    assert len([call for call in ops.mutations if call[0] == "update-view"]) == 1
+    if drift_kind == "both":
+        assert "Updating" + preview_line[len("Would update"):] in output
+
+
 def test_write_adds_required_issue_fields_then_creates_views(capsys) -> None:
     config = ProjectConfig(field_source="issue_fields")
     fields = tuple(field for field in all_fields() if not field.is_issue_field)
