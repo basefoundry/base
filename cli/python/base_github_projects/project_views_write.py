@@ -1100,10 +1100,11 @@ def write_project_views(
             continue
         resolved = _resolve_view_spec(spec, fields, config)
         target = targets_by_name[spec.name]
-        if _visible_view_drift(spec, view, resolved):
+        visible_drift = _visible_view_drift(spec, view, resolved)
+        if visible_drift:
             if not view.view_id:
                 raise ProjectError(f"Cannot update {view.name}: the view has no node id.")
-            print(f"Updating {view.name} in place; its URL stays the same.")
+            print(f"Updating {view.name} in place; its URL stays the same ({visible_drift}).")
             ops.update_project_view(view.view_id, _graphql_view_updates(target))
 
     if created_names or any(
