@@ -32,13 +32,10 @@ community labels are:
 | `needs design` | An explicit design decision is still required | Do not advertise the issue as starter work until the decision is recorded |
 | `needs reproduction` | Evidence is insufficient to triage behavior | Request version, environment, and minimal reproduction without requesting secrets |
 | `adoption support` | The issue concerns onboarding, usage, or an adopter-facing support gap | Route broad questions to Discussions first |
-| `area: docs` | Documentation and public guidance ownership | Use for docs, templates, and public policy work |
-| `area: runtime` | Runtime, lifecycle, execution, or process-boundary ownership | Use for behavior in those surfaces |
-| `area: release` | Release, packaging, provenance, or distribution ownership | Use for release and installer surfaces |
-| `area: community` | Community health, triage, support, or contributor experience ownership | Use for community operations |
 
-Repository-specific area or Project fields remain authoritative where they
-already exist. Do not add a maintainer as the default assignee to a community
+Use the repository's Project Area field for ownership instead of encoded area
+labels. Use `adoption support` for adopter-facing gaps; repository-specific
+Project fields remain authoritative. Do not add a maintainer as the default assignee to a community
 report; assignment means someone has explicitly accepted the next action.
 
 ## Issue lifecycle
@@ -63,8 +60,8 @@ exclusive ownership indefinitely.
 ## Starter queue baseline
 
 As of 2026-09-14, the initial outside-contributor queue contains eight open,
-focused issues. Each has `documentation`, `good first issue`, `help wanted`, and
-`area: docs`; none requires private workspace knowledge.
+focused issues. Each has `documentation`, `good first issue` and `help wanted`;
+none requires private workspace knowledge. Use Project Area for docs ownership.
 
 | Repository | Issue | Contribution shape | Focused validation |
 | --- | --- | --- | --- |
