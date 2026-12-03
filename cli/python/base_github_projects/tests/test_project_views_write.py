@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import stat
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -692,6 +693,32 @@ def test_by_status_manual_closed_sort_is_never_recreated(
     assert not journal.exists()
     assert not any(kind in {"create-view", "delete-view"} for kind, _value in ops.mutations)
     assert any(finding.status == "view-manual" and finding.name == "By Status" for finding in final_analysis.findings)
+    capsys.readouterr()
+
+
+def test_backlog_manual_date_sort_never_starts_recreation(
+    tmp_path: Path, capsys
+) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    backlog = views[0]
+    created = next(field for field in fields if field.name == "Created")
+    views[0] = replace(backlog, sort_by_fields=(ProjectViewSort(created, "DESC"),))
+    ops = ops_for(fields, tuple(views))
+    journal = tmp_path / "manual-date-sort.jsonl"
+
+    status, _fields, _final_views, analysis = write_project_views(
+        args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+    )
+
+    assert status == 0
+    assert not any(
+        finding.status == "view-deferred" and finding.name == "Backlog"
+        for finding in analysis.findings
+    )
+    assert ops.mutations == []
+    assert not journal.exists()
     capsys.readouterr()
 
 

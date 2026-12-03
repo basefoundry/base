@@ -30,6 +30,37 @@ def fields_for_all_modes() -> tuple[ProjectField, ...]:
     )
 
 
+def manual_messages(analysis, name: str, prefix: str | None = None) -> list[str]:
+    return [
+        finding.message
+        for finding in analysis.findings
+        if finding.name == name
+        and finding.status == "view-manual"
+        and (prefix is None or finding.message.startswith(prefix))
+    ]
+
+
+def view_for_spec(spec, fields, config, view_id: str = "view-id") -> ProjectView:
+    def resolved_fields(names):
+        return tuple(
+            field
+            for name in names
+            if (field := resolve_view_field(name, fields, config)[0]) is not None
+        )
+
+    columns = resolved_fields(spec.columns)
+    group_by = resolved_fields(spec.group_by)
+    vertical = resolved_fields(spec.vertical_group_by)
+    sorts = tuple(
+        ProjectViewSort(field, item.direction)
+        for item in spec.sort_by
+        if (field := resolve_view_field(item.field, fields, config)[0]) is not None
+    )
+    return ProjectView(
+        spec.name, spec.layout, view_id, 1, spec.filter, columns, group_by, vertical, sorts
+    )
+
+
 def test_standard_view_spec_pins_layout_filters_columns_grouping_and_sort() -> None:
     assert [(spec.name, spec.layout, spec.filter) for spec in STANDARD_VIEW_SPECS] == [
         ("Backlog", "TABLE_LAYOUT", 'is:issue is:open status:"Backlog"'),
@@ -221,23 +252,24 @@ def test_graphql_only_grouping_is_manual_and_never_deferred(monkeypatch) -> None
     assert not any(finding.status == "view-deferred" for finding in analysis.findings)
 
 
-def test_manual_sort_finding_describes_different_or_missing_live_sort() -> None:
+def test_manual_sort_finding_describes_only_the_spec_target() -> None:
     fields = fields_for_all_modes()
-    priority = ProjectViewField("project-Priority", "Priority")
+    created = ProjectViewField("project-Created", "Created", data_type="CREATED")
+    closed = ProjectViewField("project-Closed", "Closed", data_type="CLOSED")
     cases = (
-        ((ProjectViewSort(priority, "ASC"),), "the view currently sorts by Priority ASC"),
-        ((), "the view has no sort"),
+        (
+            (ProjectViewSort(closed, "DESC"), ProjectViewSort(created, "DESC")),
+            "Set sort to Closed DESC in the UI; the view currently sorts by Closed DESC, Created DESC.",
+        ),
+        (
+            (ProjectViewSort(created, "DESC"),),
+            "Set sort to Closed DESC in the UI; the view currently sorts by Created DESC.",
+        ),
     )
-    for sorts, expected_state in cases:
+    for sorts, expected_message in cases:
         view = ProjectView("By Status", "TABLE_LAYOUT", "status-id", 2, sort_by_fields=sorts)
         analysis = analyze_project_views(fields, (view,), ProjectConfig(field_source="issue_fields"))
-        assert any(
-            finding.status == "view-manual"
-            and finding.name == "By Status"
-            and "Set sort to Closed DESC in the UI" in finding.message
-            and expected_state in finding.message
-            for finding in analysis.findings
-        )
+        assert manual_messages(analysis, "By Status") == [expected_message]
 
 
 def test_manual_sort_and_group_not_in_spec_are_reported_for_removal() -> None:
@@ -254,19 +286,123 @@ def test_manual_sort_and_group_not_in_spec_are_reported_for_removal() -> None:
         fields, (backlog, by_status), ProjectConfig(field_source="issue_fields")
     )
 
-    assert any(
-        finding.status == "view-manual"
-        and finding.name == "Backlog"
-        and finding.message == "Remove the sort by Created DESC in the UI; the spec doesn't include it."
-        for finding in analysis.findings
-    )
-    assert any(
-        finding.status == "view-manual"
-        and finding.name == "By Status"
-        and finding.message == "Remove the grouping by Created in the UI; the spec doesn't include it."
-        for finding in analysis.findings
-    )
+    assert manual_messages(analysis, "Backlog") == [
+        "Remove the sort by Created DESC in the UI; the spec doesn't include it. "
+        "Then set the sort to Priority ASC in the UI."
+    ]
+    assert manual_messages(analysis, "By Status", "Remove the grouping") == [
+        "Remove the grouping by Created in the UI; the spec doesn't include it. "
+        "Then set the grouping to Status in the UI."
+    ]
     assert not any(finding.status == "view-deferred" for finding in analysis.findings)
+
+
+def test_manual_sort_after_removing_date_fields_matches_remaining_spec() -> None:
+    fields = fields_for_all_modes()
+    config = ProjectConfig(field_source="issue_fields")
+    created = ProjectViewField("project-Created", "Created", data_type="CREATED")
+    updated = ProjectViewField("project-Updated", "Updated", data_type="UPDATED")
+    priority = ProjectViewField("issue-Priority", "Priority", is_issue_field=True)
+    view = replace(
+        view_for_spec(STANDARD_VIEW_SPECS[0], fields, config, "backlog-id"),
+        sort_by_fields=(ProjectViewSort(priority, "ASC"), ProjectViewSort(created, "DESC")),
+    )
+
+    analysis = analyze_project_views(fields, (view,), config)
+
+    assert manual_messages(analysis, "Backlog") == [
+        "Remove the sort by Created DESC in the UI; the spec doesn't include it."
+    ]
+    assert not any(
+        finding.status == "view-deferred" and finding.name == "Backlog"
+        for finding in analysis.findings
+    )
+
+    two_dates = replace(
+        view_for_spec(STANDARD_VIEW_SPECS[0], fields, config, "backlog-id"),
+        sort_by_fields=(ProjectViewSort(created, "DESC"), ProjectViewSort(updated, "DESC")),
+    )
+    two_date_analysis = analyze_project_views(fields, (two_dates,), config)
+    assert manual_messages(two_date_analysis, "Backlog") == [
+        "Remove the sort by Created DESC in the UI; the spec doesn't include it.",
+        "Remove the sort by Updated DESC in the UI; the spec doesn't include it. "
+        "Then set the sort to Priority ASC in the UI.",
+    ]
+
+
+def test_manual_group_and_board_column_messages_cover_spec_targets(monkeypatch) -> None:
+    fields = fields_for_all_modes()
+    created = ProjectViewField("project-Created", "Created", data_type="CREATED")
+    status_spec, board_spec = STANDARD_VIEW_SPECS[1], STANDARD_VIEW_SPECS[2]
+    closed = ProjectViewField("project-Closed", "Closed", data_type="CLOSED")
+    config = ProjectConfig(field_source="issue_fields")
+    by_status = ProjectView(
+        "By Status", "TABLE_LAYOUT", "status-id", 2,
+        group_by_fields=(created,), sort_by_fields=(ProjectViewSort(closed, "DESC"),),
+    )
+    board = ProjectView("Board", "BOARD_LAYOUT", "board-id", 3, vertical_group_by_fields=(created,))
+
+    analysis = analyze_project_views(fields, (by_status, board), config)
+    assert manual_messages(analysis, "By Status", "Remove the grouping") == [
+        "Remove the grouping by Created in the UI; the spec doesn't include it. "
+        "Then set the grouping to Status in the UI."
+    ]
+    assert manual_messages(analysis, "Board", "Remove Created") == [
+        "Remove Created from the board columns in the UI; the spec doesn't include it. "
+        "Then set the board columns to Status in the UI."
+    ]
+
+    monkeypatch.setattr(
+        project_views,
+        "STANDARD_VIEW_SPECS",
+        (replace(status_spec, group_by=("Closed",), sort_by=()),),
+    )
+    analysis = analyze_project_views(
+        fields, (replace(by_status, sort_by_fields=()),), config
+    )
+    assert manual_messages(analysis, "By Status") == [
+        "Set grouping to Closed in the UI; the view currently groups by Created."
+    ]
+
+    monkeypatch.setattr(
+        project_views,
+        "STANDARD_VIEW_SPECS",
+        (replace(board_spec, vertical_group_by=("Closed",), group_by=()),),
+    )
+    analysis = analyze_project_views(fields, (board,), config)
+    assert manual_messages(analysis, "Board") == [
+        "Set board columns to Closed in the UI; the view currently uses board columns Created."
+    ]
+
+
+def test_manual_settings_without_spec_targets_name_remaining_cleanup() -> None:
+    fields = fields_for_all_modes()
+    created = ProjectViewField("project-Created", "Created", data_type="CREATED")
+    priority = ProjectViewField("issue-Priority", "Priority", is_issue_field=True)
+    board = ProjectView("Board", "BOARD_LAYOUT", "board-id", 3, group_by_fields=(created,))
+    backlog = ProjectView(
+        "Backlog", "TABLE_LAYOUT", "backlog-id", 1,
+        vertical_group_by_fields=(created,),
+    )
+    sorted_board = ProjectView(
+        "Board", "BOARD_LAYOUT", "board-id", 3,
+        sort_by_fields=(ProjectViewSort(created, "DESC"), ProjectViewSort(priority, "ASC")),
+    )
+    config = ProjectConfig(field_source="issue_fields")
+
+    analysis = analyze_project_views(fields, (board,), config)
+    assert manual_messages(analysis, "Board") == [
+        "Remove the grouping by Created in the UI; the spec doesn't include it."
+    ]
+    analysis = analyze_project_views(fields, (backlog,), config)
+    assert manual_messages(analysis, "Backlog") == [
+        "Remove Created from the board columns in the UI; the spec doesn't include it."
+    ]
+    analysis = analyze_project_views(fields, (sorted_board,), config)
+    assert manual_messages(analysis, "Board") == [
+        "Remove the sort by Created DESC in the UI; the spec doesn't include it. "
+        "Then remove the remaining sort in the UI."
+    ]
 
 
 def test_plain_view_preview_names_reserved_replacement_and_write_refusal(capsys) -> None:

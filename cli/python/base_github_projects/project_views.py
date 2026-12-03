@@ -241,10 +241,57 @@ def _manual_findings(
         "vertical": set(spec.vertical_group_by),
         "sort": {item.field for item in spec.sort_by},
     }
-    for kind, field, direction in actual_manual:
-        if field.name in spec_names[kind]:
+    spec_has_manual = {
+        "group": bool(resolved.manual_group_by),
+        "vertical": bool(resolved.manual_vertical_group_by),
+        "sort": bool(resolved.manual_sort),
+    }
+    expected = {
+        "group": expected_groups,
+        "vertical": expected_vertical,
+        "sort": expected_sorts,
+    }
+    follow_up_by_index: dict[int, str] = {}
+    if view is not None:
+        for kind, expected_entries in expected.items():
+            entries = [
+                (index, field, direction)
+                for index, (entry_kind, field, direction) in enumerate(actual_manual)
+                if entry_kind == kind and field.name not in spec_names[kind]
+            ]
+            if not entries or spec_has_manual[kind]:
+                continue
+            if kind == "sort":
+                removed_sorts = {
+                    (field.field_id, direction) for _index, field, direction in entries
+                }
+                remaining = tuple(
+                    (item.field.field_id, item.direction)
+                    for item in view.sort_by_fields
+                    if (item.field.field_id, item.direction) not in removed_sorts
+                )
+                target = tuple(
+                    (field.field_id, direction) for field, direction in expected_entries
+                )
+            else:
+                view_fields = (
+                    view.group_by_fields if kind == "group" else view.vertical_group_by_fields
+                )
+                removed_fields = {field.field_id for _index, field, _direction in entries}
+                remaining = tuple(
+                    field.field_id for field in view_fields if field.field_id not in removed_fields
+                )
+                target = tuple(field.field_id for field in expected_entries)
+            if remaining != target:
+                follow_up_by_index[entries[-1][0]] = _manual_follow_up_message(kind, expected_entries)
+
+    for index, (kind, field, direction) in enumerate(actual_manual):
+        if spec_has_manual[kind] or field.name in spec_names[kind]:
             continue
-        messages.append(_remove_manual_message(kind, field.name, direction))
+        message = _remove_manual_message(kind, field.name, direction)
+        if index in follow_up_by_index:
+            message += " " + follow_up_by_index[index]
+        messages.append(message)
 
     for message in messages:
         steps.append(f"{spec.name}: {message}")
@@ -311,6 +358,24 @@ def _remove_manual_message(kind: str, name: str, direction: str | None) -> str:
     if kind == "group":
         return f"Remove the grouping by {name} in the UI; the spec doesn't include it."
     return f"Remove {name} from the board columns in the UI; the spec doesn't include it."
+
+
+def _manual_follow_up_message(
+    kind: str,
+    expected: tuple[ProjectViewField, ...] | tuple[tuple[ProjectViewField, str], ...],
+) -> str:
+    if kind == "sort":
+        if not expected:
+            return "Then remove the remaining sort in the UI."
+        setting = ", ".join(f"{field.name} {direction}" for field, direction in expected)
+        return f"Then set the sort to {setting} in the UI."
+    if not expected:
+        setting_name = "grouping" if kind == "group" else "board columns"
+        return f"Then remove the remaining {setting_name} in the UI."
+    setting = ", ".join(field.name for field in expected)
+    if kind == "group":
+        return f"Then set the grouping to {setting} in the UI."
+    return f"Then set the board columns to {setting} in the UI."
 
 
 def _resolve_view_spec(

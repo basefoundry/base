@@ -10,6 +10,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Make manual Project-view findings give a complete UI action for date-field
+  sorts, groupings and board columns. Breaking / action required: no.
+
 - Group intentionally unverified runtime checks in normal project-check text,
   distinguish static inspection from requested runtime checks, and retain real
   findings. Add grouped DEBUG details under `-v`, preserve manifest targets and

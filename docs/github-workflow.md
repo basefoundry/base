@@ -969,7 +969,8 @@ Useful views:
   Reviewers, Parent issue, Sub-issues progress, Repository. Its descending sort
   by Closed is a manual UI setting because the API cannot set sorts on Created,
   Updated, or Closed. Doctor compares the live setting and says whether it
-  already matches, needs a UI change, or includes an extra value to remove.
+  already matches or needs a UI change. If it includes an extra value, the
+  finding says what to remove and, when needed, what to set in its place.
 - Roadmap timeline
 
 `basectl gh project views --project <title> [--owner <login>] [--config <path>]`
