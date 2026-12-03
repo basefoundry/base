@@ -87,7 +87,7 @@ prune_snapshot() {
 }
 
 assert_prune_counts() {
-    local expected="$1" actual kind
+    local expected="$1" auth_expected="${2:-0}" actual kind
     actual=""
     for kind in 'gh api' ls-remote push remote-prune branch-delete worktree-remove; do
         actual+="${actual:+,}$(awk -v kind="$kind" '$0 == kind {n++} END {print n+0}' "$TEST_TMPDIR/prune-operations")"
@@ -95,6 +95,7 @@ assert_prune_counts() {
     [ "$actual" = "$expected" ]
     # No auth preflight, per-alias query or other GitHub request is hidden by the API count.
     [ "$(awk '/^gh / && $0 != "gh auth" {n++} END {print n+0}' "$TEST_TMPDIR/prune-operations")" -eq "${expected%%,*}" ]
+    [ "$(awk '$0 == "gh auth" {n++} END {print n+0}' "$TEST_TMPDIR/prune-operations")" -eq "$auth_expected" ]
 }
 
 prune_json_mock() {
@@ -808,7 +809,7 @@ EOF
             base_gh_subcommand_main branch prune --remote
         ' bash "$repo"
 
-    assert_prune_counts '1,1,0,1,0,0'
+    assert_prune_counts '1,1,0,1,0,0' 1
     [ "$status" -eq 1 ]
     [[ "$stderr" == *"failed to connect to api.github.com"* ]]
     [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*$'\n  refs/heads/lookup-failure (GitHub)'* ]]
@@ -846,7 +847,9 @@ EOF
     [ "$status" -eq 1 ]
     [[ "$stderr" == *"ERROR: GitHub merge verification requires the GitHub CLI 'gh' on PATH."* ]]
     [[ "$output" == *"Operation failed; item totals unavailable"* ]]
-    [[ "$output" == *"Operation failed; item totals unavailable"* ]]
+    local github_report="${output#*GitHub branches — scope: live origin refs/heads/*}"
+    github_report="${github_report%%Local tracking refs*}"
+    [[ "$github_report" != *'Inspected:'* ]]
     [[ "$output" == *"Resolve the reported failures and rerun before using --yes."* ]]
     git -C "$repo" ls-remote --exit-code --heads origin unverified-remote >/dev/null
 }
@@ -979,7 +982,7 @@ EOF
             base_gh_subcommand_main branch prune
         ' bash "$repo"
 
-    assert_prune_counts '1,0,0,0,0,0'
+    assert_prune_counts '1,0,0,0,0,0' 1
     [ "$status" -eq 1 ]
     [[ "$stderr" == *"failed to connect to api.github.com"* ]]
     [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*$'\n  refs/heads/lookup-failure'* ]]
@@ -1241,7 +1244,7 @@ EOF
             base_gh_subcommand_main worktree prune --yes
         ' bash "$repo"
 
-    assert_prune_counts '1,0,0,0,0,0'
+    assert_prune_counts '1,0,0,0,0,0' 1
     [ "$status" -eq 1 ]
     [[ "$stderr" == *"failed to connect to api.github.com"* ]]
     [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*"/lookup-failure-worktree (refs/heads/lookup-failure)"* ]]
@@ -1982,7 +1985,7 @@ prune_worktree_fixture() {
 }
 
 @test "S1 fixture W pins compound outcomes, detached exclusions and PR attributes" {
-    local variant mode root repo remote before normalized branch
+    local variant mode root repo remote before normalized branch auth_requests
     local -a flags=()
     for variant in base details closed; do
         for mode in preview apply; do
@@ -1990,6 +1993,8 @@ prune_worktree_fixture() {
             mkdir -p "$root"
             root="$(cd "$root" && pwd -P)"
             prune_worktree_fixture "$root" "$variant"
+            auth_requests=0
+            [[ "$variant" != base ]] || auth_requests=1
             flags=()
             [[ "$mode" != apply ]] || flags+=(--yes)
             [[ "$variant" != closed ]] || flags+=(--closed-unmerged)
@@ -2048,11 +2053,11 @@ prune_worktree_fixture() {
                 fi
             fi
             if [[ "$mode" == preview ]]; then
-                assert_prune_counts '1,0,0,0,0,0'
+                assert_prune_counts '1,0,0,0,0,0' "$auth_requests"
                 [ "$(prune_snapshot "$repo")" = "$before" ]
             else
-                if [[ "$variant" == closed ]]; then assert_prune_counts '1,0,0,0,2,3'
-                else assert_prune_counts '1,0,0,0,1,2'; fi
+                if [[ "$variant" == closed ]]; then assert_prune_counts '1,0,0,0,2,3' "$auth_requests"
+                else assert_prune_counts '1,0,0,0,1,2' "$auth_requests"; fi
                 [ ! -e "$root/merged-clean" ]
                 [ ! -e "$root/upstream-held" ]
                 ! git -C "$repo" show-ref --verify --quiet refs/heads/merged-clean
@@ -2145,7 +2150,7 @@ MOCK
         [[ "$output" != *'Would retain — no PR uses this exact source-branch name'* ]]
         [[ "$output" != *'Retained — no PR uses this exact source-branch name'* ]]
         [ "$(prune_snapshot "$repo")" = "$before" ]
-        assert_prune_counts '1,0,0,0,0,0'
+        assert_prune_counts '1,0,0,0,0,0' 1
     done
 }
 
