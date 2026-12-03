@@ -556,16 +556,30 @@ The generated `.github/workflows/issue-branch-policy.yml` verifies the semantic
 half of the convention: the referenced number must be an issue with exactly one
 standard category label, and the branch prefix must match it. The workflow uses
 `pull_request_target`, does not check out or execute pull-request code, and
-publishes `base/issue-branch-policy` to the PR head SHA. Issue label events
-queue default-branch revalidation runs for matching open pull requests, using
-the same head-SHA concurrency key as ordinary pull request validation. Each run
-validates every open pull request sharing that SHA, and synchronize events
-revalidate peers left on the previous SHA. Because GitHub commit statuses are
-SHA-scoped, the workflow is an asynchronous semantic gate; the branch naming
-ruleset remains the immediate enforcement boundary for branches created in the
-repository. Fork branches cannot be governed by the repository's branch-name
-ruleset, so their semantic validation occurs through the workflow. `repo configure`
-seeds the workflow when it is missing, but only makes its status required after
+publishes `base/issue-branch-policy` to the PR head SHA. It only reads PR and
+issue data through GitHub's API and publishes a commit status using the default
+`GITHUB_TOKEN`; it does not execute PR code. For a public repository, GitHub
+requires an Actions event policy that permits `pull_request_target` for
+`.github/workflows/issue-branch-policy.yml`. Event rules are allowlists, so the
+policy must also allow `issues` and `workflow_dispatch`, and must target this
+workflow path rather than all workflows. If a PR head's run fails to start, the
+fallback is to dispatch the workflow from the default branch:
+
+```bash
+gh workflow run issue-branch-policy.yml --ref <default branch> \
+  -f pull_request_number=<N> -f head_sha=<SHA>
+```
+
+Issue label events queue default-branch revalidation runs for matching open
+pull requests, using the same head-SHA concurrency key as ordinary pull request
+validation. Each run validates every open pull request sharing that SHA, and
+synchronize events revalidate peers left on the previous SHA. Because GitHub
+commit statuses are SHA-scoped, the workflow is an asynchronous semantic gate;
+the branch naming ruleset remains the immediate enforcement boundary for
+branches created in the repository. Fork branches cannot be governed by the
+repository's branch-name ruleset, so their semantic validation occurs through
+the workflow. `repo configure` seeds the workflow when it is missing, but only
+makes its status required after
 the workflow is present on the default branch and a recent default-branch
 dispatch has produced a trusted GitHub Actions status. Feature-branch runs are
 ignored. Base pins the requirement to that integration and preserves an

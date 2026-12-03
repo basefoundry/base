@@ -10,6 +10,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Document the GitHub Actions event policy and dispatch fallback required for
+  Issue Branch Policy in public repositories. Breaking / action required: yes,
+  for public repositories.
 - Name the filter and visible-column drift when `basectl gh project views --write`
   updates a standard view in place. Breaking / action required: no.
 - Make manual Project-view findings give a complete UI action for date-field

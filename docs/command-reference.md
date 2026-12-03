@@ -912,9 +912,21 @@ Project issue items that are missing those values. New repositories receive
 fallback for issues created outside `basectl gh issue create`. `repo configure`
 creates the workflow when it is missing from older Base-managed repositories.
 The baseline also includes `.github/workflows/issue-branch-policy.yml`, which
-does not require a secret, never checks out pull-request code, and automatically
-queues default-branch revalidation for matching open pull requests when an
-issue category label changes.
+does not require a secret, never checks out or executes pull-request code, and
+automatically queues default-branch revalidation for matching open pull
+requests when an issue category label changes. It only reads PR and issue data
+through GitHub's API and publishes a commit status using the default
+`GITHUB_TOKEN`. For a public repository, GitHub requires an Actions event policy
+permitting `pull_request_target` for
+`.github/workflows/issue-branch-policy.yml`. Event rules are allowlists, so the
+policy must also allow `issues` and `workflow_dispatch`, and must not target all
+workflows. If a PR head's run fails to start, dispatch it from the default
+branch as a fallback:
+
+```bash
+gh workflow run issue-branch-policy.yml --ref <default branch> \
+  -f pull_request_number=<N> -f head_sha=<SHA>
+```
 Set a `BASE_PROJECT_TOKEN` Actions secret with Project access and, in
 `issue_fields` mode, the organization issue-field access needed to read and
 write issue metadata. The advisory `Project Intake metadata` workflow adds

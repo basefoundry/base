@@ -453,13 +453,26 @@ issue. `.github/workflows/issue-branch-policy.yml` closes that semantic gap. Its
 trusted `pull_request_target` job never checks out pull-request code; it reads
 the PR and issue through GitHub APIs, requires exactly one standard issue
 category, compares that label to the branch prefix, and publishes
-`base/issue-branch-policy` on the PR head commit. Label and unlabel events find
-all matching open pull requests and queue default-branch workflow dispatches
-for them. Validation is serialized by head commit, checks every open pull
-request sharing that commit, and revalidates peers left on an earlier commit
-when a pull request synchronizes. Those dispatches share the head commit's
-concurrency key, so they supersede any older validation that read the previous
-issue category or branch state. After the
+`base/issue-branch-policy` on the PR head commit. It only reads PR and issue
+data through GitHub's API and publishes the status using the default
+`GITHUB_TOKEN`; it does not execute PR code. In a public repository, GitHub
+requires an Actions event policy permitting `pull_request_target` for
+`.github/workflows/issue-branch-policy.yml`. Event rules are allowlists, so the
+policy must also permit `issues` and `workflow_dispatch`, and must target this
+workflow path rather than all workflows. If a PR head's run fails to start,
+dispatch the workflow from the default branch as a fallback:
+
+```bash
+gh workflow run issue-branch-policy.yml --ref <default branch> \
+  -f pull_request_number=<N> -f head_sha=<SHA>
+```
+
+Label and unlabel events find all matching open pull requests and queue
+default-branch workflow dispatches for them. Validation is serialized by head
+commit, checks every open pull request sharing that commit, and revalidates
+peers left on an earlier commit when a pull request synchronizes. Those
+dispatches share the head commit's concurrency key, so they supersede any older
+validation that read the previous issue category or branch state. After the
 workflow is active and a default-branch dispatch has produced a successful
 GitHub Actions status within the previous seven days, `basectl repo configure`
 binds that context to the GitHub Actions integration and adds it to `Base
