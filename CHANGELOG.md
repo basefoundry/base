@@ -14,7 +14,6 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   roots and attended cleanup reporting. Record #2752's reviewed legacy-ref
   evidence and separate maintainer-directed migration gate; S1 deletes no
   legacy refs. Breaking / action required: no.
-
 - Name the filter and visible-column drift when `basectl gh project views --write`
   updates a standard view in place. Breaking / action required: no.
 - Make manual Project-view findings give a complete UI action for date-field

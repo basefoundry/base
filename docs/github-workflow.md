@@ -636,6 +636,8 @@ Review cleanup is conservative and dry-run by default:
 ```bash
 basectl gh review prune
 basectl gh review prune --yes
+# Maintainer-directed; outside D2's agent authority:
+basectl gh review prune --closed-unmerged --yes
 ```
 
 The pruner removes only Base-owned metadata records whose worktrees are inside
@@ -662,9 +664,11 @@ a dry-run in the same session with the same root and PR scope. It covers only
 metadata-owned, merged, OID-verified checkouts the pruner proves safe. Report
 what was removed and every retained exception. D2 does not authorize
 `--closed-unmerged`, raw Git deletion, scheduled runs or unattended cleanup;
-those require separate direction. Until #2747's fix is merged and verified,
-route agent review cleanup only to `gh review prune`, not the branch or
-worktree pruners. Even afterwards, broader cleanup needs separate authority.
+those require separate direction.
+
+Agents: until #2747 is merged and verified, route agent review cleanup only
+to `gh review prune`, not `gh branch prune` or `gh worktree prune`. Broader
+branch/worktree cleanup still needs separate authorization afterwards.
 
 Legacy aliases are tracked in [#2752](https://github.com/basefoundry/base/issues/2752),
 not owned by a prefix or retroactively adopted by the review pruner. The
@@ -714,12 +718,11 @@ If a worktree is removed but its local branch cannot be deleted, the command
 retains the branch, reports the incomplete cleanup, and exits nonzero. Resolve
 the branch condition before treating the cleanup as complete.
 
-For separately authorized branch/worktree cleanup after #2747 is merged and
-verified, an attached-branch report can be investigated with a worktree-prune
-preview. Applying that preview, including any `--closed-unmerged` scope, needs
-its own authorization; D2 does not supply it. The `--remote` option belongs to
-`basectl gh branch prune`; worktree pruning affects only local worktrees and
-their local branches.
+When `basectl gh branch prune` reports branches attached to worktrees, preview
+those worktrees with `basectl gh worktree prune`, apply the safe removals with
+the same `--closed-unmerged` scope when needed, and rerun the branch-prune
+command. The `--remote` option belongs to `basectl gh branch prune`; worktree
+pruning only removes local worktrees and their local branches.
 
 ## Superseded Pull Requests
 
