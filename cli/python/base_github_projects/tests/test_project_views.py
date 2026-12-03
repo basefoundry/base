@@ -258,6 +258,10 @@ def test_manual_sort_finding_describes_only_the_spec_target() -> None:
     closed = ProjectViewField("project-Closed", "Closed", data_type="CLOSED")
     cases = (
         (
+            (),
+            "Set sort to Closed DESC in the UI; the view has no sort.",
+        ),
+        (
             (ProjectViewSort(closed, "DESC"), ProjectViewSort(created, "DESC")),
             "Set sort to Closed DESC in the UI; the view currently sorts by Closed DESC, Created DESC.",
         ),
