@@ -251,39 +251,9 @@ def _manual_findings(
         "vertical": expected_vertical,
         "sort": expected_sorts,
     }
-    follow_up_by_index: dict[int, str] = {}
-    if view is not None:
-        for kind, expected_entries in expected.items():
-            entries = [
-                (index, field, direction)
-                for index, (entry_kind, field, direction) in enumerate(actual_manual)
-                if entry_kind == kind and field.name not in spec_names[kind]
-            ]
-            if not entries or spec_has_manual[kind]:
-                continue
-            if kind == "sort":
-                removed_sorts = {
-                    (field.field_id, direction) for _index, field, direction in entries
-                }
-                remaining = tuple(
-                    (item.field.field_id, item.direction)
-                    for item in view.sort_by_fields
-                    if (item.field.field_id, item.direction) not in removed_sorts
-                )
-                target = tuple(
-                    (field.field_id, direction) for field, direction in expected_entries
-                )
-            else:
-                view_fields = (
-                    view.group_by_fields if kind == "group" else view.vertical_group_by_fields
-                )
-                removed_fields = {field.field_id for _index, field, _direction in entries}
-                remaining = tuple(
-                    field.field_id for field in view_fields if field.field_id not in removed_fields
-                )
-                target = tuple(field.field_id for field in expected_entries)
-            if remaining != target:
-                follow_up_by_index[entries[-1][0]] = _manual_follow_up_message(kind, expected_entries)
+    follow_up_by_index = _manual_follow_up_by_index(
+        view, actual_manual, expected, spec_names, spec_has_manual
+    )
 
     for index, (kind, field, direction) in enumerate(actual_manual):
         if spec_has_manual[kind] or field.name in spec_names[kind]:
@@ -297,6 +267,54 @@ def _manual_findings(
         steps.append(f"{spec.name}: {message}")
         findings.append(Finding("view-manual", spec.name, message))
     return findings, steps, actual_manual
+
+
+def _manual_follow_up_by_index(
+    view: ProjectView | None,
+    actual_manual: tuple[tuple[str, ProjectViewField, str | None], ...],
+    expected: dict[str, tuple[ProjectViewField, ...] | tuple[tuple[ProjectViewField, str], ...]],
+    spec_names: dict[str, set[str]],
+    spec_has_manual: dict[str, bool],
+) -> dict[int, str]:
+    follow_up_by_index: dict[int, str] = {}
+    if view is None:
+        return follow_up_by_index
+    for kind, expected_entries in expected.items():
+        entries = [
+            (index, field, direction)
+            for index, (entry_kind, field, direction) in enumerate(actual_manual)
+            if entry_kind == kind and field.name not in spec_names[kind]
+        ]
+        if entries and not spec_has_manual[kind]:
+            remaining, target = _remaining_manual_setting(view, kind, entries, expected_entries)
+            if remaining != target:
+                follow_up_by_index[entries[-1][0]] = _manual_follow_up_message(kind, expected_entries)
+    return follow_up_by_index
+
+
+def _remaining_manual_setting(
+    view: ProjectView,
+    kind: str,
+    entries: list[tuple[int, ProjectViewField, str | None]],
+    expected_entries: tuple[ProjectViewField, ...] | tuple[tuple[ProjectViewField, str], ...],
+) -> tuple[tuple[str, ...] | tuple[tuple[str, str], ...], tuple[str, ...] | tuple[tuple[str, str], ...]]:
+    if kind == "sort":
+        removed_sorts = {
+            (field.field_id, direction) for _index, field, direction in entries
+        }
+        remaining = tuple(
+            (item.field.field_id, item.direction)
+            for item in view.sort_by_fields
+            if (item.field.field_id, item.direction) not in removed_sorts
+        )
+        target = tuple((field.field_id, direction) for field, direction in expected_entries)
+        return remaining, target
+
+    view_fields = view.group_by_fields if kind == "group" else view.vertical_group_by_fields
+    removed_fields = {field.field_id for _index, field, _direction in entries}
+    remaining = tuple(field.field_id for field in view_fields if field.field_id not in removed_fields)
+    target = tuple(field.field_id for field in expected_entries)
+    return remaining, target
 
 
 def _ordered_fields(

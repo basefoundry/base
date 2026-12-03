@@ -717,7 +717,7 @@ def test_backlog_manual_date_sort_never_starts_recreation(
         finding.status == "view-deferred" and finding.name == "Backlog"
         for finding in analysis.findings
     )
-    assert ops.mutations == []
+    assert not ops.mutations
     assert not journal.exists()
     capsys.readouterr()
 
