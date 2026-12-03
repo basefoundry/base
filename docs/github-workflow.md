@@ -46,9 +46,8 @@ Use one primary category label on each issue:
   Issues where maintainers want outside contribution, even if the work is too
   broad or specialized to be a first contribution.
 
-Avoid creating new `type:*` labels. Older issues may still carry historical
-`type:fix`, `type:feat`, `type:chore`, or `type:docs` labels, but new work
-should use the labels above.
+Use the category labels above. The one-time historical cleanup and encoded-label
+exception are recorded in [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views--decided).
 
 ## Starter Issues
 
@@ -105,7 +104,7 @@ mode, it checks Project `Status`, `Area`, and `Initiative`, plus issue-field
 `Legacy size` only when a genuine standard Project field is absent. The same
 Legacy fallback applies with the source unset. Issue fields displayed in a
 Project are excluded from Project-field resolution. In either configured mode,
-Risk tier is required once the organization has that issue field; S2 repositories can use the setting before S3 creates the field.
+Risk tier is required once the organization has that issue field; S2 repositories can use the setting before S3 creates the field. Only a tier assessed for the Ready contract supplies review-intensity evidence; record-only values and reapproval follow [DESIGN §7.1](governance/DESIGN.md#71-risk-tiers--proposed). The current presence check is not a substitute for that manual assessment.
 Omitting Project coordinates reports a partial result so maintainers do not
 mistake body-only validation for full assignment readiness.
 JSON output follows the stable shared v1 envelope in
@@ -172,7 +171,13 @@ Keep the issue's `Status` field aligned with the implementation train:
   starting work in a worktree.
 - Set `Status` to `In Review` when the pull request opens.
 - After the pull request merges and the issue closes, verify `Status` is
-  `Done`; update it explicitly if automation did not.
+  `Done`; update it explicitly if automation did not. Where field_source is set,
+  the maintainer assesses missing Risk under DESIGN §7.1 and records the tier,
+  rubric row and evidence in a comment at or after close, including automatic
+  closes. That closed-issue field write changes no other metadata and adds no
+  Project item: use `set-fields --no-defaults` or a direct issue-field write;
+  each batch's dry run must show only the intended field. Start date stays
+  optional and is not backfilled after #2745's one-time sweep.
 - If Project V2 access is unavailable, the issue is not in the Project, or the
   status update fails, mention that in the work summary instead of silently
   skipping it.
@@ -246,6 +251,12 @@ deliberate cross-repository maintenance operation, pass
 compatibility alias converted according to the source. Risk tier and date
 options require `project.field_source` to be set. With either configured state,
 `basectl gh issue start` also sets Start date when it is empty.
+Risk at Ready is a review-intensity assessment; the other values classified in
+DESIGN §7.1 are record-only and are excluded from readiness/report/metric/pilot
+evidence. Start date is optional; start work with `basectl gh issue start` before
+any PR so an empty date is filled. The one-time closed-issue fallback and its
+Not planned/Duplicate metric exclusion are in DESIGN §10.2; later closures get
+no Start date backfill.
 When GraphQL quota or transport pressure is classified, `project doctor` and
 `project issue set-fields` recover through the REST Projects API. REST recovery
 resolves the exact owner and Project, handles duplicate or delayed item
