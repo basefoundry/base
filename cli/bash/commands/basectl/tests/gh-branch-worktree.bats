@@ -38,6 +38,7 @@ gh() {
 prune_rest_response() {
     local json="$1" projection='' branch oid merged_oid
     shift
+    [[ " $* " == *' --paginate '* ]] || return 96
     while (($#)); do
         if [[ "$1" == --jq ]]; then projection="$2"; shift; fi
         shift
@@ -102,6 +103,7 @@ prune_json_mock() {
     cat > "$TEST_MOCKBIN/gh" <<'MOCK'
 #!/usr/bin/env bash
 [[ "$1" == api && "$2" == 'repos/{owner}/{repo}/pulls' ]] || exit 99
+[[ " $* " == *' --paginate '* ]] || exit 96
 projection=''
 while (($#)); do
     if [[ "$1" == --jq ]]; then projection="$2"; shift; fi
