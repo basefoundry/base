@@ -294,9 +294,9 @@ base_gh_prune_render() {
             verification) label='Failed — verification unavailable; preserved' ;;
             metadata) label='Failed — invalid linked metadata; preserved' ;;
             path) label='Failed — unable to inspect worktree path; preserved' ;;
-            delete_failed) label='Failed — local branch deletion failed; preserved' ;;
-            remote_failed) label='Failed — git push origin --delete failed; preserved' ;;
-            worktree_failed) label='Failed — git worktree remove failed; preserved' ;;
+            delete_failed) label='Failed — local branch deletion failed' ;;
+            remote_failed) label='Failed — git push origin --delete failed' ;;
+            worktree_failed) label='Failed — git worktree remove failed' ;;
         esac
         printf '%s [%s]:\n' "$label" "$count"
         for index in "${!prune_keys[@]}"; do
@@ -787,9 +787,9 @@ base_gh_branch_prune_remote_tracking_refs() {
     printf '\nLocal tracking refs — scope: refs/remotes/origin/*\n'
     base_gh_prune_phase_start "git remote prune origin$([[ "$dry_run" == 1 ]] && printf ' --dry-run')" phase_started
     if ((dry_run)); then
-        output="$(git remote prune origin --dry-run 2>&1)" || status=$?
+        output="$(git remote prune origin --dry-run 2>&1)" || status=1
     else
-        output="$(git remote prune origin 2>&1)" || status=$?
+        output="$(git remote prune origin 2>&1)" || status=1
     fi
     [[ -z "$output" ]] || printf '%s\n' "$output" >&2
     base_gh_prune_phase_end 'git remote prune origin' "$phase_started" "$status"

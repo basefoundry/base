@@ -18,14 +18,14 @@ git() {
             [[ "${PRUNE_FAIL_LIST:-0}" != 1 ]] || { echo 'fixture inventory failure' >&2; return 1; } ;;
         'remote prune')
             echo remote-prune >> "$PRUNE_OPERATIONS"
-            [[ "${PRUNE_FAIL_PRUNE:-0}" != 1 ]] || { echo 'fixture prune failure' >&2; return 1; }
+            [[ "${PRUNE_FAIL_PRUNE:-0}" == 0 ]] || { echo 'fixture prune failure' >&2; return "$PRUNE_FAIL_PRUNE"; }
             # The push-side-effect snapshot must precede the explicit prune.
             if [[ -n "${PRUNE_AFTER_PUSH:-}" ]]; then
                 "$PRUNE_REAL_GIT" for-each-ref --format='%(refname)' refs/remotes/origin > "$PRUNE_AFTER_PUSH"
             fi ;;
         'push origin')
             echo push >> "$PRUNE_OPERATIONS"
-            [[ "${PRUNE_FAIL_PUSH:-0}" != 1 ]] || { echo 'fixture push refusal' >&2; return 1; } ;;
+            [[ "${PRUNE_FAIL_PUSH:-0}" == 0 ]] || { echo 'fixture push refusal' >&2; return "$PRUNE_FAIL_PUSH"; } ;;
         'branch -d'|'branch -D') echo branch-delete >> "$PRUNE_OPERATIONS" ;;
         'worktree remove') echo worktree-remove >> "$PRUNE_OPERATIONS" ;;
     esac
@@ -2163,7 +2163,7 @@ MOCK
         "$root/page2.json" > "$root/retained.json"
     cd "$repo"
     before="$(prune_snapshot "$repo")"
-    for failure in list prune; do
+    for failure in list prune prune128; do
         for mode in preview apply; do
             flags=(--remote)
             [[ "$mode" != apply ]] || flags+=(--yes)
@@ -2173,7 +2173,7 @@ MOCK
             run_prune env HOME="$TEST_HOME" BASE_CACHE_DIR="$root/cache" PATH="$TEST_MOCKBIN:$PATH" \
                 PRUNE_JSON="$root/page1.json" PRUNE_JSON_PAGE2="$root/retained.json" PRUNE_PAGES="$root/pages" \
                 PRUNE_FAIL_LIST="$([[ "$failure" == list ]] && echo 1 || echo 0)" \
-                PRUNE_FAIL_PRUNE="$([[ "$failure" == prune ]] && echo 1 || echo 0)" \
+                PRUNE_FAIL_PRUNE="$(case "$failure" in prune) echo 1;; prune128) echo 128;; *) echo 0;; esac)" \
                 "$BASE_REPO_ROOT/bin/basectl" gh branch prune "${flags[@]}"
             [ "$status" -eq 1 ]
             [[ "$stderr" == *"fixture $([[ "$failure" == list ]] && echo inventory || echo prune) failure"* ]]
@@ -2207,10 +2207,10 @@ MOCK
     git -C "$repo" update-ref refs/remotes/origin/merged-remote HEAD
     cd "$repo"
     run_prune env HOME="$TEST_HOME" BASE_CACHE_DIR="$root/cache" PATH="$TEST_MOCKBIN:$PATH" \
-        PRUNE_JSON="$root/page1.json" PRUNE_JSON_PAGE2="$root/page2.json" PRUNE_PAGES="$root/pages" PRUNE_FAIL_PUSH=1 \
+        PRUNE_JSON="$root/page1.json" PRUNE_JSON_PAGE2="$root/page2.json" PRUNE_PAGES="$root/pages" PRUNE_FAIL_PUSH=128 \
         "$BASE_REPO_ROOT/bin/basectl" gh branch prune --remote --yes
     [ "$status" -eq 1 ]
-    [[ "$output" == *'Failed — git push origin --delete failed; preserved [1]:'* ]]
+    [[ "$output" == *'Failed — git push origin --delete failed [1]:'* ]]
     [[ "$stderr" == *'fixture push refusal'*'git push origin --delete merged-remote failed (0s).'* ]]
     [[ "$output" == *'Inspected: 5 | Removed locally: 2 | Retained: 3 | Partial: 0 | Failed: 0'* ]]
     [[ "$output" != *'Removed with GitHub branch deletion [1]:'* ]]
