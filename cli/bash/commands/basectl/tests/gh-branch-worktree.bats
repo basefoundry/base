@@ -286,7 +286,11 @@ prune_branch_fixture() {
 }
 
 @test "basectl gh prune rejects conflicting execution flags in either order" {
-    local args command_args
+    local args command_args repo="$TEST_TMPDIR/usage-repo" before
+
+    init_git_repo "$repo"
+    cd "$repo"
+    before="$(prune_snapshot "$repo")"
 
     for args in \
         "branch prune --dry-run --yes" \
@@ -294,10 +298,12 @@ prune_branch_fixture() {
         "worktree prune --dry-run --yes" \
         "worktree prune --yes --dry-run"; do
         read -r -a command_args <<<"$args"
-        run_basectl gh "${command_args[@]}"
+        run_prune env HOME="$TEST_HOME" "$BASE_REPO_ROOT/bin/basectl" gh "${command_args[@]}"
 
         [ "$status" -eq 2 ]
-        [[ "$output" == *"Options '--dry-run' and '--yes' cannot be used together"* ]]
+        [ "$(prune_snapshot "$repo")" = "$before" ]
+        assert_prune_counts '0,0,0,0,0,0'
+        [[ "$stderr" == *"Options '--dry-run' and '--yes' cannot be used together"* ]]
     done
 }
 
