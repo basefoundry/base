@@ -1827,7 +1827,7 @@ EXPECTED
 }
 
 @test "S1 fixture B pins both modes, tracking baseline and closed selection" {
-    local variant mode root repo remote before normalized branch
+    local variant mode root repo remote before normalized branch absence_status
     local -a flags=()
     for variant in base tracking closed; do
         for mode in preview apply; do
@@ -1864,9 +1864,11 @@ EXPECTED
                 ! git -C "$repo" show-ref --verify --quiet refs/remotes/origin/gone-a
                 ! git -C "$repo" show-ref --verify --quiet refs/remotes/origin/gone-b
                 if [[ "$variant" == tracking ]]; then
-                    ! rg -q '^refs/remotes/origin/merged-remote$' "$root/after-push"
-                    rg -q '^refs/remotes/origin/gone-a$' "$root/after-push"
-                    rg -q '^refs/remotes/origin/gone-b$' "$root/after-push"
+                    absence_status=0
+                    grep -qx 'refs/remotes/origin/merged-remote' "$root/after-push" || absence_status=$?
+                    [ "$absence_status" -eq 1 ]
+                    grep -qx 'refs/remotes/origin/gone-a' "$root/after-push"
+                    grep -qx 'refs/remotes/origin/gone-b' "$root/after-push"
                 fi
                 for branch in main open-local review-alias attached; do git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; done
                 for branch in main open-remote attached; do git --git-dir="$remote" show-ref --verify --quiet "refs/heads/$branch"; done
