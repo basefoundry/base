@@ -1853,9 +1853,11 @@ EXPECTED
             [[ "$stderr" == *'Loading GitHub PR state...'*'GitHub PR state loaded (0s).'* ]]
             [[ "$stderr" == *'git ls-remote --heads origin'*'git remote prune origin'* ]]
             if [[ "$mode" == preview ]]; then
+                [[ "$stderr" == *'git remote prune origin --dry-run...'*'git remote prune origin --dry-run (0s).'* ]]
                 assert_prune_counts '1,1,0,1,0,0'
                 [ "$(prune_snapshot "$repo")" = "$before" ]
             else
+                [[ "$stderr" == *'git remote prune origin...'*'git remote prune origin (0s).'* ]]
                 if [[ "$variant" == closed ]]; then assert_prune_counts '1,1,2,1,2,0'
                 else assert_prune_counts '1,1,1,1,1,0'; fi
                 ! git -C "$repo" show-ref --verify --quiet refs/heads/merged-local

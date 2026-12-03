@@ -781,20 +781,22 @@ base_gh_prune_tracking_baseline() {
 
 base_gh_branch_prune_remote_tracking_refs() {
     local dry_run="$1" output line ref phase_started status=0 key
+    local phase_label='git remote prune origin'
     local -A would_prune=()
     local -a prune_keys=() prune_rows=()
 
     printf '\nLocal tracking refs — scope: refs/remotes/origin/*\n'
-    base_gh_prune_phase_start "git remote prune origin$([[ "$dry_run" == 1 ]] && printf ' --dry-run')" phase_started
+    [[ "$dry_run" != 1 ]] || phase_label+=' --dry-run'
+    base_gh_prune_phase_start "$phase_label" phase_started
     if ((dry_run)); then
         output="$(git remote prune origin --dry-run 2>&1)" || status=1
     else
         output="$(git remote prune origin 2>&1)" || status=1
     fi
     [[ -z "$output" ]] || printf '%s\n' "$output" >&2
-    base_gh_prune_phase_end 'git remote prune origin' "$phase_started" "$status"
+    base_gh_prune_phase_end "$phase_label" "$phase_started" "$status"
     if ((status)); then
-        base_gh_error "git remote prune origin$([[ "$dry_run" == 1 ]] && printf ' --dry-run') failed."
+        base_gh_error "$phase_label failed."
     fi
     if ((tracking_inventory_status)); then
         printf 'Operation failed; item totals unavailable\n'
