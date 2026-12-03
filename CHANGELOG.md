@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Explain branch/worktree prune retention with grouped full inventories,
+  disjoint totals, partial outcomes and diagnostics at actual waits. Distinguish
+  GitHub branch deletion from local tracking-ref removal, including push side
+  effects and excluded symbolic/detached entries. Breaking / action required: no.
 - Name the filter and visible-column drift when `basectl gh project views --write`
   updates a standard view in place. Breaking / action required: no.
 - Make manual Project-view findings give a complete UI action for date-field
