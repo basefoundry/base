@@ -12,6 +12,8 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 - Name the filter and visible-column drift when `basectl gh project views --write`
   updates a standard view in place. Breaking / action required: no.
+- Make manual Project-view findings give a complete UI action for date-field
+  sorts, groupings and board columns. Breaking / action required: no.
 
 - Group intentionally unverified runtime checks in normal project-check text,
   distinguish static inspection from requested runtime checks, and retain real
