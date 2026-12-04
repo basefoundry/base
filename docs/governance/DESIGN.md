@@ -1111,7 +1111,7 @@ Internal sources: Base Direction Memo v12; Base Working Notes Parts 1–37; Base
 
 ## Appendix E. Maintainer clarifications recorded 8 November–3 December 2026
 
-These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November; item 31 records #2719's Status-writer decision from 27 November; item 32 records #2727's one-PR rule and dashboard-gap narrowing from 27–28 November; item 33 records #2732's Base-only Legacy-field deletion decision from 29 November.
+These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November; item 31 records #2719's Status-writer decision from 27 November; item 32 records #2727's one-PR rule and dashboard-gap narrowing from 27–28 November; item 33 records #2732's Base-only Legacy-field deletion decision from 29 November; items 34–35 record #2745's D1/D6/D7 and RD3/RD4/R3-D1 decisions from 2–3 December.
 
 1. Keep Triage between Backlog and Ready, and use separate repository-owned issue and PR round limits, each initially three.
 2. Draft PRs keep the issue In Progress. Use delivery slices rather than fixed PR numbers. In Review requires reviewable evidence for every slice; Done requires every slice merged or an explicit maintainer-approved terminal disposition.
