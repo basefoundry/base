@@ -1030,6 +1030,56 @@ EOF
     [[ "$output" != *"basectl gh project configure"* ]]
 }
 
+@test "basectl gh set-fields help lists no-defaults in its usage line" {
+    local usage_line
+
+    run_basectl gh project issue set-fields --help
+
+    [ "$status" -eq 0 ]
+    usage_line="$(printf '%s\n' "$output" | sed -n '/^  basectl gh project issue set-fields <number>/p')"
+    [[ "$usage_line" == *"[--no-defaults]"* ]]
+}
+
+@test "basectl gh set-fields help explains the no-defaults option" {
+    local option_line
+
+    run_basectl gh project issue set-fields --help
+
+    [ "$status" -eq 0 ]
+    option_line="$(printf '%s\n' "$output" | sed -n '/^  --no-defaults /p')"
+    [[ "$option_line" == *"Write only the fields passed; don't fill the others from the config's issue defaults."* ]]
+}
+
+@test "basectl gh set-fields help qualifies configured default filling" {
+    local config_line
+
+    run_basectl gh project issue set-fields --help
+
+    [ "$status" -eq 0 ]
+    config_line="$(printf '%s\n' "$output" | sed -n '/^  --config /p')"
+    [[ "$config_line" == *"Field options you omit are filled from its issue_defaults where one is set, replacing differing current values."* ]]
+}
+
+@test "basectl gh help lists no-defaults on its set-fields line" {
+    local usage_line
+
+    run_basectl gh --help
+
+    [ "$status" -eq 0 ]
+    usage_line="$(printf '%s\n' "$output" | sed -n '/^  basectl gh project issue set-fields <number>/p')"
+    [[ "$usage_line" == *"[--no-defaults]"* ]]
+}
+
+@test "basectl gh project help lists config and no-defaults on its set-fields line" {
+    local usage_line
+
+    run_basectl gh project --help
+
+    [ "$status" -eq 0 ]
+    usage_line="$(printf '%s\n' "$output" | sed -n '/^  basectl gh project issue set-fields <number>/p')"
+    [[ "$usage_line" == *"[--config <path>] [--no-defaults]"* ]]
+}
+
 @test "basectl gh rejects retired todo area" {
     run_basectl gh todo --help
 
