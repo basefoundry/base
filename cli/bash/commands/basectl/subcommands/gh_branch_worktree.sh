@@ -7,6 +7,7 @@ readonly _base_gh_branch_worktree_sourced
 declare -gA BASE_GH_BRANCH_PR_STATE_CACHE=()
 declare -g BASE_GH_BRANCH_PR_STATE_CACHE_LOADED=0
 declare -g BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=0
+declare -g BASE_GH_BRANCH_PR_REPOSITORY=""
 
 base_gh_branch_stale() {
     local days=30 now ref name timestamp age
@@ -266,247 +267,308 @@ base_gh_prune_github_ready() {
 
 base_gh_branch_pr_state_cache_reset() {
     BASE_GH_BRANCH_PR_STATE_CACHE=()
+    BASE_GH_BRANCH_PR_REPOSITORY=""
     BASE_GH_BRANCH_PR_STATE_CACHE_LOADED=0
     BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=0
 }
 
 base_gh_branch_github_pr_state_load() {
     local result status branch pr_state pr_number closed_at closed_unix merged_at
-    local current_state current_numbers
-    local -A state_by_branch=() numbers_by_branch=() closed_at_by_branch=() closed_unix_by_branch=()
+    local head_oid head_repo base_ref merge_oid row repository origin_repository
+    local -A seen_prs=()
 
     if ((BASE_GH_BRANCH_PR_STATE_CACHE_LOADED)); then
         return "$BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS"
     fi
     BASE_GH_BRANCH_PR_STATE_CACHE_LOADED=1
-
-    if ! base_gh_prune_github_ready; then
-        base_gh_error "GitHub merge verification requires the GitHub CLI 'gh' on PATH."
-        BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=2
+    BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=2
+    base_gh_prune_github_ready || return 2
+    repository="$(base_gh_pr_target_repo)" || return 2
+    base_gh_infer_repo_from_origin . origin_repository --optional || return 2
+    if [[ -n "$origin_repository" && "${origin_repository,,}" != "${repository,,}" ]]; then
+        base_gh_error 'GitHub repository context does not match origin; prune verification unavailable.'
         return 2
     fi
+    BASE_GH_BRANCH_PR_REPOSITORY="$repository"
 
-    # `gh pr list --json` uses GitHub's GraphQL API and costs one query per
-    # branch. Fetch all pull requests through the paginated REST API so a large
-    # repository cannot exhaust the GraphQL budget during a prune scan. Keep
-    # `--jq` on the paginated request and aggregate pages here because some gh
-    # versions reject combining `--slurp` with `--jq`.
+    # gh applies this projection to each page. Preserve individual PRs: a
+    # merged PR for a name is not authority over every tip with that name.
     result="$(base_cli_gh_run api 'repos/{owner}/{repo}/pulls' \
-        --method GET \
-        --paginate \
-        --raw-field state=all \
-        --raw-field per_page=100 \
+        --method GET --paginate --raw-field state=all --raw-field per_page=100 \
         --jq '
-            .[]
+            if type != "array" then error("invalid pulls response") else .[] end
             | select(.head.ref != null)
-            | [
-                .head.ref,
-                .state,
-                (.number | tostring),
-                (.closed_at // "-"),
-                (if .closed_at == null then 0 else (.closed_at | fromdateiso8601) end),
-                (.merged_at // "-")
-            ]
+            | if (.head.ref | type) != "string" or
+                 (.state != "open" and .state != "closed") or
+                 (.number | type) != "number"
+              then error("invalid PR identity/state") else . end
+            | [.head.ref, .state, (.number | tostring), (.closed_at // "-"),
+               (if .closed_at == null then 0 else (.closed_at | fromdateiso8601) end),
+               (.merged_at // "-"), (.head.sha // "-"),
+               (.head.repo.full_name // "-"), (.base.ref // "-"),
+               (.merge_commit_sha // "-")]
             | @tsv')"
     status=$?
-    if ((status != 0)); then
-        BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=2
-        return 2
-    fi
-
-    while IFS=$'\t' read -r branch pr_state pr_number closed_at closed_unix merged_at; do
-        [[ -n "$branch" ]] || continue
-        if [[ "$pr_state" != open && "$pr_state" != closed ]]; then
-            base_gh_error "GitHub PR state verification returned an invalid state for branch '$branch'."
-            BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=2
+    ((status == 0)) || return 2
+    while IFS= read -r row; do
+        [[ -n "$row" ]] || continue
+        IFS=$'\t' read -r branch pr_state pr_number closed_at closed_unix merged_at head_oid head_repo base_ref merge_oid <<< "$row"
+        if [[ ! "$pr_number" =~ ^[1-9][0-9]*$ ||
+              ( "$pr_state" != open && "$pr_state" != closed ) || -z "$merge_oid" ]]; then
             return 2
         fi
-
-        current_state="${state_by_branch[$branch]-}"
-        current_numbers="${numbers_by_branch[$branch]-}"
-        case "$pr_state:$merged_at:$current_state" in
-            open:*:*)
-                if [[ "$current_state" == open ]]; then
-                    current_numbers+="${current_numbers:+,}$pr_number"
-                else
-                    current_state=open
-                    current_numbers="$pr_number"
-                fi
-                state_by_branch["$branch"]="$current_state"
-                numbers_by_branch["$branch"]="$current_numbers"
-                ;;
-            closed:-:open|closed:-:merged)
-                ;;
-            closed:-:closed_unmerged)
-                current_numbers+="${current_numbers:+,}$pr_number"
-                numbers_by_branch["$branch"]="$current_numbers"
-                if ((closed_unix > ${closed_unix_by_branch[$branch]:-0})); then
-                    closed_at_by_branch["$branch"]="$closed_at"
-                    closed_unix_by_branch["$branch"]="$closed_unix"
-                fi
-                ;;
-            closed:-:*)
-                current_state=closed_unmerged
-                state_by_branch["$branch"]="$current_state"
-                numbers_by_branch["$branch"]="$pr_number"
-                closed_at_by_branch["$branch"]="$closed_at"
-                closed_unix_by_branch["$branch"]="$closed_unix"
-                ;;
-            closed:*:open)
-                ;;
-            closed:*:merged)
-                current_numbers+="${current_numbers:+,}$pr_number"
-                numbers_by_branch["$branch"]="$current_numbers"
-                ;;
-            closed:*:closed_unmerged)
-                current_state=merged
-                state_by_branch["$branch"]="$current_state"
-                numbers_by_branch["$branch"]="$pr_number"
-                closed_at_by_branch["$branch"]=""
-                closed_unix_by_branch["$branch"]=0
-                ;;
-            closed:*:*)
-                current_state=merged
-                state_by_branch["$branch"]="$current_state"
-                numbers_by_branch["$branch"]="$pr_number"
-                ;;
-        esac
+        if [[ -n "${seen_prs[$pr_number]+seen}" && "${seen_prs[$pr_number]}" != "$row" ]]; then
+            return 2
+        fi
+        seen_prs["$pr_number"]="$row"
+        BASE_GH_BRANCH_PR_STATE_CACHE["$branch"]+="$row"$'\n'
     done <<< "$result"
-
-    for branch in "${!state_by_branch[@]}"; do
-        BASE_GH_BRANCH_PR_STATE_CACHE["$branch"]="${state_by_branch[$branch]}"$'\t'"${numbers_by_branch[$branch]}"$'\t'"${closed_at_by_branch[$branch]:--}"$'\t'"${closed_unix_by_branch[$branch]:-0}"
-    done
-
     BASE_GH_BRANCH_PR_STATE_CACHE_LOAD_STATUS=0
-    return 0
 }
 
-base_gh_branch_github_pr_state() {
-    local branch="$1"
-    local output_var="${2:-}"
-    local state_result
-
-    if [[ ${BASE_GH_BRANCH_PR_STATE_CACHE[$branch]+cached} ]]; then
-        state_result="${BASE_GH_BRANCH_PR_STATE_CACHE[$branch]}"
-        if [[ -n "$output_var" ]]; then
-            printf -v "$output_var" '%s' "$state_result"
-        else
-            printf '%s\n' "$state_result"
-        fi
-        return 0
-    fi
-
-    base_gh_branch_github_pr_state_load || return $?
-    if [[ ${BASE_GH_BRANCH_PR_STATE_CACHE[$branch]+cached} ]]; then
-        state_result="${BASE_GH_BRANCH_PR_STATE_CACHE[$branch]}"
-        if [[ -n "$output_var" ]]; then
-            printf -v "$output_var" '%s' "$state_result"
-        else
-            printf '%s\n' "$state_result"
-        fi
-        return 0
-    fi
-
-    state_result=$'no_pr\t-\t-\t0'
-    BASE_GH_BRANCH_PR_STATE_CACHE["$branch"]="$state_result"
-    if [[ -n "$output_var" ]]; then
-        printf -v "$output_var" '%s' "$state_result"
-    else
-        printf '%s\n' "$state_result"
-    fi
+# 0 = proved, 1 = not covered, 2 = verification unavailable. Never turn a
+# missing object (merge-base exit 128) into an ordinary negative ancestry test.
+base_gh_branch_commit_available() {
+    [[ "$1" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || return 2
+    git cat-file -e "$1^{commit}" 2>/dev/null || return 2
 }
 
-base_gh_branch_github_merged() {
-    local branch="$1"
-    local result state pr_numbers closed_at closed_unix
+base_gh_branch_tip_ancestor() {
+    local status
+    base_gh_branch_commit_available "$1" || return 2
+    base_gh_branch_commit_available "$2" || return 2
+    git merge-base --is-ancestor "$1" "$2" >/dev/null 2>&1
+    status=$?
+    ((status <= 1)) || return 2
+    return "$status"
+}
 
-    base_gh_branch_github_pr_state "$branch" result || return $?
-    IFS=$'\t' read -r state pr_numbers closed_at closed_unix <<< "$result"
-    [[ "$state" == merged ]]
+base_gh_branch_merged_head_covered() {
+    local head_oid="$1" merge_oid="$2" default_oid="$3" result merge_tree status
+    local reason_output="${4:-}"
+    [[ -z "$reason_output" ]] || printf -v "$reason_output" '%s' 'PR merge result is not in default-branch history; retained'
+    base_gh_branch_commit_available "$head_oid" || return 2
+    base_gh_branch_tip_ancestor "$merge_oid" "$default_oid"
+    status=$?
+    ((status == 0)) || return "$status"
+    [[ -z "$reason_output" ]] || printf -v "$reason_output" '%s' 'reported PR head is not covered by its merge result; retained'
+    merge_tree="$(git rev-parse "$merge_oid^{tree}" 2>/dev/null)" || return 2
+    # This invocation also feature-detects --write-tree. Unsupported Git is an
+    # unavailable check, not permission to fall back to head equality.
+    result="$(git merge-tree --write-tree "$merge_oid" "$head_oid" 2>/dev/null)"
+    status=$?
+    ((status <= 1)) || return 2
+    ((status == 0)) || return 1
+    [[ "$result" == "$merge_tree" ]]
 }
 
 base_gh_branch_cleanup_state() {
-    local branch="$1"
-    local default_branch="$2"
-    local state_var="$3"
-    local merge_source_var="$4"
-    local pr_numbers_var="$5"
-    local closed_at_var="$6"
-    local closed_unix_var="$7"
-    local result resolved_state resolved_pr_numbers resolved_closed_at resolved_closed_unix
+    local branch="$1" default_branch="$2"
+    local state_var="$3" source_var="$4" numbers_var="$5" closed_var="$6" unix_var="$7"
+    local tip_var="${8:-}" reason_var="${9:-}" remote_tip="${10:-}" include_closed="${11:-0}"
+    local resolved_tip default_oid status ancestry_status
+    local pr_state pr_number record_closed_at record_closed_unix merged_at head_oid head_repo base_ref merge_oid ignored_branch
+    local open_numbers="" older_numbers="" selected_merge=0 selected_closed=0 latest_closed=0
+    local selected_date="" selected_unix=0 latest_date="" latest_unix=0
+    local unavailable=0 mismatch_reason="" corroboration_reason identity_reason="" resolved_reason="" record_count=0
 
-    if base_gh_branch_merged_to_ref "$branch" "$default_branch"; then
+    printf -v "$state_var" '%s' no_pr
+    printf -v "$source_var" '%s' ''
+    printf -v "$numbers_var" '%s' ''
+    printf -v "$closed_var" '%s' ''
+    printf -v "$unix_var" '%s' 0
+    [[ -z "$reason_var" ]] || printf -v "$reason_var" '%s' ''
+    resolved_tip="$remote_tip"
+    if [[ -z "$resolved_tip" ]]; then
+        resolved_tip="$(git rev-parse "refs/heads/$branch^{commit}" 2>/dev/null)" || return 2
+    fi
+    [[ -z "$tip_var" ]] || printf -v "$tip_var" '%s' "$resolved_tip"
+    default_oid="$(git rev-parse "refs/heads/$default_branch^{commit}" 2>/dev/null)" || return 2
+    base_gh_branch_tip_ancestor "$resolved_tip" "$default_oid"
+    ancestry_status=$?
+    ((ancestry_status != 2)) || return 2
+    if [[ -z "$remote_tip" ]] && ((ancestry_status == 0)); then
         printf -v "$state_var" '%s' merged
-        printf -v "$merge_source_var" '%s' git
-        printf -v "$pr_numbers_var" '%s' ''
-        printf -v "$closed_at_var" '%s' ''
-        printf -v "$closed_unix_var" '%s' 0
+        printf -v "$source_var" '%s' git
         return 0
     fi
 
-    base_gh_branch_github_pr_state "$branch" result || return $?
-    IFS=$'\t' read -r resolved_state resolved_pr_numbers resolved_closed_at resolved_closed_unix <<< "$result"
-    [[ "$resolved_pr_numbers" == - ]] && resolved_pr_numbers=""
-    [[ "$resolved_closed_at" == - ]] && resolved_closed_at=""
-    printf -v "$state_var" '%s' "$resolved_state"
-    printf -v "$merge_source_var" '%s' "$([[ "$resolved_state" == merged ]] && printf github || printf '')"
-    printf -v "$pr_numbers_var" '%s' "$resolved_pr_numbers"
-    printf -v "$closed_at_var" '%s' "$resolved_closed_at"
-    printf -v "$closed_unix_var" '%s' "$resolved_closed_unix"
-    [[ "$resolved_state" == merged ]]
-}
+    base_gh_branch_github_pr_state_load || return 2
+    # A relevant open PR always outranks historical closed records.
+    while IFS=$'\t' read -r ignored_branch pr_state pr_number record_closed_at record_closed_unix merged_at head_oid head_repo base_ref merge_oid; do
+        [[ -n "$ignored_branch" ]] || continue
+        if [[ "${head_repo,,}" != "${BASE_GH_BRANCH_PR_REPOSITORY,,}" ]]; then
+            if [[ "$head_repo" == - ]]; then
+                identity_reason='null head repository; no eligible same-repository PR; retained'
+            else
+                identity_reason='fork head repository does not match; no eligible same-repository PR; retained'
+            fi
+            continue
+        fi
+        if [[ "$pr_state" == open ]]; then
+            open_numbers+="${open_numbers:+,}$pr_number"
+        fi
+    done <<< "${BASE_GH_BRANCH_PR_STATE_CACHE[$branch]-}"
+    if [[ -n "$open_numbers" ]]; then
+        printf -v "$state_var" '%s' open
+        printf -v "$numbers_var" '%s' "$open_numbers"
+        return 1
+    fi
 
-base_gh_branch_cleanup_merged() {
-    local branch="$1"
-    local default_branch="$2"
-    local merge_source_var="${3:-}"
-    local state resolved_source pr_numbers closed_at closed_unix rc
-
-    if base_gh_branch_cleanup_state "$branch" "$default_branch" state resolved_source pr_numbers closed_at closed_unix; then
-        [[ -z "$merge_source_var" ]] || printf -v "$merge_source_var" '%s' "$resolved_source"
+    while IFS=$'\t' read -r ignored_branch pr_state pr_number record_closed_at record_closed_unix merged_at head_oid head_repo base_ref merge_oid; do
+        [[ -n "$ignored_branch" && "${head_repo,,}" == "${BASE_GH_BRANCH_PR_REPOSITORY,,}" ]] || continue
+        record_count=$((record_count + 1))
+        if [[ "$pr_state" != closed || "$record_closed_at" == - || ! "$record_closed_unix" =~ ^[0-9]+$ || "$base_ref" == - ]]; then
+            unavailable=1
+            continue
+        fi
+        if [[ "$merged_at" != - ]]; then
+            older_numbers+="${older_numbers:+,}$pr_number"
+            base_gh_branch_merged_head_covered "$head_oid" "$merge_oid" "$default_oid" corroboration_reason
+            status=$?
+            if ((status == 2)); then
+                unavailable=1
+                continue
+            elif ((status == 1)); then
+                mismatch_reason="$corroboration_reason"
+                continue
+            fi
+            base_gh_branch_tip_ancestor "$resolved_tip" "$head_oid"
+            status=$?
+            if ((status == 2)); then
+                unavailable=1
+            elif ((status == 0 && pr_number > selected_merge)); then
+                selected_merge="$pr_number"
+            fi
+        else
+            if ((pr_number > latest_closed)); then
+                latest_closed="$pr_number"
+                latest_date="$record_closed_at"
+                latest_unix="$record_closed_unix"
+            fi
+            base_gh_branch_tip_ancestor "$resolved_tip" "$head_oid"
+            status=$?
+            if ((status == 2)); then
+                unavailable=1
+            elif ((status == 0 && pr_number > selected_closed)); then
+                selected_closed="$pr_number"
+                selected_date="$record_closed_at"
+                selected_unix="$record_closed_unix"
+            fi
+        fi
+    done <<< "${BASE_GH_BRANCH_PR_STATE_CACHE[$branch]-}"
+    ((unavailable == 0)) || return 2
+    if ((selected_merge > 0)); then
+        printf -v "$state_var" '%s' merged
+        printf -v "$source_var" '%s' github
+        printf -v "$numbers_var" '%s' "$selected_merge"
         return 0
     fi
-    rc=$?
-    if ((rc == 2)); then
-        [[ -z "$merge_source_var" ]] || printf -v "$merge_source_var" '%s' unknown
-        return 2
+    if ((latest_closed > 0)); then
+        printf -v "$state_var" '%s' closed_unmerged
+        if ((selected_closed > 0)); then
+            printf -v "$numbers_var" '%s' "$selected_closed"
+            printf -v "$closed_var" '%s' "$selected_date"
+            printf -v "$unix_var" '%s' "$selected_unix"
+            if ((include_closed)); then
+                printf -v "$source_var" '%s' closed_unmerged
+                return 0
+            fi
+            if [[ -n "$older_numbers" ]]; then
+                resolved_reason="closed GitHub PR #$selected_closed; older merged PR #$older_numbers does not cover current tip; retained"
+            fi
+        else
+            printf -v "$numbers_var" '%s' "$latest_closed"
+            printf -v "$closed_var" '%s' "$latest_date"
+            printf -v "$unix_var" '%s' "$latest_unix"
+            resolved_reason="current tip is not covered by closed PR #$latest_closed head; retained"
+        fi
+    elif ((record_count > 0)); then
+        printf -v "$state_var" '%s' uncovered
+        if [[ -n "$mismatch_reason" ]]; then
+            resolved_reason="$mismatch_reason"
+        else
+            resolved_reason='current tip is not covered by merged PR head; retained'
+        fi
+    else
+        resolved_reason="$identity_reason"
     fi
+    [[ -z "$reason_var" ]] || printf -v "$reason_var" '%s' "$resolved_reason"
     return 1
 }
 
-base_gh_branch_delete() {
-    local branch="$1"
-    local merge_source="$2"
-
-    if [[ "$merge_source" == github || "$merge_source" == closed_unmerged ]]; then
-        git branch -D "$branch" >/dev/null 2>&1
+base_gh_branch_cleanup_merged() {
+    local branch="$1" default_branch="$2" output_var="${3:-}"
+    local state resolved_source pr_numbers closed_at closed_unix status
+    if base_gh_branch_cleanup_state "$branch" "$default_branch" state resolved_source pr_numbers closed_at closed_unix; then
+        [[ -z "$output_var" ]] || printf -v "$output_var" '%s' "$resolved_source"
+        return 0
     else
-        git branch -d "$branch" >/dev/null 2>&1
+        status=$?
     fi
+    [[ -z "$output_var" || "$status" != 2 ]] || printf -v "$output_var" '%s' unknown
+    return "$status"
+}
+
+base_gh_branch_delete() {
+    local branch="$1" expected_tip="$2" default_branch="$3" worktrees keys key status current_ref found=0
+    [[ -n "$expected_tip" && "$branch" != "$default_branch" ]] || return 1
+    current_ref="$(git symbolic-ref -q --short HEAD)"
+    status=$?
+    ((status <= 1)) || return 1
+    [[ "$current_ref" != "$branch" ]] || return 1
+    worktrees="$(git worktree list --porcelain)" || return 1
+    [[ $'\n'"$worktrees"$'\n' != *$'\n'"branch refs/heads/$branch"$'\n'* ]] || return 1
+    git update-ref -d "refs/heads/$branch" "$expected_tip" || return 1
+
+    # update-ref does not perform git branch's configuration cleanup. Inspect
+    # exact section names (branch names may themselves contain dots).
+    keys="$(git config --local --name-only --get-regexp '^branch\.')"
+    status=$?
+    if ((status > 1)); then
+        base_gh_error "Branch '$branch' was deleted, but its configuration could not be inspected."
+        return 3
+    fi
+    while IFS= read -r key; do
+        [[ "${key%.*}" != "branch.$branch" ]] || found=1
+    done <<< "$keys"
+    if ((found)) && ! git config --local --remove-section "branch.$branch"; then
+        base_gh_error "Branch '$branch' was deleted, but its configuration cleanup failed."
+        return 3
+    fi
+    return 0
 }
 
 base_gh_list_remote_branches() {
-    base_git_list_remote_branches .
+    local output oid ref
+    output="$(git ls-remote --heads origin)" || return 1
+    while read -r oid ref; do
+        [[ -n "$oid" ]] || continue
+        [[ "$ref" == refs/heads/* && "$oid" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || return 1
+        printf '%s\t%s\n' "$oid" "${ref#refs/heads/}"
+    done <<< "$output"
 }
 
 base_gh_branch_delete_remote() {
-    local branch="$1"
-
-    git push origin --delete "$branch" >/dev/null 2>&1
+    local branch="$1" expected_tip="$2"
+    git push "--force-with-lease=refs/heads/$branch:$expected_tip" origin --delete "$branch" >/dev/null 2>&1
 }
+
 
 base_gh_branch_prune_local() {
     local dry_run="$1"
     local default_branch="$2"
     local include_closed_unmerged="${3:-0}"
     local branch current_branch merge_source merge_status worktree_path upstream
-    local state pr_numbers closed_at closed_unix detail
+    local state pr_numbers closed_at closed_unix detail tip_oid branches upstream_oid upstream_status
     local deleted=0 skipped_current=0 skipped_worktree=0 skipped_upstream=0 failed=0 candidates=0
     local closed_review=0 open_review=0 no_pr_review=0
 
     current_branch="$(git branch --show-current)"
     printf 'Local branches\n'
+    branches="$(git branch --format='%(refname)')" || return 1
     while read -r branch; do
+        branch="${branch#refs/heads/}"
         branch="${branch#\* }"
         branch="${branch## }"
         [[ -n "$branch" ]] || continue
@@ -517,25 +579,20 @@ base_gh_branch_prune_local() {
         fi
 
         merge_source=""
-        if base_gh_branch_cleanup_state "$branch" "$default_branch" state merge_source pr_numbers closed_at closed_unix; then
+        if base_gh_branch_cleanup_state "$branch" "$default_branch" state merge_source pr_numbers closed_at closed_unix tip_oid detail "" "$include_closed_unmerged"; then
             merge_status=0
         else
             merge_status=$?
         fi
         if ((merge_status == 1)); then
-            if [[ "$state" == closed_unmerged && "$include_closed_unmerged" == 1 ]]; then
-                merge_source=closed_unmerged
-                merge_status=0
-            else
-                detail="$(base_gh_branch_pr_detail "$state" "$pr_numbers" "$closed_at" "$closed_unix")"
-                printf 'SKIP   %s  %s\n' "$branch" "$detail"
-                case "$state" in
-                    closed_unmerged) closed_review=$((closed_review + 1)) ;;
-                    open) open_review=$((open_review + 1)) ;;
-                    no_pr) no_pr_review=$((no_pr_review + 1)) ;;
-                esac
-                continue
-            fi
+            [[ -n "$detail" ]] || detail="$(base_gh_branch_pr_detail "$state" "$pr_numbers" "$closed_at" "$closed_unix")"
+            printf 'SKIP   %s  %s\n' "$branch" "$detail"
+            case "$state" in
+                closed_unmerged) closed_review=$((closed_review + 1)) ;;
+                open) open_review=$((open_review + 1)) ;;
+                no_pr) no_pr_review=$((no_pr_review + 1)) ;;
+            esac
+            continue
         fi
         if ((merge_status != 0)); then
             printf 'SKIP   %s  GitHub merge verification unavailable; local branch retained\n' "$branch"
@@ -552,10 +609,19 @@ base_gh_branch_prune_local() {
         fi
 
         upstream="$(base_gh_branch_upstream "$branch")"
-        if [[ "$merge_source" != github && "$merge_source" != closed_unmerged && -n "$upstream" ]] && ! base_gh_branch_merged_to_ref "$branch" "$upstream"; then
-            printf 'SKIP   %s  not fully merged to upstream %s\n' "$branch" "$upstream"
-            skipped_upstream=$((skipped_upstream + 1))
-            continue
+        if [[ "$merge_source" == git && -n "$upstream" ]]; then
+            upstream_oid="$(git rev-parse "$upstream^{commit}" 2>/dev/null)"
+            base_gh_branch_tip_ancestor "$tip_oid" "$upstream_oid"
+            upstream_status=$?
+            if ((upstream_status == 2)); then
+                printf 'FAIL   %s  upstream verification unavailable; branch retained\n' "$branch"
+                failed=$((failed + 1))
+                continue
+            elif ((upstream_status == 1)); then
+                printf 'SKIP   %s  not fully merged to upstream %s\n' "$branch" "$upstream"
+                skipped_upstream=$((skipped_upstream + 1))
+                continue
+            fi
         fi
 
         if ((dry_run)); then
@@ -567,19 +633,20 @@ base_gh_branch_prune_local() {
                 printf '[DRY-RUN] DELETE %s\n' "$branch"
             fi
             deleted=$((deleted + 1))
-        elif base_gh_branch_delete "$branch" "$merge_source"; then
+        elif base_gh_branch_delete "$branch" "$tip_oid" "$default_branch"; then
             printf 'DELETE %s\n' "$branch"
             deleted=$((deleted + 1))
         else
             printf 'FAIL   %s  local branch deletion failed\n' "$branch"
             failed=$((failed + 1))
         fi
-    done < <(git branch --format='%(refname:short)')
+    done <<< "$branches"
 
     if ((candidates == 0 && failed == 0)); then
         printf 'No merged local branches found.\n'
     fi
     if ((skipped_worktree > 0)); then
+        # shellcheck disable=SC2016 # These are literal commands for the user.
         printf 'Hint: run `basectl gh worktree prune` to preview these worktrees, then `basectl gh worktree prune --yes` and rerun this command.\n'
     fi
     printf 'Summary: %s %s, %s skipped current/default, %s skipped worktree, %s skipped upstream, %s failed.\n' \
@@ -597,8 +664,8 @@ base_gh_branch_prune_github_branches() {
     local dry_run="$1"
     local default_branch="$2"
     local include_closed_unmerged="${3:-0}"
-    local branch current_branch merge_source merge_status worktree_path remote_branches result
-    local state pr_numbers closed_at closed_unix detail
+    local branch current_branch merge_source merge_status worktree_path remote_branches remote_oid
+    local state pr_numbers closed_at closed_unix detail tip_oid
     local deleted=0 skipped_current=0 skipped_worktree=0 skipped_unmerged=0 failed=0 candidates=0 found=0
     local closed_review=0 open_review=0 no_pr_review=0
 
@@ -616,7 +683,7 @@ base_gh_branch_prune_github_branches() {
         base_gh_error "Unable to list remote branches from origin."
         return 1
     }
-    while read -r branch; do
+    while IFS=$'\t' read -r remote_oid branch; do
         [[ -n "$branch" ]] || continue
         found=1
         if [[ "$branch" == "$default_branch" || "$branch" == "$current_branch" ]]; then
@@ -626,30 +693,21 @@ base_gh_branch_prune_github_branches() {
         fi
 
         merge_source=""
-        if base_gh_branch_github_pr_state "$branch" result; then
+        if base_gh_branch_cleanup_state "$branch" "$default_branch" state merge_source pr_numbers closed_at closed_unix tip_oid detail "$remote_oid" "$include_closed_unmerged"; then
             merge_status=0
-            IFS=$'\t' read -r state pr_numbers closed_at closed_unix <<< "$result"
-            [[ "$pr_numbers" == - ]] && pr_numbers=""
-            [[ "$closed_at" == - ]] && closed_at=""
-            if [[ "$state" != merged ]]; then
-                if [[ "$state" == closed_unmerged && "$include_closed_unmerged" == 1 ]]; then
-                    merge_source=closed_unmerged
-                else
-                    detail="$(base_gh_branch_pr_detail "$state" "$pr_numbers" "$closed_at" "$closed_unix")"
-                    printf 'SKIP   origin/%s  %s\n' "$branch" "$detail"
-                    skipped_unmerged=$((skipped_unmerged + 1))
-                    case "$state" in
-                        closed_unmerged) closed_review=$((closed_review + 1)) ;;
-                        open) open_review=$((open_review + 1)) ;;
-                        no_pr) no_pr_review=$((no_pr_review + 1)) ;;
-                    esac
-                    continue
-                fi
-            else
-                merge_source=github
-            fi
         else
             merge_status=$?
+        fi
+        if ((merge_status == 1)); then
+            [[ -n "$detail" ]] || detail="$(base_gh_branch_pr_detail "$state" "$pr_numbers" "$closed_at" "$closed_unix")"
+            printf 'SKIP   origin/%s  %s\n' "$branch" "$detail"
+            skipped_unmerged=$((skipped_unmerged + 1))
+            case "$state" in
+            closed_unmerged) closed_review=$((closed_review + 1)) ;;
+            open) open_review=$((open_review + 1)) ;;
+            no_pr) no_pr_review=$((no_pr_review + 1)) ;;
+            esac
+            continue
         fi
         if ((merge_status != 0)); then
             printf 'SKIP   origin/%s  GitHub merge verification unavailable; remote branch retained\n' "$branch"
@@ -672,11 +730,11 @@ base_gh_branch_prune_github_branches() {
                 printf '[DRY-RUN] DELETE-REMOTE origin/%s  merged GitHub PR\n' "$branch"
             fi
             deleted=$((deleted + 1))
-        elif base_gh_branch_delete_remote "$branch"; then
+        elif base_gh_branch_delete_remote "$branch" "$remote_oid"; then
             printf 'DELETE-REMOTE origin/%s\n' "$branch"
             deleted=$((deleted + 1))
         else
-            printf 'FAIL   origin/%s  git push origin --delete failed\n' "$branch"
+            printf 'FAIL   origin/%s  leased remote deletion failed; branch retained\n' "$branch"
             failed=$((failed + 1))
         fi
     done <<< "$remote_branches"
@@ -924,7 +982,9 @@ base_gh_list_worktree_branches() {
 
 base_gh_worktree_dirty() {
     local path="$1"
-    [[ -n "$(git -C "$path" status --porcelain --ignore-submodules=none)" ]]
+    local porcelain
+    porcelain="$(git -C "$path" status --porcelain --ignore-submodules=none)" || return 2
+    [[ -n "$porcelain" ]]
 }
 
 base_gh_worktree_is_valid() {
@@ -936,8 +996,8 @@ base_gh_worktree_is_valid() {
 
 base_gh_worktree_prune_delete_branch() {
     local branch="$1"
-    local merge_source="$2"
-    local upstream
+    local merge_source="$2" expected_tip="$3" default_branch="$4"
+    local upstream delete_status
 
     upstream="$(base_gh_branch_upstream "$branch")"
     if [[ "$merge_source" != github && "$merge_source" != closed_unmerged && -n "$upstream" ]] && ! base_gh_branch_merged_to_ref "$branch" "$upstream"; then
@@ -945,18 +1005,42 @@ base_gh_worktree_prune_delete_branch() {
         return 1
     fi
 
-    if base_gh_branch_delete "$branch" "$merge_source"; then
+    if base_gh_branch_delete "$branch" "$expected_tip" "$default_branch"; then
         printf 'DELETE %s\n' "$branch"
     else
-        printf 'SKIP-BRANCH %s  git branch -d refused\n' "$branch"
+        delete_status=$?
+        if ((delete_status == 3)); then
+            printf 'FAIL-BRANCH %s  branch deleted; configuration cleanup failed\n' "$branch"
+        else
+            printf 'SKIP-BRANCH %s  conditional deletion refused; branch/config retained\n' "$branch"
+        fi
         return 1
+    fi
+}
+
+base_gh_worktree_prune_preflight() {
+    local path="$1" branch="$2" expected_tip="$3" default_branch="$4" merge_source="$5"
+    local dirty current_tip checkout_tip attached_path upstream
+
+    base_gh_worktree_is_valid "$path" || return 1
+    dirty="$(git -C "$path" status --porcelain=v1 --ignore-submodules=none)" || return 1
+    [[ -z "$dirty" && "$branch" != "$default_branch" ]] || return 1
+    [[ "$(git -C "$path" symbolic-ref -q HEAD)" == "refs/heads/$branch" ]] || return 1
+    current_tip="$(git rev-parse "refs/heads/$branch^{commit}" 2>/dev/null)" || return 1
+    checkout_tip="$(git -C "$path" rev-parse 'HEAD^{commit}' 2>/dev/null)" || return 1
+    [[ "$current_tip" == "$expected_tip" && "$checkout_tip" == "$expected_tip" ]] || return 1
+    attached_path="$(base_gh_worktree_path_for_branch "$branch")" || return 1
+    [[ "$(base_gh_resolve_physical_path "$attached_path")" == "$(base_gh_resolve_physical_path "$path")" ]] || return 1
+    if [[ "$merge_source" == git ]]; then
+        upstream="$(base_gh_branch_upstream "$branch")"
+        [[ -z "$upstream" ]] || base_gh_branch_tip_ancestor "$expected_tip" "$(git rev-parse "$upstream^{commit}" 2>/dev/null)" || return 1
     fi
 }
 
 base_gh_worktree_prune() {
     local dry_run=1 default_branch current_worktree
-    local path branch merge_source merge_status physical_path
-    local include_closed_unmerged=0 state pr_numbers closed_at closed_unix detail
+    local path branch merge_source merge_status physical_path worktree_branches dirty_status
+    local include_closed_unmerged=0 state pr_numbers closed_at closed_unix detail tip_oid
     local removed=0 skipped_current=0 skipped_dirty=0 skipped_unmerged=0 failed=0 candidates=0
     local closed_review=0 open_review=0 no_pr_review=0
     local dry_run_requested=0 yes_requested=0
@@ -1023,6 +1107,10 @@ base_gh_worktree_prune() {
     fi
     printf 'Worktrees\n'
 
+    worktree_branches="$(base_gh_list_worktree_branches)" || {
+        base_gh_error 'Worktree listing unavailable; worktrees and branches retained.'
+        return 1
+    }
     while IFS=$'\t' read -r path branch; do
         [[ -n "$path" && -n "$branch" ]] || continue
         physical_path="$(base_gh_resolve_physical_path "$path")" || {
@@ -1052,28 +1140,30 @@ base_gh_worktree_prune() {
             printf 'SKIP   %s (%s)  dirty worktree\n' "$path" "$branch"
             skipped_dirty=$((skipped_dirty + 1))
             continue
+        else
+            dirty_status=$?
+            if ((dirty_status != 1)); then
+                printf 'FAIL   %s (%s)  worktree state verification unavailable; path and branch retained\n' "$path" "$branch"
+                failed=$((failed + 1))
+                continue
+            fi
         fi
         merge_source=""
-        if base_gh_branch_cleanup_state "$branch" "$default_branch" state merge_source pr_numbers closed_at closed_unix; then
+        if base_gh_branch_cleanup_state "$branch" "$default_branch" state merge_source pr_numbers closed_at closed_unix tip_oid detail "" "$include_closed_unmerged"; then
             merge_status=0
         else
             merge_status=$?
         fi
         if ((merge_status == 1)); then
-            if [[ "$state" == closed_unmerged && "$include_closed_unmerged" == 1 ]]; then
-                merge_source=closed_unmerged
-                merge_status=0
-            else
-                detail="$(base_gh_branch_pr_detail "$state" "$pr_numbers" "$closed_at" "$closed_unix")"
-                printf 'SKIP   %s (%s)  %s\n' "$path" "$branch" "$detail"
-                skipped_unmerged=$((skipped_unmerged + 1))
-                case "$state" in
-                    closed_unmerged) closed_review=$((closed_review + 1)) ;;
-                    open) open_review=$((open_review + 1)) ;;
-                    no_pr) no_pr_review=$((no_pr_review + 1)) ;;
-                esac
-                continue
-            fi
+            [[ -n "$detail" ]] || detail="$(base_gh_branch_pr_detail "$state" "$pr_numbers" "$closed_at" "$closed_unix")"
+            printf 'SKIP   %s (%s)  %s\n' "$path" "$branch" "$detail"
+            skipped_unmerged=$((skipped_unmerged + 1))
+            case "$state" in
+                closed_unmerged) closed_review=$((closed_review + 1)) ;;
+                open) open_review=$((open_review + 1)) ;;
+                no_pr) no_pr_review=$((no_pr_review + 1)) ;;
+            esac
+            continue
         fi
         if ((merge_status != 0)); then
             printf 'SKIP   %s (%s)  GitHub merge verification unavailable; worktree retained\n' "$path" "$branch"
@@ -1091,6 +1181,9 @@ base_gh_worktree_prune() {
                 printf '[DRY-RUN] REMOVE %s (%s) and delete local branch\n' "$path" "$branch"
             fi
             removed=$((removed + 1))
+        elif ! base_gh_worktree_prune_preflight "$path" "$branch" "$tip_oid" "$default_branch" "$merge_source"; then
+            printf 'FAIL   %s (%s)  tip, attachment or worktree verification changed/unavailable; path and branch retained\n' "$path" "$branch"
+            failed=$((failed + 1))
         elif git worktree remove "$path" >/dev/null 2>&1; then
             if [[ "$merge_source" == closed_unmerged ]]; then
                 printf 'REMOVE %s (%s); remote branch retained\n' "$path" "$branch"
@@ -1098,14 +1191,14 @@ base_gh_worktree_prune() {
                 printf 'REMOVE %s (%s)\n' "$path" "$branch"
             fi
             removed=$((removed + 1))
-            if ! base_gh_worktree_prune_delete_branch "$branch" "$merge_source"; then
+            if ! base_gh_worktree_prune_delete_branch "$branch" "$merge_source" "$tip_oid" "$default_branch"; then
                 failed=$((failed + 1))
             fi
         else
             printf 'FAIL   %s (%s)  git worktree remove failed\n' "$path" "$branch"
             failed=$((failed + 1))
         fi
-    done < <(base_gh_list_worktree_branches)
+    done <<< "$worktree_branches"
 
     if ((candidates == 0)); then
         printf 'No Git worktrees found.\n'

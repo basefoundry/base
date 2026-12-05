@@ -576,30 +576,50 @@ basectl gh worktree prune --closed-unmerged --yes
 The command is dry-run by default. It reports merged local branches as delete
 candidates, reports branches attached to worktrees as skipped, and treats
 `--remote` as GitHub remote branch cleanup plus stale `origin/*` tracking-ref
-cleanup. Because Base usually uses squash merges, pruning checks GitHub PR state
-when Git ancestry does not prove the merge. A successful GitHub query with no
-merged PR classifies the branch as open, closed-unmerged, or no-PR and prints the
-retention reason. Closed-unmerged branches remain review-only by default. Pass
-`--closed-unmerged` to include them in the dry-run candidate set; `--yes` then
-applies that explicitly selected cleanup scope. If the GitHub query cannot
-complete, pruning retains the branch or worktree, reports the underlying
-verification error, counts the incomplete check as a failure, and exits nonzero
-instead of classifying it as unmerged. The PR-state lookup is one paginated REST
+cleanup. Local cleanup accepts a tip already in default-branch history. For
+squash merges, it instead requires a same-repository PR whose head covers the
+candidate tip, with that head's content independently verified against the PR's
+merge result in default-branch history. A matching branch name or head OID alone
+does not prove coverage. Fork and null head repositories cannot supply PR
+deletion authority. An older merged PR cannot authorize newer work on a reused
+branch name; pruning reports the covering PR's state and retention reason.
+Open PRs remain protected, and closed-unmerged branches remain review-only by
+default. `--closed-unmerged` explicitly includes only tips equal to or ancestral
+to the closed PR's recorded head; commits beyond that head remain with a reason.
+`--yes` applies that selected scope.
+
+Unavailable verification retains the branch or worktree, counts a failure and
+exits nonzero. This includes failed GitHub reads, missing tip/head/merge objects,
+and Git errors such as ancestry exit 128. A verified noncovering tip is retained
+with a reason instead of being counted as a verification failure. Squash-head
+corroboration requires Git's `merge-tree --write-tree` capability (Git 2.38+);
+unsupported Git retains those candidates and exits nonzero, while ordinary
+ancestry cleanup remains available. Pruning does not fetch missing objects to
+gain eligibility. The PR-evidence lookup is one paginated REST
 read per prune invocation, shared by local, remote, and worktree checks; it does
 not issue one GraphQL query per branch.
 
 Remote branch pruning is deliberately conservative. Without
-`--closed-unmerged`, Base deletes a GitHub branch only when GitHub confirms a
-merged pull request for that exact branch name. With the explicit option, it may
-also delete a branch whose associated pull requests are all closed without a
-merge, but never when an open PR exists. It does not delete the default branch,
+`--closed-unmerged`, Base requires a same-repository merged PR with corroborated
+head coverage. The candidate OID comes from the live `git ls-remote` response,
+never a possibly stale `origin/*` tracking ref. Remote deletion uses an explicit
+expected-OID lease; a changed tip is retained and reported as a failure, without
+retrying against the new tip. The closed-unmerged opt-in requires coverage by a
+closed PR's recorded head and never overrides an open PR. It does not delete the default branch,
 the current branch, or a branch attached to a local worktree. After safe GitHub
 branches are deleted, Base prunes stale local `origin/*` refs.
 
 Worktree pruning is also dry-run by default. It removes only clean, non-current
-worktrees whose branches are confirmed merged into the default branch or through
-a merged GitHub PR. With `--closed-unmerged`, it may also remove clean
-worktrees tied to closed, unmerged PRs. That option deletes only the local
+worktrees whose current tips pass the same ancestry or corroborated PR checks.
+Coverage is decided before directory removal, with tip, attachment and clean
+state rechecked immediately before removing the worktree. Local ref deletion
+compares the original verified OID atomically, keeps attachment protection and
+cleans the deleted branch's configuration. A change detected before removal
+retains both worktree and branch. If the branch changes after directory removal,
+the conditional ref deletion refuses; Base reports the removed directory and
+retained branch as a partial failure. With `--closed-unmerged`, it may also
+remove clean worktrees only when their tips are covered by a closed PR's recorded
+head; later work remains. That option deletes only the local
 worktree and local branch; the remote branch remains for
 `basectl gh branch prune --remote --closed-unmerged`. Resolve any reported
 GitHub verification failures and rerun the preview before applying it with
