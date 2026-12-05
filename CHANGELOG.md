@@ -58,6 +58,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Retain unverified post-merge and post-close commits during branch/worktree
+  pruning, including reused branch names and fork PR heads. Verify PR head
+  coverage, use live remote tips and conditional ref deletion, and decide
+  coverage before removing worktrees. Breaking / action required: no.
 - Stability compatibility: re-enroll the existing required workspace-test
   counts.blocked field in the Stable schema baseline after #2709 dropped it;
   the field is unchanged and needs no migration. Breaking / action required: no.

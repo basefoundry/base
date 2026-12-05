@@ -218,11 +218,15 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     `base_manifest.yaml` declares `github.pr`, it renders the PR body from
     that project policy.
   - `basectl gh branch prune` previews safe merged-branch cleanup by default;
-    pass `--closed-unmerged` to include branches whose pull requests were
-    closed without merging.
+    deletion requires verified current-tip coverage and same-repository PR
+    authority for PR-based cleanup, with corroborated merged content. Remote
+    cleanup uses live OIDs and expected-OID leases. `--closed-unmerged` includes
+    only tips covered by a closed PR's recorded head; later work remains.
   - `basectl gh worktree prune` previews safe merged-worktree cleanup by
-    default; pass `--closed-unmerged` to include clean worktrees tied to
-    closed, unmerged pull requests.
+    default; coverage is decided before directory removal and local refs are
+    deleted conditionally at their verified OIDs. `--closed-unmerged` includes
+    only clean worktrees covered by a closed PR head. Unavailable verification
+    retains affected candidates and exits nonzero for both commands.
   - `basectl gh review fetch <number>` creates a detached review worktree in
     the peer `../<repo>-review-worktrees` root by default. An explicit
     `--root` must resolve outside the repository; nested and symlinked nested
