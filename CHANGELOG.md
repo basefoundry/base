@@ -58,6 +58,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Complete `--no-defaults`, `--effort`, `--risk-tier`, `--start-date` and
+  `--target-date` for `basectl gh project issue set-fields` in Bash and Zsh,
+  and check its completions against its help. Breaking / action required: no.
 - Show `--no-defaults` in all `set-fields` usage lines and explain how
   configured defaults can replace existing field values in its help.
   Breaking / action required: no.
