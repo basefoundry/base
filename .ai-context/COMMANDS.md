@@ -227,6 +227,16 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     the peer `../<repo>-review-worktrees` root by default. An explicit
     `--root` must resolve outside the repository; nested and symlinked nested
     roots are rejected before GitHub or Git mutation.
+    Agents use this command exclusively for review acquisition/refresh: no
+    ad-hoc PR refs or scratch-directory worktrees. If the peer root is not
+    writable, stop and ask for access or a durable root.
+  - `basectl gh review prune [--pr <number>] [--root <path>]` previews owned
+    review cleanup. D2 permits attended `--yes` only after a same-session
+    preview with identical root/PR scope, for metadata-owned, merged,
+    OID-verified checkouts; report removals and exceptions. This excludes
+    `--closed-unmerged`, raw Git deletion and unattended cleanup. See the
+    [review lifecycle](../docs/github-workflow.md#review-worktrees) for the
+    disposal trigger, durable roots and the #2747 cleanup gate.
   - `basectl gh project doctor --project <title> [--config <path>]` - inspect
     Project metadata fields against the resolved Base Project schema, with the
     same config and Legacy guard on the REST fallback. GraphQL also reports an

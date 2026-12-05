@@ -37,6 +37,21 @@ flow](../docs/github-workflow.md#worktrees) for branch naming, worktree
 location, review lifetime, and cleanup. This context file does not repeat
 those repository-wide rules.
 
+PR reviews follow the canonical [owned review
+lifecycle](../docs/github-workflow.md#review-worktrees). Acquire/refresh only
+through `basectl gh review fetch`; use the peer root or a durable custom root
+recorded in the private handoff and reused on every later operation. If the
+sandbox cannot write the peer root, stop and ask; never substitute scratch
+directories or ad-hoc PR refs. Retain/report open and uncertain checkouts.
+The post-merge agent, or the next attended repository session if none handled
+the merge, owns the hygiene check. D2 permits only same-session preview/apply
+of metadata-owned, merged, OID-verified review checkouts with matching scope,
+followed by a report. It grants no closed-unmerged, raw Git or unattended
+cleanup authority. Until #2747 is merged and verified, agent review cleanup
+uses only `gh review prune`; later broader cleanup needs its own authorization.
+#2752's private migration evidence and S2 apply have separate maintainer
+acceptance gates; a guidance PR merge alone does not complete S1.
+
 ## Pull Requests
 
 Pull requests are issue-backed by default and scoped to one issue. Follow the
