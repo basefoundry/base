@@ -547,6 +547,12 @@ def test_copilot_setup_steps_are_bounded_to_cloud_agent_setup() -> None:
     assert set(jobs) == {"copilot-setup-steps"}
     assert setup_job["runs-on"] == "ubuntu-latest"
     assert setup_job["timeout-minutes"] == 15
+    validation_step = next(
+        step
+        for step in setup_job["steps"]
+        if isinstance(step, dict) and step.get("name") == "Run lightweight Base validation"
+    )
+    assert validation_step["env"]["PYTHONPATH"] == "cli/python"
 
     run_commands = "\n".join(
         step.get("run", "")
@@ -554,7 +560,7 @@ def test_copilot_setup_steps_are_bounded_to_cloud_agent_setup() -> None:
         if isinstance(step, dict)
     )
     assert "python -m pip install -r requirements-dev.txt" in run_commands
-    assert "python -m compileall -q cli/python lib/python tests" in run_commands
+    assert "python -m compileall -q cli/python tests" in run_commands
     assert (
         "python -m pytest tests/test_github_workflows.py "
         "tests/test_issue_branch_policy_workflow.py tests/test_bootstrap_docs.py -q"
@@ -576,11 +582,20 @@ def test_implementation_issue_template_is_copilot_ready_and_project_aligned() ->
     assert template["labels"] == ["enhancement"]
     assert "assignees" not in template
     assert {"goal", "background", "scope", "acceptance_criteria", "validation", "non_goals"} <= fields.keys()
-    assert fields["priority"]["attributes"]["options"] == ["P0", "P1", "P2", "P3"]
-    assert fields["size"]["attributes"]["options"] == ["T", "S", "M", "L"]
+    assert fields["priority"]["attributes"]["options"] == ["Urgent", "High", "Medium", "Low"]
+    assert fields["effort"]["attributes"]["options"] == ["Tiny", "Small", "Medium", "Large"]
     assert fields["area"]["attributes"]["options"] == project_config["areas"]
     assert fields["initiative"]["attributes"]["options"] == project_config["initiatives"]
     assert "assign this issue to Copilot" in fields["agent_assignment"]["attributes"]["description"]
+
+
+def test_base_project_config_uses_organization_issue_field_defaults() -> None:
+    project_config = load_yaml_mapping(BASE_PROJECT_CONFIG)["project"]
+
+    assert project_config["field_source"] == "issue_fields"
+    assert project_config["issue_defaults"]["priority"] == "Medium"
+    assert project_config["issue_defaults"]["effort"] == "Small"
+    assert "size" not in project_config["issue_defaults"]
 
 
 def test_agentic_coding_platform_initiative_is_documented() -> None:

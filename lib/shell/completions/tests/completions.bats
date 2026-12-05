@@ -384,6 +384,7 @@ run_zsh_positional_completion() {
     assert_bash_completion_options_match_help gh-review-fetch gh review fetch 2621
     assert_bash_completion_options_match_help gh-review-prune gh review prune
     assert_bash_completion_options_match_help gh-project-doctor gh project doctor
+    assert_bash_completion_options_match_help gh-project-views gh project views
     assert_bash_completion_options_match_help gh-project-configure gh project configure
 }
 
@@ -412,6 +413,7 @@ run_zsh_positional_completion() {
     assert_zsh_completion_options_match_help gh-review-fetch gh review fetch 2621
     assert_zsh_completion_options_match_help gh-review-prune gh review prune
     assert_zsh_completion_options_match_help gh-project-doctor gh project doctor
+    assert_zsh_completion_options_match_help gh-project-views gh project views
     assert_zsh_completion_options_match_help gh-project-configure gh project configure
 }
 
@@ -617,6 +619,20 @@ run_zsh_positional_completion() {
     [[ "$block" != *"--assignee"* ]]
 }
 
+@test "gh project issue copy-fields completion includes supported options" {
+    local bash_options zsh_options
+
+    command -v zsh >/dev/null 2>&1 || skip "zsh is not available"
+
+    bash_options="$(bash_completion_long_options basectl gh project issue copy-fields --)"
+    zsh_options="$(zsh_completion_long_options basectl gh project issue copy-fields --)"
+
+    for option in --project --owner --direction --write --export --help; do
+        [[ "$bash_options" == *"$option"* ]]
+        [[ "$zsh_options" == *"$option"* ]]
+    done
+}
+
 @test "Zsh gh review completion includes fetch and prune options" {
     local fetch_options prune_options
 
@@ -630,6 +646,35 @@ run_zsh_positional_completion() {
     [[ "$fetch_options" == *"--refresh"* ]]
     [[ "$prune_options" == *"--closed-unmerged"* ]]
     [[ "$prune_options" == *"--pr"* ]]
+}
+
+@test "Zsh gh project doctor completion includes config option" {
+    local block
+
+    block="$(zsh_completion_deep_nested_block gh project doctor)"
+
+    [[ "$block" == *"--config[Project intake config]:path:_files"* ]]
+}
+
+@test "Zsh gh project views completion includes write and journal options" {
+    local block
+
+    block="$(zsh_completion_deep_nested_block gh project views)"
+
+    [[ "$block" == *"--config[Project intake config]:path:_files"* ]]
+    [[ "$block" == *"--write[Apply the standard view spec]"* ]]
+    [[ "$block" == *"--recreate[Recreate deferred grouping and sort drift]"* ]]
+    [[ "$block" == *"--journal[Append-only recreation journal]:path:_files"* ]]
+}
+
+@test "Bash gh project views journal completion offers paths" {
+    local journal_path="${TEST_TMPDIR}/views-journal.jsonl"
+    local candidates
+
+    : > "$journal_path"
+    candidates="$(bash_completion_candidates basectl gh project views --journal "$journal_path")"
+
+    [[ "$candidates" == *"$journal_path"* ]]
 }
 
 @test "Zsh gh project configure completion includes replace-project option" {

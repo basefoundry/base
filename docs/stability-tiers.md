@@ -40,6 +40,11 @@ compatibility surfaces, such as Dev Containers and Nix/devenv planning reports,
 are stable as commands but may keep individual classification details
 experimental while those ecosystems mature.
 
+`basectl gh project views` is Stable. It previews by default; view writes require
+`--write`, and recreating views with deferred grouping, board-column or sort
+drift also requires `--write --recreate --journal <path>`. A recreation changes the
+view URL, and the append-only journal is the recovery record.
+
 `basectl workspace test` is Experimental. Its workspace-wide trust preflight,
 serial execution, selection, failure, skip, blocked/not-run states, dry-run
 plan, and JSON-report details may evolve while workspace-wide test
@@ -51,7 +56,11 @@ uninstall removes only Base-managed trust, check state, external Base-managed
 project environments, and project runtime caches; it never removes the project
 checkout or its manifest. `--all` additionally removes Base workspace settings,
 the persistent Base and project cache namespaces, and managed shell startup
-sections. Historical run and history records remain available for diagnosis.
+sections. Base-level run bundles and the Base history index remain available
+for diagnosis; project runtime cache removal includes project run bundles for
+all checkout namespaces under the selected project ID. Verification covers the
+selected removal scope, not all historical files. See [Uninstall](uninstall.md)
+for the resource and retention contract.
 
 ## JSON And Schema-Versioned Output
 

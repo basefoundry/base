@@ -289,6 +289,24 @@ project_intake_mock_graphql_item() {
     '{items:[{id:"PVTI_item",status:$status,priority:$priority,size:$size,area:$area,initiative:$initiative}]}'
 }
 
+project_intake_mock_graphql_node() {
+  jq -nc \
+    --arg status "$(project_intake_mock_value status)" \
+    --arg priority "$(project_intake_mock_value priority)" \
+    --arg size "$(project_intake_mock_value size)" \
+    --arg area "$(project_intake_mock_value area)" \
+    --arg initiative "$(project_intake_mock_value initiative)" \
+    '{data:{node:{id:"PVTI_item",fieldValues:{nodes:[
+      (if $status == "" then empty else {name:$status,field:{id:"F_status",name:"Status",isIssueField:false}} end),
+      (if $priority == "" then empty else {name:$priority,
+        field:{id:"F_priority",name:"Priority",isIssueField:false}} end),
+      (if $size == "" then empty else {name:$size,field:{id:"F_size",name:"Size",isIssueField:false}} end),
+      (if $area == "" then empty else {name:$area,field:{id:"F_area",name:"Area",isIssueField:false}} end),
+      (if $initiative == "" then empty else {name:$initiative,
+        field:{id:"F_initiative",name:"Initiative",isIssueField:false}} end)
+    ]}}}}'
+}
+
 project_intake_mock_rest_item() {
   jq -c \
     --arg status "$(project_intake_mock_value status)" \
@@ -300,7 +318,9 @@ project_intake_mock_rest_item() {
       .fields |= map(
         if .name == "Status" then .value.name.raw = $status
         elif .name == "Priority" then .value.name.raw = $priority
+        elif .name == "Legacy priority" then .value.name.raw = $priority
         elif .name == "Size" then .value.name.raw = $size
+        elif .name == "Legacy size" then .value.name.raw = $size
         elif .name == "Area" then .value.name.raw = $area
         elif .name == "Initiative" then .value.name.raw = $initiative
         else . end
@@ -309,7 +329,74 @@ project_intake_mock_rest_item() {
     "${PROJECT_INTAKE_FIXTURE_PATH:?}"
 }
 
+project_intake_mock_issue_field_values() {
+  jq -nc \
+    --arg priority "$(project_intake_mock_value issue-priority)" \
+    --arg effort "$(project_intake_mock_value issue-effort)" \
+    '[if $priority == "" then empty else {issue_field_name:"Priority",single_select_option:{name:$priority}} end,
+      if $effort == "" then empty else {issue_field_name:"Effort",single_select_option:{name:$effort}} end]'
+}
+
 case "$*" in
+  "api repos/basefoundry/base/contents/.github/base-project.yml --jq .content")
+    if [[ "${PROJECT_INTAKE_CONFIG_MISSING:-0}" == "1" ]]; then
+      printf 'HTTP 404: Not Found\n' >&2
+      exit 1
+    fi
+    case "${PROJECT_INTAKE_FIELD_SOURCE:-unset}" in
+      issue_fields)
+        config='project:
+  field_source: issue_fields
+  issue_defaults:
+    status: Backlog
+    priority: Medium
+    effort: Small
+    area: Product
+    initiative: Adoption Polish
+'
+        ;;
+      project_fields)
+        config='project:
+  field_source: project_fields
+  issue_defaults:
+    status: Backlog
+    priority: Medium
+    effort: Small
+    area: Product
+    initiative: Adoption Polish
+'
+        ;;
+      *)
+        config='project:
+  issue_defaults:
+    status: Backlog
+    priority: P2
+    size: S
+    area: Product
+    initiative: Adoption Polish
+'
+        ;;
+    esac
+    printf '%b' "$config" | base64 | tr -d '\n'
+    printf '\n'
+    ;;
+  "api -H X-GitHub-Api-Version: 2026-03-10 orgs/basefoundry/issue-fields?per_page=100")
+    printf '[{"id":43373537,"name":"Priority"},{"id":43373540,"name":"Effort"}]\n'
+    ;;
+  "api -H X-GitHub-Api-Version: 2026-03-10 repos/basefoundry/base/issues/1311/issue-field-values")
+    project_intake_mock_issue_field_values
+    ;;
+  *"POST repos/basefoundry/base/issues/1311/issue-field-values --input -")
+    payload="$(cat)"
+    printf '%s\n' "$payload" >> "${PROJECT_INTAKE_STATE:?}/issue-field-values-posts.log"
+    while IFS=$'\t' read -r field_id value; do
+      case "$field_id" in
+        43373537) printf '%s\n' "$value" > "${PROJECT_INTAKE_STATE:?}/issue-priority" ;;
+        43373540) printf '%s\n' "$value" > "${PROJECT_INTAKE_STATE:?}/issue-effort" ;;
+        *) printf 'unexpected issue field id: %s\n' "$field_id" >&2; exit 2 ;;
+      esac
+    done < <(jq -r '.issue_field_values[] | [.field_id, .value] | @tsv' <<<"$payload")
+    ;;
   "api repos/basefoundry/base/issues/1311")
     count_file="${PROJECT_INTAKE_STATE:?}/issue-view-count"
     count=0
@@ -347,6 +434,40 @@ case "$*" in
   project\\ item-add*)
     printf 'PVTI_item\\n'
     ;;
+  api\\ graphql*)
+    case "${PROJECT_INTAKE_GRAPHQL_FAILURE:-}" in
+      quota)
+        printf 'GraphQL: API rate limit already exceeded\\n' >&2
+        exit 1
+        ;;
+      unknown-owner)
+        printf 'unknown owner type\\n' >&2
+        exit 1
+        ;;
+    esac
+    if [[ "$*" == *"fields(first:"* ]]; then
+      jq -n --slurpfile fixture "$PROJECT_INTAKE_FIXTURE_PATH" '
+        {data:{node:{fields:{nodes:[$fixture[0].fields[] |
+          {id:(if .id==10 then "F_status" elif .id==11 then "F_priority" elif .id==12 then "F_size"
+               elif .id==13 then "F_area" else "F_initiative" end), name, isIssueField:false,
+           options:[.options[] | {id,name:.name.raw}]}]}}}}
+      ' | if [[ "${PROJECT_INTAKE_MISSING_FIELD_OPTION:-0}" == "1" ]]; then
+        jq '(.data.node.fields.nodes[] | select(.name == "Area") | .options) = []'
+      else cat; fi
+      exit 0
+    fi
+    count_file="${PROJECT_INTAKE_STATE:?}/graphql-node-count"
+    count=0
+    [[ ! -f "$count_file" ]] || count="$(cat "$count_file")"
+    count=$((count + 1))
+    printf '%s\\n' "$count" > "$count_file"
+    if [[ "${PROJECT_INTAKE_ITEM_NEVER_VISIBLE:-0}" == "1" ||
+          ( "${PROJECT_INTAKE_DELAYED_ITEM_VISIBILITY:-0}" == "1" && "$count" == "1" ) ]]; then
+      printf '{"data":{"node":null}}\\n'
+    else
+      project_intake_mock_graphql_node
+    fi
+    ;;
   project\\ item-list*)
     case "${PROJECT_INTAKE_GRAPHQL_FAILURE:-}" in
       quota)
@@ -363,7 +484,9 @@ case "$*" in
     [[ ! -f "$count_file" ]] || count="$(cat "$count_file")"
     count=$((count + 1))
     printf '%s\\n' "$count" > "$count_file"
-    if [[ "${PROJECT_INTAKE_ITEM_NEVER_VISIBLE:-0}" == "1" ||
+    if [[ "${PROJECT_INTAKE_CAPPED_ITEM_LIST:-0}" == "1" ]]; then
+      jq -nc '{items:[range(0; 1000) | {id:("PVTI_old_" + tostring)}]}'
+    elif [[ "${PROJECT_INTAKE_ITEM_NEVER_VISIBLE:-0}" == "1" ||
           ( "${PROJECT_INTAKE_DELAYED_ITEM_VISIBILITY:-0}" == "1" && "$count" == "1" ) ]]; then
       printf '{"items":[]}\\n'
     else

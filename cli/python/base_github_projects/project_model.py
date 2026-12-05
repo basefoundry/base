@@ -34,6 +34,8 @@ class ProjectField:
     name: str
     data_type: str
     options: tuple[SelectOption, ...] = ()
+    is_issue_field: bool = False
+    database_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -65,18 +67,58 @@ class ProjectItemState:
 
 
 @dataclass(frozen=True)
+class ProjectIssueData:
+    item_id: str
+    issue_id: str
+    repository: str
+    number: int
+    title: str
+    project_values: dict[str, str]
+    issue_values: dict[str, str]
+
+
+@dataclass(frozen=True)
 class ProjectInfo:
     project_id: str
     title: str
     project_number: int | None = None
     owner_login: str | None = None
     owner_type: str | None = None
+    owner_database_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ProjectWorkflow:
+    name: str
+    enabled: bool
+
+
+@dataclass(frozen=True)
+class ProjectViewField:
+    field_id: str
+    name: str
+    is_issue_field: bool = False
+    data_type: str = ""
+
+
+@dataclass(frozen=True)
+class ProjectViewSort:
+    field: ProjectViewField
+    direction: str
 
 
 @dataclass(frozen=True)
 class ProjectView:
     name: str
     layout: str
+    view_id: str | None = None
+    number: int | None = None
+    filter: str | None = None
+    visible_fields: tuple[ProjectViewField, ...] = ()
+    group_by_fields: tuple[ProjectViewField, ...] = ()
+    vertical_group_by_fields: tuple[ProjectViewField, ...] = ()
+    sort_by_fields: tuple[ProjectViewSort, ...] = ()
+    url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +142,13 @@ class ProjectArguments:
     replace_project: bool = False
     allow_cross_repo: bool = False
     dry_run: bool = False
+    write: bool = False
+    recreate: bool = False
+    journal_path: str | None = None
+    copy_direction: str | None = None
+    export_path: str | None = None
+    start_date_today_if_empty: bool = False
+    no_defaults: bool = False
     issue_number: int | None = None
     field_values: dict[str, str] | None = None
 

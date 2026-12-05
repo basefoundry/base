@@ -823,6 +823,12 @@ if [[ "${1:-}" == "--version" ]]; then
     printf 'Python 3.13.test\n'
     exit 0
 fi
+if [[ "${1:-}" == "-c" &&
+    "${2:-}" == 'import sys; print("%d.%d" % sys.version_info[:2])' ]]; then
+    [[ "${BASE_SETUP_TEST_PYTHON_INITIALIZES:-true}" == true ]] || exit 1
+    printf '%s\n' "${BASE_SETUP_TEST_PYTHON_MINOR:-3.13}"
+    exit 0
+fi
 if [[ "${1:-}" == "-c" && "${2:-}" == "import base_setup.diagnostics" ]]; then
     exit 0
 fi

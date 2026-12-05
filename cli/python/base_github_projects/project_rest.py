@@ -13,6 +13,7 @@ import base_cli
 
 from base_projects.command_helpers import ProjectUsageError
 
+from .project_config_resolution import ResolvedProjectConfig, render_config_resolution, resolve_project_config
 from .project_errors import ProjectAuthError
 from .project_errors import ProjectDuplicateItemError
 from .project_errors import ProjectError
@@ -23,11 +24,16 @@ from .project_model import ProjectArguments
 from .project_model import ProjectField
 from .project_model import ProjectInfo
 from .project_model import SelectOption
+from .project_git import require_owner
+from .project_schema import render_legacy_schema_fields, schema_for_config
 from .project_transport_errors import is_project_transport_error as _is_project_transport_error
 
 
 GITHUB_REST_TIMEOUT_SECONDS = 60
-REST_MANAGED_FIELDS = ("Status", "Priority", "Area", "Initiative", "Size")
+PROJECT_VIEWS_API_VERSION = "2026-03-10"
+REST_MANAGED_FIELDS = (
+    "Status", "Priority", "Area", "Initiative", "Size", "Legacy priority", "Legacy size"
+)
 
 
 @dataclass(frozen=True)
@@ -58,10 +64,13 @@ def run_rest(
     method: str = "GET",
     payload: Mapping[str, object] | None = None,
     paginate: bool = False,
+    headers: tuple[str, ...] = (),
 ) -> Any:
     command = ["gh", "api"]
     if paginate:
         command.extend(["--paginate", "--slurp"])
+    for header in headers:
+        command.extend(["-H", header])
     if method != "GET":
         command.extend(["--method", method])
     command.append(path)
@@ -85,7 +94,10 @@ def run_rest(
         raise ProjectTransportError(f"Could not run GitHub REST request: {exc}") from exc
 
     if result.returncode != 0:
-        message = (result.stderr or result.stdout).strip()
+        message_parts = list(dict.fromkeys(
+            part.strip() for part in (result.stderr, result.stdout) if part and part.strip()
+        ))
+        message = "\n".join(message_parts)
         if is_project_auth_error(message):
             raise ProjectAuthError(message or "GitHub Project REST access requires authentication.")
         if is_project_transport_error(message):
@@ -171,6 +183,28 @@ class RestProjectTransport:
         path = self._project_path(project, "fields?per_page=100")
         fields = self._run(path)
         return tuple(_parse_project_field(raw) for raw in _list_payload(fields, "fields"))
+
+    def create_project_view(self, project: ProjectInfo, payload: dict[str, object]) -> dict[str, object]:
+        if project.project_number is None or not project.owner_login or not project.owner_type:
+            raise ProjectError("REST Project metadata is missing its owner or project number.")
+        if project.owner_type == "Organization":
+            path = f"orgs/{project.owner_login}/projectsV2/{project.project_number}/views"
+        elif project.owner_type == "User" and project.owner_database_id:
+            path = f"users/{project.owner_database_id}/projectsV2/{project.project_number}/views"
+        else:
+            raise ProjectError("REST Project view creation requires a supported Project owner.")
+        response = self._run(
+            path,
+            method="POST",
+            payload=payload,
+            headers=(f"X-GitHub-Api-Version: {PROJECT_VIEWS_API_VERSION}",),
+        )
+        if isinstance(response, dict) and response.get("node_id"):
+            return response
+        value = response.get("value") if isinstance(response, dict) else None
+        if not isinstance(value, dict) or not value.get("node_id"):
+            raise ProjectError("GitHub REST did not return the created Project view node id.")
+        return value
 
     def fetch_issue(self, owner: str, repo: str, number: int) -> dict[str, Any]:
         issue = self._run(f"repos/{owner}/{repo}/issues/{number}")
@@ -270,7 +304,9 @@ class RestProjectTransport:
                 print(f"[DRY-RUN] Would set {update.field_name} to {update.option_name}.")
             return base_cli.ExitCode.SUCCESS
 
-        field_ids = tuple(field.field_id for field in fields if field.name in REST_MANAGED_FIELDS)
+        field_ids = tuple(
+            field.field_id for field in fields if field.name in REST_MANAGED_FIELDS and not field.is_issue_field
+        )
         lookup = RestItemLookup(
             project=project,
             issue_id=str(issue["id"]),
@@ -301,7 +337,7 @@ class RestProjectTransport:
         if not item_id:
             raise ProjectError("REST Project item did not return an item id.")
 
-        current_values = _item_field_values(item)
+        current_values = _item_field_values(item, field_ids)
         pending = tuple(update for update in updates if current_values.get(update.field_name) != update.option_name)
         if pending:
             self.update_project_item(project, item_id, pending)
@@ -315,7 +351,7 @@ class RestProjectTransport:
             )
         )
         if verified is None or any(
-            _item_field_values(verified).get(update.field_name) != update.option_name for update in updates
+            _item_field_values(verified, field_ids).get(update.field_name) != update.option_name for update in updates
         ):
             raise ProjectError("REST Project field validation failed after the update.")
         print(f"✓ Updated Project metadata for issue #{request.issue_number} (REST fallback)")
@@ -339,17 +375,25 @@ def rest_doctor_command(
     *,
     transport: RestProjectTransport,
     compare_schema: Callable[[tuple[ProjectField, ...], Any], tuple[Any, ...]],
-    schema_for_args: Callable[[ProjectArguments], Any],
+    schema_for_args: Callable[[ProjectArguments], Any] | None = None,
+    resolved: ResolvedProjectConfig | None = None,
 ) -> int:
-    owner = args.owner
-    if not owner:
-        raise ProjectUsageError("Project owner is required for REST Project recovery.")
+    owner = require_owner(args)
+    report_config = resolved is None
+    resolved = resolved or resolve_project_config(args, owner)
+    schema = schema_for_args(args) if schema_for_args else schema_for_config(args, resolved.config)
+    if report_config:
+        render_config_resolution(resolved)
+    print("INFO    Workflow check skipped (REST fallback); GitHub's REST API does not expose Project workflows.")
+    print("INFO    View check skipped (REST fallback); GitHub's REST API does not expose Project views.")
     owner_info = transport.find_owner_and_project(owner, args.project_title or "")
     if owner_info.project is None:
         print(f"MISSING Project {args.project_title}")
         return base_cli.ExitCode.FAILURE
     fields = transport.fetch_project_fields(owner_info.project)
-    findings = compare_schema(fields, schema_for_args(args))
+    if schema_for_args is None:
+        render_legacy_schema_fields(fields, schema)
+    findings = compare_schema(fields, schema)
     if not findings:
         print(f"OK      Project {args.project_title} (REST fallback)")
         return base_cli.ExitCode.SUCCESS
@@ -406,7 +450,13 @@ def _parse_project_field(raw: Mapping[str, Any]) -> ProjectField:
                 )
             )
     data_type = str(raw.get("data_type", raw.get("dataType", "SINGLE_SELECT" if raw_options is not None else "")))
-    return ProjectField(str(raw.get("id", "")), str(raw.get("name", "")), data_type.upper(), tuple(options))
+    return ProjectField(
+        str(raw.get("id", "")),
+        str(raw.get("name", "")),
+        data_type.upper(),
+        tuple(options),
+        raw.get("issue_field_id") is not None,
+    )
 
 
 def _nested_text(value: object) -> str:
@@ -432,13 +482,17 @@ def _item_matches(item: Any, issue_id: str, item_id: str | None) -> bool:
     return isinstance(content, dict) and str(content.get("id", "")) == issue_id
 
 
-def _item_field_values(item: Mapping[str, Any]) -> dict[str, str]:
+def _item_field_values(
+    item: Mapping[str, Any], field_ids: tuple[str, ...] | None = None
+) -> dict[str, str]:
     values: dict[str, str] = {}
     raw_fields = item.get("fields", [])
     if not isinstance(raw_fields, list):
         return values
     for field in raw_fields:
-        if not isinstance(field, dict):
+        if not isinstance(field, dict) or "issue_field_id" in field:
+            continue
+        if field_ids is not None and str(field.get("id", "")) not in field_ids:
             continue
         value = field.get("value")
         if isinstance(value, dict):

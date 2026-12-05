@@ -448,6 +448,8 @@ def test_doctor_command_fails_when_schema_is_incomplete(
         ),
     )
     monkeypatch.setattr(engine, "fetch_project_fields", lambda project_id: ())
+    monkeypatch.setattr(engine, "fetch_project_workflows", lambda project_id: ())
+    monkeypatch.setattr(engine, "fetch_project_views", lambda project_id: ())
 
     status = engine.doctor_command(
         engine.ProjectArguments(
@@ -607,6 +609,7 @@ def test_configure_command_copies_template_for_repo_project_and_backfills_issues
     assert status == 0
     assert calls == [
         ("codeforester", "base-demo"),
+        ("codeforester", engine.DEFAULT_TEMPLATE_PROJECT),
         ("codeforester", engine.DEFAULT_TEMPLATE_PROJECT),
     ]
     assert linked == [("project-id", "codeforester/base-demo")]
@@ -768,8 +771,15 @@ def test_configure_command_dry_run_reports_template_copy_link_and_backfill(
     monkeypatch.setattr(
         engine,
         "find_owner_and_project",
-        lambda owner, title: engine.OwnerInfo(owner_id="owner-id", login=owner, project=None),
+        lambda owner, title: engine.OwnerInfo(
+            owner_id="owner-id", login=owner,
+            project=engine.ProjectInfo("template", title) if title == engine.DEFAULT_TEMPLATE_PROJECT else None,
+        ),
     )
+
+    monkeypatch.setattr(engine, "fetch_project_fields", lambda _: tuple(
+        engine.ProjectField(spec.name, spec.name, "SINGLE_SELECT", spec.options)
+        for spec in engine.BASE_PROJECT_SCHEMA.fields))
 
     status = engine.configure_command(
         engine.ProjectArguments(
@@ -796,8 +806,15 @@ def test_configure_command_dry_run_reports_field_copy_source(
     monkeypatch.setattr(
         engine,
         "find_owner_and_project",
-        lambda owner, title: engine.OwnerInfo(owner_id="owner-id", login=owner, project=None),
+        lambda owner, title: engine.OwnerInfo(
+            owner_id="owner-id", login=owner,
+            project=engine.ProjectInfo("template", title) if title == engine.DEFAULT_TEMPLATE_PROJECT else None,
+        ),
     )
+
+    monkeypatch.setattr(engine, "fetch_project_fields", lambda _: tuple(
+        engine.ProjectField(spec.name, spec.name, "SINGLE_SELECT", spec.options)
+        for spec in engine.BASE_PROJECT_SCHEMA.fields))
 
     status = engine.configure_command(
         engine.ProjectArguments(
@@ -999,7 +1016,12 @@ def test_find_owner_and_project_uses_user_lookup_without_organization_error(monk
     assert owner == engine.OwnerInfo(
         owner_id="owner-id",
         login="codeforester",
-        project=engine.ProjectInfo(project_id="project-id", title="Base Roadmap"),
+        project=engine.ProjectInfo(
+            project_id="project-id",
+            title="Base Roadmap",
+            owner_login="codeforester",
+            owner_type="User",
+        ),
     )
 
 

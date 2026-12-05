@@ -12,7 +12,8 @@ syntax.
 `basectl` exposes `-v` as the command-level debug switch. Direct `base_cli`
 package standard options such as `--debug`, `--quiet`, `--log-file`,
 `--config`, `--environment`, and `--keep-temp` are not public `basectl`
-options. Pre-runtime diagnostics use `--debug-wrapper`, and
+options, except for command-specific Project `--config` options described below.
+Pre-runtime diagnostics use `--debug-wrapper`, and
 `--utc-wrapper` switches wrapper/runtime log presentation to UTC.
 `--verbose-wrapper` remains a deprecated alias for `--debug-wrapper` through
 the v1.x compatibility window; new automation should use `--debug-wrapper`.
@@ -32,6 +33,14 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
   environment and optional project artifacts. Project `--dry-run` previews run
   through Base's interpreter and work before the project virtualenv exists,
   without creating or recreating that environment.
+- `basectl update [project]` - update Base by default, or the named consumer
+  project. Current Homebrew updates always reconcile setup; ordinary Git
+  updates do so only when the revision changes. Stable Base source checkouts
+  can use `--release <tag>`. Consult `docs/upgrading.md` for version availability,
+  older-version fallback, explicit setup, trust, and recovery.
+- `basectl uninstall <project>|--all` - preview or remove selected
+  Base-managed state; see `docs/uninstall.md` for the removal and retention
+  contract.
 - `basectl check [project]` - check Base readiness only by default; pass a
   project name or `--manifest` to also check manifest-declared project
   requirements. It does not install or repair prerequisites, modify project
@@ -41,8 +50,11 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
   fixes.
 - `basectl test [project]` - run a project's declared test command. A
   manifest may declare `test.requirements` as a repository-relative direct
-  requirements file (package extras are unsupported); setup installs it, check/doctor report missing or
-  mismatched packages, and test preflights it before execution.
+  requirements file (package extras are unsupported); setup installs it.
+  Static check/doctor inspection reports package readiness as unverified;
+  `--verify-project-runtime` explicitly enables installed-package probes.
+  Test preflight checks requirements after manifest-command approval and before
+  executing the declared test command.
 - `basectl build [project] [target...]` - run declared build targets for the positional, explicit, or nearest project.
 - `basectl demo [project]` - run a declared interactive demo script.
 - `basectl run [project] <command>` - run a declared command for the positional, explicit, or nearest project.
@@ -183,14 +195,18 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     `--assignee <login>` to assign an issue, or set
     `project.issue_defaults.assignee` in `.github/base-project.yml` for a
     repo-local default. Pass `--no-assignee` to ignore that default for one
-    issue. Pass `--size <T|S|M|L>` when the issue scope is clear; otherwise
-    Project metadata defaults to `Size=S`. Project updates must target a
-    Project linked to the issue repository unless `--allow-cross-repo` is
+    issue. Priority and effort option names follow `project.field_source`:
+    unset repositories use Project `P0`–`P3` and Size `T`–`L`; `issue_fields`
+    repositories use issue-field Priority (`Urgent`, `High`, `Medium`, `Low`)
+    and Effort (`Tiny`, `Small`, `Medium`, `Large`). Project updates must target
+    a Project linked to the issue repository unless `--allow-cross-repo` is
     supplied for an intentional cross-repository maintenance operation.
   - `basectl gh issue readiness <number>` checks required implementation issue
     body sections and reports labels and assignees. Pass `--project-owner` and
-    `--project-number` with `--repo` to validate Base Project fields; without
-    Project coordinates it reports a partial result.
+    `--project-number` with `--repo` to validate fields from the configured
+    source for that target repository; without Project coordinates it reports
+    a partial result. Both configured modes require Risk tier and distinguish
+    a missing organization field from a missing issue value.
   - `basectl gh issue start <number>` resolves issue metadata from an explicit
     `--repo`/`-R` selector, then `GH_REPO`, then the origin remote.
   - `basectl gh auth status` inspects stored GitHub authentication state
@@ -211,16 +227,58 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     the peer `../<repo>-review-worktrees` root by default. An explicit
     `--root` must resolve outside the repository; nested and symlinked nested
     roots are rejected before GitHub or Git mutation.
-  - `basectl gh project doctor --project <title>` - inspect Project metadata
-    fields against the Base Project schema.
+  - `basectl gh project doctor --project <title> [--config <path>]` - inspect
+    Project metadata fields against the resolved Base Project schema, with the
+    same config and Legacy guard on the REST fallback. GraphQL also reports an
+    enabled Pull request linked to issue workflow as a WORKFLOW finding and
+    exits 1. REST prints an INFO skip for that check and preserves its schema
+    result. Every Base Project keeps that workflow and Sync with issue status
+    off; verify sync in the Project's UI. It also reports standard-view drift
+    without changing the schema/workflow exit code; the REST fallback reports
+    when the view check is skipped.
+  - `basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate --journal <path>]` -
+    preview Base's standard Project view changes by default. `--write` creates
+    missing views and configured issue fields and updates layout, filter and
+    columns in place, applying the full display order with GraphQL after REST
+    creation. Grouping or sorting on Created, Updated or Closed is manual UI
+    work and never triggers recreation; By Status's Closed descending sort must
+    be set in the UI. Doctor compares the live manual value and reports whether
+    it matches the spec or needs a UI change. Other grouping, board-column and
+    sort drift stays deferred
+    unless recreation is requested with a journal; recreation changes the view
+    URL and can resume from recorded IDs. Reports skipped columns and manual
+    Roadmap settings.
   - `basectl gh project configure --project <title>` - create or repair the
     standard Project metadata schema; pass `--replace-project` with `--repo`
     to archive and recreate a repo Project whose views are nonstandard; Projects
     that already have standard Base views are left intact.
+    Doctor and configure use explicit `--config` first, otherwise discover the
+    checkout root's `.github/base-project.yml` only when the effective owner,
+    Project title and configure's optional `--repo` all identify the checkout's
+    `origin` repository. They print the config or the no-config reason, naming
+    mismatched coordinates; no remote config is fetched. Discovery selects
+    schema settings only; item defaults still require explicit `--config`.
+    Invalid config stops before any Project API call. When the schema includes
+    Priority or Size, each command names and preserves its Legacy field when
+    the standard field is absent, preventing missing-field reports and duplicate
+    creation. Displayed organization issue fields are excluded from Project
+    field resolution. A genuine standard field wins before its Legacy field;
+    an issue-only standard-name clash is reported by doctor and rejected by
+    configure before copy, rename or other writes. Without a clash, neither
+    Project name means missing. Readiness and Intake share this Legacy fallback
+    in unset mode as well as `project_fields` mode.
+    `issue_fields` omits Priority and Size. Configure's preview lists the resolved
+    schema and exactly the item defaults its explicit config would apply.
   - `basectl gh project issue set-fields <number>` - add an issue to the
     Project if needed and update its metadata fields. The command rejects
     repository/Project mismatches by default; pass `--allow-cross-repo` only
-    when that mismatch is deliberate.
+    when that mismatch is deliberate. `--effort` accepts `Tiny`, `Small`,
+    `Medium`, or `Large`; `--size` is the legacy `T`/`S`/`M`/`L` alias.
+  - `basectl gh project issue copy-fields` - dry-run or apply the forward or
+    reverse Priority/Effort copy between legacy Project fields and issue
+    fields. A write requires `--export <path>`, creates the before-state file
+    without replacing an existing file, changes only differences, and reads
+    values back to report per-value counts and mismatches.
 
 Stable read-only inspection JSON uses one schema-versioned envelope across
 `repo check`, `release check`, `gh issue readiness`, and `gh branch stale`.
@@ -245,9 +303,6 @@ are documented in `docs/inspection-json.md`.
 - `basectl onboard` - guide a user through the first Base setup checklist.
 - `basectl update-profile` - create or update Base-managed Bash/Zsh startup
   snippets.
-- `basectl update [project]` - update Base or a named project using the
-  configured Git checkout or Homebrew-managed Base handoff, then run setup for
-  the selected project.
 - `basectl version` - show the installed Base version without provider bootstrap.
   `--all` reports selected Base/base-cli/base-bash-libs identity, paths, Git revision
   and dirty state; `--all --json` emits a v1 inspection envelope. Detailed

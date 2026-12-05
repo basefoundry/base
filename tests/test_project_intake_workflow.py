@@ -3,6 +3,9 @@ import inspect
 from pathlib import Path
 
 import yaml
+import pytest
+
+from tests.project_field_identity_support import FIXTURES, run_identity_intake
 
 from tests.github_workflow_test_support import (
     project_intake_run_command,
@@ -53,6 +56,69 @@ def test_project_intake_template_matches_repository_workflow() -> None:
     assert (REPO_ROOT / "templates" / "project-intake.yml").read_text(encoding="utf-8") == (
         WORKFLOW_DIR / "project-intake.yml"
     ).read_text(encoding="utf-8")
+
+
+def test_project_intake_uses_by_id_graphql_reads_in_both_workflow_copies() -> None:
+    template = load_workflow(REPO_ROOT / "templates" / "project-intake.yml")
+    template_run = template["jobs"]["sync"]["steps"][0]["run"]
+
+    for run_command in (project_intake_run_command(), template_run):
+        assert "gh project item-list" not in run_command
+        assert run_command.count('project_intake_graphql_read_item_by_id "$item_id"') == 2
+        assert "query($id: ID!)" in run_command
+        assert "node(id: $id)" in run_command
+
+
+def test_project_intake_issue_fields_mode_sets_only_missing_issue_defaults(tmp_path: Path) -> None:
+    result = run_project_intake_script(tmp_path, PROJECT_INTAKE_FIELD_SOURCE="issue_fields")
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "issue-priority").read_text(encoding="utf-8") == "Medium\n"
+    assert (tmp_path / "issue-effort").read_text(encoding="utf-8") == "Small\n"
+    payload = yaml.safe_load((tmp_path / "issue-field-values-posts.log").read_text(encoding="utf-8"))
+    assert payload == {
+        "issue_field_values": [
+            {"field_id": 43373537, "value": "Medium"},
+            {"field_id": 43373540, "value": "Small"},
+        ]
+    }
+    assert not (tmp_path / "priority").exists()
+    assert not (tmp_path / "size").exists()
+
+
+def test_project_intake_issue_fields_mode_preserves_existing_values(tmp_path: Path) -> None:
+    (tmp_path / "issue-priority").write_text("Low\n", encoding="utf-8")
+    (tmp_path / "issue-effort").write_text("Large\n", encoding="utf-8")
+
+    result = run_project_intake_script(tmp_path, PROJECT_INTAKE_FIELD_SOURCE="issue_fields")
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "issue-priority").read_text(encoding="utf-8") == "Low\n"
+    assert (tmp_path / "issue-effort").read_text(encoding="utf-8") == "Large\n"
+    assert not (tmp_path / "issue-field-values-posts.log").exists()
+
+
+def test_project_intake_uses_project_defaults_when_repository_config_is_missing(tmp_path: Path) -> None:
+    result = run_project_intake_script(tmp_path, PROJECT_INTAKE_CONFIG_MISSING="1")
+
+    assert result.returncode == 0, result.stderr
+    assert "Repository Project config was not found; using the existing Project-field defaults." in result.stderr
+    assert "Synced issue #1311 into Project base" in result.stdout
+    assert not (tmp_path / "issue-field-values-posts.log").exists()
+    assert "P2" in (tmp_path / "priority").read_text(encoding="utf-8")
+    assert "S" in (tmp_path / "size").read_text(encoding="utf-8")
+
+
+def test_project_intake_project_fields_mode_uses_legacy_project_fields(tmp_path: Path) -> None:
+    result = run_project_intake_script(tmp_path, PROJECT_INTAKE_FIELD_SOURCE="project_fields")
+
+    assert result.returncode == 0, result.stderr
+    assert "Project-fields rollback" in result.stdout
+    payload = yaml.safe_load((tmp_path / "rest-patches.log").read_text(encoding="utf-8"))
+    updates = {entry["id"]: entry["value"] for entry in payload["fields"]}
+    assert updates == {10: "O_backlog", 11: "O_p2", 12: "O_s", 13: "O_product", 14: "O_adoption"}
+    gh_log = (tmp_path / "gh.log").read_text(encoding="utf-8")
+    assert "issue-field-values" not in gh_log
 
 
 def test_project_intake_classifies_rate_limits_and_auth_failures() -> None:
@@ -151,7 +217,7 @@ def test_project_intake_falls_back_to_rest_for_graphql_quota_exhaustion(
     result = run_project_intake_script(tmp_path, PROJECT_INTAKE_GRAPHQL_FAILURE="quota")
 
     assert result.returncode == 0, result.stderr
-    assert "GraphQL Project transport failed during Project Intake: list Project items" in (
+    assert "GraphQL Project transport failed during Project Intake: list Project fields" in (
         result.stderr
     )
     assert "Falling back to the REST Projects API." in result.stderr
@@ -227,7 +293,8 @@ def test_project_intake_retries_graphql_item_visibility_after_add(tmp_path: Path
     assert (tmp_path / "sleep.log").read_text(encoding="utf-8") == "1\n"
     gh_log = (tmp_path / "gh.log").read_text(encoding="utf-8")
     assert gh_log.count("project item-add") == 1
-    assert gh_log.count("project item-list") == 3
+    assert gh_log.count("api graphql") == 4
+    assert "project item-list" not in gh_log
 
 
 def test_project_intake_graphql_item_never_visible_is_advisory(
@@ -244,7 +311,37 @@ def test_project_intake_graphql_item_never_visible_is_advisory(
     assert "category=visibility" in result.stderr
     assert "Core product validation is unaffected" in summary_path.read_text(encoding="utf-8")
     assert (tmp_path / "sleep.log").read_text(encoding="utf-8") == "1\n2\n"
+    assert (tmp_path / "graphql-node-count").read_text(encoding="utf-8") == "3\n"
     assert "Synced issue" not in result.stdout
+
+
+def test_project_intake_finds_item_beyond_first_thousand_by_id_and_verifies_graphql(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "priority").write_text("P1\n", encoding="utf-8")
+    (tmp_path / "area").write_text("Security\n", encoding="utf-8")
+    result = run_project_intake_script(
+        tmp_path,
+        PROJECT_INTAKE_CAPPED_ITEM_LIST="1",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "Synced issue #1311 into Project base via GraphQL." in result.stdout
+    assert "visibility" not in result.stderr
+    assert "Falling back to the REST Projects API." not in result.stderr
+    assert not (tmp_path / "sleep.log").exists()
+    assert (tmp_path / "status").read_text(encoding="utf-8") == "Backlog\n"
+    assert (tmp_path / "priority").read_text(encoding="utf-8") == "P1\n"
+    assert (tmp_path / "size").read_text(encoding="utf-8") == "S\n"
+    assert (tmp_path / "area").read_text(encoding="utf-8") == "Security\n"
+    assert (tmp_path / "initiative").read_text(encoding="utf-8") == "Adoption Polish\n"
+    gh_log = (tmp_path / "gh.log").read_text(encoding="utf-8")
+    assert gh_log.count("api graphql") == 3
+    assert gh_log.count("-F id=PVTI_item") == 2
+    assert "project item-list" not in gh_log
+    edits = (tmp_path / "edits.log").read_text(encoding="utf-8")
+    assert "F_priority" not in edits
+    assert "F_area" not in edits
 
 
 def test_project_intake_field_validation_remains_fail_closed(tmp_path: Path) -> None:
@@ -339,3 +436,56 @@ def test_project_intake_rest_failures_remain_fail_closed(tmp_path: Path) -> None
     )
     assert "REST field update failed" in result.stderr
     assert "Synced issue" not in result.stdout
+
+
+# The full #2713 matrix uses one isolated simulator for both shipped workflow copies.
+
+
+@pytest.mark.parametrize('workflow', ['.github/workflows/project-intake.yml', 'templates/project-intake.yml'])
+@pytest.mark.parametrize('mode,fallback', [('unset', False), ('project_fields', False), ('unset', True)])
+@pytest.mark.parametrize('case', list(FIXTURES))
+@pytest.mark.parametrize('preserve', [False, True])
+# pylint: disable=too-many-arguments,too-many-positional-arguments
+def test_intake_project_field_identity_matrix(tmp_path, workflow, mode, fallback, case, preserve):
+    result, state, calls = run_identity_intake(tmp_path, case=case, mode=mode, fallback=fallback,
+                                              preserve=preserve, workflow=workflow)
+    expected = FIXTURES[case]['expected']
+    if expected is None:
+        assert result.returncode != 0
+        assert 'Project field validation failed' in result.stderr
+        assert not state.get('edits')
+    else:
+        assert result.returncode == 0, result.stderr
+        assert state['values']['11'] == ('P1' if preserve else 'P2')
+        assert state['values']['12'] == ('M' if preserve else 'S')
+        edits = state.get('edits', [])
+        assert not {'900','111','112'} & set(edits)
+        if preserve:
+            assert not {'11','12','13','14'} & set(edits)
+        assert state['issue_values'] == ({'Priority':'High','Effort':'Large'} if preserve else {})
+    if mode == 'project_fields':
+        assert not any(c[:2] == ['api','graphql'] for c in calls)
+    elif fallback:
+        assert any('projectsV2' in ' '.join(c) for c in calls)
+
+
+@pytest.mark.parametrize('workflow', ['.github/workflows/project-intake.yml', 'templates/project-intake.yml'])
+@pytest.mark.parametrize('fallback', [False, True])
+@pytest.mark.parametrize('preserve', [False, True])
+def test_intake_issue_fields_identity_regression(tmp_path, workflow, fallback, preserve):
+    result, state, _ = run_identity_intake(tmp_path, case='B1', mode='issue_fields', fallback=fallback,
+                                          preserve=preserve, workflow=workflow)
+    assert result.returncode == 0, result.stderr
+    expected = {'Priority':'High','Effort':'Large'} if preserve else {'Priority':'Medium','Effort':'Small'}
+    assert state['issue_values'] == expected
+    assert state['values']['10'] == 'Backlog'
+    assert state['values']['13'] == ('CLI' if preserve else 'Product')
+    assert state['values']['14'] == ('Contract Hardening' if preserve else 'Adoption Polish')
+    assert not {'11','12','900'} & set(state.get('edits', []))
+
+
+@pytest.mark.parametrize('workflow', ['.github/workflows/project-intake.yml', 'templates/project-intake.yml'])
+def test_intake_issue_value_cannot_satisfy_legacy_readback(tmp_path, workflow):
+    result, _, _ = run_identity_intake(tmp_path, case='B1', mode='unset', workflow=workflow, bad_readback=True)
+    assert result.returncode != 0
+    assert 'validation failed after the GraphQL update' in result.stderr

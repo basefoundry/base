@@ -21,7 +21,8 @@ command-specific exceptions.
 `basectl` exposes `-v` as the public command-level debug switch. Direct
 `base_cli` package standard options such as `--debug`, `--quiet`, `--log-file`,
 `--config` and `--environment` are private to Python package execution and are
-rejected by `basectl`. Use `basectl -x <command>` to enable Bash xtrace before
+rejected by `basectl`, except for command-specific Project `--config` options
+documented below. Use `basectl -x <command>` to enable Bash xtrace before
 the command runs. Use `basectl --keep-temp <command>` when temporary run files
 must be preserved for diagnosis; they are removed by default.
 
@@ -57,7 +58,7 @@ full compatibility contract.
 |---|---|---|
 | `basectl setup [project]` | Install or reconcile Base and optional project artifacts. Project-originated IDE app, extension, and user-setting mutations require separate approval. | `--project <name>`, `--ci`, `--format <text\|json>`, `--profile <dev,sre,ai>`, `--dry-run`, `--manifest <path>`, `--yes`, `--allow-project-ide-mutations`, `--recreate-venv`, `--upgrade-pip`, `--notify`, `--no-notify` |
 | `basectl update-profile` | Create, refresh, or remove Base-managed Bash and Zsh startup snippets, backing up existing dotfiles before changes. | `--defaults`, `--no-defaults`, `--remove`, `--dry-run` |
-| `basectl update [project]` | Update a Base-managed project checkout through Git, or update Base through Homebrew when Base is Homebrew-managed, then run setup for the selected project. | `--project <name>`, `--release <tag>`, `--dry-run` |
+| `basectl update [project]` | Update Base or a selected project through its installation route. Ordinary Git updates run setup only when the revision changes; current Homebrew updates always reconcile setup. Stable Base source tags use `--release`. See [Upgrading Base](upgrading.md) for version availability and recovery. | `--project <name>`, `--release <tag>`, `--dry-run` |
 | `basectl onboard [project]` | Guide first-run setup through check, setup, shell profile, doctor, project discovery, and read-only manifest trust status. Defaults to `base`. | `--project <name>`, `--profile <list>`, `--dry-run`, `--yes`, `--allow-project-ide-mutations`, `--no-profile` |
 | `basectl version` | Show the installed Base version. | `--all`, `--json` |
 
@@ -66,11 +67,14 @@ full compatibility contract.
 `basectl setup` deliberately pins its default Homebrew Python formula so setup is
 reproducible across machines. The current default is `python@3.13`. Override it
 with `BASE_SETUP_PYTHON_FORMULA` when a workspace needs a different formula.
+Advanced macOS Python fallback and Xcode Command Line Tools overrides, including
+their defaults and consent boundaries, are documented in the [runtime
+environment reference](runtime-environment.md#user-tunable-command-knobs).
 After this Bash bootstrap layer creates Base's own Python environment, setup
 installs Base bootstrap Python packages into that environment. Shell-only
 project reconciliation runs from that Base runtime and does not copy those
-packages into a project venv. Projects that explicitly declare `python:` or a
-`python-package` artifact keep the project-runtime path: Base first seeds the
+packages into a project venv. Projects that explicitly declare `python:`, a
+`python-package` artifact, or `test.requirements` keep the project-runtime path: Base first seeds the
 target project venv with `bootstrap: true` default artifacts and then invokes
 the Python project setup layer through `base-wrapper --project <project>`.
 Prerequisite profiles are opt-in. Use `--profile dev` to install Base
@@ -195,10 +199,49 @@ manifest trust.
 | `basectl logs --open` | Open the newest matching log in `PAGER` or `EDITOR`. | `--command <name[,name...]>` |
 | `basectl logs --tail` | Tail and follow the newest matching log. | `--command <name[,name...]>`, `--lines <count>` |
 | `basectl clean` | Preview cleanup of completed Base run bundles and component caches; use `--yes` to delete matches. Active runs are retained and reported. | `--older-than <age>`, `--keep-last <count>`, `--dry-run`, `--yes` |
-| `basectl uninstall <project>\|--all` | Preview or remove Base-managed trust, check state, external project environments, and persistent runtime caches. Project checkouts and manifests are never deleted; `--all` also removes workspace settings and managed shell startup sections. | `--project <name>`, `--workspace <path>`, `--dry-run`, `--yes`, `--verify` |
+| `basectl uninstall <project>\|--all` | Preview or remove Base-managed trust, check state, external project environments, and runtime caches, including project run bundles. Base-level history remains; see [Uninstall And Retention](uninstall.md). Project checkouts and manifests are never deleted; `--all` also removes workspace settings and managed shell startup sections. | `--project <name>`, `--workspace <path>`, `--dry-run`, `--yes`, `--verify` |
 | `basectl config path` | Print the local Base config path. | none |
 | `basectl config show` | Show local Base config as redacted JSON. | none |
 | `basectl config doctor` | Diagnose local Base config. | none |
+
+### Project Check Text
+
+Normal project-check text groups intentionally unverified runtime checks into
+one counted INFO notice after the ordinary findings. A clean static result says
+"static inspection passed"; real warnings or errors change that notice to
+"completed with warnings" or "found errors". One review cue gives an absolute
+manifest command for opting in to runtime verification. Setup and `--yes` do
+not grant that consent.
+
+With the flag off, a combined warning result ends with:
+
+```text
+Base CLI environment and project 'P' static inspection completed; see the notices above.
+```
+
+This line also covers real Base/project warnings, which remain visible above
+it. A clean result ends with "static inspection passed", and errors with
+"static inspection found errors". With `--verify-project-runtime`, the wrapper
+says "check", without claiming verification completed. If the normal Python
+check is blocked by a prerequisite, its grouped notice says "runtime verification
+incomplete" and points to the prerequisite findings rather than asking for the
+flag again.
+
+Use `-v` to include one DEBUG detail per grouped check, with its ID/name and
+the reason it was skipped. The INFO notice and review cue still appear once.
+An explicitly selected Python debug level also enables these details.
+Failure rerun hints retain `--verify-project-runtime` when requested and preserve
+an explicit `--manifest` selector, including shell quoting. The wrapper names the
+resolved project, or labels the target "selected manifest" only when no project
+can be resolved.
+
+JSON stdout, doctor/workspace output, saved check evidence, aggregate statuses
+and exit codes are unchanged: unverified evidence remains `warn`, warning-only
+results exit 0, and errors exit 1. Base-only `basectl check` is unchanged.
+The earlier precheck path is excluded from this presentation change. In
+particular, `BASE-P171` can still say the interpreter is unverified and offer
+the flag again when an unhealthy venv forces precheck, even if that flag was
+already supplied.
 
 ## Workspace
 
@@ -228,12 +271,12 @@ daily project loop commands from the local checkout.
 | `basectl repo init <name>` | Create a Base-managed repository baseline, including `.github/base-project.yml`, and optionally create/configure the GitHub repo. Use `--path .` for the current checkout. If `--repo` creates a new remote, init attaches `origin`, creates an initial commit, and pushes; existing remotes are never implicitly pushed. Use `--pr --issue <number>` for an explicit baseline PR. Real PR runs derive the issue category; offline `--pr --dry-run` also requires `--category <name>`. Use `--agent-ready` to seed `AGENTS.md` and `skills.md` with the baseline, or `--release` to seed the generic release contract and process docs. Use repeatable `--language <csv>` values to seed normalized `project.languages` metadata; selecting `python` also writes `python.manager: uv`. | `--path <path>`, `--repo <owner/name>`, `--issue <number>`, `--category <name>`, `--language <csv>`, `--description <text>`, `--license <SPDX>`, `--public`, `--private`, `--pr`, `--agent-ready`, `--release`, `--project <title>`, `--project-owner <login>`, `--project-schema <schema>`, `--copy-project-fields-from <title>`, `--initiative-option <name>`, `--no-configure`, `--no-project`, `--no-protect-default-branch`, `--dry-run` |
 | `basectl repo clone <name-or-owner/name>` | Clone one GitHub repository into the configured Base workspace, treating matching existing checkouts as already satisfied. | `--owner <owner>`, `--path <path>`, `--dry-run` |
 | `basectl repo check [path]` | Verify the local repository baseline. Stable inspection JSON uses the shared v1 envelope. | `--agent-guidance`, `--agent-ready`, `--release`, `--format <text\|json>` |
-| `basectl repo configure [path]` | Apply Base-managed GitHub repository settings, labels, default branch protection, non-default branch naming enforcement, the trusted issue/category branch policy workflow, and repo Project metadata. After a default-branch dispatch produces a recent trusted success, its GitHub-Actions-bound PR-head status becomes required. Reads `.github/base-project.yml` to seed options and fill missing issue defaults when present; an optional `.github/base-review-policy.yml` declares minimum approving reviews and code-owner review, while existing stronger GitHub settings are preserved. `--release` also seeds the generic release contract and process docs, while `--replace-project` repairs a nonstandard Project layout. | `--repo <owner/name>`, `--project <title>`, `--project-owner <login>`, `--project-schema <schema>`, `--copy-project-fields-from <title>`, `--initiative-option <name>`, `--release`, `--replace-project`, `--no-project`, `--no-protect-default-branch`, `--dry-run` |
+| `basectl repo configure [path]` | Apply Base-managed GitHub repository settings, labels, default branch protection, non-default branch naming enforcement, the trusted issue/category branch policy workflow, and repo Project metadata. After a default-branch dispatch produces a recent trusted success, its GitHub-Actions-bound PR-head status becomes required. Reads `.github/base-project.yml` to seed options and fill missing Project defaults; a new baseline selects `project.field_source: issue_fields` only when its organization owner has both Priority and Effort issue fields, otherwise it leaves the setting unset and reports the Project-field fallback. | `--repo <owner/name>`, `--project <title>`, `--project-owner <login>`, `--project-schema <schema>`, `--copy-project-fields-from <title>`, `--initiative-option <name>`, `--release`, `--replace-project`, `--no-project`, `--no-protect-default-branch`, `--dry-run` |
 | `basectl repo agent-guidance [path]` | Seed optional repo-local agent guidance files, optionally through a draft PR. Real PR runs derive the issue category; offline `--pr --dry-run` also requires `--category <name>`. | `--repo <owner/name>`, `--repo-name <name>`, `--default-branch <name>`, `--validation-command <cmd>`, `--issue <number>`, `--category <name>`, `--pr`, `--dry-run` |
 | `basectl repo installer-template [path]` | Write the maintained project installer starter script to a path, defaulting to `./install.sh`, optionally through a draft PR. Real PR runs derive the issue category; offline `--pr --dry-run` also requires `--category <name>`. | `--print`, `--stdout` (alias of `--print`), `--repo <owner/name>`, `--issue <number>`, `--category <name>`, `--pr`, `--dry-run` |
 | `basectl gh issue list` | List GitHub issues through `gh`. | passes through `gh` options |
-| `basectl gh issue create` | Create an issue with Base category conventions, assign it, and add repo Project metadata when the repo is known. Defaults to `--category enhancement` and Project `Size=S` when omitted. Use `--assignee <login>` to assign explicitly or `--no-assignee` to bypass a repository default. Project updates are limited to Projects linked to the issue repository unless `--allow-cross-repo` is explicitly supplied. | `--category <bug\|enhancement\|documentation\|ci\|security>`, `--title <title>`, `--body <body>`, `--repo <owner/name>`, `--assignee <login>`, `--no-assignee`, `--project <title>`, `--project-owner <login>`, `--size <T\|S\|M\|L>`, `--no-project`, `--allow-cross-repo` |
-| `basectl gh issue readiness <number>` | Check whether an issue has the required body sections and, when Project coordinates are supplied, Base Project fields before assignment. Omitting Project coordinates reports a partial result. Stable inspection JSON uses the shared v1 envelope. | `--repo <owner/name>`, `--project-owner <login>`, `--project-number <number>`, `--format <text\|json>` |
+| `basectl gh issue create` | Create an issue with Base category conventions, assign it, and add repo metadata when the repo is known. Priority and effort values follow `.github/base-project.yml`; unset-source repositories keep Project `P0`–`P3` and `T`–`L`, while `issue_fields` repositories use issue-field Priority and Effort options. | `--category <bug\|enhancement\|documentation\|ci\|security>`, `--title <title>`, `--body <body>`, `--repo <owner/name>`, `--assignee <login>`, `--no-assignee`, `--project <title>`, `--project-owner <login>`, `--priority <value>`, `--size <T\|S\|M\|L>`, `--effort <Tiny\|Small\|Medium\|Large>`, `--no-project`, `--allow-cross-repo` |
+| `basectl gh issue readiness <number>` | Check required issue body sections and, when Project coordinates are supplied, metadata for the target repository's configured source. Unset mode checks Project Status/Priority/Size/Area/Initiative; `issue_fields` checks Project Status/Area/Initiative and issue Priority/Effort; `project_fields` checks Project Status/Area/Initiative and Priority/Effort in the standard Project fields, falling back to retired Legacy fields only if standard fields are absent. Both configured modes require Risk tier: readiness reports separately when the organization field is absent or the issue has no value. Omitting Project coordinates reports a partial result. | `--repo <owner/name>`, `--project-owner <login>`, `--project-number <number>`, `--format <text\|json>` |
 | `basectl gh issue start <number>` | Move the linked Project item to `In Progress` and verify it when a linked Project is available, then start the issue-backed branch workflow after verifying the issue has exactly one standard category; an explicit `--category` must match that label. A missing or unlinked Project is reported as a warning and does not block the handoff; use `--no-project` for an intentional Project-independent start. | `--category <category>`, `--title <title>`, `--repo <owner/name>`, `-R <owner/name>`, `--project <title>`, `--project-owner <login>`, `--no-project`, `--allow-cross-repo` |
 | `basectl gh auth status` | Inspect GitHub authentication state without displaying token values. Warns when an environment token takes precedence over stored credentials and distinguishes network failures from unavailable login. | `--hostname <host>` |
 | `basectl gh auth refresh` | Explicitly refresh the stored GitHub credential and optionally request additional OAuth scopes. It does not alter `GH_TOKEN` or other environment-provided credentials. | `--hostname <host>`, repeatable `--scope <scope>`, `--scopes <scope,...>`, `--clipboard` |
@@ -243,9 +286,29 @@ daily project loop commands from the local checkout.
 | `basectl gh worktree prune` | Prune stale merged branch-attached worktrees. Pass `--closed-unmerged` to include clean worktrees tied to closed, unmerged pull requests; unmanaged detached worktree metadata remains an explicit `git worktree prune` operation. Use `gh review prune` for Base-owned review worktrees. | `--dry-run`, `--yes`, `--closed-unmerged` |
 | `basectl gh review fetch <number>` | Fetch a pull-request head into a Base-owned namespaced ref and create a detached review worktree outside the repository. It never creates an ordinary local `pr-*` branch; an explicit `--root` inside the repository or one of its descendants is rejected before Git or GitHub mutation. | `--name <slug>`, `--repo <owner/name>`, `--root <path>`, `--refresh` |
 | `basectl gh review prune` | Preview or remove safe Base-owned detached review worktrees and their namespaced refs. The default is dry-run; open, dirty, changed, invalid, missing, and unowned checkouts are retained. | `--dry-run`, `--yes`, `--closed-unmerged`, `--pr <number>`, `--root <path>` |
-| `basectl gh project doctor` | Inspect GitHub Project metadata against the Base Project schema. | `--project <title>`, `--owner <login>`, `--schema base-project` |
+| `basectl gh project doctor` | Inspect GitHub Project metadata against the resolved Base Project schema. On GraphQL, an enabled Pull request linked to issue workflow adds a WORKFLOW finding and exit 1; REST fallback reports that workflow checking was skipped and preserves the schema result. | `--project <title>`, `--owner <login>`, `--schema base-project`, `--config <path>` |
+| `basectl gh project views` | Preview Base's four standard Project views by default. `--write` creates missing views and issue fields and updates layout, filter and columns in place; grouping, board-column and sort drift remains deferred. Add `--write --recreate --journal <path>` to apply those settings with a resumable, append-only journal; recreation changes the view URL. `--recreate` without `--write` only previews the recreation steps. | `--project <title>`, `--owner <login>`, `--config <path>`, `--write`, `--recreate`, `--journal <path>` |
 | `basectl gh project configure` | Create or repair Base-managed Project metadata. | `--project <title>`, `--owner <login>`, `--repo <owner/name>`, `--schema base-project`, `--config <path>`, `--copy-fields-from <title>`, `--replace-project`, `--initiative-option <name>`, `--dry-run` |
-| `basectl gh project issue set-fields <number>` | Add an issue to the Project if needed and update metadata fields. The target Project must be linked to the issue repository unless the intentional cross-repository exception is enabled. | `--project <title>`, `--repo <owner/name>`, `--config <path>`, `--allow-cross-repo`, field options |
+| `basectl gh project issue set-fields <number>` | Add an issue to the Project if needed and update metadata fields from the configured source. Priority/Effort use issue fields in `issue_fields` mode and standard Project fields in `project_fields` rollback mode, falling back to retired Legacy fields only when a standard field is absent; Risk tier and dates require a configured source. `--no-defaults` suppresses repository defaults while keeping explicitly requested values. | `--project <title>`, `--repo <owner/name>`, `--owner <login>`, `--config <path>`, `--no-defaults`, `--allow-cross-repo`, `--status <name>`, `--priority <name>`, `--area <name>`, `--initiative <name>`, `--size <T\|S\|M\|L>`, `--effort <name>`, `--risk-tier <name>`, `--start-date <date>`, `--target-date <date>`, `--dry-run` |
+| `basectl gh project issue copy-fields` | Dry-run a mapping between legacy Project Priority/Size and issue-field Priority/Effort. `--write` applies only differences and requires `--export <path>`; the before-state export is created without overwriting an existing file, then values are read back and mismatch counts are reported. | `--project <title>`, `--owner <login>`, `--direction <project-to-issue\|issue-to-project>`, `--write`, `--export <path>` |
+
+`project doctor` and `project configure` print the config used, or why they use
+no config. Explicit `--config` wins. Otherwise they discover the checkout root's
+`.github/base-project.yml` only when the effective owner and Project title match
+the checkout's `origin` owner and repository name, and configure's `--repo` is
+absent or matches that repository. A mismatch names the differing coordinates
+and uses the full schema; no remote config is fetched. Discovery selects the
+field source and Area/Initiative options; configure applies item defaults only
+with explicit `--config`. Invalid config stops before any Project API call.
+
+For either command, when Priority or Size belongs to the schema, a matching
+`Legacy priority` or `Legacy size` independently protects an absent standard
+field from being reported missing or recreated. The command names the Legacy
+field and leaves it unchanged. Standard fields take precedence when both names
+exist; fields with neither name are still missing. `issue_fields` excludes
+Priority and Size. Configure's dry-run lists the effective schema and exactly
+the Project item defaults an explicit config would apply. See the
+[GitHub workflow](github-workflow.md) for examples.
 
 ## Release And Context
 
@@ -562,8 +625,8 @@ For uv-managed projects, Base delegates setup to `uv sync`, including any
 activation and project commands, and skips
 Base-managed `python-package` reconciliation. See
 [Python Manifest Section](python-manifest.md).
-Projects without a top-level `python:` section or any `python-package`
-artifacts are treated as shell-only for setup and diagnostics. Base parses and
+Projects without a top-level `python:` section, any `python-package`
+artifacts, or `test.requirements` are treated as shell-only for setup and diagnostics. Base parses and
 reconciles those manifests from its own runtime, does not create a project
 `.venv` for its control plane, and reports workspace venv state as
 `not_applicable`. An explicit `python: {}` keeps the existing Base-managed
@@ -729,6 +792,10 @@ root. This is the fastest way to roll out shared repo or Project schema repairs
 across a local repository set while keeping each repository's `repo configure`
 behavior idempotent.
 
+Workspace setup/test/update have fixed per-operation deadlines. See
+[Execution Deadlines And Cancellation](workspace-manifest.md#execution-deadlines-and-cancellation)
+for timeout, interruption, process-group, output-capture, and retry boundaries.
+
 Use `basectl workspace setup --dry-run` to preview project setup across the
 expected repositories, then run `basectl workspace setup` to execute it. Setup
 walks the manifest in order, skips the active `base` control plane and
@@ -838,18 +905,35 @@ rerunning `repo configure` makes its GitHub-Actions-bound
 existing requirement when run history expires.
 When `.github/base-project.yml` exists, `repo configure` also adds missing
 shared Project field options, adds repo-specific `Area` and `Initiative`
-Project options from that file, and applies its `issue_defaults` to Project
-issue items that are missing those values.
+Project options from that file, and applies its Project `issue_defaults` to
+Project issue items that are missing those values. New repositories receive
+`project.field_source: issue_fields`.
 `repo init` also seeds `.github/workflows/project-intake.yml`, a visible
 fallback for issues created outside `basectl gh issue create`. `repo configure`
 creates the workflow when it is missing from older Base-managed repositories.
 The baseline also includes `.github/workflows/issue-branch-policy.yml`, which
-does not require a secret, never checks out pull-request code, and automatically
-queues default-branch revalidation for matching open pull requests when an
-issue category label changes.
-Set a `BASE_PROJECT_TOKEN` Actions secret with Project write access so that
-advisory `Project Intake metadata` workflow can add issue items and apply the
-repo Project defaults on issue open, reopen, and close events. Quota, transport,
+does not require a secret, never checks out or executes pull-request code, and
+automatically queues default-branch revalidation for matching open pull
+requests when an issue category label changes. It only reads PR and issue data
+through GitHub's API and publishes a commit status using the default
+`GITHUB_TOKEN`. For a public repository, GitHub requires an Actions event policy
+permitting `pull_request_target` for
+`.github/workflows/issue-branch-policy.yml`. Event rules are allowlists, so the
+policy must also allow `issues` and `workflow_dispatch`, and must not target all
+workflows. If a PR head's run fails to start, dispatch it from the default
+branch as a fallback:
+
+```bash
+gh workflow run issue-branch-policy.yml --ref <default branch> \
+  -f pull_request_number=<N> -f head_sha=<SHA>
+```
+Set a `BASE_PROJECT_TOKEN` Actions secret with Project access and, in
+`issue_fields` mode, the organization issue-field access needed to read and
+write issue metadata. The advisory `Project Intake metadata` workflow adds
+issue items and applies defaults on issue open, reopen, and close events: it
+manages Project Status, Area, and Initiative in all modes, Project Priority and
+Size when unset or in rollback mode, and issue-field Priority and Effort in
+`issue_fields` mode. Quota, transport,
 and delayed-visibility failures are warnings in this metadata workflow and do
 not replace or block required product-validation workflows; authentication,
 Project lookup, field-validation, and exact-readback failures remain errors.

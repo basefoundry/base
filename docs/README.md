@@ -8,6 +8,9 @@ the documentation map.
 For contribution workflow, branch naming, tests, and PR expectations, see
 [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+For an existing installation, see [Upgrading Base](upgrading.md), including
+Homebrew, mutable source, stable tags, and recovery after setup failures.
+
 For the public support front door, discussion categories, response target, and
 discussion-to-issue workflow, see [Community Support](community-support.md).
 
@@ -19,6 +22,9 @@ For the public fork workflow and the three contributor paths, see
 
 For GitHub labels, milestones, Projects, issue assignment, branch names, and
 worktree-based PR trains, see [GitHub Workflow](github-workflow.md).
+
+For removal scope, retained history, and verification, see
+[Uninstall And Retention](uninstall.md).
 
 For release preparation, tagging, GitHub Releases, and the Homebrew tap update,
 see [Release Process](release-process.md).
@@ -85,6 +91,11 @@ reference. The filename should answer "what is this about?"
   base.
 - [Team Review Governance](review-governance.md) defines the opt-in repository
   review policy boundary and its GitHub enforcement authority.
+- [Base Ecosystem Governance Design](governance/DESIGN.md) and its
+  [implementation plan](governance/IMPLEMENTATION-PLAN.md) describe the proposed
+  issue/PR lifecycle, review loops, documentation impact, decisions, and rollout.
+  The proposal is under independent review and is not current operating policy
+  until adopted.
 - [Engineering Self-Critique](engineering-self-critique.md) explains how the
   Base ecosystem separates product judgment, threat-model evidence, release
   provenance, and adoption claims in public writing.
@@ -162,6 +173,12 @@ reference. The filename should answer "what is this about?"
   such as `mise`, `direnv`, Homebrew, IDEs, Docker, and dotfile managers.
 - [Python Package Ownership](python-package-ownership.md) maps focused
   `cli/python/` package boundaries and compatibility facade expectations.
+
+## Audit Records
+
+- [Documentation Alignment Audit (November 2026)](documentation-alignment-audit-2026-11.md)
+  records the evidence-backed crosswalk for the remaining design and
+  implementation documentation candidates.
 
 ## Presentations
 

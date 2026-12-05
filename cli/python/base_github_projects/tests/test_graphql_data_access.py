@@ -35,12 +35,14 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
                                 {
                                     "__typename": "ProjectV2Field",
                                     "id": "title-field",
+                                    "databaseId": 101,
                                     "name": "Title",
                                     "dataType": "TITLE",
                                 },
                                 {
                                     "__typename": "ProjectV2SingleSelectField",
                                     "id": "status-field",
+                                    "databaseId": 102,
                                     "name": "Status",
                                     "dataType": "SINGLE_SELECT",
                                     "options": [
@@ -56,10 +58,50 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
             {
                 "data": {
                     "node": {
+                        "url": "https://github.com/orgs/basefoundry/projects/10",
                         "views": {
                             "nodes": [
-                                {"name": "Backlog", "layout": "TABLE_LAYOUT"},
-                                {"name": "Board", "layout": "BOARD_LAYOUT"},
+                                {
+                                    "id": "view-backlog",
+                                    "number": 1,
+                                    "name": "Backlog",
+                                    "layout": "TABLE_LAYOUT",
+                                    "filter": 'is:issue is:open status:"Backlog"',
+                                    "configuration": {
+                                        "visibleFields": {
+                                            "nodes": [
+                                                {"__typename": "ProjectV2Field", "id": "created", "name": "Created"},
+                                                {"__typename": "ProjectV2Field", "id": "title-field", "name": "Title"},
+                                            ]
+                                        }
+                                    },
+                                    "fields": {"nodes": [
+                                        {"__typename": "ProjectV2Field", "id": "title-field", "name": "Title"},
+                                        {"__typename": "ProjectV2Field", "id": "created", "name": "Created"},
+                                    ]},
+                                    "groupByFields": {
+                                        "nodes": [{"id": "effort", "name": "Effort", "isIssueField": True}]
+                                    },
+                                    "verticalGroupByFields": {"nodes": []},
+                                    "sortByFields": {"nodes": [
+                                        {
+                                            "direction": "ASC",
+                                            "field": {"id": "priority", "name": "Priority", "isIssueField": True},
+                                        }
+                                    ]},
+                                },
+                                {
+                                    "id": "view-board",
+                                    "number": 3,
+                                    "name": "Board",
+                                    "layout": "BOARD_LAYOUT",
+                                    "filter": None,
+                                    "configuration": {"visibleFields": {"nodes": []}},
+                                    "fields": {"nodes": []},
+                                    "groupByFields": {"nodes": []},
+                                    "verticalGroupByFields": {"nodes": [{"id": "status-field", "name": "Status"}]},
+                                    "sortByFields": {"nodes": []},
+                                },
                             ]
                         }
                     }
@@ -72,22 +114,55 @@ def test_fetch_project_fields_and_views_parse_supported_nodes(monkeypatch: pytes
     views = engine.fetch_project_views("project-id")
 
     assert fields == (
-        engine.ProjectField("title-field", "Title", "TITLE"),
+        engine.ProjectField("title-field", "Title", "TITLE", database_id=101),
         engine.ProjectField(
             "status-field",
             "Status",
             "SINGLE_SELECT",
             (engine.SelectOption("Ready", "GREEN", "", "ready"),),
+            database_id=102,
         ),
     )
     assert views == (
-        engine.ProjectView("Backlog", "TABLE_LAYOUT"),
-        engine.ProjectView("Board", "BOARD_LAYOUT"),
+        engine.ProjectView(
+            "Backlog",
+            "TABLE_LAYOUT",
+            "view-backlog",
+            1,
+            'is:issue is:open status:"Backlog"',
+            (
+                engine.ProjectViewField("created", "Created"),
+                engine.ProjectViewField("title-field", "Title"),
+            ),
+            (engine.ProjectViewField("effort", "Effort", True),),
+            (),
+            (engine.ProjectViewSort(engine.ProjectViewField("priority", "Priority", True), "ASC"),),
+            "https://github.com/orgs/basefoundry/projects/10/views/1",
+        ),
+        engine.ProjectView(
+            "Board", "BOARD_LAYOUT", "view-board", 3, None, (), (),
+            (engine.ProjectViewField("status-field", "Status"),), (),
+            "https://github.com/orgs/basefoundry/projects/10/views/3",
+        ),
     )
+    # The fixture's fields connection deliberately has the opposite order. Display
+    # order is read from configuration.visibleFields, and the query needs no fields
+    # connection for that readback.
+    assert "configuration" in queries.FETCH_PROJECT_VIEWS
+    assert "visibleFields" in queries.FETCH_PROJECT_VIEWS
+    assert "fields(first: 50)" not in queries.FETCH_PROJECT_VIEWS
+    assert "url" not in queries.FETCH_PROJECT_VIEWS.split("views(first: 100) {", 1)[1].split("\n      }", 1)[0]
+    assert fields[0].database_id == 101
     assert calls == [
         (queries.FETCH_PROJECT_FIELDS, {"id": "project-id"}),
         (queries.FETCH_PROJECT_VIEWS, {"id": "project-id"}),
     ]
+
+
+def test_project_view_query_does_not_select_unsupported_view_url() -> None:
+    selection = queries.FETCH_PROJECT_VIEWS.split("views(first: 100) {", 1)[1].split("\n      }", 1)[0]
+    assert "url" not in selection
+    assert "... on ProjectV2 {\n      url\n      views" in queries.FETCH_PROJECT_VIEWS
 
 
 @pytest.mark.parametrize("fetch", [engine.fetch_project_fields, engine.fetch_project_views])

@@ -17,6 +17,14 @@ repository workflow configuration. Keep this file focused on AI-context-specific
 guidance, including agent-ready repo baselines, and link there instead of
 copying those rules.
 
+The settled [#2745 conventions](../docs/governance/DESIGN.md#71-risk-tiers--proposed)
+distinguish Ready-contract Risk assessments from record-only values and assign
+missing closure-time Risk to the maintainer. Start date remains optional, with
+no backfill after the one-time sweep. Follow the bounded historical label/title
+exceptions in DESIGN §§4.1/10.3; other retirements preserve closed history. The
+[implementation plan](../docs/governance/IMPLEMENTATION-PLAN.md#step-9a-one-time-base-issue-cleanup--package-27-2745)
+records the 1.11 gate and separate direction required for S2/S3 writes.
+
 Project Intake prefers the standard `gh project` path, then uses the REST
 Projects API when GraphQL quota exhaustion or owner resolution makes that path
 unavailable. Both transports preserve existing non-empty planning fields and
@@ -76,7 +84,7 @@ Python tests run with:
 
 ```bash
 BASE_CLI_SOURCE_DIR=../base-cli/lib/python \
-PYTHONPATH=../base-cli/lib/python:lib/python:cli/python \
+PYTHONPATH=../base-cli/lib/python:cli/python \
 python -m pytest
 ```
 

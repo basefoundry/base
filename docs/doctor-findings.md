@@ -132,6 +132,21 @@ Doctor commands use the same diagnostic item fields. The top-level
 | `BASE-D107` | AI developer tool availability and version status |
 | `BASE-D108` | Multipass availability and version status for the `linux-lab` profile |
 
+`BASE-D004` checks the environment's current Python executable, configuration,
+Python home, and Homebrew architecture compatibility. `BASE-P050` uses the same
+health policy for project venvs when `--verify-project-runtime` is requested.
+The `executable` entry in `pyvenv.cfg` records the interpreter used when the
+environment was created; that historical file does not need to remain installed.
+A Homebrew Python patch upgrade can remove it while the environment continues
+to run through Homebrew's stable `opt` symlink. Setup reuses such an environment,
+and check/doctor report
+it as healthy without rewriting its metadata or requiring `--recreate-venv`.
+When `version` (stdlib venv) or `version_info` (uv) records the creation version,
+the initialized interpreter must still run the same Python major.minor version.
+Patch changes are accepted; a major or minor change requires `--recreate-venv`
+because the interpreter would use a different site-packages directory.
+Missing or failing environment Python and an invalid Python home remain errors.
+
 ## Project Findings
 
 | ID | Finding |
@@ -189,11 +204,35 @@ Doctor commands use the same diagnostic item fields. The top-level
 | `BASE-P180` | Declared project test requirements file |
 | `BASE-P181` | Project test requirements environment |
 
+Normal project `basectl check` text groups findings tagged as intentionally
+unverified into one INFO notice, after the ordinary findings. It reports the
+count and distinguishes clean static inspection from real warnings/errors.
+One review cue supplies an absolute-manifest verification command. `-v` adds
+one DEBUG detail per grouped finding, with its ID/name and skip reason, without
+repeating the opt-in fixes. If verification was requested but a prerequisite
+blocked it in the normal check path, the notice says "runtime verification
+incomplete" and points to the prerequisite findings instead.
+
+The final static warning line is neutral: "static inspection completed; see
+the notices above." Original warnings and errors still appear individually;
+the grouped records remain `warn` in JSON and saved evidence. JSON,
+doctor/workspace output and source message/fix strings are unchanged. This
+grouping excludes precheck diagnostics: an unhealthy project venv can still
+produce the existing unverified `BASE-P171` opt-in guidance even when
+`--verify-project-runtime` was already supplied. That precheck consent path is
+unchanged.
+
 `BASE-P050` is the stable project virtual-environment readiness finding. The
 Bash setup/check path reports detailed venv health messages when a project venv
-is missing, incomplete, or has a broken Python executable. Workspace-level
-project discovery verifies that the expected project venv Python executable can
-start. The finding should be treated as the project-venv readiness contract, not
+is missing, incomplete, or has a broken Python executable. With
+`--verify-project-runtime`, workspace check and doctor verify that the expected
+project venv Python can start and reject a non-uv venv whose recorded Python
+major.minor differs from the running interpreter, using the same version rule
+as project-level check. The finding
+names both versions and gives `basectl setup <project> --recreate-venv` guidance;
+dependent pip artifacts remain unverified. Patch-only differences pass. Static
+inspection does not execute the interpreter, and uv diagnostics are unchanged.
+The finding should be treated as the project-venv readiness contract, not
 as a guarantee that every project dependency import succeeds.
 
 `BASE-P140` through `BASE-P143` are read-only `pyproject.toml` diagnostics.

@@ -236,13 +236,110 @@ run_basectl_separate_stderr() {
 
     run_basectl check demo
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
 
     run_basectl doctor demo
     [ "$status" -eq 0 ]
     [[ "$output" != *"Base doctor for project 'demo'"* ]]
     [[ "$output" != *"Project doctor: demo"* ]]
     [[ "$output" == *"Base doctor found no blocking issues for project 'demo'."* ]]
+}
+
+assert_stale_creation_venv_reused() {
+    local command created_version current_patch python_minor
+    local venv_dir="$1"
+
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r python_minor current_patch < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print("%d.%d %d" % sys.version_info[:3])')
+    created_version="$python_minor.$((current_patch + 1))"
+    printf 'home = %s\nversion = %s\nexecutable = %s\n' \
+        "$venv_dir/bin" "$created_version" "$TEST_TMPDIR/removed/python$python_minor" \
+        > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+    printf 'keep this environment\n' > "$venv_dir/marker"
+
+    run_basectl setup demo
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"Creating Python virtual environment"* ]]
+    [[ "$output" != *"Moving existing virtual environment"* ]]
+
+    for command in check doctor; do
+        run_basectl_separate_stderr "$command" demo --verify-project-runtime --format json
+        [ "$status" -eq 0 ]
+        [ "${stderr:-}" = "" ]
+        [[ "$output" == *'"id":"BASE-D004","status":"ok"'* ]]
+        [[ "$output" == *'"id":"BASE-P050","status":"ok"'* ]]
+        [[ "$output" != *"--recreate-venv"* ]]
+    done
+
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+    [ "$(cat "$venv_dir/marker")" = 'keep this environment' ]
+    [ -z "$(find "$(dirname "$venv_dir")" -maxdepth 1 -name '.venv.backup.*' -print)" ]
+}
+
+@test "setup check and doctor reuse the Base venv after its creation-time Python is removed" {
+    assert_stale_creation_venv_reused "$TEST_HOME/.base.d/base/.venv"
+}
+
+@test "setup check and doctor reuse the project venv after its creation-time Python is removed" {
+    assert_stale_creation_venv_reused "$TEST_PROJECT_ROOT/.venv"
+}
+
+@test "setup check and doctor reject project Python minor drift with recreate guidance" {
+    local command created_major created_minor
+    local venv_dir="$TEST_PROJECT_ROOT/.venv"
+
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print(*sys.version_info[:2])')
+    printf 'version = %s.%s.0\nhome = %s\n' \
+        "$created_major" "$((created_minor + 1))" "$venv_dir/bin" \
+        > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+
+    run_basectl setup demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Virtual environment was created with Python"* ]]
+    [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
+
+    for command in check doctor; do
+        run_basectl_separate_stderr "$command" demo --verify-project-runtime --format json
+        [ "$status" -eq 1 ]
+        [ "${stderr:-}" = "" ]
+        [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]
+        [[ "$output" == *"Virtual environment was created with Python"* ]]
+        [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
+    done
+
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+}
+
+@test "setup rejects project Python minor drift in bootstrap with recreate guidance" {
+    local created_major created_minor recorded_minor
+    local venv_dir="$TEST_PROJECT_ROOT/.venv"
+
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print(*sys.version_info[:2])')
+    recorded_minor="$created_major.$((created_minor + 1))"
+    # After a real minor-version change the interpreter reads another
+    # site-packages directory, so pip is no longer importable; -S does the same.
+    cat > "$venv_dir/bin/python" <<EOF
+#!/usr/bin/env bash
+exec "$TEST_INTEGRATION_PYTHON" -S "\$@"
+EOF
+    chmod +x "$venv_dir/bin/python"
+    printf 'version = %s.0\nhome = %s\n' "$recorded_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+
+    run_basectl setup demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Virtual environment was created with Python $recorded_minor but '$venv_dir/bin/python' now runs Python $created_major.$created_minor."* ]]
+    [[ "$output" == *"Run 'basectl setup demo --recreate-venv' to back up and recreate the project virtual environment."* ]]
+    [[ "$output" != *"No module named pip"* ]]
+
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 }
 
 @test "fresh project setup preview completes without creating its runtime" {
@@ -262,7 +359,7 @@ YAML
     [ "$status" -eq 0 ]
     [[ "$output" == *"Would create project virtual environment at '$TEST_PROJECT_ROOT/.venv'"* ]]
     [[ "$output" == *"-r $TEST_PROJECT_ROOT/requirements.txt"* ]]
-    [[ "$output" == *"Project 'demo' setup is complete."* ]]
+    [[ "$output" == *"[DRY-RUN] Setup plan for project 'demo' is complete."* ]]
     [ ! -e "$TEST_PROJECT_ROOT/.venv" ]
 }
 
@@ -831,4 +928,168 @@ assert len(items) == 1 and items[0]["last_check"]["status"] == "warn", items
             cmp -s "$config" "$expected"
         done
     done
+}
+
+@test "static presentation groups the seven Base runtime checks and bridges debug only for text" {
+    local text normal_json debug_json
+    cp "$BASE_REPO_ROOT/requirements-dev.txt" "$TEST_BASE_HOME/requirements-dev.txt"
+    cp -R "$BASE_REPO_ROOT/demo" "$TEST_BASE_HOME/demo"
+    run_basectl check base
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Project 'base': static inspection passed; runtime verification was not requested (7 checks skipped)."* ]]
+    [[ "$output" == *"Base CLI environment and project 'base' static inspection completed; see the notices above."* ]]
+    [ "$(printf '%s\n' "$output" | grep -c "Review the project runtime and configuration, then run")" -eq 1 ]
+    [[ "$output" != *"DEBUG"*"Runtime check"* ]]
+    text="$output"
+    run_basectl check -v base
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s\n' "$output" | grep -c 'DEBUG.*Runtime check')" -eq 7 ]
+    [ "$(printf '%s\n' "$output" | grep -c "Review the project runtime and configuration, then run")" -eq 1 ]
+    [[ "$output" == *"BASE-P050"*"project_virtualenv"* ]]
+    [[ "$output" == *"BASE-P181"*"test requirements environment"* ]]
+    [[ "$output" == *"Checking project 'base'"*"Demo script"*"7 checks skipped"*"Review the project runtime"*"DEBUG"*"Runtime check"*"static inspection completed; see the notices above."* ]]
+    [[ "$text" != *"Fix:"*"--verify-project-runtime"* ]]
+    BASE_CLI_LOG_LEVEL=debug run_basectl check base
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s\n' "$output" | grep -c 'DEBUG.*Runtime check')" -eq 7 ]
+    run_basectl_separate_stderr check base --format json
+    [ "$status" -eq 0 ]
+    normal_json="$output"
+    run_basectl_separate_stderr check -v base --format json
+    [ "$status" -eq 0 ]
+    debug_json="$output"
+    [ "$normal_json" = "$debug_json" ]
+    [[ "$output" != *"checks skipped"* ]]
+    [[ "$output" != *"DEBUG"* ]]
+    printf '%s' "$output" | "$TEST_INTEGRATION_PYTHON" -c 'import json,sys; p=json.load(sys.stdin); assert p["status"]=="warn"'
+}
+
+@test "static presentation incomplete verification retains the P050 error without another opt-in hint" {
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    cat > "$TEST_PROJECT_ROOT/.venv/bin/python" <<'EOF'
+#!/usr/bin/env bash
+[[ "${1:-}" != --version ]] || { printf 'Python 3.13.test\n'; exit 0; }
+exit 1
+EOF
+    run_basectl check demo --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Project virtual environment is missing or incomplete"* ]]
+    [[ "$output" == *"runtime verification incomplete;"*"Follow the prerequisite findings above."* ]]
+    [[ "$output" != *"Review the project runtime"* ]]
+    [ "$(printf '%s\n' "$output" | grep -c 'Fix:.*--verify-project-runtime')" -eq 0 ]
+    run_basectl_separate_stderr check demo --verify-project-runtime --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]
+    [[ "$output" == *"unverified; static inspection does not execute"* ]]
+    [[ "$output" == *"Review the project runtime"* ]]
+    [[ "$output" != *"runtime verification incomplete"* ]]
+}
+
+@test "static presentation targets a same-named checkout with spaces and preserves rerun consent" {
+    local target="$TEST_WORKSPACE/other checkout/base_manifest.yaml" quoted
+    mkdir -p "$(dirname "$target")"
+    cp -R "$TEST_PROJECT_ROOT/.venv" "$(dirname "$target")/.venv"
+    cat > "$target" <<'EOF'
+project:
+  name: demo
+python: {}
+health:
+  required_env: [BASE_2730_MISSING]
+EOF
+    printf -v quoted '%q' "$target"
+    run_basectl check --manifest "$target"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--manifest '$target' --verify-project-runtime"* ]]
+    [[ "$output" == *"Base CLI environment or project 'demo' static inspection found errors."* ]]
+    [[ "$output" == *"rerun 'basectl check --manifest $quoted'"* ]]
+    run_basectl check --manifest "$target" --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Base CLI environment or project 'demo' check found errors."* ]]
+    [[ "$output" == *"rerun 'basectl check --manifest $quoted --verify-project-runtime'"* ]]
+}
+
+@test "presentation compatibility leaves the precheck P171 opt-in wording and consent unchanged" {
+    printf '\npython:\n  requires_python: "3.13"\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    rm "$TEST_PROJECT_ROOT/.venv/bin/python"
+    cat > "$TEST_MOCKBIN/candidate-python" <<EOF
+#!/usr/bin/env bash
+touch "$TEST_STATE_DIR/candidate-probed"
+exit 1
+EOF
+    chmod +x "$TEST_MOCKBIN/candidate-python"
+    export BASE_PROJECT_PYTHON_BIN="$TEST_MOCKBIN/candidate-python"
+    run_basectl check demo --verify-project-runtime --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-P171","status":"warn"'* ]]
+    [[ "$output" == *"python.interpreter is unverified; static inspection does not execute project runtimes or configuration."* ]]
+    [[ "$output" == *"--verify-project-runtime"* ]]
+    [ ! -e "$TEST_STATE_DIR/candidate-probed" ]
+    run_basectl check demo --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"python.interpreter is unverified"* ]]
+    [[ "$output" == *"Fix:"*"--verify-project-runtime"* ]]
+    [[ "$output" != *"checks skipped"* ]]
+    [ ! -e "$TEST_STATE_DIR/candidate-probed" ]
+}
+
+@test "workspace check and doctor reject project Python minor drift with recreate guidance" {
+    local command created_major created_minor recorded_minor
+    local workspace="$TEST_TMPDIR/drift-workspace"
+    mkdir -p "$workspace"
+    workspace="$(cd "$workspace" && pwd -P)"
+    mv "$TEST_PROJECT_ROOT" "$workspace/demo"
+    TEST_PROJECT_ROOT="$workspace/demo"
+    local venv_dir="$TEST_PROJECT_ROOT/.venv"
+    printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
+    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+        'import sys; print(*sys.version_info[:2])')
+    recorded_minor="$created_major.$((created_minor + 1))"
+    printf 'version = %s.0\nhome = %s\n' "$recorded_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
+    cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
+    cat > "$venv_dir/bin/python" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$TEST_STATE_DIR/workspace-python-calls"
+exec "$TEST_INTEGRATION_PYTHON" "\$@"
+EOF
+    chmod +x "$venv_dir/bin/python"
+
+    run_basectl workspace check --workspace "$workspace" --format json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | "$TEST_INTEGRATION_PYTHON" -c '
+import json, sys
+p = next(p for p in json.load(sys.stdin)["projects"] if p["name"] == "demo")
+v = next(c for c in p["checks"] if c["id"] == "BASE-P050")
+assert v["status"] == "warn" and v["details"]["verification"] == "unverified", v
+'
+    [ ! -e "$TEST_STATE_DIR/workspace-python-calls" ]
+
+    for command in check doctor; do
+        run_basectl workspace "$command" --workspace "$workspace" --verify-project-runtime --format json
+        printf '%s' "$output" | "$TEST_INTEGRATION_PYTHON" -c '
+import json, sys
+p = next(p for p in json.load(sys.stdin)["projects"] if p["name"] == "demo")
+v = next(c for c in p["checks"] if c["id"] == "BASE-P050")
+assert v["status"] == "error", v
+quote = chr(39)
+expected_message = (
+    f"Virtual environment was created with Python {sys.argv[1]} but "
+    f"{quote}{sys.argv[3]}/bin/python{quote} now runs Python {sys.argv[2]}."
+)
+assert v["message"] == expected_message, (v["message"], expected_message)
+assert v["fix"] == f"Run {quote}basectl setup demo --recreate-venv{quote} to recreate the project virtual environment.", v
+artifacts = [c for c in p["checks"] if c["id"] == "BASE-P040"]
+assert len(artifacts) == 3, artifacts
+assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified" for c in artifacts), artifacts
+' "$recorded_minor" "$created_major.$created_minor" "$venv_dir"
+        [ "$status" -eq 1 ]
+    done
+    [ -e "$TEST_STATE_DIR/workspace-python-calls" ]
+    [ "$(grep -c -- '-m pip' "$TEST_STATE_DIR/workspace-python-calls")" -eq 0 ]
+
+    run_basectl check demo --manifest "$TEST_PROJECT_ROOT/base_manifest.yaml" --verify-project-runtime --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]
+    [[ "$output" == *"was created with Python $recorded_minor"*"now runs Python $created_major.$created_minor."* ]]
+    [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
+    cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 }

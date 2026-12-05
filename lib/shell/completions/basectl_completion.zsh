@@ -1168,17 +1168,29 @@ _base_basectl_completion() {
                     ;;
                 project)
                     case "${words[4]:-}" in
+                        views)
+                            _arguments '2:gh area:(auth issue pr branch worktree project review)' \
+                                '3:project command:(doctor views configure issue)' \
+                                '--project[GitHub Project title]:title:' \
+                                '--owner[GitHub Project owner]:owner:' \
+                                '--config[Project intake config]:path:_files' \
+                                '--write[Apply the standard view spec]' \
+                                '--recreate[Recreate deferred grouping and sort drift]' \
+                                '--journal[Append-only recreation journal]:path:_files' \
+                                '(-h --help)'{-h,--help}'[Show help text]'
+                            ;;
                         doctor)
                             _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)' \
+                                '3:project command:(doctor views configure issue)' \
                                 '--project[GitHub Project title]:title:' \
                                 '--owner[GitHub Project owner]:owner:' \
                                 '--schema[Project metadata schema]:schema:(base-project)' \
+                                '--config[Project intake config]:path:_files' \
                                 '(-h --help)'{-h,--help}'[Show help text]'
                             ;;
                         configure)
                             _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)' \
+                                '3:project command:(doctor views configure issue)' \
                                 '--project[GitHub Project title]:title:' \
                                 '--owner[GitHub Project owner]:owner:' \
                                 '--schema[Project metadata schema]:schema:(base-project)' \
@@ -1191,26 +1203,38 @@ _base_basectl_completion() {
                                 '(-h --help)'{-h,--help}'[Show help text]'
                             ;;
                         issue)
-                            _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)' \
-                                '4:issue command:(set-fields)' \
-                                '5:issue number:' \
-                                '--repo[GitHub repository]:repo:' \
-                                '--project[GitHub Project title]:title:' \
-                                '--owner[GitHub Project owner]:owner:' \
-                                '--config[Project intake config]:path:_files' \
-                                '--status[Status option]:status:' \
-                                '--priority[Priority option]:priority:' \
-                                '--area[Area option]:area:' \
-                                '--initiative[Initiative option]:initiative:' \
-                                '--size[Size option]:size:' \
-                                '--allow-cross-repo[Allow updating a Project not linked to the issue repository]' \
-                                '--dry-run[Print planned changes]' \
-                                '(-h --help)'{-h,--help}'[Show help text]'
+                            if [[ "${words[5]:-}" == copy-fields ]]; then
+                                _arguments '2:gh area:(auth issue pr branch worktree project review)' \
+                                    '3:project command:(doctor views configure issue)' \
+                                    '4:issue command:(set-fields copy-fields)' \
+                                    '--project[GitHub Project title]:title:' \
+                                    '--owner[GitHub Project owner]:owner:' \
+                                    '--direction[Copy direction]:direction:(project-to-issue issue-to-project)' \
+                                    '--write[Apply changes after exporting the before-state]' \
+                                    '--export[Before-state export path]:path:_files' \
+                                    '(-h --help)'{-h,--help}'[Show help text]'
+                            else
+                                _arguments '2:gh area:(auth issue pr branch worktree project review)' \
+                                    '3:project command:(doctor views configure issue)' \
+                                    '4:issue command:(set-fields copy-fields)' \
+                                    '5:issue number:' \
+                                    '--repo[GitHub repository]:repo:' \
+                                    '--project[GitHub Project title]:title:' \
+                                    '--owner[GitHub Project owner]:owner:' \
+                                    '--config[Project intake config]:path:_files' \
+                                    '--status[Status option]:status:' \
+                                    '--priority[Priority option]:priority:' \
+                                    '--area[Area option]:area:' \
+                                    '--initiative[Initiative option]:initiative:' \
+                                    '--size[Size option]:size:' \
+                                    '--allow-cross-repo[Allow updating a Project not linked to the issue repository]' \
+                                    '--dry-run[Print planned changes]' \
+                                    '(-h --help)'{-h,--help}'[Show help text]'
+                            fi
                             ;;
                         *)
                             _arguments '2:gh area:(auth issue pr branch worktree project review)' \
-                                '3:project command:(doctor configure issue)'
+                                '3:project command:(doctor views configure issue)'
                             ;;
                     esac
                     ;;

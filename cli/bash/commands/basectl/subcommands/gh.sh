@@ -62,9 +62,11 @@ Usage:
   basectl gh pr checks [gh options...]
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
-  basectl gh project doctor --project <title> [--owner <login>] [--schema base-project]
+  basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
+  basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
-  basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--allow-cross-repo] [field options...]
+  basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--config <path>] [--allow-cross-repo] [field options...]
+  basectl gh project issue copy-fields --project <title> --direction <project-to-issue|issue-to-project> [--write --export <path>]
   basectl gh branch stale [--days <days>] [--format <text|json>]
   basectl gh branch prune [--dry-run] [--yes] [--remote] [--closed-unmerged]
   basectl gh worktree prune [--dry-run] [--yes] [--closed-unmerged]
@@ -85,7 +87,7 @@ Issue create project options:
   --no-assignee                 Do not assign the issue, even when repo config has a default.
   --project <title>             Project to update. Defaults to the repository name.
   --project-owner <login>       Project owner. Defaults to the repository owner.
-  --size <T|S|M|L>              Project Size value. Defaults to .github/base-project.yml or S.
+  --size <T|S|M|L>              Project Size value; sets Effort when project.field_source is issue_fields. Defaults to .github/base-project.yml or S.
   --no-project                  Skip Project metadata updates.
   --allow-cross-repo            Allow an intentional update to a Project not linked to the issue repository.
 
@@ -358,12 +360,13 @@ base_gh_do_auth() {
 base_gh_project_usage() {
     cat <<'EOF'
 Usage:
-  basectl gh project doctor --project <title> [--owner <login>] [--schema base-project]
+  basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
+  basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
   basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--allow-cross-repo] [field options...]
 
 Purpose:
-  Diagnose, configure, and update GitHub Project metadata for Base-managed repositories.
+  Diagnose, preview standard views, configure, and update GitHub Project metadata for Base-managed repositories.
 
 Notes:
   - Project operations delegate to Base's Python Project engine.
@@ -389,6 +392,25 @@ Options:
   --project <title>  Project title to inspect.
   --owner <login>    Project owner.
   --schema base-project  Project schema. This is the only supported value.
+  --config <path>    Project intake config; overrides checkout discovery.
+  -h, --help         Show this help text.
+EOF
+            ;;
+        views)
+            cat <<'EOF'
+Usage:
+  basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
+
+Purpose:
+  Preview Base's standard Project views by default; --write applies them. --recreate previews recreation, and applying it requires --journal.
+
+Options:
+  --project <title>  Project title to inspect.
+  --owner <login>    Project owner.
+  --config <path>    Project intake config; overrides checkout discovery.
+  --write            Create missing views and issue fields; update supported settings in place.
+  --recreate         Preview recreation; with --write, recreate views whose grouping or sort differs.
+  --journal <path>   Append-only JSONL recovery journal for safe recreation.
   -h, --help         Show this help text.
 EOF
             ;;
@@ -422,7 +444,7 @@ EOF
 base_gh_project_issue_set_fields_usage() {
     cat <<'EOF'
 Usage:
-  basectl gh project issue set-fields <number> --project <title> --repo <owner/name> [--owner <login>] [--config <path>] [--allow-cross-repo] [--status <name>] [--priority <name>] [--area <name>] [--initiative <name>] [--size <T|S|M|L>] [--dry-run]
+  basectl gh project issue set-fields <number> --project <title> --repo <owner/name> [--owner <login>] [--config <path>] [--allow-cross-repo] [--status <name>] [--priority <name>] [--area <name>] [--initiative <name>] [--size <T|S|M|L>|--effort <name>] [--risk-tier <name>] [--start-date <date>] [--target-date <date>] [--dry-run]
 
 Purpose:
   Add or update Base Project field values for a GitHub issue.
@@ -431,14 +453,38 @@ Options:
   --project <title>     Project title to update.
   --repo <owner/name>   Repository containing the issue. Defaults to the origin remote when available.
   --owner <login>       Project owner. Defaults to the repository owner or Git remote owner.
-  --config <path>       Project intake config for issue defaults and repository-specific options.
+  --config <path>       Project intake config including the repository field-source setting.
   --allow-cross-repo    Explicitly allow updating a Project that is not linked to the issue repository.
   --status <name>       Status option, such as Backlog, In Progress, In Review, or Done.
-  --priority <name>     Priority option, such as P0, P1, P2, or P3.
+  --priority <name>     Priority option, from the configured Project or issue-field source.
   --area <name>         Area option.
   --initiative <name>   Initiative option.
-  --size <T|S|M|L>      Size option.
+  --size <T|S|M|L>      Legacy Project Size option; compatibility alias for Effort.
+  --effort <name>       Effort issue-field value (Tiny, Small, Medium, Large).
+  --risk-tier <name>    Risk tier issue-field value (when configured).
+  --start-date <date>   Start date issue-field value (YYYY-MM-DD, when configured).
+  --target-date <date>  Target date issue-field value (YYYY-MM-DD, when configured).
   --dry-run             Print the planned Project updates without applying them.
+  -h, --help            Show this help text.
+EOF
+}
+
+base_gh_project_issue_copy_fields_usage() {
+    cat <<'EOF'
+Usage:
+  basectl gh project issue copy-fields --project <title> --direction <project-to-issue|issue-to-project> [--owner <login>]
+    [--write --export <path>]
+
+Purpose:
+  Preview or copy Priority and Size/Effort values between Project items and issue fields.
+  The default is a dry run. Writes require a before-state export.
+
+Options:
+  --project <title>     Project to copy values for.
+  --owner <login>       Project owner. Defaults to the Git remote owner.
+  --direction <value>   project-to-issue or issue-to-project.
+  --write               Apply differing values. Without this flag, no values are changed.
+  --export <path>       Required JSON path for the before-state snapshot when writing.
   -h, --help            Show this help text.
 EOF
 }
@@ -852,14 +898,16 @@ base_gh_join_csv() {
 }
 
 base_gh_project_field_summary() {
-    local project_title="$1" config_path="$2" project_size="$3"
-    local status="" priority="" size="" area="" initiative=""
+    local project_title="$1" config_path="$2" project_priority="$3" project_size="$4" project_effort="$5"
+    local status="" priority="" size="" effort="" area="" initiative="" field_source=""
     local fields=()
 
     if [[ -n "$config_path" ]]; then
+        field_source="$(base_gh_issue_default_from_config "$config_path" field_source || true)"
         status="$(base_gh_issue_default_from_config "$config_path" status || true)"
         priority="$(base_gh_issue_default_from_config "$config_path" priority || true)"
         size="$(base_gh_issue_default_from_config "$config_path" size || true)"
+        effort="$(base_gh_issue_default_from_config "$config_path" effort || true)"
         area="$(base_gh_issue_default_from_config "$config_path" area || true)"
         initiative="$(base_gh_issue_default_from_config "$config_path" initiative || true)"
     else
@@ -867,13 +915,40 @@ base_gh_project_field_summary() {
         priority="P2"
         size="${project_size:-S}"
     fi
+    [[ -z "$project_priority" ]] || priority="$project_priority"
     if [[ -n "$project_size" ]]; then
         size="$project_size"
     fi
 
     [[ -n "$status" ]] && fields+=("Status=$status")
-    [[ -n "$priority" ]] && fields+=("Priority=$priority")
-    [[ -n "$size" ]] && fields+=("Size=$size")
+    if [[ "$field_source" == "issue_fields" ]]; then
+        case "$priority" in
+            P0) priority="Urgent" ;;
+            P1) priority="High" ;;
+            P2) priority="Medium" ;;
+            P3) priority="Low" ;;
+        esac
+        [[ -z "$priority" ]] || fields+=("Priority=$priority")
+        [[ -z "$project_effort" ]] || effort="$project_effort"
+        case "$project_size" in
+            T) effort="Tiny" ;;
+            S) effort="Small" ;;
+            M) effort="Medium" ;;
+            L) effort="Large" ;;
+        esac
+        [[ -z "$effort" ]] || fields+=("Effort=$effort")
+    else
+        [[ -z "$priority" ]] || fields+=("Priority=$priority")
+        if [[ -n "$project_effort" ]]; then
+            case "$project_effort" in
+                Tiny) size="T" ;;
+                Small) size="S" ;;
+                Medium) size="M" ;;
+                Large) size="L" ;;
+            esac
+        fi
+        [[ -z "$size" ]] || fields+=("Size=$size")
+    fi
     [[ -n "$area" ]] && fields+=("Area=$area")
     [[ -n "$initiative" ]] && fields+=("Initiative=$initiative")
 
@@ -899,9 +974,10 @@ base_gh_log_warn_lines() {
 }
 
 base_gh_apply_project_issue_fields() {
-    local project_title="$1" config_path="$2" project_size="$3" issue_number="$4"
+    local project_title="$1" config_path="$2" project_priority="$3" project_size="$4"
+    local project_effort="$5" issue_number="$6"
     local output status line
-    shift 4
+    shift 6
 
     output="$(base_gh_project_issue_set_fields "$@" 2>&1)"
     status=$?
@@ -909,7 +985,8 @@ base_gh_apply_project_issue_fields() {
         if [[ -n "$output" ]]; then
             printf '%s\n' "$output"
         fi
-        base_gh_project_field_summary "$project_title" "$config_path" "$project_size"
+        base_gh_project_field_summary \
+            "$project_title" "$config_path" "$project_priority" "$project_size" "$project_effort"
         return 0
     fi
 
@@ -922,7 +999,7 @@ base_gh_apply_project_issue_fields() {
 
 base_gh_set_issue_in_progress() {
     local issue_number="$1" github_repo="$2" project_title="${3:-}" project_owner="${4:-}"
-    local allow_cross_repo="${5:-0}" output status
+    local allow_cross_repo="${5:-0}" output status config_path field_source
     local -a field_args
 
     [[ -n "$project_title" ]] || project_title="$(base_gh_default_project_title "$github_repo")"
@@ -933,7 +1010,14 @@ base_gh_set_issue_in_progress() {
         --owner "$project_owner"
         --repo "$github_repo"
         --status "In Progress"
+        --no-defaults
     )
+    config_path="$(base_gh_project_config_path || true)"
+    if [[ -n "$config_path" ]]; then
+        field_args+=(--config "$config_path")
+        field_source="$(base_gh_issue_default_from_config "$config_path" field_source || true)"
+        [[ -z "$field_source" ]] || field_args+=(--start-date-today-if-empty)
+    fi
     ((allow_cross_repo)) && field_args+=(--allow-cross-repo)
     output="$(base_gh_project_issue_set_fields "${field_args[@]}" 2>&1)"
     status=$?
@@ -1011,7 +1095,11 @@ base_gh_do_project() {
         base_gh_project_issue_set_fields_usage
         return 0
     fi
-    if [[ "${1:-}" == doctor || "${1:-}" == configure ]] && base_gh_args_request_help "$@"; then
+    if [[ "${1:-}" == "issue" && "${2:-}" == "copy-fields" ]] && base_gh_args_request_help "$@"; then
+        base_gh_project_issue_copy_fields_usage
+        return 0
+    fi
+    if [[ "${1:-}" == doctor || "${1:-}" == configure || "${1:-}" == views ]] && base_gh_args_request_help "$@"; then
         base_gh_project_leaf_usage "$1"
         return $?
     fi

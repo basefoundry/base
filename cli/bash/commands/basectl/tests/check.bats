@@ -446,7 +446,7 @@ EOF
     [[ "$output" != *"Resolved project 'demo' at '$workspace/demo'."* ]]
     [[ "$output" != *"Running Python project check layer."* ]]
     [[ "$output" == *"Project artifact check passed."* ]]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
     [ "$(cat "$TEST_STATE_DIR/project-setup-project")" = "demo" ]
     [ "$(cat "$TEST_STATE_DIR/project-setup-args")" = "$(printf '%s\n' --manifest "$workspace/demo/base_manifest.yaml" --action check --format text demo)" ]
 }
@@ -534,7 +534,7 @@ EOF
 
     [ "$status" -eq 0 ]
     [[ "$output" == *"WARN"*"Unable to persist latest check record"* ]]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
     [[ "$output" != *"Traceback"* ]]
 }
 
@@ -623,8 +623,8 @@ EOF
     [ "$status" -eq 1 ]
     project_venv_error_line="$(printf '%s\n' "$output" | grep -F "Virtual environment is missing at '$resolved_demo_root/.venv'.")"
     project_venv_recovery_error_line="$(printf '%s\n' "$output" | grep -F "Run 'basectl setup demo --recreate-venv' to back up and recreate the project virtual environment.")"
-    summary_error_line="$(printf '%s\n' "$output" | grep -F "Base CLI environment or project 'demo' check found missing requirements.")"
-    summary_recovery_error_line="$(printf '%s\n' "$output" | grep -F "Review the specific Fix lines above and rerun 'basectl check demo' after resolving the missing requirements.")"
+    summary_error_line="$(printf '%s\n' "$output" | grep -F "Base CLI environment or project 'demo' check found errors.")"
+    summary_recovery_error_line="$(printf '%s\n' "$output" | grep -F "Review the specific Fix lines above and rerun 'basectl check demo --verify-project-runtime' after resolving the missing requirements.")"
     [[ "$project_venv_error_line" == *"ERROR"* ]]
     [[ "$project_venv_recovery_error_line" == *"ERROR"* ]]
     [[ "$summary_error_line" == *"ERROR"* ]]
@@ -735,7 +735,7 @@ EOF
         check --manifest "$workspace/demo/base_manifest.yaml" --remote-network
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Base CLI environment and project 'demo' check passed."* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection passed."* ]]
     [ "$(cat "$TEST_STATE_DIR/project-setup-args")" = "$(printf '%s\n' --manifest "$workspace/demo/base_manifest.yaml" --action check --format text --remote-network demo)" ]
 }
 
@@ -1265,4 +1265,111 @@ EOF
     [ "$status" -eq 1 ]
     [[ "$output" == *"Manifest not found: $manifest_path"* ]]
     [[ "$output" == *"Unable to resolve a project from manifest '$manifest_path'."* ]]
+}
+
+prepare_static_presentation_fixture() {
+    local workspace="$TEST_TMPDIR/presentation"
+    create_brew_stub
+    create_xcode_stubs
+    touch "$TEST_STATE_DIR/xcode-installed" "$TEST_STATE_DIR/python-installed"
+    touch "$TEST_STATE_DIR/pyyaml-installed" "$TEST_STATE_DIR/click-installed"
+    mkdir -p "$TEST_TMPDIR/CommandLineTools" "$workspace/demo"
+    printf 'project:\n  name: demo\nartifacts: []\n' > "$workspace/demo/base_manifest.yaml"
+    BASE_SETUP_TEST_WORKSPACE="$workspace" create_project_setup_venv_stub "$TEST_HOME/.base.d/base/.venv"
+    BASE_SETUP_TEST_WORKSPACE="$workspace" create_project_setup_venv_stub "$workspace/demo/.venv"
+}
+
+@test "static presentation wrapper follows the aggregate and verification mode" {
+    local aggregate verify expected
+    local options=()
+    prepare_static_presentation_fixture
+    for verify in false true; do
+        options=()
+        [[ "$verify" != true ]] || options+=(--verify-project-runtime)
+        for aggregate in ok warn error; do
+            printf '%s\n' "$aggregate" > "$TEST_STATE_DIR/project-check-status"
+            run_base_command BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo "${options[@]}"
+            if [[ "$aggregate" == error ]]; then
+                [ "$status" -eq 1 ]
+                if [[ "$verify" == true ]]; then
+                    expected="Base CLI environment or project 'demo' check found errors."
+                else
+                    expected="Base CLI environment or project 'demo' static inspection found errors."
+                fi
+            else
+                [ "$status" -eq 0 ]
+                if [[ "$verify" == true ]]; then
+                    expected="Base CLI environment and project 'demo' check passed."
+                    [[ "$aggregate" != warn ]] ||
+                        expected="Base CLI environment and project 'demo' check completed with warnings."
+                elif [[ "$aggregate" == warn ]]; then
+                    expected="Base CLI environment and project 'demo' static inspection completed; see the notices above."
+                else
+                    expected="Base CLI environment and project 'demo' static inspection passed."
+                fi
+            fi
+            [[ "$output" == *"$expected"* ]]
+            [[ "$(printf '%s\n' "$output" | tail -n 1)" == *"$expected"* ]]
+            grep -Fq "\"status\": \"$aggregate\"" "$TEST_HOME/.base.d/demo/checks/last.json"
+        done
+    done
+}
+
+@test "static presentation Base warning with clean project uses the neutral line" {
+    prepare_static_presentation_fixture
+    touch "$TEST_STATE_DIR/xcode-outdated"
+    run_base_command BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN"* ]]
+    [[ "$output" == *"Base CLI environment and project 'demo' static inspection completed; see the notices above."* ]]
+    grep -Fq '"status": "warn"' "$TEST_HOME/.base.d/demo/checks/last.json"
+}
+
+@test "static presentation explicit manifest rerun hint keeps selector quoting and mode" {
+    local verify quoted target="$TEST_TMPDIR/other checkout/base_manifest.yaml"
+    local options=()
+    prepare_static_presentation_fixture
+    mkdir -p "$(dirname "$target")"
+    cp "$TEST_TMPDIR/presentation/demo/base_manifest.yaml" "$target"
+    printf 'error\n' > "$TEST_STATE_DIR/project-check-status"
+    printf -v quoted '%q' "$target"
+    for verify in false true; do
+        options=()
+        [[ "$verify" != true ]] || options+=(--verify-project-runtime)
+        run_base_command check --manifest "$target" "${options[@]}"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"Base CLI environment or project 'demo'"* ]]
+        [[ "$output" == *"rerun 'basectl check --manifest $quoted"* ]]
+        [[ "$output" != *"rerun 'basectl check demo"* ]]
+        if [[ "$verify" == true ]]; then
+            [[ "$output" == *"rerun 'basectl check --manifest $quoted --verify-project-runtime'"* ]]
+        else
+            [[ "$output" == *"rerun 'basectl check --manifest $quoted'"* ]]
+        fi
+    done
+    run_base_command check --manifest "$TEST_TMPDIR/not found/base_manifest.yaml" --verify-project-runtime
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Base CLI environment or selected manifest"* ]]
+    [[ "$output" == *"--verify-project-runtime'"* ]]
+}
+
+@test "presentation compatibility preserves JSON and saved warn evidence" {
+    prepare_static_presentation_fixture
+    printf 'warn\n' > "$TEST_STATE_DIR/project-check-status"
+    run_base_command_separate_stderr BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo --format json
+    [ "$status" -eq 0 ]
+    [ "$stderr" = "" ]
+    [[ "$output" == *'"status": "warn"'* ]]
+    [[ "$output" != *"static inspection"* ]]
+    [[ "$output" != *"checks skipped"* ]]
+    grep -Fq '"status": "warn"' "$TEST_HOME/.base.d/demo/checks/last.json"
+}
+
+@test "presentation compatibility rejects an invalid published status instead of claiming success" {
+    prepare_static_presentation_fixture
+    printf 'unverified\n' > "$TEST_STATE_DIR/project-check-status"
+    run_base_command BASE_SETUP_TEST_WORKSPACE="$TEST_TMPDIR/presentation" check demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"did not report a valid aggregate status"* ]]
+    grep -Fq '"status": "error"' "$TEST_HOME/.base.d/demo/checks/last.json"
 }

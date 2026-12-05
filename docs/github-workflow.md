@@ -46,9 +46,8 @@ Use one primary category label on each issue:
   Issues where maintainers want outside contribution, even if the work is too
   broad or specialized to be a first contribution.
 
-Avoid creating new `type:*` labels. Older issues may still carry historical
-`type:fix`, `type:feat`, `type:chore`, or `type:docs` labels, but new work
-should use the labels above.
+Use the category labels above. The one-time historical cleanup and encoded-label
+exception are recorded in [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views--decided).
 
 ## Starter Issues
 
@@ -58,9 +57,10 @@ external PR. Starter issues should have:
 - clear acceptance criteria in the issue body
 - one primary category label, usually `documentation`, `ci`, or a very narrow
   `enhancement`
-- Project fields set before advertising the issue: `Status` `Ready`,
-  `Priority` `P3` or `P2`, a concrete `Area`, `Initiative`, and `Size` `T` or
-  `S`
+- Metadata set before advertising the issue: `Status` `Ready`, `Priority` `P3`
+  or `P2` for legacy Project fields (or `Low` or `Medium` in `issue_fields`
+  mode), concrete `Area` and `Initiative`, and Effort `Tiny` or `Small` (or
+  legacy Size `T` or `S`)
 - a validation path that can be run locally without credentials, paid services,
   or private repository state
 
@@ -94,10 +94,19 @@ basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> 
 The readiness check is read-only. It verifies that the issue body has non-empty
 `Goal`, `Background`, `Scope`, `Acceptance Criteria`, `Validation`,
 `Non-Goals`, `Project Fields`, and `Agent Assignment` sections, reports label
-and assignee state, and checks `Status`, `Priority`, `Size`, `Area`, and
-`Initiative` when Project coordinates are provided. Omitting Project coordinates
-reports a partial result so maintainers do not mistake body-only validation for
-full assignment readiness.
+and assignee state, and checks the repository's configured metadata source when
+Project coordinates are provided. With no `project.field_source`, it checks
+Project `Status`, `Priority`, `Size`, `Area`, and `Initiative`. In `issue_fields`
+mode, it checks Project `Status`, `Area`, and `Initiative`, plus issue-field
+`Priority` and `Effort`. In `project_fields` rollback mode, it checks Project
+`Status`, `Priority`, `Effort`, `Area`, and `Initiative`, preferring standard
+`Priority` and `Size` fields and falling back to `Legacy priority` and
+`Legacy size` only when a genuine standard Project field is absent. The same
+Legacy fallback applies with the source unset. Issue fields displayed in a
+Project are excluded from Project-field resolution. In either configured mode,
+Risk tier is required once the organization has that issue field; S2 repositories can use the setting before S3 creates the field. Only a tier assessed for the Ready contract supplies review-intensity evidence; record-only values and reapproval follow [DESIGN §7.1](governance/DESIGN.md#71-risk-tiers--proposed). The current presence check is not a substitute for that manual assessment.
+Omitting Project coordinates reports a partial result so maintainers do not
+mistake body-only validation for full assignment readiness.
 JSON output follows the stable shared v1 envelope in
 [Inspection JSON](inspection-json.md). `gh branch stale --format json` uses the
 same envelope and returns an empty `branches` array when no refs meet the age
@@ -106,15 +115,34 @@ threshold.
 ## Issue Project Metadata
 
 When an issue is tracked in the repo-named Project, use the standard Base
-Project fields:
+Project metadata. Priority and effort locations depend on the repository's
+`.github/base-project.yml` `project.field_source` setting:
 
 - `Status`: `Triage`, `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`
-- `Priority`: `P0`, `P1`, `P2`, `P3`
 - `Area`: repo-specific options declared in
   [`.github/base-project.yml`](../.github/base-project.yml)
-- `Size`: `T`, `S`, `M`, `L`
 - `Initiative`: repo-specific options declared in
   [`.github/base-project.yml`](../.github/base-project.yml)
+- **Unset:** preserve Project `Priority` (`P0`–`P3`) and `Size` (`T`, `S`, `M`,
+  `L`).
+- **`issue_fields`:** use issue-field `Priority` (`Urgent`, `High`, `Medium`,
+  `Low`), `Effort` (`Tiny`, `Small`, `Medium`, `Large`), Risk tier, and dates.
+  Status, Area, and Initiative remain Project fields.
+- **`project_fields` (rollback only):** issue-field Priority and Effort are
+  copied back to standard Project `Priority` and `Size`, falling back to
+  `Legacy priority` and `Legacy size` only when the corresponding standard
+  field is absent; Risk tier and dates continue to use issue fields.
+
+Project-field lookups always exclude organization issue fields displayed in a
+Project. For Priority and Size, each role resolves independently: a genuine
+standard Project field wins, then its genuine Legacy field. This Legacy fallback
+also applies to readiness and every Intake path in unset mode. A displayed issue
+field with the standard name and no genuine standard or Legacy field is a clash:
+`doctor` reports `conflict`, `set-fields` and `copy-fields` reject it, and
+`configure` fails before any copy, rename, field change, link or default write.
+Readiness reports the role missing and Intake fails closed. With neither a
+Project field nor an issue-field clash, existing missing-field behavior applies.
+In `issue_fields` mode, Priority and Size are outside the Project schema.
 
 Use `Agentic Coding Platform` for work that makes GitHub-centered agentic
 implementation more repeatable: agent-ready repo baselines, agent-readiness
@@ -122,7 +150,9 @@ checks, issue-readiness gates, Copilot/cloud-agent readiness, and local
 handoff/context artifacts. Keep provider-specific runtime integrations out of
 this initiative unless the issue is about Base's GitHub-owned workflow contract.
 
-Use the smallest accurate `Size` when creating or triaging an issue:
+Use the smallest accurate size when creating or triaging an issue. With legacy
+Project fields, choose `Size` `T`, `S`, `M`, or `L`; with `issue_fields`, choose
+Effort `Tiny`, `Small`, `Medium`, or `Large`:
 
 - `T`: tiny, obvious change; usually one file or one Project metadata action,
   with no design decision or cross-module behavior.
@@ -130,9 +160,10 @@ Use the smallest accurate `Size` when creating or triaging an issue:
 - `M`: medium change with multiple files or interactions.
 - `L`: large change that should be split if possible.
 
-Automation defaults to `S` when no explicit size is supplied. Agents creating
-issues should pass an explicit size when the scope is already clear; use `S`
-when the issue still needs normal triage.
+Automation defaults to `S` for legacy Project fields and `Small` for issue-field
+Effort when no explicit size is supplied. Agents creating issues should pass an
+explicit value when the scope is already clear; use the small default when the
+issue still needs normal triage.
 
 Keep the issue's `Status` field aligned with the implementation train:
 
@@ -140,7 +171,13 @@ Keep the issue's `Status` field aligned with the implementation train:
   starting work in a worktree.
 - Set `Status` to `In Review` when the pull request opens.
 - After the pull request merges and the issue closes, verify `Status` is
-  `Done`; update it explicitly if automation did not.
+  `Done`; update it explicitly if automation did not. Where field_source is set,
+  the maintainer assesses missing Risk under DESIGN §7.1 and records the tier,
+  rubric row and evidence in a comment at or after close, including automatic
+  closes. That closed-issue field write changes no other metadata and adds no
+  Project item: use `set-fields --no-defaults` or a direct issue-field write;
+  each batch's dry run must show only the intended field. Start date stays
+  optional and is not backfilled after #2745's one-time sweep.
 - If Project V2 access is unavailable, the issue is not in the Project, or the
   status update fails, mention that in the work summary instead of silently
   skipping it.
@@ -153,9 +190,13 @@ by default when a GitHub repository is available. Base copies
 `base-project-template` when the repo Project is missing, links the Project to
 the repository, and backfills existing repository issues. When
 `.github/base-project.yml` exists, Base also adds missing repo-specific `Area`
-and `Initiative` options from that file and applies the same file's
-Project-field `issue_defaults` to Project issue items that are missing those
-values. The same config can set `project.issue_defaults.assignee` as a
+and `Initiative` options from that file and applies Project-field defaults to
+Project issue items that are missing those values. In `issue_fields` mode,
+`issue_defaults.priority` uses `Urgent`, `High`, `Medium`, or `Low`, and
+`issue_defaults.effort` uses `Tiny`, `Small`, `Medium`, or `Large`; issue
+creation and Project Intake fill missing issue-field values. With the setting
+unset or `project_fields`, defaults use Project option names (`P0`–`P3`
+and `T`–`L`). The same config can set `project.issue_defaults.assignee` as a
 repo-local issue creation default. `basectl gh issue create` uses those
 defaults immediately when it creates an issue and adds it to the repo Project.
 
@@ -165,10 +206,20 @@ plain `gh issue create`, or external connectors that can bypass
 `basectl gh issue create` and GitHub's hidden Project auto-add filters.
 `basectl repo configure` creates this workflow when it is missing from older
 Base-managed repositories. Set a `BASE_PROJECT_TOKEN` Actions secret with
-Project write access so the workflow can idempotently add the issue to the
-repo-named Project and set `Status`, `Priority`, `Size`, `Area`, and
-`Initiative` from the generated defaults on issue open, reopen, and close
-events. `basectl repo configure` verifies that the secret exists when Project
+Project access and, when using `issue_fields`, the organization issue-field
+access required to read and write issue metadata. The workflow idempotently adds
+the issue to the repo-named Project and manages `Status`, `Area`, and
+`Initiative` on issue open, reopen, and close events. With the setting unset or
+`project_fields`, it also fills missing Project `Priority` and `Size`; in
+`issue_fields` mode it fills missing issue-field `Priority` and `Effort` instead.
+Manually dispatching Intake applies the same Status rule: an open issue whose
+Status is not already `Backlog` is changed to `Backlog`. Do not dispatch Intake
+for an issue in `Triage` or later; use a fixture whose intended Status is
+`Backlog`.
+If the repository config endpoint returns 404, the workflow keeps working with
+the existing unset-source defaults (`Priority: P2`, `Size: S`); other config
+read failures still fail the run.
+`basectl repo configure` verifies that the secret exists when Project
 support is enabled and prints a `gh secret set BASE_PROJECT_TOKEN` command when
 the required secret is missing. Without that secret, Project Intake fails before
 running Project operations. During Project operations, the workflow classifies
@@ -177,9 +228,10 @@ waits for the reported retry/reset delay when available, and retries the failed
 operation once. When the GraphQL-backed `gh project` transport exhausts its
 quota or reports `unknown owner type`, Project Intake falls back to the REST
 Projects API. The fallback resolves organization and user owners explicitly,
-finds the exact issue item, preserves non-empty Priority, Size, Area, and
-Initiative values, applies the open/closed Status policy, and reads back all
-five fields before reporting success. The workflow is named
+finds the exact issue item, preserves non-empty metadata values, applies the
+open/closed Status policy, and reads back the Project fields it manages. In
+`issue_fields` mode it also reads back Priority and Effort after writing them.
+The workflow is named
 `Project Intake metadata (advisory)` and reports quota, transport, and delayed
 visibility conditions as a warning plus step summary while leaving required
 product validation workflows independent. Authentication, missing-Project, and
@@ -194,6 +246,17 @@ can add or update the item. This prevents a repository typo or stale Project
 name from silently placing an issue in another repository's Project. For a
 deliberate cross-repository maintenance operation, pass
 `--allow-cross-repo`; the command emits a warning when that override is used.
+`--priority` uses option names from the selected source. `--effort` accepts
+`Tiny`, `Small`, `Medium`, or `Large`; `--size` remains a `T`, `S`, `M`, or `L`
+compatibility alias converted according to the source. Risk tier and date
+options require `project.field_source` to be set. With either configured state,
+`basectl gh issue start` also sets Start date when it is empty.
+Risk at Ready is a review-intensity assessment; the other values classified in
+DESIGN §7.1 are record-only and are excluded from readiness/report/metric/pilot
+evidence. Start date is optional; start work with `basectl gh issue start` before
+any PR so an empty date is filled. The one-time closed-issue fallback and its
+Not planned/Duplicate metric exclusion are in DESIGN §10.2; later closures get
+no Start date backfill.
 When GraphQL quota or transport pressure is classified, `project doctor` and
 `project issue set-fields` recover through the REST Projects API. REST recovery
 resolves the exact owner and Project, handles duplicate or delayed item
@@ -218,11 +281,35 @@ overwriting values already set there. Older Base issues may have been tracked in
 `Base Roadmap`; use that title only as the migration source when copying legacy
 field values into the current repo-named Project.
 
+`project doctor` and `project configure` accept `--config <path>` as an explicit
+override. Otherwise they discover the checkout root's `.github/base-project.yml`
+only when the effective Project owner and title match the owner and repository
+name of the checkout's `origin`; for `configure`, `--repo` must also be absent or
+match that same `owner/name`. A different target uses no config and the full
+schema. Both commands print the resolved file or the reason for using no config,
+including any mismatched coordinates. They never fetch another repository's
+config.
+
+A discovered config selects the field source and Area/Initiative options only.
+Applying item defaults with `configure` still requires explicit `--config`.
+Invalid explicit or discovered config stops either command before any Project
+API call. Doctor's REST fallback uses the same resolution and schema rules.
+
+When the schema includes Priority or Size, each command independently preserves
+`Legacy priority` or `Legacy size` if its standard field is absent, and names
+the Legacy field in use. Doctor does not report that standard field missing;
+configure leaves the Legacy field unchanged instead of creating a duplicate.
+If neither genuine Project field exists, a displayed issue field holding the
+standard name is reported as a clash; otherwise the field is missing. A genuine
+standard Project field takes precedence when both Project names exist. In
+`issue_fields` mode Priority and Size are excluded from the schema. `configure --dry-run` lists the effective schema and
+only the item defaults that an explicit config would actually apply.
+
 ```bash
 basectl gh project doctor --project base --owner basefoundry
-basectl gh project configure --project base --owner basefoundry --schema base-project
+basectl gh project configure --project base --owner basefoundry --schema base-project --config .github/base-project.yml
 basectl repo configure ~/work/base --repo basefoundry/base --copy-project-fields-from "Base Roadmap"
-basectl gh project issue set-fields 604 --repo basefoundry/base --project base --owner basefoundry --status Backlog --priority P2 --area CLI --initiative "v1.0 Readiness" --size M
+basectl gh project issue set-fields 604 --repo basefoundry/base --project base --owner basefoundry --status Backlog --priority Medium --area CLI --initiative "v1.0 Readiness" --effort Medium
 ```
 
 ## Preferred GitHub Interface
@@ -260,7 +347,10 @@ tooling is authenticated.
 default for one issue. `basectl gh pr create` requires the current branch to
 follow the Base `<category>/<issue>-<YYYYMMDD>-<slug>` convention and
 auto-injects `Fixes #<issue>`; pass `--no-fixes` when the PR should not close
-the issue automatically. An invalid branch fails before `gh pr create` runs.
+the issue automatically. A one-PR issue whose acceptance needs the merged
+change uses `Part of #<issue>` in the description and is created with
+`basectl gh pr create --no-fixes`. An invalid branch fails before
+`gh pr create` runs.
 `basectl gh issue start` updates the linked repo Project to `In Progress` and
 verifies the transition before printing the worktree handoff. If the target
 repository has no linked Project, it reports that condition and continues;
@@ -363,13 +453,26 @@ issue. `.github/workflows/issue-branch-policy.yml` closes that semantic gap. Its
 trusted `pull_request_target` job never checks out pull-request code; it reads
 the PR and issue through GitHub APIs, requires exactly one standard issue
 category, compares that label to the branch prefix, and publishes
-`base/issue-branch-policy` on the PR head commit. Label and unlabel events find
-all matching open pull requests and queue default-branch workflow dispatches
-for them. Validation is serialized by head commit, checks every open pull
-request sharing that commit, and revalidates peers left on an earlier commit
-when a pull request synchronizes. Those dispatches share the head commit's
-concurrency key, so they supersede any older validation that read the previous
-issue category or branch state. After the
+`base/issue-branch-policy` on the PR head commit. It only reads PR and issue
+data through GitHub's API and publishes the status using the default
+`GITHUB_TOKEN`; it does not execute PR code. In a public repository, GitHub
+requires an Actions event policy permitting `pull_request_target` for
+`.github/workflows/issue-branch-policy.yml`. Event rules are allowlists, so the
+policy must also permit `issues` and `workflow_dispatch`, and must target this
+workflow path rather than all workflows. If a PR head's run fails to start,
+dispatch the workflow from the default branch as a fallback:
+
+```bash
+gh workflow run issue-branch-policy.yml --ref <default branch> \
+  -f pull_request_number=<N> -f head_sha=<SHA>
+```
+
+Label and unlabel events find all matching open pull requests and queue
+default-branch workflow dispatches for them. Validation is serialized by head
+commit, checks every open pull request sharing that commit, and revalidates
+peers left on an earlier commit when a pull request synchronizes. Those
+dispatches share the head commit's concurrency key, so they supersede any older
+validation that read the previous issue category or branch state. After the
 workflow is active and a default-branch dispatch has produced a successful
 GitHub Actions status within the previous seven days, `basectl repo configure`
 binds that context to the GitHub Actions integration and adds it to `Base
@@ -635,6 +738,9 @@ PR bodies should include:
 - a short summary of the change
 - the validation commands that were run
 - `Fixes #<issue>` or `Closes #<issue>` when the merge should close the issue
+- `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
+  and one-PR issues whose acceptance needs the merged change (see
+  [Projects](#projects))
 - `Demo Impact` when the issue or PR carries `needs-demo`
 
 Prefer small PR trains over large mixed PRs. A train may contain several
@@ -835,26 +941,76 @@ Use one operational GitHub Project per repository. The repo Project title should
 match the repository name, and new repo Projects should be copied from
 `base-project-template`.
 
-Recommended fields:
+Every Base Project keeps the built-in **Pull request linked to issue** workflow
+and **Sync with issue status** off. Status records the decisions in
+[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership--decided).
+On GraphQL, `project doctor` reports an enabled linked-PR workflow as a
+`WORKFLOW` finding and exits 1. The REST fallback prints an INFO line that the
+workflow check was skipped and preserves the exit code from its schema checks.
+The API does not expose the sync setting; check that it is off in each
+Project's Workflows UI.
+
+When a one-PR issue needs the merged change for acceptance, its PR description
+uses `Part of #<issue>` instead of a closing keyword. Before merge, that
+reference alone does not show the PR in the issue's Development section or the
+Project's "Linked pull requests" column. After the PR merges, whoever records
+the after-merge evidence links the merged PR through the Development section
+or `addCloseIssueReferences` and confirms that the issue is still open. Never
+link an open PR for this step: merging a linked PR into the default branch
+closes the issue before the maintainer can accept the evidence. The maintainer
+accepts the evidence and closes the issue under
+[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership--decided);
+linking does not authorize a Status change or closure. The link then fills the
+Development section and the column. The persistent column gap remains accepted
+for multi-PR issues; see
+[DESIGN §8.2](governance/DESIGN.md#82-linking--decided) and
+[§8.7](governance/DESIGN.md#87-project-fields-and-linked-prs--decided).
+
+Recommended metadata depends on `project.field_source`:
 
 - `Status`: Triage, Backlog, Ready, In Progress, In Review, Done
-- `Priority`: P0, P1, P2, P3
 - `Area` and `Initiative`: repo-specific options declared in
   [`.github/base-project.yml`](../.github/base-project.yml)
-- `Size`: T, S, M, L
+- Unset: Project `Priority` P0–P3 and `Size` T/S/M/L.
+- `issue_fields`: issue-field `Priority` Urgent/High/Medium/Low and `Effort`
+  Tiny/Small/Medium/Large; Status, Area, and Initiative remain Project fields.
+- `project_fields` (rollback only): standard Project `Priority` and `Size`
+  fields, with a legacy-name fallback only if a standard field is absent;
+  Risk tier and dates remain issue fields.
 
-Keep `Status`, `Priority`, and `Size` standardized across repos. Keep `Area`
-and `Initiative` repo-specific, and let `basectl repo configure` add missing
-options additively from the repo config file. The metadata vocabulary above and
-the repository configuration are the source of truth; do not maintain a second
-concrete option list in this workflow guide.
+Keep Status standardized across repos. Keep Area and Initiative repo-specific,
+and let `basectl repo configure` add missing options from the repo config file.
+The metadata vocabulary above and the repository configuration are the source
+of truth; do not maintain a second option list in this workflow guide.
 
 Useful views:
 
 - Backlog table for open Backlog issues
 - Board by status
-- By Status table
+- By Status table, grouped by Status, with columns in this order: Title, Linked
+  pull requests, Status, Priority, Effort, Risk tier, Milestone, Labels, Created,
+  Closed, Area, Initiative, Assignees, Start date, Target date, Updated,
+  Reviewers, Parent issue, Sub-issues progress, Repository. Its descending sort
+  by Closed is a manual UI setting because the API cannot set sorts on Created,
+  Updated, or Closed. Doctor compares the live setting and says whether it
+  already matches or needs a UI change. If it includes an extra value, the
+  finding says what to remove and, when needed, what to set in its place.
 - Roadmap timeline
+
+`basectl gh project views --project <title> [--owner <login>] [--config <path>]`
+previews drift from Base's four-view definition. Add `--write` to create missing
+views and configured issue fields and to update layout, filter and visible
+columns in place. REST creation does not preserve display-column order and
+rejects Created, Updated and Closed fields, so Base immediately applies the full
+ordered column list with GraphQL before checking the readback. Grouping or sort
+settings on those three fields are reported as manual UI work and never trigger
+recreation; set By Status's Closed descending sort in the UI. Other grouping,
+board-column and sort drift stays deferred unless you also pass
+`--write --recreate --journal <path>`. The journal is created exclusively with
+mode `0600`, records each original view before writes, and lets a rerun resume by
+recorded view IDs. Recreation changes the view URL; keep the journal for
+recovery. Roadmap date fields and column widths still need manual changes. Views
+outside the four standard names are left alone.
 
 If a repo Project exists with nonstandard views such as GitHub's default
 `View 1`, repair it with `basectl repo configure --replace-project`. Base

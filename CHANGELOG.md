@@ -10,6 +10,43 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Document the GitHub Actions event policy and dispatch fallback required for
+  Issue Branch Policy in public repositories. Breaking / action required: yes,
+  for public repositories.
+- Name the filter and visible-column drift when `basectl gh project views --write`
+  updates a standard view in place. Breaking / action required: no.
+- Make manual Project-view findings give a complete UI action for date-field
+  sorts, groupings and board columns. Breaking / action required: no.
+
+- Group intentionally unverified runtime checks in normal project-check text,
+  distinguish static inspection from requested runtime checks, and retain real
+  findings. Add grouped DEBUG details under `-v`, preserve manifest targets and
+  verification mode in rerun hints, and keep JSON, doctor/workspace output,
+  saved evidence and consent unchanged. Breaking / action required: no.
+
+- Create standard Project views with REST-compatible fields, then apply their
+  full display-column order through GraphQL and verify it by readback. Report
+  grouping or sorting on Created, Updated, and Closed as manual UI settings;
+  these settings never trigger view recreation.
+
+- Record the one-PR `Part of` exception for acceptance that needs a merged
+  change, link its PR only after merge, and limit the accepted Project-column
+  gap to multi-PR issues under DESIGN v1.8 and implementation plan v4.8.
+  Document `basectl gh pr create --no-fixes` and the Stage 1 link audits.
+  Breaking / action required: no.
+- Keep Pull request linked to issue and Sync with issue status off on Base
+  Projects under DESIGN v1.7 and implementation plan v4.7. Project doctor
+  reports an enabled linked-PR workflow on GraphQL and explicitly skips that
+  check on REST fallback. Breaking / action required: yes. Doctor now exits 1
+  when the workflow is enabled; turn it off in the Project's Workflows settings.
+- Use organization issue fields for Base's own issue Priority and Effort defaults,
+  with `Medium` and `Small` as the configured values.
+- Save default `basectl export-context` bundles under checkout-specific Base
+  cache paths so same-named checkouts do not overwrite one another; explicit
+  output paths remain unchanged.
+- Move a linked GitHub Project issue to `In Progress` when
+  `basectl gh issue start` begins work, and preserve the handoff with a visible
+  warning when no Project item is linked.
 - Clarify `basectl trust` help for workspace scope and approval actions, and make
   workspace status reasons identify stale approval.
 - Make project-less terminal `basectl trust status` output a compact workspace
@@ -17,6 +54,39 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Report a non-uv project venv's Python major.minor change as `BASE-P050` in
+  workspace check and doctor when `--verify-project-runtime` is requested, with
+  recreate guidance and dependent pip artifacts left unverified. Preserve static
+  non-execution, patch upgrades and uv behavior. Breaking / action required: no.
+
+- Accept working virtual environments after Homebrew Python patch upgrades
+  remove the creation-time executable recorded in `pyvenv.cfg`, avoiding
+  unnecessary `--recreate-venv` errors in setup, check, and doctor. Require a
+  recreate when the running Python major.minor differs from the recorded version.
+- Stop project setup with `--recreate-venv` guidance when an existing project
+  virtual environment now runs a different Python major.minor than the one
+  recorded in its `pyvenv.cfg`, instead of failing in bootstrap with
+  `No module named pip`. This also applies when `python.requires_python` is not
+  set. Breaking / action required: no.
+- Keep displayed organization issue fields separate from Project fields in
+  configure, doctor, field copying, set-fields, readiness and both Intake
+  transports. Resolve genuine standard fields before Legacy fields, including
+  unset-source readiness and Intake, and reject configure clashes before writes.
+  Breaking / action required: no.
+
+- Find newly added Project items by ID in Project Intake, avoiding the 1,000-item
+  list limit while preserving bounded retries for genuine visibility delays.
+- Make `set-fields --risk-tier`, `--start-date`, and `--target-date` set their
+  issue fields, and reject unrecognized command-line field keys.
+- Resolve `gh project doctor` and `configure` schema config from the checkout
+  only when every target coordinate matches its origin repository. Discovered
+  config never applies item defaults; explicit `--config` remains required.
+  Preserve Legacy priority/size fields without reporting or recreating duplicate
+  standard fields, and make configure's dry-run schema and defaults accurate.
+- Refuse branch/worktree pruning when attached worktree metadata is invalid,
+  reporting the affected path while preserving the local branch for recovery.
+- Run activation-source discovery with Base's interpreter while preserving the
+  selected project's manifest and activation context.
 - Use the same readable blocked-trust explanations in workspace test preflight,
   individual project command diagnostics, and `basectl trust status`.
 - Make `basectl workspace test` preflight manifest-command trust across the
@@ -25,9 +95,28 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 - Stability compatibility: publish workspace-test JSON schema version 2 so
   automation can distinguish trust-blocked and not-run projects from tests
   that actually executed.
+- Reconcile pinned Base runtime requirements after Homebrew upgrades even when
+  the formula version is unchanged, using the newly linked executable.
 
 ### Added
 
+- Stability compatibility: add `basectl gh project views` and its `--write`,
+  `--recreate`, and `--journal` options to the Stable command contract. It
+  previews Base's four standard views by default; `--write` applies supported
+  changes, and recreation requires an append-only journal. Breaking / action
+  required: no.
+- Stability compatibility: add `basectl gh project doctor --config <path>` to
+  the Stable command contract and shell completions. Existing invocations need
+  no migration; pass `--config` to select a file explicitly instead of discovery.
+- Let eligible repositories use organization issue fields for Priority, Effort,
+  Risk tier and dates through `.github/base-project.yml`, and copy values
+  between Project and issue fields with `basectl gh project issue copy-fields`.
+  The migration is dry-run by default and requires a before-state export for
+  writes.
+- Stability compatibility: enroll `basectl gh project issue copy-fields` and
+  the new configured issue-field options in the Stable command baseline.
+- Upgrade clean, detached Base source checkouts to a reviewed later stable tag
+  with `basectl update --release <tag>`, including a preview and setup recovery.
 - Stability compatibility: enroll the new `basectl gh review fetch` and
   `basectl gh review prune` command contracts, including the migration path
   from ordinary local `pr-*` branches to namespaced detached review refs.

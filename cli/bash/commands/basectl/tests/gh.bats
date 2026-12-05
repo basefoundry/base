@@ -208,21 +208,71 @@ if [[ "$1" == "api" ]]; then
         printf 'Project API unavailable\n' >&2
         exit 1
     fi
+    if [[ "$*" == *"orgs/basefoundry/issue-fields?per_page=100"* ]]; then
+        if [[ "${BASE_GH_TEST_RISK_FIELD_EXISTS:-0}" == "1" ]]; then
+            printf '%s\n' '[{"id":43373537,"name":"Priority"},{"id":43373538,"name":"Start date"},{"id":43373540,"name":"Effort"},{"id":99999999,"name":"Risk tier"}]'
+        else
+            printf '%s\n' '[{"id":43373537,"name":"Priority"},{"id":43373538,"name":"Start date"},{"id":43373540,"name":"Effort"}]'
+        fi
+        exit 0
+    fi
+    if [[ "$*" == *"contents/.github/base-project.yml"* ]]; then
+        case "${BASE_GH_TEST_FIELD_SOURCE:-unset}" in
+            issue_fields) printf 'project:\n  field_source: issue_fields\n' ;;
+            project_fields) printf 'project:\n  field_source: project_fields\n' ;;
+            *) printf 'project: {}\n' ;;
+        esac
+        exit 0
+    fi
+    if [[ "$*" == *"repos/basefoundry/base/issues/123/issue-field-values"* ]]; then
+        printf '%s\n' "${BASE_GH_TEST_ISSUE_FIELD_VALUES:-[]}"
+        exit 0
+    fi
     if [[ "$*" == *"users/basefoundry"* ]]; then
         printf 'Organization\n'
         exit 0
     fi
+    if [[ -n "${BASE_GH_TEST_IDENTITY_CASE:-}" ]]; then
+        if [[ "$*" == *"projectsV2/10/fields"* ]]; then
+            jq --arg case "$BASE_GH_TEST_IDENTITY_CASE" '.[$case].fields' "$BASE_GH_TEST_IDENTITY_FIXTURES"
+            exit 0
+        fi
+        if [[ "$*" == *"projectsV2/10/items"* ]]; then
+            jq --arg case "$BASE_GH_TEST_IDENTITY_CASE" '
+                [[{content:{number:123,repository:{full_name:"basefoundry/base"}},fields:
+                  [.[$case].fields[] | {id,name,value:{name:{raw:
+                    (if .id == 900 then "High" elif .id == 11 then "P2" elif .id == 12 then "S"
+                     elif .id == 111 then "P1" elif .id == 112 then "M" elif .name == "Status" then "Ready"
+                     elif .name == "Area" then "CLI" elif .name == "Initiative" then "Contract Hardening" else "" end)}}}]}]]
+            ' "$BASE_GH_TEST_IDENTITY_FIXTURES"
+            exit 0
+        fi
+    fi
     if [[ "$*" == *"projectsV2/10/fields"* ]]; then
+        if [[ "${BASE_GH_TEST_LEGACY_FIELDS:-0}" == "1" ]]; then
+            printf '%s\n' '[{"id":"status-id","name":"Status"},{"id":"legacy-priority-id","name":"Legacy priority"},{"id":"legacy-size-id","name":"Legacy size"},{"id":"area-id","name":"Area"},{"id":"initiative-id","name":"Initiative"}]'
+            exit 0
+        fi
+        if [[ "${BASE_GH_TEST_BOTH_FIELDS:-0}" == "1" ]]; then
+            printf '%s\n' '[{"id":"status-id","name":"Status"},{"id":"priority-id","name":"Priority"},{"id":"size-id","name":"Size"},{"id":"legacy-priority-id","name":"Legacy priority"},{"id":"legacy-size-id","name":"Legacy size"},{"id":"area-id","name":"Area"},{"id":"initiative-id","name":"Initiative"}]'
+            exit 0
+        fi
         printf '%s\n' '[{"id":"status-id","name":"Status"},{"id":"priority-id","name":"Priority"},{"id":"size-id","name":"Size"},{"id":"area-id","name":"Area"},{"id":"initiative-id","name":"Initiative"}]'
         exit 0
     fi
     if [[ "$*" == *"projectsV2/10/items"* ]]; then
         case "${BASE_GH_TEST_PROJECT_MODE:-complete}" in
             complete)
-                printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"name":"Status","value":{"name":{"raw":"Ready"}}},{"name":"Priority","value":{"name":{"raw":"P2"}}},{"name":"Size","value":{"name":{"raw":"M"}}},{"name":"Area","value":{"name":{"raw":"CLI"}}},{"name":"Initiative","value":{"name":{"raw":"Agentic Coding Platform"}}}]}]]'
+                if [[ "${BASE_GH_TEST_LEGACY_FIELDS:-0}" == "1" ]]; then
+                    printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"legacy-priority-id","name":"Legacy priority","value":{"name":{"raw":"P1"}}},{"id":"legacy-size-id","name":"Legacy size","value":{"name":{"raw":"M"}}},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":{"name":{"raw":"Agentic Coding Platform"}}}]}]]'
+                elif [[ "${BASE_GH_TEST_BOTH_FIELDS:-0}" == "1" ]]; then
+                    printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":null},{"id":"size-id","name":"Size","value":null},{"id":"legacy-priority-id","name":"Legacy priority","value":{"name":{"raw":"P1"}}},{"id":"legacy-size-id","name":"Legacy size","value":{"name":{"raw":"M"}}},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":{"name":{"raw":"Agentic Coding Platform"}}}]}]]'
+                else
+                    printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":{"name":{"raw":"P2"}}},{"id":"size-id","name":"Size","value":{"name":{"raw":"M"}}},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":{"name":{"raw":"Agentic Coding Platform"}}}]}]]'
+                fi
                 ;;
             missing)
-                printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"name":"Status","value":{"name":{"raw":"Ready"}}},{"name":"Priority","value":{"name":{"raw":"P2"}}},{"name":"Size","value":null},{"name":"Area","value":{"name":{"raw":"CLI"}}},{"name":"Initiative","value":null}]}]]'
+                printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":{"name":{"raw":"P2"}}},{"id":"size-id","name":"Size","value":null},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":null}]}]]'
                 ;;
             none)
                 printf '%s\n' '[[]]'
@@ -265,6 +315,49 @@ Base needs issue context before a coding agent starts.
 EOF
 }
 
+write_field_source_repo() {
+    local repo="$1" field_source="$2"
+
+    init_git_repo "$repo"
+    mkdir -p "$repo/.github"
+    if [[ -n "$field_source" ]]; then
+        cat > "$repo/.github/base-project.yml" <<EOF
+project:
+  field_source: $field_source
+EOF
+    else
+        cat > "$repo/.github/base-project.yml" <<'EOF'
+project:
+  issue_defaults:
+    priority: P2
+    size: S
+EOF
+    fi
+}
+
+write_issue_defaults_wrapper() {
+    cat > "$TEST_MOCKBIN/project-wrapper" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$*" == *" project issue defaults "* ]]; then
+    config_path=""
+    while (($#)); do
+        if [[ "$1" == "--config" && $# -ge 2 ]]; then
+            config_path="$2"
+            shift 2
+        else
+            shift
+        fi
+    done
+    if [[ -n "$config_path" && -f "$config_path" ]]; then
+        awk '$1 == "field_source:" { print "field_source\t" $2 }' "$config_path"
+    elif [[ -n "${BASE_GH_TEST_FIELD_SOURCE:-}" ]]; then
+        printf 'field_source\t%s\n' "$BASE_GH_TEST_FIELD_SOURCE"
+    fi
+fi
+EOF
+    chmod +x "$TEST_MOCKBIN/project-wrapper"
+}
+
 write_incomplete_issue_readiness_body() {
     cat > "$TEST_STATE_DIR/issue-body" <<'EOF'
 ## Goal
@@ -280,13 +373,19 @@ EOF
 
 run_gh_subcommand() {
     local cwd="${BASE_GH_TEST_CWD:-$TEST_HOME}"
+    local project_wrapper="${BASE_GH_PROJECT_WRAPPER:-}"
+
+    if [[ "$1" == "issue" && "$2" == "readiness" && -z "$project_wrapper" ]]; then
+        write_issue_defaults_wrapper
+        project_wrapper="$TEST_MOCKBIN/project-wrapper"
+    fi
 
     run env \
         HOME="$TEST_HOME" \
         BASE_HOME="$BASE_REPO_ROOT" \
         BASE_GH_TEST_CWD="$cwd" \
         BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" \
-        BASE_GH_PROJECT_WRAPPER="${BASE_GH_PROJECT_WRAPPER:-}" \
+        BASE_GH_PROJECT_WRAPPER="$project_wrapper" \
         PATH="$TEST_MOCKBIN:$PATH" \
         bash -c '
             cd "$BASE_GH_TEST_CWD"
@@ -580,6 +679,7 @@ run_gh_subcommand() {
     [[ "$output" == *"--assignee <login>"* ]]
     [[ "$output" == *"--no-assignee"* ]]
     [[ "$output" == *"--size <T|S|M|L>"* ]]
+    [[ "$output" == *"sets Effort when project.field_source is issue_fields"* ]]
     [[ "$output" == *"--repo, -R <owner/name>"* ]]
     [[ "$output" == *"the explicit option, GH_REPO, then the origin remote"* ]]
     [[ "$output" == *"Default category: enhancement."* ]]
@@ -639,6 +739,104 @@ run_gh_subcommand() {
     [[ "$output" == *"Project fields: ok"* ]]
     [[ "$output" == *"Labels: enhancement, agent-ready"* ]]
     [[ "$output" == *"Assignees: codeforester"* ]]
+    [[ "$(cat "$TEST_STATE_DIR/gh-args")" != *"issue-field-values"* ]]
+    [[ "$(cat "$TEST_STATE_DIR/gh-args")" != *"issue-fields?per_page=100"* ]]
+}
+
+@test "basectl gh issue readiness requires issue Priority and Effort in issue_fields mode without assuming Risk exists" {
+    local repo
+
+    repo="$TEST_TMPDIR/issue-fields"
+    write_field_source_repo "$repo" issue_fields
+    write_issue_defaults_wrapper
+    write_issue_readiness_gh_mock
+    write_complete_issue_readiness_body
+
+    BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_FIELD_SOURCE=issue_fields BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        BASE_GH_TEST_RISK_FIELD_EXISTS=0 \
+        run_gh_subcommand issue readiness 123 --repo basefoundry/base --project-owner basefoundry --project-number 10
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Project fields: missing Priority, Effort, Risk tier (organization field missing)"* ]]
+}
+
+@test "basectl gh issue readiness requires Risk tier in issue_fields mode once the organization field exists" {
+    local repo
+
+    repo="$TEST_TMPDIR/issue-fields"
+    write_field_source_repo "$repo" issue_fields
+    write_issue_defaults_wrapper
+    write_issue_readiness_gh_mock
+    write_complete_issue_readiness_body
+
+    BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_FIELD_SOURCE=issue_fields BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        BASE_GH_TEST_RISK_FIELD_EXISTS=1 \
+        BASE_GH_TEST_ISSUE_FIELD_VALUES='[{"issue_field_name":"Priority","single_select_option":{"name":"High"}},{"issue_field_name":"Effort","single_select_option":{"name":"Small"}}]' \
+        run_gh_subcommand issue readiness 123 --repo basefoundry/base --project-owner basefoundry --project-number 10
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Project fields: missing Risk tier (issue value missing)"* ]]
+}
+
+@test "basectl gh issue readiness requires Risk tier in project_fields rollback mode once the organization field exists" {
+    local repo
+
+    repo="$TEST_TMPDIR/project-fields"
+    write_field_source_repo "$repo" project_fields
+    write_issue_defaults_wrapper
+    write_issue_readiness_gh_mock
+    write_complete_issue_readiness_body
+
+    BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_FIELD_SOURCE=project_fields BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        BASE_GH_TEST_LEGACY_FIELDS=1 BASE_GH_TEST_RISK_FIELD_EXISTS=1 \
+        run_gh_subcommand issue readiness 123 --repo basefoundry/base --project-owner basefoundry --project-number 10
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Project fields: missing Risk tier (issue value missing)"* ]]
+}
+
+@test "basectl gh issue readiness prefers empty standard fields over populated legacy fields" {
+    local repo="$TEST_TMPDIR/project-fields-with-restored-names"
+
+    write_field_source_repo "$repo" project_fields
+    write_issue_defaults_wrapper
+    write_issue_readiness_gh_mock
+    write_complete_issue_readiness_body
+
+    BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_FIELD_SOURCE=project_fields BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        BASE_GH_TEST_BOTH_FIELDS=1 BASE_GH_TEST_RISK_FIELD_EXISTS=0 \
+        run_gh_subcommand issue readiness 123 --repo basefoundry/base --project-owner basefoundry --project-number 10
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Project fields: missing Priority, Effort, Risk tier (organization field missing)"* ]]
+}
+
+@test "issue readiness reads another repository's field-source config through the Contents API" {
+    write_issue_readiness_gh_mock
+    write_issue_defaults_wrapper
+    cat > "$TEST_MOCKBIN/ruby" <<'EOF'
+#!/usr/bin/env bash
+touch "${BASE_GH_TEST_STATE_DIR:?}/ruby-called"
+exit 99
+EOF
+    chmod +x "$TEST_MOCKBIN/ruby"
+
+    run env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" BASE_GH_TEST_FIELD_SOURCE=issue_fields \
+        BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        PATH="$TEST_MOCKBIN:$TEST_BASH_BIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin" \
+        bash -c '
+            cd "$BASE_HOME"
+            source "$BASE_HOME/base_init.sh"
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh_issue_readiness.sh"
+            base_gh_issue_readiness_field_source_for_repo basefoundry/consumer
+        '
+
+    [ "$status" -eq 0 ]
+    [ "$output" = "issue_fields" ]
+    [[ "$(cat "$TEST_STATE_DIR/gh-args")" == *"repos/basefoundry/consumer/contents/.github/base-project.yml"* ]]
+    [ ! -e "$TEST_STATE_DIR/ruby-called" ]
 }
 
 @test "basectl gh issue readiness paginates Project items through the REST API" {
@@ -699,7 +897,7 @@ run_gh_subcommand() {
 
     [ "$status" -eq 1 ]
     [[ "$output" == *"Issue #123 readiness: not ready"* ]]
-    [[ "$output" == *"Project fields: missing Size, Initiative"* ]]
+    [[ "$output" == *"Project fields: missing Initiative, Size"* ]]
     [[ "$output" == *"Fix hint: set missing Project fields before assigning implementation work."* ]]
 }
 
@@ -771,6 +969,7 @@ run_gh_subcommand() {
 
     [ "$status" -eq 0 ]
     [[ "$output" == *"basectl gh project doctor --project <title>"* ]]
+    [[ "$output" == *"basectl gh project views --project <title>"* ]]
     [[ "$output" == *"basectl gh project configure --project <title>"* ]]
     [[ "$output" == *"basectl gh project issue set-fields <number>"* ]]
     [[ "$output" == *"Project operations delegate to Base's Python Project engine."* ]]
@@ -792,8 +991,15 @@ run_gh_subcommand() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"basectl gh project doctor --project <title> [options]"* ]]
     [[ "$output" == *"--schema base-project"* ]]
+    [[ "$output" == *"--config <path>"* ]]
     [[ "$output" != *"--dry-run"* ]]
     [[ "$output" != *"basectl gh project configure"* ]]
+
+    run_basectl gh project views --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]"* ]]
+    [[ "$output" == *"--write            Create missing views and issue fields"* ]]
+    [[ "$output" == *"--journal <path>   Append-only JSONL recovery journal"* ]]
 
     run_basectl gh branch stale --help
     [ "$status" -eq 0 ]
@@ -1127,6 +1333,86 @@ EOF
     [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project issue set-fields 52 --project bankbuddy --owner codeforester --repo codeforester/bankbuddy --config $repo_root/.github/base-project.yml --size T" ]
 }
 
+@test "basectl gh issue create reports explicit issue-field overrides" {
+    local repo
+    local repo_root
+
+    repo="$TEST_TMPDIR/bankbuddy"
+    init_git_repo "$repo"
+    repo_root="$(cd "$repo" && pwd -P)"
+    git -C "$repo" remote add origin git@github.com:codeforester/bankbuddy.git
+    mkdir -p "$repo/.github"
+    cat > "$repo/.github/base-project.yml" <<'EOF'
+project:
+  field_source: issue_fields
+  issue_defaults:
+    status: Backlog
+    priority: Medium
+    effort: Small
+EOF
+    cat > "$TEST_MOCKBIN/gh" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$*" == "auth status -h github.com" ]]; then
+    exit 0
+fi
+printf '%s\n' "$*" > "${BASE_GH_TEST_STATE_DIR:?}/gh-args"
+if [[ "$1" == "issue" && "$2" == "create" ]]; then
+    printf 'https://github.com/codeforester/bankbuddy/issues/53\n'
+fi
+EOF
+    chmod +x "$TEST_MOCKBIN/gh"
+    cat > "$TEST_MOCKBIN/project-wrapper" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$*" == *" base_github_projects project issue defaults "* ]]; then
+    printf 'field_source\tissue_fields\n'
+    printf 'status\tBacklog\n'
+    printf 'priority\tMedium\n'
+    printf 'effort\tSmall\n'
+    printf 'area\tProduct\n'
+    printf 'initiative\tAdoption Polish\n'
+    exit 0
+fi
+printf '%s\n' "$*" > "${BASE_GH_TEST_STATE_DIR:?}/wrapper-args"
+EOF
+    chmod +x "$TEST_MOCKBIN/project-wrapper"
+
+    run env \
+        HOME="$TEST_HOME" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" \
+        BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        PATH="$TEST_MOCKBIN:$PATH" \
+        bash -c '
+            cd "$1"
+            source "$BASE_HOME/base_init.sh"
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
+            base_gh_subcommand_main issue create --category enhancement --title "Fix typo" --priority P1 --size L
+        ' bash "$repo"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"https://github.com/codeforester/bankbuddy/issues/53"* ]]
+    [[ "$output" == *"Project 'bankbuddy': Status=Backlog, Priority=High, Effort=Large, Area=Product, Initiative=Adoption Polish applied."* ]]
+    [ "$(cat "$TEST_STATE_DIR/gh-args")" = "issue create --title Fix typo --label enhancement --repo codeforester/bankbuddy" ]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project issue set-fields 53 --project bankbuddy --owner codeforester --repo codeforester/bankbuddy --config $repo_root/.github/base-project.yml --size L --priority P1" ]
+
+    run env \
+        HOME="$TEST_HOME" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" \
+        BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        PATH="$TEST_MOCKBIN:$PATH" \
+        bash -c '
+            cd "$1"
+            source "$BASE_HOME/base_init.sh"
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
+            base_gh_subcommand_main issue create --category enhancement --title "Fix typo" --priority High --effort Large
+        ' bash "$repo"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Project 'bankbuddy': Status=Backlog, Priority=High, Effort=Large, Area=Product, Initiative=Adoption Polish applied."* ]]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project issue set-fields 53 --project bankbuddy --owner codeforester --repo codeforester/bankbuddy --config $repo_root/.github/base-project.yml --priority High --effort Large" ]
+}
+
 @test "basectl gh issue create warns when project metadata update fails" {
     local repo
     local repo_root
@@ -1206,6 +1492,7 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"Usage:"* ]]
     [[ "$output" == *"basectl gh issue create"* ]]
+    [[ "$output" == *"sets Effort when project.field_source is issue_fields"* ]]
     [[ "$output" != *"GitHub CLI authentication is not ready."* ]]
     [[ "$output" != *"unexpected gh args"* ]]
 }
@@ -1266,6 +1553,32 @@ EOF
 
     [ "$status" -eq 0 ]
     [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project configure --project base-bash-libs --owner basefoundry --repo basefoundry/base-bash-libs --config $config_path" ]
+
+    run env \
+        HOME="$TEST_HOME" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_CACHE_DIR="$TEST_TMPDIR/cache" \
+        BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" \
+        BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        PATH="$TEST_MOCKBIN:$TEST_BASH_BIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin" \
+        "$BASE_REPO_ROOT/bin/basectl" gh project doctor \
+        --project base-bash-libs --owner basefoundry --config "$config_path"
+
+    [ "$status" -eq 0 ]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project doctor --project base-bash-libs --owner basefoundry --config $config_path" ]
+
+    run env \
+        HOME="$TEST_HOME" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_CACHE_DIR="$TEST_TMPDIR/cache" \
+        BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" \
+        BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+        PATH="$TEST_MOCKBIN:$TEST_BASH_BIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin" \
+        "$BASE_REPO_ROOT/bin/basectl" gh project views \
+        --project base-bash-libs --owner basefoundry --config "$config_path"
+
+    [ "$status" -eq 0 ]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project views --project base-bash-libs --owner basefoundry --config $config_path" ]
 }
 
 @test "basectl forwards project issue config to the Python Project engine" {
@@ -1394,7 +1707,42 @@ EOF
 
     [ "$status" -eq 0 ]
     [[ "$output" == *"Project status: In Progress (verified for issue #117)."* ]]
-    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project issue set-fields 117 --project base --owner basefoundry --repo basefoundry/base --status In Progress" ]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project issue set-fields 117 --project base --owner basefoundry --repo basefoundry/base --status In Progress --no-defaults" ]
+}
+
+@test "basectl gh issue start uses configured source and fills an empty Start date" {
+    local config_path repo
+
+    repo="$TEST_TMPDIR/repo"
+    init_git_repo "$repo"
+    add_github_origin "$repo"
+    mkdir -p "$repo/.github"
+    cat > "$repo/.github/base-project.yml" <<'EOF'
+project:
+  field_source: issue_fields
+  issue_defaults:
+    priority: Medium
+    effort: Small
+EOF
+    printf 'hello\n' > "$repo/README.md"
+    commit_all "$repo" "Initial commit"
+    write_branch_issue_gh_mock
+    cat > "$TEST_MOCKBIN/project-wrapper" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$*" == *" project issue defaults "* ]]; then
+    printf 'field_source\tissue_fields\n'
+    exit 0
+fi
+printf '%s\n' "$*" > "${BASE_GH_TEST_STATE_DIR:?}/wrapper-args"
+exit 0
+EOF
+    chmod +x "$TEST_MOCKBIN/project-wrapper"
+    config_path="$(git -C "$repo" rev-parse --show-toplevel)/.github/base-project.yml"
+
+    BASE_GH_TEST_CWD="$repo" run_gh_subcommand issue start 117
+
+    [ "$status" -eq 0 ]
+    [ "$(cat "$TEST_STATE_DIR/wrapper-args")" = "--project base base_github_projects project issue set-fields 117 --project base --owner basefoundry --repo basefoundry/base --status In Progress --no-defaults --config $config_path --start-date-today-if-empty" ]
 }
 
 @test "basectl gh issue start blocks the worktree handoff when Project status fails" {
@@ -2065,4 +2413,40 @@ EOF
     [[ "$output" == *"basectl gh pr create"* ]]
     [[ "$output" != *"GitHub CLI authentication is not ready."* ]]
     [[ "$output" != *"unexpected gh args"* ]]
+}
+
+
+@test "basectl gh issue readiness resolves every field-identity fixture in unset and project_fields modes" {
+    local mode case_name repo
+    write_issue_defaults_wrapper
+    write_issue_readiness_gh_mock
+    write_complete_issue_readiness_body
+    for mode in unset project_fields; do
+        repo="$TEST_TMPDIR/identity-$mode"
+        if [[ "$mode" == unset ]]; then
+            write_field_source_repo "$repo" ""
+        else
+            write_field_source_repo "$repo" "$mode"
+        fi
+        git -C "$repo" remote add origin https://github.com/basefoundry/base.git
+        for case_name in A1 A2 A2-synthetic B1 B2 C D1 D2 M; do
+            BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_FIELD_SOURCE="$mode" \
+                BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper" \
+                BASE_GH_TEST_IDENTITY_CASE="$case_name" \
+                BASE_GH_TEST_IDENTITY_FIXTURES="$BASE_REPO_ROOT/tests/fixtures/project-field-identity.json" \
+                BASE_GH_TEST_RISK_FIELD_EXISTS=1 \
+                BASE_GH_TEST_ISSUE_FIELD_VALUES='[{"issue_field_name":"Risk tier","single_select_option":{"name":"Low"}}]' \
+                run_gh_subcommand issue readiness 123 --repo basefoundry/base --project-owner basefoundry --project-number 10 --format json
+            case "$case_name" in
+                C|D1|D2)
+                    [ "$status" -eq 1 ]
+                    jq -e '.data.project.missing_fields | index("Priority") != null' <<<"$output" >/dev/null
+                    ;;
+                *)
+                    [ "$status" -eq 0 ] || { printf '%s/%s: %s\n' "$mode" "$case_name" "$output" >&2; return 1; }
+                    jq -e '.data.project.fields.priority == "P2" and .data.project.fields.size == "S"' <<<"$output" >/dev/null || { printf '%s\n' "$output" >&2; return 1; }
+                    ;;
+            esac
+        done
+    done
 }

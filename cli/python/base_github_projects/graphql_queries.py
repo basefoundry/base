@@ -7,14 +7,29 @@ query($id: ID!) {
       fields(first: 50) {
         nodes {
           __typename
-          ... on ProjectV2Field { id name dataType }
+          ... on ProjectV2Field { id databaseId name dataType isIssueField }
           ... on ProjectV2SingleSelectField {
             id
+            databaseId
             name
             dataType
+            isIssueField
             options { id name color description }
           }
         }
+      }
+    }
+  }
+}
+"""
+
+FETCH_PROJECT_WORKFLOWS = """
+query($id: ID!, $cursor: String) {
+  node(id: $id) {
+    ... on ProjectV2 {
+      workflows(first: 100, after: $cursor) {
+        nodes { name enabled }
+        pageInfo { hasNextPage endCursor }
       }
     }
   }
@@ -25,12 +40,45 @@ FETCH_PROJECT_VIEWS = """
 query($id: ID!) {
   node(id: $id) {
     ... on ProjectV2 {
-      views(first: 20) {
-        nodes { name layout }
+      url
+      views(first: 100) {
+        nodes {
+          id
+          number
+          name
+          layout
+          filter
+          configuration {
+            visibleFields(first: 50) {
+              nodes {
+                ...ViewFieldIdentity
+              }
+            }
+          }
+          groupByFields(first: 10) {
+            nodes {
+              ...ViewFieldIdentity
+            }
+          }
+          verticalGroupByFields(first: 10) {
+            nodes {
+              ...ViewFieldIdentity
+            }
+          }
+          sortByFields(first: 10) {
+            nodes {
+              direction
+              field {
+                ...ViewFieldIdentity
+              }
+            }
+          }
+        }
       }
     }
   }
 }
+fragment ViewFieldIdentity on ProjectV2FieldCommon { id name isIssueField }
 """
 
 CREATE_PROJECT = """
@@ -100,6 +148,32 @@ mutation($fieldId: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]) {
 }
 """
 
+CREATE_PROJECT_ISSUE_FIELD = """
+mutation($projectId: ID!, $issueFieldId: ID!) {
+  createProjectV2IssueField(input: {projectId: $projectId, issueFieldId: $issueFieldId}) {
+    projectV2Field {
+      ... on ProjectV2FieldCommon { id name isIssueField }
+    }
+  }
+}
+"""
+
+UPDATE_PROJECT_VIEW = """
+mutation($input: UpdateProjectV2ViewInput!) {
+  updateProjectV2View(input: $input) {
+    projectV2View { id name layout filter }
+  }
+}
+"""
+
+DELETE_PROJECT_VIEW = """
+mutation($viewId: ID!) {
+  deleteProjectV2View(input: {viewId: $viewId}) {
+    projectV2View { id }
+  }
+}
+"""
+
 FETCH_ISSUE_ID = """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -154,7 +228,52 @@ query($projectId: ID!, $cursor: String) {
               __typename
               ... on ProjectV2ItemFieldSingleSelectValue {
                 name
-                field { ... on ProjectV2SingleSelectField { name } }
+                field { ... on ProjectV2SingleSelectField { id name isIssueField } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+FETCH_PROJECT_ISSUE_ITEMS_WITH_ISSUE_FIELDS = """
+query($projectId: ID!, $cursor: String) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      items(first: 100, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id
+          content {
+            ... on Issue {
+              id
+              number
+              title
+              repository { nameWithOwner }
+              issueFieldValues(first: 100) {
+                nodes {
+                  __typename
+                  ... on IssueFieldSingleSelectValue {
+                    name
+                    field { ... on IssueFieldSingleSelect { name } }
+                  }
+                  ... on IssueFieldDateValue {
+                    value
+                    field { ... on IssueFieldDate { name } }
+                  }
+                }
+              }
+            }
+          }
+          fieldValues(first: 50) {
+            nodes {
+              __typename
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                name
+                field { ... on ProjectV2SingleSelectField { id name isIssueField } }
               }
             }
           }
@@ -193,7 +312,7 @@ query($projectId: ID!) {
               __typename
               ... on ProjectV2ItemFieldSingleSelectValue {
                 name
-                field { ... on ProjectV2SingleSelectField { name } }
+                field { ... on ProjectV2SingleSelectField { id name isIssueField } }
               }
             }
           }

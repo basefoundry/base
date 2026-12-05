@@ -919,18 +919,30 @@ _base_basectl_completion() {
                     ;;
                 project)
                     if ((COMP_CWORD == 3)); then
-                        _base_basectl_completion_compgen "doctor configure issue" "$cur"
+                        _base_basectl_completion_compgen "doctor views configure issue" "$cur"
                     else
                         case "${COMP_WORDS[3]:-}" in
                         doctor)
-                            _base_basectl_completion_compgen "--project --owner --schema -h --help" "$cur"
+                            _base_basectl_completion_compgen "--project --owner --schema --config -h --help" "$cur"
                             ;;
                         configure)
                             _base_basectl_completion_compgen "--project --owner --schema --config --copy-fields-from --initiative-option --repo --replace-project --dry-run -h --help" "$cur"
                             ;;
+                        views)
+                            if [[ "${COMP_WORDS[COMP_CWORD - 1]:-}" == "--journal" ]]; then
+                                local candidate
+                                while IFS= read -r candidate; do
+                                    COMPREPLY+=("$candidate")
+                                done < <(compgen -f -- "$cur")
+                            else
+                                _base_basectl_completion_compgen "--project --owner --config --write --recreate --journal -h --help" "$cur"
+                            fi
+                            ;;
                         issue)
                             if ((COMP_CWORD == 4)); then
-                                _base_basectl_completion_compgen "set-fields" "$cur"
+                                _base_basectl_completion_compgen "set-fields copy-fields" "$cur"
+                            elif [[ "${COMP_WORDS[4]:-}" == copy-fields ]]; then
+                                _base_basectl_completion_compgen "--project --owner --direction --write --export -h --help" "$cur"
                             else
                                 _base_basectl_completion_compgen "--repo --project --owner --config --allow-cross-repo --status --priority --area --initiative --size --dry-run -h --help" "$cur"
                             fi

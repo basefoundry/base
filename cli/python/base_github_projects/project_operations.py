@@ -13,9 +13,11 @@ from .project_model import OwnerInfo
 from .project_model import ProjectArguments
 from .project_model import ProjectField
 from .project_model import ProjectInfo
+from .project_model import ProjectIssueData
 from .project_model import ProjectItemState
 from .project_model import ProjectSchema
 from .project_model import ProjectView
+from .project_model import ProjectWorkflow
 from .project_model import SelectFieldSpec
 
 
@@ -66,11 +68,17 @@ class ProjectOperations:
     copy_missing_project_item_fields: Callable[[str, str], FieldCopySummary]
     copy_template_project: Callable[[str, str, str], ProjectInfo]
     create_project: Callable[[str, str], ProjectInfo]
+    create_project_issue_field: Callable[[str, str], None]
+    create_project_view: Callable[[ProjectInfo, dict[str, object]], dict[str, object]]
     create_single_select_field: Callable[[str, SelectFieldSpec], None]
     fetch_issue_id: Callable[[str, str, int], str]
     fetch_project_fields: Callable[[str], tuple[ProjectField, ...]]
+    fetch_project_issue_items: Callable[[str], tuple[ProjectIssueData, ...]]
+    organization_issue_field_ids: Callable[[str], dict[str, int]]
+    organization_issue_field_node_ids: Callable[[str], dict[str, str]]
     fetch_project_repository_names: Callable[[str], set[str]]
     fetch_project_views: Callable[[str], tuple[ProjectView, ...]]
+    fetch_project_workflows: Callable[[str], tuple[ProjectWorkflow, ...]]
     find_owner_and_project: Callable[[str, str], OwnerInfo]
     find_project_item_id: Callable[[str, str], str | None]
     find_project_item_state: Callable[[str, str], ProjectItemState | None]
@@ -79,12 +87,15 @@ class ProjectOperations:
     missing_option_names: Callable[[ProjectField, SelectFieldSpec], tuple[str, ...]]
     project_config_for_args: Callable[[ProjectArguments], ProjectConfig]
     project_field_defaults_for_config: Callable[[ProjectConfig], dict[str, str]]
+    read_issue_field_values: Callable[[str, str, int], dict[str, str]]
     require_owner: Callable[[ProjectArguments], str]
     require_repo: Callable[[ProjectArguments], str]
     resolve_issue_field_updates: ResolveIssueFieldUpdates
-    schema_for_args: Callable[[ProjectArguments], ProjectSchema]
     split_repo: Callable[[str], tuple[str, str]]
     update_item_field: Callable[[str, str, FieldUpdate], None]
+    write_issue_field_values: Callable[..., None]
     update_project: UpdateProject
+    update_project_view: Callable[[str, dict[str, object]], None]
+    delete_project_view: Callable[[str], None]
     update_single_select_field: Callable[[ProjectField, SelectFieldSpec], None]
     verify_standard_template_views: Callable[[tuple[ProjectView, ...]], None]
