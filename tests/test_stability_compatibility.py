@@ -185,6 +185,22 @@ def test_schema_field_removal_is_breaking() -> None:
     assert any("schemas.workspace-update.json.properties" in error for error in errors)
 
 
+def test_workspace_test_blocked_count_removal_is_breaking() -> None:
+    reference = load_fixture(CURRENT_FIXTURE)
+    actual = {**reference, "schemas": compatibility.extract_schemas(REPO_ROOT)}
+    counts = actual["schemas"]["workspace-test.json"]["$defs"]["counts"]
+    del counts["properties"]["blocked"]
+    counts["required"].remove("blocked")
+
+    errors = compatibility.compare_snapshots(reference, actual)
+
+    for node in ("properties", "required"):
+        assert (
+            f"schemas.workspace-test.json.$defs.counts.{node}: removed stable field 'blocked'"
+            in errors
+        )
+
+
 def test_schema_additional_properties_tightening_is_breaking() -> None:
     reference = {"type": "object", "additionalProperties": True}
     actual = {"type": "object", "additionalProperties": False}
