@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Make agents responsible for the owned PR-review lifecycle, durable review
+  roots and attended cleanup reporting. Record #2752's reviewed legacy-ref
+  evidence and separate maintainer-directed migration gate; S1 deletes no
+  legacy refs. Breaking / action required: no.
 - Document the GitHub Actions event policy and dispatch fallback required for
   Issue Branch Policy in public repositories. Breaking / action required: yes,
   for public repositories.
