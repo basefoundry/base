@@ -2814,6 +2814,9 @@
       "$defs": {
         "counts": {
           "properties": {
+            "blocked": {
+              "type": "integer"
+            },
             "failed": {
               "type": "integer"
             },
@@ -2828,6 +2831,7 @@
             }
           },
           "required": [
+            "blocked",
             "failed",
             "not_run",
             "passed",

@@ -54,6 +54,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Stability compatibility: re-enroll the existing required workspace-test
+  counts.blocked field in the Stable schema baseline after #2709 dropped it;
+  the field is unchanged and needs no migration. Breaking / action required: no.
 - Report a non-uv project venv's Python major.minor change as `BASE-P050` in
   workspace check and doctor when `--verify-project-runtime` is requested, with
   recreate guidance and dependent pip artifacts left unverified. Preserve static
