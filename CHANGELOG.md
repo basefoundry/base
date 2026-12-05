@@ -58,6 +58,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Preserve the existing review checkout when `basectl gh review fetch --refresh`
+  fails, validating the fetched head before replacement and restoring the old
+  checkout after local failures. Breaking / action required: no.
 - Show `--no-defaults` in all `set-fields` usage lines and explain how
   configured defaults can replace existing field values in its help.
   Breaking / action required: no.
