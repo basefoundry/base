@@ -250,3 +250,31 @@ run_admin() {
     [ "$status" -eq 0 ]
     cmp <(sort "$TEST_ROOT/original-shells") <(sort "$TEST_ROOT/dscl-state")
 }
+
+@test "macOS matrix admin dry runs explain root-only saved state instead of calling it invalid" {
+    if [[ "$(/usr/bin/id -u)" -eq 0 ]]; then
+        skip "root can read a mode 000 state file"
+    fi
+    write_stub_commands
+    run_admin
+    [ "$status" -eq 0 ]
+    cp "$STATE_FILE" "$TEST_ROOT/valid-state"
+    chmod 000 "$STATE_FILE"
+
+    local action
+    for action in preview-apply preview-remove; do
+        case "$action" in
+            preview-apply) run_admin --dry-run ;;
+            preview-remove) run_admin --remove --dry-run ;;
+        esac
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"Cannot read matrix state at '$STATE_FILE'"* ]]
+        [[ "$output" == *"rerun with sudo"* ]]
+        [[ "$output" != *"Invalid or incomplete matrix state"* ]]
+        [[ "$output" != *"can't open file"* ]]
+        [[ "$output" != *"DRY-RUN:"* ]]
+    done
+
+    chmod 600 "$STATE_FILE"
+    cmp "$STATE_FILE" "$TEST_ROOT/valid-state"
+}

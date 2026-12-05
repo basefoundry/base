@@ -26,7 +26,8 @@ Configure or remove the local four-account macOS install-matrix contract.
 
 The normal action writes a scoped sudoers drop-in, registers the Homebrew Bash
 login shell, and sets the two Bash matrix accounts to that shell. --dry-run
-prints the planned actions without requiring root or changing the machine.
+prints the planned actions without changing the machine. It needs no root until
+setup has saved its root-only state; after that, run dry runs with sudo too.
 --remove restores the login shells and removes only state recorded by this
 script.
 EOF
@@ -112,6 +113,13 @@ state_user_shell() {
         }
         END {if (!found) exit 1}
     ' "$MATRIX_STATE_FILE"
+}
+
+require_readable_state() {
+    # Setup saves root-only state, so a later non-root dry run cannot read it.
+    # Say that plainly instead of reporting the state as invalid.
+    [[ -L "$MATRIX_STATE_FILE" || -r "$MATRIX_STATE_FILE" ]] && return 0
+    fail "Cannot read matrix state at '$MATRIX_STATE_FILE'; it is root-only after setup, so rerun with sudo (dry runs too)."
 }
 
 validate_state() {
@@ -200,6 +208,7 @@ write_sudoers() {
 configure() {
     local user desired current
     if [[ -e "$MATRIX_STATE_FILE" || -L "$MATRIX_STATE_FILE" ]]; then
+        require_readable_state || return 1
         validate_state "$MATRIX_STATE_FILE" || return 1
         MATRIX_BASH_PATH="$(state_value bash_path)" || return 1
     fi
@@ -249,6 +258,7 @@ remove_configuration() {
         log "No matrix state exists at $MATRIX_STATE_FILE; nothing to remove."
         return 0
     fi
+    require_readable_state || return 1
     validate_state "$MATRIX_STATE_FILE" || return 1
     MATRIX_BASH_PATH="$(state_value bash_path)" || return 1
     if ((is_dry_run)); then

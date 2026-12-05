@@ -122,7 +122,8 @@ versioned scenarios through `sudo -n -u <matrix-account> -i`. Admin setup publis
 complete, validated rollback state atomically before changing configuration.
 Setup and removal reject invalid saved state, including during dry runs; recover
 original values from trusted records rather than guessing from configured
-accounts. Scenario working directories stay inside the checkout and are applied
+accounts. The saved state is root-only, so dry runs after setup need sudo.
+Scenario working directories stay inside the checkout and are applied
 after login-shell startup.
 All four accounts must be able to read and enter the checkout and traverse its
 parents. Runas is checked without entering the checkout; a separate checkout

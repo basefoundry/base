@@ -22,6 +22,10 @@ Review the machine changes first:
 ./tools/macos_matrix_admin.sh --dry-run
 ```
 
+The dry run needs no root before the first setup. Setup saves root-only
+rollback state, so later dry runs, including `--remove --dry-run`, must run with
+`sudo`; without it the script stops and says so.
+
 The applying command must run with administrator privileges. It:
 
 - writes `/etc/sudoers.d/base-macos-install-matrix`, scoped to the current
@@ -47,7 +51,10 @@ Setup captures and validates all four original login shells and the rollback
 metadata before changing account or system configuration. It writes a private
 temporary state file and atomically renames the complete snapshot into place
 with mode `0600`. A failed capture or publication leaves configuration unchanged,
-so a later retry can capture the original state.
+so a later retry can capture the original state. Setup records the shells it
+finds on its first run: if the matrix accounts were changed by hand before that,
+put back their original shells first, or `--remove` will restore the hand-made
+settings.
 
 Both setup and removal, including their dry runs, reject incomplete or invalid
 saved state before making changes. If an existing state file is rejected,
