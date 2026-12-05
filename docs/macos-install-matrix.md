@@ -64,8 +64,13 @@ Run the trivial contract in all four cells:
 ```
 
 The runner performs a non-interactive `sudo -n -u <account> -i` preflight before
-running scenario steps. It refuses accounts outside the fixed matrix and
-blocks before scenario execution when passwordless runas is unavailable. A
+running scenario steps. This checks runas without entering the checkout; an
+unavailable passwordless runas rule blocks with `matrix.runas.unavailable`.
+All four matrix accounts must be able to read and enter the checkout, including
+traversing its parent directories. A separate built-in checkout precondition
+blocks with `matrix.checkout.inaccessible` and names the checkout path when
+access fails. Use a checkout outside private `0700` parent directories.
+The runner refuses accounts outside the fixed matrix. A
 scenario is validated against
 [`macos-matrix-scenario.json`](schemas/macos-matrix-scenario.json) before it is
 accepted or run. It contains a version, preconditions, ordered steps, expected
@@ -74,6 +79,13 @@ working directory relative to the Base checkout. The runner applies that
 directory after the login shell changes to the matrix account's home, and
 rejects paths that resolve outside the checkout. Commands are argument arrays
 rather than shell strings.
+
+On timeout, the runner sends SIGTERM to sudo so it can forward the signal to
+the matrix command, then waits up to 10 seconds before using SIGKILL. If the
+SIGKILL fallback is needed, the step's `error` warns that processes may still
+be running in the matrix account. Partial stdout and stderr are redacted and
+saved in the step log. Output collection after SIGKILL is also bounded, because
+a surviving command can keep the output pipes open.
 
 Cells run serially because scenario commands can mutate shared resources such
 as the Homebrew prefix or the checkout, even though each cell uses a different

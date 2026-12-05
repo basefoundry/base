@@ -15,11 +15,13 @@ from typing import Any, Sequence
 
 import base_cli
 import jsonschema
+from base_setup.process import decode_subprocess_output
 from base_setup.process import redact_command_argv
 from base_setup.process import redact_command_output
 
 
 SCHEMA_VERSION = 1
+TIMEOUT_TERMINATE_GRACE_SECONDS = 10
 MATRIX_CELLS: dict[str, dict[str, str]] = {
     "source-bash": {"account": "base-source-bash", "route": "source", "shell": "bash"},
     "source-zsh": {"account": "base-source-zsh", "route": "source", "shell": "zsh"},
@@ -74,6 +76,7 @@ class StepExecution:
     failure_status: str = "failed"
     failure_message: str | None = None
     failure_finding_id: str | None = None
+    use_checkout_cwd: bool = True
 
 
 @dataclass(frozen=True)
@@ -312,45 +315,58 @@ def _validate_scenario_cwds(scenario: Scenario, repo_root: Path) -> None:
         _resolve_step_cwd(repo_root, step)
 
 
+def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[subprocess.CompletedProcess[str], str]:
+    error = ""
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            error = f"step timed out after {timeout_seconds:g} seconds"
+            # sudo can forward SIGTERM to the matrix command, but cannot forward SIGKILL.
+            process.terminate()
+            try:
+                stdout, stderr = process.communicate(timeout=TIMEOUT_TERMINATE_GRACE_SECONDS)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                error += "; SIGKILL fallback was needed; processes may still be running in the matrix account"
+                try:
+                    stdout, stderr = process.communicate(timeout=TIMEOUT_TERMINATE_GRACE_SECONDS)
+                except subprocess.TimeoutExpired as exc:
+                    # A surviving command may still hold sudo's output pipes open.
+                    stdout = decode_subprocess_output(exc.output)
+                    stderr = decode_subprocess_output(exc.stderr)
+        return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), error
+
+
 def _run_step(
     step: Step,
     execution: StepExecution,
     log_name: str,
 ) -> tuple[dict[str, Any], bool]:
-    cwd = _resolve_step_cwd(execution.repo_root, step)
-    command = [
-        "sudo",
-        "-n",
-        "-u",
-        execution.user,
-        "-i",
-        "--",
-        "/bin/sh",
-        "-c",
-        'cd "$1" && shift && exec "$@"',
-        "base-matrix-step",
-        str(cwd),
-        *step.command,
-    ]
+    command = ["sudo", "-n", "-u", execution.user, "-i", "--"]
+    if execution.use_checkout_cwd:
+        cwd = _resolve_step_cwd(execution.repo_root, step)
+        # Braces keep sudo -i's login shell from expanding $1 before /bin/sh sees it.
+        command.extend([
+            "/bin/sh", "-c", 'cd -- "${1}" && shift && exec "$@"', "base-matrix-step", str(cwd),
+        ])
+    command.extend(step.command)
     started = time.monotonic()
     try:
-        result = subprocess.run(
-            command,
-            check=False,
-            capture_output=True,
-            text=True,
-            cwd=cwd,
-            timeout=step.timeout_seconds,
-        )
+        result, timeout_error = _execute_command(command, step.timeout_seconds)
         duration_ms = int((time.monotonic() - started) * 1000)
-        passed, assertion_failures = _assert_step(step, result)
+        if timeout_error:
+            passed, assertion_failures = False, ["timeout"]
+            error = f"{execution.failure_message}: {timeout_error}" if execution.failure_message else timeout_error
+        else:
+            passed, assertion_failures = _assert_step(step, result)
+            error = "" if passed else (execution.failure_message or "")
         status = "passed" if passed else execution.failure_status
         extra_findings = (
             [f"matrix.{step.step_id}.{failure}" for failure in assertion_failures]
             if execution.failure_finding_id is None or passed
             else [execution.failure_finding_id]
         )
-        error = "" if passed else (execution.failure_message or "")
         log_path = execution.output_dir / log_name
         _log_step(log_path, command, result, error)
         return (
@@ -359,7 +375,7 @@ def _run_step(
                 StepOutcome(
                     command,
                     str(log_path.relative_to(execution.output_dir)),
-                    result,
+                    None if timeout_error else result,
                     duration_ms,
                     status,
                     extra_findings,
@@ -367,26 +383,6 @@ def _run_step(
                 ),
             ),
             passed,
-        )
-    except subprocess.TimeoutExpired:
-        duration_ms = int((time.monotonic() - started) * 1000)
-        log_path = execution.output_dir / log_name
-        error = execution.failure_message or f"step timed out after {step.timeout_seconds:g} seconds"
-        _log_step(log_path, command, None, error)
-        return (
-            _step_result(
-                step,
-                StepOutcome(
-                    command,
-                    str(log_path.relative_to(execution.output_dir)),
-                    None,
-                    duration_ms,
-                    execution.failure_status,
-                    [execution.failure_finding_id or f"matrix.{step.step_id}.timeout"],
-                    error,
-                ),
-            ),
-            False,
         )
     except OSError as exc:
         duration_ms = int((time.monotonic() - started) * 1000)
@@ -419,12 +415,31 @@ def _runas_preflight(execution: StepExecution) -> tuple[dict[str, Any], bool]:
         failure_status="blocked",
         failure_message="passwordless sudo runas is unavailable for this matrix account",
         failure_finding_id="matrix.runas.unavailable",
+        use_checkout_cwd=False,
     )
     return _run_step(
         step,
         preflight,
         "logs/00-runas.log",
     )
+
+
+def _checkout_preflight(execution: StepExecution) -> tuple[dict[str, Any], bool]:
+    step = Step(
+        "checkout",
+        ("/bin/sh", "-c", 'test -r "${1}" && cd -- "${1}"', "base-matrix-checkout", str(execution.repo_root)),
+        0, (), (), (), (), (), 30.0, None,
+    )
+    preflight = StepExecution(
+        execution.user,
+        execution.repo_root,
+        execution.output_dir,
+        failure_status="blocked",
+        failure_message=f"matrix account cannot read and enter checkout '{execution.repo_root}'",
+        failure_finding_id="matrix.checkout.inaccessible",
+        use_checkout_cwd=False,
+    )
+    return _run_step(step, preflight, "logs/00-checkout.log")
 
 
 def _run_cell(scenario: Scenario, cell: str, context: RunContext) -> tuple[dict[str, Any], bool]:
@@ -436,12 +451,14 @@ def _run_cell(scenario: Scenario, cell: str, context: RunContext) -> tuple[dict[
     execution = StepExecution(account, context.repo_root, cell_dir)
     precondition_results: list[dict[str, Any]] = []
     step_results: list[dict[str, Any]] = []
-    runas_result, runas_ok = _runas_preflight(execution)
-    precondition_results.append(runas_result)
     status = "passed"
-    if not runas_ok:
-        status = "blocked"
-    else:
+    for preflight in (_runas_preflight, _checkout_preflight):
+        result, passed = preflight(execution)
+        precondition_results.append(result)
+        if not passed:
+            status = "blocked"
+            break
+    if status == "passed":
         for index, step in enumerate(scenario.preconditions, start=1):
             log_name = f"logs/{index:02d}-precondition-{step.step_id}.log"
             result, passed = _run_step(step, execution, log_name)

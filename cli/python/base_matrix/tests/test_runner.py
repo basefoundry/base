@@ -2,15 +2,22 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import stat
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import jsonschema
+import pytest
 from base_matrix.runner import Step
 from base_matrix.runner import StepExecution
+from base_matrix.runner import RunContext
+from base_matrix.runner import TIMEOUT_TERMINATE_GRACE_SECONDS
+from base_matrix.runner import _run_cell
 from base_matrix.runner import _run_step
+from base_matrix.runner import load_scenario
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -31,11 +38,37 @@ def _environment(stub_dir: Path) -> dict[str, str]:
 def _write_sudo_stub(directory: Path) -> None:
     script = directory / "sudo"
     script.write_text(
-        "#!/bin/sh\n"
-        "if [ \"${BASE_MATRIX_STUB_MODE:-pass}\" = blocked ]; then exit 1; fi\n"
-        "while [ \"$1\" != \"--\" ]; do shift; done\n"
-        "shift\n"
-        "exec \"$@\"\n",
+        f"#!{sys.executable}\n" + r'''
+import os
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+if os.environ.get("BASE_MATRIX_STUB_MODE") == "blocked":
+    sys.exit(1)
+arguments = sys.argv[sys.argv.index("--") + 1:]
+# sudo -i escapes arguments, then gives one command string to the login shell.
+command = " ".join(re.sub(r"([^A-Za-z0-9_$-])", r"\\\1", arg) for arg in arguments)
+home = Path(__file__).parent / "home"
+home.mkdir(exist_ok=True)
+os.chdir(home)
+child = subprocess.Popen(["/bin/sh", "-c", command], start_new_session=True)
+
+def forward_signal(signum, _frame):
+    try:
+        os.killpg(child.pid, signum)
+    except ProcessLookupError:
+        pass
+
+for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    signal.signal(signum, forward_signal)
+if pid_file := os.environ.get("BASE_MATRIX_STUB_PID_FILE"):
+    Path(pid_file).write_text(str(child.pid), encoding="utf-8")
+returncode = child.wait()
+sys.exit(returncode if returncode >= 0 else 128 - returncode)
+''',
         encoding="utf-8",
     )
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
@@ -242,7 +275,33 @@ def test_runner_blocks_when_passwordless_runas_is_unavailable(tmp_path: Path) ->
     payload = json.loads((run_dir / "source-bash.json").read_text(encoding="utf-8"))
     assert payload["status"] == "blocked"
     assert payload["preconditions"][0]["finding_ids"] == ["matrix.runas.unavailable"]
-    assert payload["steps"] == []
+    assert not payload["steps"]
+
+
+def test_runner_distinguishes_inaccessible_checkout_from_runas(tmp_path: Path, monkeypatch) -> None:
+    stub_dir = tmp_path / "bin"
+    stub_dir.mkdir()
+    _write_sudo_stub(stub_dir)
+    monkeypatch.setenv("PATH", _environment(stub_dir)["PATH"])
+    checkout = tmp_path / "inaccessible-checkout"
+    checkout.mkdir()
+    checkout.chmod(0)
+    context = RunContext("HEAD", "a" * 40, "checkout-test", checkout, tmp_path / "results")
+    try:
+        payload, passed = _run_cell(load_scenario(SCENARIO), "source-bash", context)
+    finally:
+        checkout.chmod(0o700)
+
+    assert not passed
+    assert payload["status"] == "blocked"
+    assert payload["preconditions"][0]["status"] == "passed"
+    checkout_result = payload["preconditions"][1]
+    assert checkout_result["status"] == "blocked"
+    assert checkout_result["finding_ids"] == ["matrix.checkout.inaccessible"]
+    assert str(checkout) in checkout_result["error"]
+    assert not payload["steps"]
+    schema = json.loads(RESULT_SCHEMA.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(payload)
 
 
 def test_runner_redacts_step_output_in_persistent_log(tmp_path: Path) -> None:
@@ -288,7 +347,7 @@ def test_runner_records_os_error_as_failed_step(tmp_path: Path, monkeypatch) -> 
     def raise_os_error(*_args, **_kwargs):
         raise OSError("runner unavailable")
 
-    monkeypatch.setattr("base_matrix.runner.subprocess.run", raise_os_error)
+    monkeypatch.setattr("base_matrix.runner.subprocess.Popen", raise_os_error)
     step = Step("missing-runner", ("/bin/true",), 0, (), (), (), (), (), 1.0, None)
 
     execution = StepExecution("base-source-bash", REPO_ROOT, tmp_path)
@@ -300,11 +359,101 @@ def test_runner_records_os_error_as_failed_step(tmp_path: Path, monkeypatch) -> 
     assert (tmp_path / "logs/01-step.log").exists()
 
 
+def test_runner_timeout_terminates_matrix_child(tmp_path: Path, monkeypatch) -> None:
+    stub_dir = tmp_path / "bin"
+    stub_dir.mkdir()
+    _write_sudo_stub(stub_dir)
+    monkeypatch.setenv("PATH", _environment(stub_dir)["PATH"])
+    pid_file = tmp_path / "child.pid"
+    monkeypatch.setenv("BASE_MATRIX_STUB_PID_FILE", str(pid_file))
+    step = Step("hang", ("/bin/sleep", "30"), 0, (), (), (), (), (), 1.0, None)
+
+    try:
+        result, passed = _run_step(
+            step, StepExecution("base-source-bash", REPO_ROOT, tmp_path), "logs/01-hang.log"
+        )
+        assert not passed
+        assert result["finding_ids"] == ["matrix.hang.timeout"]
+        child_pid = int(pid_file.read_text(encoding="utf-8"))
+        assert not _pid_exists(child_pid), f"matrix child {child_pid} survived the timeout"
+    finally:
+        if pid_file.exists():
+            child_pid = int(pid_file.read_text(encoding="utf-8"))
+            try:
+                os.killpg(child_pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+
+def _pid_exists(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def test_runner_logs_redacted_partial_output_on_timeout(tmp_path: Path, monkeypatch) -> None:
+    stub_dir = tmp_path / "bin"
+    stub_dir.mkdir()
+    _write_sudo_stub(stub_dir)
+    monkeypatch.setenv("PATH", _environment(stub_dir)["PATH"])
+    step = Step(
+        "partial-output",
+        (sys.executable, "-c", "import sys,time; print('TOKEN=stdout_secret', flush=True); "
+         "print('PASSWORD=stderr_secret', file=sys.stderr, flush=True); time.sleep(30)"),
+        0, (), (), (), (), (), 1.0, None,
+    )
+    result, passed = _run_step(step, StepExecution("base-source-bash", REPO_ROOT, tmp_path), "logs/timeout.log")
+
+    assert not passed
+    assert result["finding_ids"] == ["matrix.partial-output.timeout"]
+    log_text = (tmp_path / "logs/timeout.log").read_text(encoding="utf-8")
+    assert "--- stdout ---\nTOKEN=[REDACTED]" in log_text
+    assert "--- stderr ---\nPASSWORD=[REDACTED]" in log_text
+    assert "stdout_secret" not in log_text
+    assert "stderr_secret" not in log_text
+
+
+@pytest.mark.parametrize("pipes_stay_open", [False, True])
+def test_runner_reports_sigkill_fallback_and_retains_partial_output(
+    tmp_path: Path, monkeypatch, pipes_stay_open: bool
+) -> None:
+    process = MagicMock()
+    process.__enter__.return_value = process
+    process.returncode = -9
+    process.communicate.side_effect = [
+        subprocess.TimeoutExpired("sudo", 1),
+        subprocess.TimeoutExpired("sudo", TIMEOUT_TERMINATE_GRACE_SECONDS),
+        subprocess.TimeoutExpired(
+            "sudo", TIMEOUT_TERMINATE_GRACE_SECONDS, output=b"TOKEN=partial_secret\n", stderr=b"partial stderr\n"
+        ) if pipes_stay_open else ("TOKEN=partial_secret\n", "partial stderr\n"),
+    ]
+    monkeypatch.setattr("base_matrix.runner.subprocess.Popen", lambda *_args, **_kwargs: process)
+    step = Step("hang", ("/bin/sleep", "30"), 0, (), (), (), (), (), 1.0, None)
+    result, passed = _run_step(step, StepExecution("base-source-bash", REPO_ROOT, tmp_path), "logs/timeout.log")
+
+    assert not passed
+    assert result["finding_ids"] == ["matrix.hang.timeout"]
+    assert "SIGKILL fallback was needed" in result["error"]
+    assert "processes may still be running in the matrix account" in result["error"]
+    process.terminate.assert_called_once()
+    process.kill.assert_called_once()
+    assert process.communicate.call_count == 3
+    log_text = (tmp_path / "logs/timeout.log").read_text(encoding="utf-8")
+    assert "--- stdout ---\nTOKEN=[REDACTED]" in log_text
+    assert "--- stderr ---\npartial stderr" in log_text
+    assert "partial_secret" not in log_text
+
+
 def test_runner_normalizes_signal_exit_code_to_valid_shell_status(tmp_path: Path, monkeypatch) -> None:
     def return_signal(command, **_kwargs):
-        return subprocess.CompletedProcess(command, -9, "", "")
+        process = MagicMock(args=command, returncode=-9)
+        process.__enter__.return_value = process
+        process.communicate.return_value = ("", "")
+        return process
 
-    monkeypatch.setattr("base_matrix.runner.subprocess.run", return_signal)
+    monkeypatch.setattr("base_matrix.runner.subprocess.Popen", return_signal)
     step = Step("signal-killed", ("/bin/true",), 0, (), (), (), (), (), 1.0, None)
 
     execution = StepExecution("base-source-bash", REPO_ROOT, tmp_path)
