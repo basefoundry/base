@@ -204,6 +204,50 @@ def test_runner_rejects_redundant_user_override_option(tmp_path: Path) -> None:
     assert "unrecognized arguments: --user" in result.stderr
 
 
+@pytest.mark.parametrize("stream,descriptor", [("stdout", 1), ("stderr", 2)])
+def test_runner_preserves_non_utf8_output_and_results(tmp_path: Path, stream: str, descriptor: int) -> None:
+    scenario_path = tmp_path / "non-utf8.json"
+    payload = json.loads(SCENARIO.read_text(encoding="utf-8"))
+    payload["preconditions"] = []
+    payload["steps"] = [{
+        "id": "bad-bytes",
+        "command": [sys.executable, "-c", f"import os; os.write({descriptor}, b'ok\\xff\\ncaf\\xc3\\xa9\\n')"],
+        "expected_exit": 0,
+        f"{stream}_contains": [r"ok\xff", "café"],
+    }]
+    scenario_path.write_text(json.dumps(payload), encoding="utf-8")
+    cells = ("source-bash", "source-zsh")
+    result = _run(
+        tmp_path,
+        "run",
+        "--scenario",
+        str(scenario_path),
+        "--cells",
+        ",".join(cells),
+        "--output-dir",
+        str(tmp_path / "results"),
+    )
+
+    assert result.returncode == 0, result.stderr
+    run_dir = next((tmp_path / "results").iterdir())
+    schema = json.loads(RESULT_SCHEMA.read_text(encoding="utf-8"))
+    for cell in cells:
+        cell_result = json.loads((run_dir / f"{cell}.json").read_text(encoding="utf-8"))
+        jsonschema.Draft202012Validator(schema).validate(cell_result)
+        assert cell_result["status"] == "passed"
+        step = cell_result["steps"][0]
+        assert step["status"] == "passed"
+        assert step["actual_exit"] == 0
+        log_text = (run_dir / cell / step["log_path"]).read_text(encoding="utf-8")
+        assert f"--- {stream} ---\nok\\xff\ncafé\n" in log_text
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary == {
+        "schema_version": 1,
+        "run_id": run_dir.name,
+        "results": [{"cell": cell, "status": "passed", "path": f"{cell}.json"} for cell in cells],
+    }
+
+
 def test_runner_honors_step_cwd_after_login_shell_changes_directory(tmp_path: Path) -> None:
     payload = json.loads(SCENARIO.read_text(encoding="utf-8"))
     payload["preconditions"] = []

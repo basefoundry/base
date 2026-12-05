@@ -317,7 +317,9 @@ def _validate_scenario_cwds(scenario: Scenario, repo_root: Path) -> None:
 
 def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[subprocess.CompletedProcess[str], str]:
     error = ""
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="backslashreplace"
+    ) as process:
         try:
             stdout, stderr = process.communicate(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
