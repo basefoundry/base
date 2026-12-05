@@ -90,6 +90,75 @@ review_metadata_path() {
     printf '%s/base-review/worktrees/pr-2621-stale-worktree.json\n' "$common_dir"
 }
 
+prepare_review_refresh() {
+    create_review_repo
+    repo="$(cd "$BASE_REVIEW_TEST_REPO" && pwd -P)"
+    mkdir -p "$TEST_TMPDIR/review-worktrees"
+    review_root="$(cd "$TEST_TMPDIR/review-worktrees" && pwd -P)"
+    write_review_gh_mock
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root"
+    [ "$status" -eq 0 ]
+    worktree="$review_root/pr-2621-stale-worktree"
+    metadata="$(review_metadata_path "$repo")"
+    old_head="$BASE_REVIEW_TEST_HEAD_SHA"
+    # Preserve unusual but valid whitespace to prove recovery copies exact bytes.
+    printf '\n \n' >> "$metadata"
+    cp "$metadata" "$TEST_TMPDIR/original-metadata.json"
+    git -C "$repo" worktree list --porcelain > "$TEST_TMPDIR/original-worktrees"
+}
+
+assert_review_refresh_artifacts() {
+    local expected_head="$1"
+    local refs metadata_files review_paths
+
+    refs="$(git -C "$repo" for-each-ref --format='%(refname) %(objectname)' refs/base-review)"
+    [ "$refs" = "refs/base-review/pr/2621/stale-worktree $expected_head" ]
+    git -C "$repo" worktree list --porcelain > "$TEST_TMPDIR/current-worktrees"
+    sed "s/$old_head/$expected_head/" "$TEST_TMPDIR/original-worktrees" > "$TEST_TMPDIR/expected-worktrees"
+    cmp "$TEST_TMPDIR/expected-worktrees" "$TEST_TMPDIR/current-worktrees"
+    metadata_files="$(find "$(dirname "$metadata")" -mindepth 1 -maxdepth 1)"
+    [ "$metadata_files" = "$metadata" ]
+    review_paths="$(find "$review_root" -mindepth 1 -maxdepth 1)"
+    [ "$review_paths" = "$worktree" ]
+}
+
+advance_review_head() {
+    git -C "$repo" switch review-source >/dev/null 2>&1
+    printf 'updated review\n' >> "$repo/README.md"
+    commit_all "$repo" "Updated review commit"
+    BASE_REVIEW_TEST_HEAD_SHA="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" push origin HEAD:refs/pull/2621/head >/dev/null 2>&1
+    git -C "$repo" switch master >/dev/null 2>&1
+}
+
+assert_review_refresh_unchanged() {
+    [ -d "$worktree" ]
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$old_head" ]
+    run git -C "$worktree" symbolic-ref --quiet HEAD
+    [ "$status" -eq 1 ]
+    run git -C "$repo" show-ref --verify --hash refs/base-review/pr/2621/stale-worktree
+    [ "$status" -eq 0 ]
+    [ "$output" = "$old_head" ]
+    cmp "$TEST_TMPDIR/original-metadata.json" "$metadata"
+    assert_review_refresh_artifacts "$old_head"
+}
+
+write_review_git_failure_mock() {
+    export BASE_REVIEW_TEST_REAL_GIT="$(command -v git)"
+    cat > "$TEST_MOCKBIN/git" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$1 $2" == 'worktree add' ]]; then
+    if [[ "${BASE_REVIEW_TEST_ADD_FAILURE:-once}" == always || ! -e "$BASE_GH_TEST_STATE_DIR/add-failed" ]]; then
+        touch "$BASE_GH_TEST_STATE_DIR/add-failed"
+        printf 'injected worktree add failure\n' >&2
+        exit 1
+    fi
+fi
+exec "$BASE_REVIEW_TEST_REAL_GIT" "$@"
+EOF
+    chmod +x "$TEST_MOCKBIN/git"
+}
+
 @test "review fetch creates a detached namespaced worktree without a pr branch" {
     local repo review_root worktree metadata
 
@@ -287,8 +356,134 @@ review_metadata_path() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"Unable to read pull request #2621"* ]]
     [ -d "$worktree" ]
-    ! git -C "$worktree" symbolic-ref --quiet HEAD
+    run git -C "$worktree" symbolic-ref --quiet HEAD
+    [ "$status" -eq 1 ]
     git -C "$repo" show-ref --verify --quiet refs/base-review/pr/2621/stale-worktree
+}
+
+@test "review refresh preserves the existing checkout when git fetch fails" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+    git -C "$repo" remote set-url origin "$TEST_TMPDIR/unreachable.git"
+
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unable to fetch pull request #2621"* ]]
+    assert_review_refresh_unchanged
+}
+
+@test "review refresh preserves the existing checkout when the API head SHA is stale" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+
+    BASE_REVIEW_TEST_STATE=mismatch run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"did not match the GitHub head SHA"* ]]
+    assert_review_refresh_unchanged
+}
+
+@test "review refresh restores the existing checkout when replacement worktree add fails" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+    advance_review_head
+    write_review_git_failure_mock
+
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unable to create detached review worktree"* ]]
+    assert_review_refresh_unchanged
+}
+
+@test "review refresh reports retained state when worktree restoration also fails" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+    advance_review_head
+    write_review_git_failure_mock
+
+    BASE_REVIEW_TEST_ADD_FAILURE=always run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unable to restore previous review worktree '$worktree' at '$old_head'"* ]]
+    [[ "$output" == *"refs/base-review/pr/2621/stale-worktree=$old_head"* ]]
+    [[ "$output" == *"metadata '$metadata': unchanged"* ]]
+    [ ! -e "$worktree" ]
+    run git -C "$repo" show-ref --verify --hash refs/base-review/pr/2621/stale-worktree
+    [ "$status" -eq 0 ]
+    [ "$output" = "$old_head" ]
+    cmp "$TEST_TMPDIR/original-metadata.json" "$metadata"
+    [ "$(find "$(dirname "$metadata")" -mindepth 1 -maxdepth 1)" = "$metadata" ]
+}
+
+@test "review refresh restores the existing checkout when metadata installation fails" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+    advance_review_head
+    export BASE_REVIEW_TEST_REAL_MV="$(command -v mv)"
+    cat > "$TEST_MOCKBIN/mv" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$2" == */.2621-stale-worktree.json.tmp.* && ! -e "$BASE_GH_TEST_STATE_DIR/metadata-failed" ]]; then
+    touch "$BASE_GH_TEST_STATE_DIR/metadata-failed"
+    printf 'injected metadata installation failure\n' >&2
+    exit 1
+fi
+exec "$BASE_REVIEW_TEST_REAL_MV" "$@"
+EOF
+    chmod +x "$TEST_MOCKBIN/mv"
+
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unable to write review metadata"* ]]
+    assert_review_refresh_unchanged
+}
+
+@test "review refresh replaces the checkout with a moved PR head without extra artifacts" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+    advance_review_head
+
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"CREATED $worktree"* ]]
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+    run git -C "$worktree" symbolic-ref --quiet HEAD
+    [ "$status" -eq 1 ]
+    jq -e --arg path "$worktree" '.head_sha == env.BASE_REVIEW_TEST_HEAD_SHA and .worktree_path == $path and .review_ref == "refs/base-review/pr/2621/stale-worktree" and .schema == 1' "$metadata" >/dev/null
+    assert_review_refresh_artifacts "$BASE_REVIEW_TEST_HEAD_SHA"
+}
+
+@test "review refresh refuses dirty and invalid existing checkouts" {
+    local repo review_root worktree metadata old_head
+
+    prepare_review_refresh
+    printf 'local change\n' > "$worktree/local.txt"
+
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"worktree is dirty"* ]]
+    [ "$(cat "$worktree/local.txt")" = 'local change' ]
+    assert_review_refresh_unchanged
+
+    rm "$worktree/.git"
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"path is not a valid Git worktree"* ]]
+    [ -d "$worktree" ]
+    [ ! -e "$worktree/.git" ]
+    cmp "$TEST_TMPDIR/original-metadata.json" "$metadata"
+    run git -C "$repo" show-ref --verify --hash refs/base-review/pr/2621/stale-worktree
+    [ "$status" -eq 0 ]
+    [ "$output" = "$old_head" ]
 }
 
 @test "review fetch removes the fetched ref when the API head SHA is stale" {

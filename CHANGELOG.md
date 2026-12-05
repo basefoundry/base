@@ -54,6 +54,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Preserve the existing review checkout when `basectl gh review fetch --refresh`
+  fails, validating the fetched head before replacement and restoring the old
+  checkout after local failures. Breaking / action required: no.
+
 - Stability compatibility: re-enroll the existing required workspace-test
   counts.blocked field in the Stable schema baseline after #2709 dropped it;
   the field is unchanged and needs no migration. Breaking / action required: no.

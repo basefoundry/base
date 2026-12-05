@@ -213,13 +213,60 @@ base_gh_review_write_metadata() {
         rm -f "$temporary_path"
         return 1
     }
-    mv -f "$temporary_path" "$metadata_path"
+    mv -f "$temporary_path" "$metadata_path" || {
+        rm -f "$temporary_path"
+        return 1
+    }
 }
 
-base_gh_review_remove_existing() {
+base_gh_review_restore_existing() {
     local worktree_path="$1"
     local review_ref="$2"
     local metadata_path="$3"
+    local old_head="$4"
+    local old_ref="$5"
+    local new_head="$6"
+    local recovery_failed=0 current_head current_ref metadata_state
+
+    if [[ -e "$worktree_path" ]]; then
+        git worktree remove "$worktree_path" || {
+            base_gh_error "Unable to remove replacement review worktree '$worktree_path' during recovery."
+            recovery_failed=1
+        }
+    fi
+    if [[ -n "$old_head" && ! -e "$worktree_path" ]]; then
+        git worktree add --detach "$worktree_path" "$old_head" || {
+            base_gh_error "Unable to restore previous review worktree '$worktree_path' at '$old_head'."
+            recovery_failed=1
+        }
+    fi
+    current_ref="$(git rev-parse --verify "$review_ref" 2>/dev/null)" || current_ref=""
+    if [[ "$current_ref" != "$old_ref" ]]; then
+        if [[ -n "$old_ref" ]]; then
+            git update-ref "$review_ref" "$old_ref" "$new_head" || recovery_failed=1
+        else
+            git update-ref -d "$review_ref" "$new_head" || recovery_failed=1
+        fi
+    fi
+    if ((recovery_failed)); then
+        current_head="$(git -C "$worktree_path" rev-parse HEAD 2>/dev/null)" || current_head=missing
+        current_ref="$(git rev-parse --verify "$review_ref" 2>/dev/null)" || current_ref=missing
+        metadata_state=absent
+        [[ ! -e "$metadata_path" ]] || metadata_state=unchanged
+        base_gh_error "Review refresh recovery incomplete: worktree '$worktree_path' HEAD=$current_head; $review_ref=$current_ref; metadata '$metadata_path': $metadata_state."
+        return 1
+    fi
+}
+
+base_gh_review_refresh_existing() {
+    local worktree_path="$1"
+    local review_ref="$2"
+    local metadata_path="$3"
+    local repo="$4"
+    local number="$5"
+    local slug="$6"
+    local head_sha="$7"
+    local old_head="" old_ref="" actual_sha created_at
 
     if [[ -e "$worktree_path" ]]; then
         base_gh_worktree_is_valid "$worktree_path" || {
@@ -230,18 +277,46 @@ base_gh_review_remove_existing() {
             base_gh_error "Cannot refresh review worktree '$worktree_path': worktree is dirty."
             return 1
         }
+        old_head="$(git -C "$worktree_path" rev-parse HEAD)" || return 1
+    fi
+    if base_gh_review_ref_exists "$review_ref"; then
+        old_ref="$(git rev-parse --verify "$review_ref")" || return 1
+    fi
+
+    # Fetch without a destination ref so transport and head races cannot change
+    # the existing checkout or its review ref.
+    git fetch origin "pull/$number/head" || {
+        base_gh_error "Unable to fetch pull request #$number into '$review_ref'."
+        return 1
+    }
+    actual_sha="$(git rev-parse --verify 'FETCH_HEAD^{commit}' 2>/dev/null)" || actual_sha=""
+    if [[ "$actual_sha" != "$head_sha" ]]; then
+        base_gh_error "Fetched review head for #$number did not match the GitHub head SHA."
+        return 1
+    fi
+
+    if [[ -n "$old_head" ]]; then
         git worktree remove "$worktree_path" || {
             base_gh_error "Unable to remove existing review worktree '$worktree_path'."
             return 1
         }
     fi
-    if base_gh_review_ref_exists "$review_ref"; then
-        git update-ref -d "$review_ref" || {
-            base_gh_error "Unable to remove existing review ref '$review_ref'."
-            return 1
-        }
+
+    # Metadata is installed atomically only after the replacement is ready.
+    # Until then, keep its exact original bytes for recovery.
+    created_at="$(base_gh_review_now)"
+    if ! git update-ref "$review_ref" "$head_sha" "${old_ref:-0000000000000000000000000000000000000000}"; then
+        base_gh_error "Unable to update review ref '$review_ref'."
+    elif ! git worktree add --detach "$worktree_path" "$head_sha"; then
+        base_gh_error "Unable to create detached review worktree '$worktree_path'."
+    elif ! base_gh_review_write_metadata "$metadata_path" "$repo" "$number" "$slug" "$review_ref" "$worktree_path" "$head_sha" "$created_at"; then
+        base_gh_error "Unable to write review metadata '$metadata_path'."
+    else
+        return 0
     fi
-    rm -f "$metadata_path"
+
+    base_gh_review_restore_existing "$worktree_path" "$review_ref" "$metadata_path" "$old_head" "$old_ref" "$head_sha" || return 1
+    return 1
 }
 
 base_gh_review_fetch() {
@@ -374,32 +449,32 @@ base_gh_review_fetch() {
             base_gh_error "Review checkout '$review_id' already exists; pass --refresh only for a clean checkout."
             return 1
         fi
-        base_gh_review_remove_existing "$worktree_path" "$review_ref" "$metadata_path" || return $?
+        base_gh_review_refresh_existing "$worktree_path" "$review_ref" "$metadata_path" "$repo" "$number" "$slug" "$head_sha" || return 1
+    else
+        git fetch origin "pull/$number/head:$review_ref" || {
+            base_gh_error "Unable to fetch pull request #$number into '$review_ref'."
+            return 1
+        }
+        git worktree add --detach "$worktree_path" "$review_ref" || {
+            git update-ref -d "$review_ref" "$head_sha" >/dev/null 2>&1 || true
+            base_gh_error "Unable to create detached review worktree '$worktree_path'."
+            return 1
+        }
+        actual_sha="$(git -C "$worktree_path" rev-parse HEAD 2>/dev/null)" || actual_sha=""
+        if [[ "$actual_sha" != "$head_sha" ]]; then
+            git worktree remove "$worktree_path" >/dev/null 2>&1 || true
+            git update-ref -d "$review_ref" "$actual_sha" >/dev/null 2>&1 || true
+            base_gh_error "Fetched review head for #$number did not match the GitHub head SHA."
+            return 1
+        fi
+        created_at="$(base_gh_review_now)"
+        base_gh_review_write_metadata "$metadata_path" "$repo" "$number" "$slug" "$review_ref" "$worktree_path" "$head_sha" "$created_at" || {
+            git worktree remove "$worktree_path" >/dev/null 2>&1 || true
+            git update-ref -d "$review_ref" "$head_sha" >/dev/null 2>&1 || true
+            base_gh_error "Unable to write review metadata '$metadata_path'."
+            return 1
+        }
     fi
-
-    git fetch origin "pull/$number/head:$review_ref" || {
-        base_gh_error "Unable to fetch pull request #$number into '$review_ref'."
-        return 1
-    }
-    git worktree add --detach "$worktree_path" "$review_ref" || {
-        git update-ref -d "$review_ref" "$head_sha" >/dev/null 2>&1 || true
-        base_gh_error "Unable to create detached review worktree '$worktree_path'."
-        return 1
-    }
-    actual_sha="$(git -C "$worktree_path" rev-parse HEAD 2>/dev/null)" || actual_sha=""
-    if [[ "$actual_sha" != "$head_sha" ]]; then
-        git worktree remove "$worktree_path" >/dev/null 2>&1 || true
-        git update-ref -d "$review_ref" "$actual_sha" >/dev/null 2>&1 || true
-        base_gh_error "Fetched review head for #$number did not match the GitHub head SHA."
-        return 1
-    fi
-    created_at="$(base_gh_review_now)"
-    base_gh_review_write_metadata "$metadata_path" "$repo" "$number" "$slug" "$review_ref" "$worktree_path" "$head_sha" "$created_at" || {
-        git worktree remove "$worktree_path" >/dev/null 2>&1 || true
-        git update-ref -d "$review_ref" "$head_sha" >/dev/null 2>&1 || true
-        base_gh_error "Unable to write review metadata '$metadata_path'."
-        return 1
-    }
 
     printf 'CREATED %s\n' "$worktree_path"
     printf '  PR:    #%s (%s)\n' "$number" "$state"
