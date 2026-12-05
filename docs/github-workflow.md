@@ -658,12 +658,23 @@ refs/base-review/pr/<number>/<slug>
 
 The worktree is detached, the review ref is not an ordinary
 `refs/heads/pr-*` branch, and the default root is next to the repository root
-represented by the common Git directory. Use `--root <path>` when a different
-review workspace is needed; the path must resolve outside the repository and
-its descendants. Use `--refresh` only to replace an existing clean review
-checkout with the current pull-request head. Existing nested worktrees are not
-moved or deleted automatically; inspect and migrate them explicitly after
-preserving any local work.
+represented by the common Git directory. Agents acquire and refresh review
+checkouts only through `basectl gh review fetch`: do not create PR-head refs
+in `refs/heads/*`, `refs/remotes/<unconfigured>/*` or any other ad-hoc
+namespace, or detached worktrees of this repository inside tool scratch
+directories. Disposable migration-rehearsal repositories are separate from
+review checkouts.
+
+Use the default peer root. If an agent sandbox cannot write there, stop and
+ask for access or a durable root; never fall back to a scratch directory or
+ad-hoc ref. A custom `--root <path>` must be durable, outside tool scratch or
+temporary directories, and resolve outside the repository and its descendants.
+Record it in a private durable handoff and pass the same root consistently
+to later fetch, refresh and prune commands. An omitted/different root or a
+missing checkout is not permission to recreate ownership or delete artifacts.
+Use `--refresh` only through the existing clean/owned refresh checks. Existing
+nested worktrees are not moved or deleted automatically; retain/report them
+until a separately authorized migration preserves any local work.
 The optional `--repo <owner/name>` selector must match the checkout's `origin`
 repository; use a checkout of that repository when reviewing an upstream PR.
 
@@ -672,6 +683,7 @@ Review cleanup is conservative and dry-run by default:
 ```bash
 basectl gh review prune
 basectl gh review prune --yes
+# Maintainer-directed; outside D2's agent authority:
 basectl gh review prune --closed-unmerged --yes
 ```
 
@@ -684,9 +696,70 @@ reported. `--closed-unmerged` is an explicit opt-in for clean closed-but-not-
 merged reviews; it never removes an open review. `--pr <number>` narrows a
 preview or cleanup to one pull request.
 
-The old local `pr-*` branches created by ad-hoc review scripts are not part of
-this feature. They are a one-time migration/cleanup task and must be audited
-before deletion; the review pruner deliberately does not guess their ownership.
+At the end of each review round, the reviewer checks the PR's current state.
+Retain/report an open-PR checkout for the next round, refreshing only through
+the clean/owned rules. Closed-unmerged, changed, missing, dirty or unowned
+checkouts are retained and reported, never force-disposed. If the PR is already
+merged, the reviewer may attempt owned cleanup then. Otherwise, the agent doing
+post-merge verification owns that attempt. If no agent handled the merge, the
+next attended session working on this repository performs the owned-review
+hygiene check before handoff.
+
+[Maintainer decision D2](https://github.com/basefoundry/base/issues/2752#issuecomment-7372067044)
+authorizes an attended agent to run `basectl gh review prune --yes` only after
+a dry-run in the same session with the same root and PR scope. It covers only
+metadata-owned, merged, OID-verified checkouts the pruner proves safe. Report
+what was removed and every retained exception. D2 does not authorize
+`--closed-unmerged`, raw Git deletion, scheduled runs or unattended cleanup;
+those require separate direction.
+
+Agents: until #2747 is merged and verified, route agent review cleanup only
+to `gh review prune`, not `gh branch prune` or `gh worktree prune`. Broader
+branch/worktree cleanup still needs separate authorization afterwards.
+
+Legacy aliases are tracked in [#2752](https://github.com/basefoundry/base/issues/2752),
+not owned by a prefix or retroactively adopted by the review pruner. The
+inspected migration population includes every local branch except protected
+main, refs under unconfigured remote namespaces, all `refs/base-review/*`
+(including invalid/orphaned ownership records), the stash and every registered
+worktree. Main is retained as context. Inventory dispositions are disjoint:
+
+| Disposition | Meaning |
+|---|---|
+| protected | Main or an alias associated with an open PR, regardless of name/namespace. |
+| retain-recovery | Stash or a recorded recovery ref; never migration deletion. |
+| retain-attached | Branch-attached artifact or candidate OID matching a registered detached HEAD. |
+| retain-ambiguous | Unproven association/history, divergent or unavailable proof, or an unowned detached scratch worktree, including missing/invalid registrations. |
+| owned-review-lifecycle-only | Valid metadata-owned review artifact; use the existing owned lifecycle, never raw migration deletion. |
+| proposed-remove | Every positive-evidence condition in #2752 holds; a proposal for S2, not approval. |
+
+Keep secondary reasons, ownership validity and attachment cross-links even
+when another reason determines the primary disposition. Association requires
+the destination-matched fetch refspec from the full reflog (parse every
+refspec), or an exact PR source-head-ref match. A merged PR alone is not enough:
+prove the candidate tip and local committed history are included in its
+recorded current head, and retain recovery, attached and uncertain refs.
+
+S1 captures complete available ref and relevant worktree HEAD reflogs before
+they expire, proposes removals, verifies a self-contained bundle and restores
+every selected OID in a disposable repository. Its audit/apply/restore command
+set is issue evidence, not a checked-in executable. Actual manifests, reflogs,
+journals and archive locations remain private in durable storage outside the
+repository and tool scratch directories; public evidence uses redacted
+locations, counts, checksums and the proposed ref/OID list. S1 completes only
+after its guidance PR merges and Ramesh accepts the linked non-PR evidence on
+the issue.
+
+S2 requires that acceptance, #2747's merged and verified fix under D3, and
+Ramesh's explicit direction against the concrete manifest/command set. S1
+deletes no legacy refs. Apply rechecks attachment immediately before each
+expected-OID deletion, uses one ref per transaction and journals each result.
+Changed, missing, newly attached, symbolic or uncertain refs remain retained;
+new/unselected refs remain untouched. Restore is create-only or into a separate
+recovery namespace, never a bundle fetch into live names. Keep the archive,
+manifests, full reflogs, journal and recovery instructions until Ramesh accepts
+S2 and records recovery disposition; agents never delete them afterwards
+without explicit direction.
 
 If a worktree is removed but its local branch cannot be deleted, the command
 retains the branch, reports the incomplete cleanup, and exits nonzero. Resolve

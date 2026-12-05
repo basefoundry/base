@@ -81,6 +81,13 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
   product assessment prompt with current Base metadata, and `--output <path>`
   writes the rendered Markdown; Base does not send the prompt to an AI provider.
 - `basectl docs` - open the Base documentation home page on GitHub.
+- `bin/base-matrix <validate|run>` - validate and run versioned local macOS
+  install-matrix scenarios through the fixed four-account, non-interactive
+  runas contract; both commands enforce the published scenario JSON Schema.
+  This is maintainer validation tooling, not hosted CI.
+- `tools/macos_matrix_admin.sh [--dry-run|--remove]` - preview, apply, or
+  remove the one-time macOS account/sudoers preparation required by the local
+  matrix; it is intentionally outside ordinary `basectl setup`.
 - `basectl projects list` - list Base-managed projects discovered in the
   workspace.
 - `basectl workspace <status|check|doctor|onboarding|agent-brief|clone|pull|update|init|configure|setup|test>` -
@@ -220,6 +227,16 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     the peer `../<repo>-review-worktrees` root by default. An explicit
     `--root` must resolve outside the repository; nested and symlinked nested
     roots are rejected before GitHub or Git mutation.
+    Agents use this command exclusively for review acquisition/refresh: no
+    ad-hoc PR refs or scratch-directory worktrees. If the peer root is not
+    writable, stop and ask for access or a durable root.
+  - `basectl gh review prune [--pr <number>] [--root <path>]` previews owned
+    review cleanup. D2 permits attended `--yes` only after a same-session
+    preview with identical root/PR scope, for metadata-owned, merged,
+    OID-verified checkouts; report removals and exceptions. This excludes
+    `--closed-unmerged`, raw Git deletion and unattended cleanup. See the
+    [review lifecycle](../docs/github-workflow.md#review-worktrees) for the
+    disposal trigger, durable roots and the #2747 cleanup gate.
   - `basectl gh project doctor --project <title> [--config <path>]` - inspect
     Project metadata fields against the resolved Base Project schema, with the
     same config and Legacy guard on the REST fallback. GraphQL also reports an

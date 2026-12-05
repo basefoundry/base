@@ -30,6 +30,27 @@ cleanup policy, including [superseded pull
 requests](docs/github-workflow.md#superseded-pull-requests). This file adds
 only the agent-specific repository guidance below.
 
+For PR reviews, acquire and refresh checkouts only with `basectl gh review
+fetch`, using the default peer review root. Do not create ad-hoc PR-head refs
+in any namespace or detached review worktrees in tool scratch directories.
+If the peer root is not writable in the agent sandbox, stop and ask for access
+or a durable root; do not fall back to scratch directories or ad-hoc refs.
+A custom `--root` must be durable, recorded in a private durable handoff and
+passed consistently on later fetch, refresh and prune commands.
+
+At round end, check the PR state and retain/report open or uncertain checkouts.
+The post-merge agent owns the disposal attempt; if none handled the merge,
+the next attended agent session checks owned-review hygiene before handoff.
+Under [the review lifecycle](docs/github-workflow.md#review-worktrees) and D2,
+an attended agent may apply `gh review prune --yes` only after a same-session
+dry-run with the same root/PR scope, then report removals and exceptions.
+That authority covers only metadata-owned, merged, OID-verified checkouts;
+it excludes `--closed-unmerged`, raw Git deletion and unattended cleanup.
+Until #2747 is merged and verified, route agent review cleanup only to
+`gh review prune`. Broader branch/worktree cleanup still needs separate
+authorization afterwards. Legacy migration apply under #2752 is a separate
+maintainer-directed operation; S1 evidence is not deletion approval.
+
 ## Repository Release Contract
 
 Repositories that publish versioned artifacts should opt into Base's release

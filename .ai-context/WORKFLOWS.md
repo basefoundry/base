@@ -37,6 +37,21 @@ flow](../docs/github-workflow.md#worktrees) for branch naming, worktree
 location, review lifetime, and cleanup. This context file does not repeat
 those repository-wide rules.
 
+PR reviews follow the canonical [owned review
+lifecycle](../docs/github-workflow.md#review-worktrees). Acquire/refresh only
+through `basectl gh review fetch`; use the peer root or a durable custom root
+recorded in the private handoff and reused on every later operation. If the
+sandbox cannot write the peer root, stop and ask; never substitute scratch
+directories or ad-hoc PR refs. Retain/report open and uncertain checkouts.
+The post-merge agent, or the next attended repository session if none handled
+the merge, owns the hygiene check. D2 permits only same-session preview/apply
+of metadata-owned, merged, OID-verified review checkouts with matching scope,
+followed by a report. It grants no closed-unmerged, raw Git or unattended
+cleanup authority. Until #2747 is merged and verified, agent review cleanup
+uses only `gh review prune`; later broader cleanup needs its own authorization.
+#2752's private migration evidence and S2 apply have separate maintainer
+acceptance gates; a guidance PR merge alone does not complete S1.
+
 ## Pull Requests
 
 Pull requests are issue-backed by default and scoped to one issue. Follow the
@@ -114,6 +129,26 @@ homes, workspaces, and fake projects. Add integration coverage for
 cross-command workflows, setup/check/doctor interactions, shell profile
 behavior, installation layout assumptions, or public behavior that cannot be
 proven by a focused unit test.
+
+The local macOS install matrix is a maintainer-run validation boundary, not a
+hosted CI job. Review `tools/macos_matrix_admin.sh --dry-run` before applying
+the one-time account and sudoers contract, then use `bin/base-matrix` to run
+versioned scenarios through `sudo -n -u <matrix-account> -i`. Admin setup publishes
+complete, validated rollback state atomically before changing configuration.
+Setup and removal reject invalid saved state, including during dry runs; recover
+original values from trusted records rather than guessing from configured
+accounts. The saved state is root-only, so dry runs after setup need sudo.
+Scenario working directories stay inside the checkout and are applied
+after login-shell startup.
+All four accounts must be able to read and enter the checkout and traverse its
+parents. Runas is checked without entering the checkout; a separate checkout
+precondition blocks with `matrix.checkout.inaccessible` and names the path when
+access fails. A timeout sends SIGTERM through sudo and allows a 10-second grace
+period before SIGKILL; the fallback warns that matrix processes may remain.
+Partial timeout output is redacted into the log.
+Cells run serially because their commands may mutate shared Homebrew or checkout
+state. Persisted result logs are redacted and mode `0600`; real Homebrew
+upgrades and user-owned shell state remain outside ordinary CI.
 
 Documentation-only changes usually need `git diff --check`.
 First external PRs should start from an issue labeled `good first issue`.
