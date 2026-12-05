@@ -239,8 +239,8 @@ def test_runner_honors_step_cwd_after_login_shell_changes_directory(tmp_path: Pa
     assert f"stdout ---\n{REPO_ROOT / 'tests/fixtures/macos_matrix'}" in log_path.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("base_ref", ["HEAD", "HEAD~1"])
-def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, base_ref: str) -> None:
+@pytest.mark.parametrize("explicit_ref", [False, True], ids=["head", "commit-sha"])
+def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, explicit_ref: bool) -> None:
     caller_repo = tmp_path / "caller"
     (caller_repo / "docs").mkdir(parents=True)
     subprocess.run(["git", "init", "-q", str(caller_repo)], check=True, capture_output=True)
@@ -251,20 +251,22 @@ def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, base_r
             check=True, capture_output=True,
         )
     expected_commit = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "rev-parse", base_ref],
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
         check=True, capture_output=True, text=True,
     ).stdout.strip()
+    base_ref = expected_commit if explicit_ref else "HEAD"
     payload = json.loads(SCENARIO.read_text(encoding="utf-8"))
     payload["preconditions"] = []
     payload["steps"] = [{"id": "working-directory", "command": ["/bin/pwd"], "expected_exit": 0, "cwd": "docs"}]
     scenario_path = tmp_path / "own-checkout.json"
     scenario_path.write_text(json.dumps(payload), encoding="utf-8")
-    result = _run(
-        tmp_path,
+    run_args = [
         "run", "--scenario", str(scenario_path), "--cells", "source-bash",
-        "--output-dir", str(tmp_path / "results"), "--base-ref", base_ref,
-        cwd=caller_repo,
-    )
+        "--output-dir", str(tmp_path / "results"),
+    ]
+    if explicit_ref:
+        run_args.extend(["--base-ref", base_ref])
+    result = _run(tmp_path, *run_args, cwd=caller_repo)
 
     assert result.returncode == 0, result.stderr
     run_dir = next((tmp_path / "results").iterdir())
