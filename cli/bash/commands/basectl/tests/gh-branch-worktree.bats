@@ -93,7 +93,7 @@ args=("$@")
 case "${BASE_TEST_PRUNE_BARRIER:-}:$1:$2" in
     ancestry-error:merge-base:--is-ancestor) exit 128 ;;
     unsupported:merge-tree:--write-tree) exit 129 ;;
-    missing-default:rev-parse:master\^\{commit\}) exit 128 ;;
+    missing-default:rev-parse:refs/heads/master\^\{commit\}) exit 128 ;;
     missing-tip:rev-parse:refs/heads/feature\^\{commit\}) exit 128 ;;
     local:update-ref:-d)
         if [[ "$3" == refs/heads/feature ]]; then
@@ -460,6 +460,27 @@ EOF
     [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
 }
 
+@test "prune resolves default and candidate branches independently of same-named tags" {
+    prune_safety_repo
+    prune_add_extra
+    git -C "$repo" push -q origin feature
+    git -C "$repo" tag master "$extra_oid"
+    for mode in --dry-run --yes; do
+        prune_run branch prune --remote "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"SKIP   master  current/default branch protected"* ]]
+        [[ "$output" == *"current tip is not covered"* ]]
+        [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$extra_oid" ]
+        [ "$(git -C "$repo" rev-parse refs/heads/master)" = "$merge_oid" ]
+        [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$extra_oid"* ]]
+    done
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_run worktree prune --yes
+    [ "$status" -eq 0 ]
+    [ -d "$wt_path" ]
+    [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$extra_oid" ]
+}
+
 @test "basectl gh branch and worktree primitives delegate to reusable gh helpers" {
     run env \
         HOME="$TEST_HOME" \
@@ -628,7 +649,7 @@ EOF
                     "branch --show-current")
                         printf "master\n"
                         ;;
-                    "branch --format=%(refname:short)")
+                    "branch --format=%(refname)")
                         for ((index = 1; index <= 256; index++)); do
                             printf "unverified-%s\n" "$index"
                         done

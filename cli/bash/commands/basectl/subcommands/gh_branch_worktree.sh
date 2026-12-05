@@ -383,7 +383,7 @@ base_gh_branch_cleanup_state() {
         resolved_tip="$(git rev-parse "refs/heads/$branch^{commit}" 2>/dev/null)" || return 2
     fi
     [[ -z "$tip_var" ]] || printf -v "$tip_var" '%s' "$resolved_tip"
-    default_oid="$(git rev-parse "$default_branch^{commit}" 2>/dev/null)" || return 2
+    default_oid="$(git rev-parse "refs/heads/$default_branch^{commit}" 2>/dev/null)" || return 2
     base_gh_branch_tip_ancestor "$resolved_tip" "$default_oid"
     ancestry_status=$?
     ((ancestry_status != 2)) || return 2
@@ -566,8 +566,9 @@ base_gh_branch_prune_local() {
 
     current_branch="$(git branch --show-current)"
     printf 'Local branches\n'
-    branches="$(git branch --format='%(refname:short)')" || return 1
+    branches="$(git branch --format='%(refname)')" || return 1
     while read -r branch; do
+        branch="${branch#refs/heads/}"
         branch="${branch#\* }"
         branch="${branch## }"
         [[ -n "$branch" ]] || continue
