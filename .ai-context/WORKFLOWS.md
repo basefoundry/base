@@ -118,8 +118,12 @@ proven by a focused unit test.
 The local macOS install matrix is a maintainer-run validation boundary, not a
 hosted CI job. Review `tools/macos_matrix_admin.sh --dry-run` before applying
 the one-time account and sudoers contract, then use `bin/base-matrix` to run
-versioned scenarios through `sudo -n -u <matrix-account> -i`. Scenario working
-directories stay inside the checkout and are applied after login-shell startup.
+versioned scenarios through `sudo -n -u <matrix-account> -i`. Admin setup publishes
+complete, validated rollback state atomically before changing configuration.
+Setup and removal reject invalid saved state, including during dry runs; recover
+original values from trusted records rather than guessing from configured
+accounts. Scenario working directories stay inside the checkout and are applied
+after login-shell startup.
 All four accounts must be able to read and enter the checkout and traverse its
 parents. Runas is checked without entering the checkout; a separate checkout
 precondition blocks with `matrix.checkout.inaccessible` and names the path when

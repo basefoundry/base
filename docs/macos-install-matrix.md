@@ -43,6 +43,18 @@ The setup is idempotent. To restore the recorded account and shell state:
 sudo ./tools/macos_matrix_admin.sh --remove
 ```
 
+Setup captures and validates all four original login shells and the rollback
+metadata before changing account or system configuration. It writes a private
+temporary state file and atomically renames the complete snapshot into place
+with mode `0600`. A failed capture or publication leaves configuration unchanged,
+so a later retry can capture the original state.
+
+Both setup and removal, including their dry runs, reject incomplete or invalid
+saved state before making changes. If an existing state file is rejected,
+preserve it and recover the missing original values from a trusted record before
+retrying. The script does not infer original shells from accounts that may
+already have been configured.
+
 `--remove` only removes the sudoers file, shell entry, and login-shell changes
 recorded by this setup. It does not remove Homebrew, checkouts, or user data.
 

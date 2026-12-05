@@ -92,30 +92,82 @@ read_user_shell() {
 state_value() {
     local key="$1"
     [[ -f "$MATRIX_STATE_FILE" ]] || return 1
-    awk -F= -v wanted="$key" '$1 == wanted {print substr($0, index($0, "=") + 1); exit}' "$MATRIX_STATE_FILE"
+    awk -F= -v wanted="$key" '
+        $1 == wanted {
+            value = substr($0, index($0, "=") + 1)
+            if (value != "") {print value; found=1}
+            exit
+        }
+        END {if (!found) exit 1}
+    ' "$MATRIX_STATE_FILE"
 }
 
 state_user_shell() {
     local user="$1"
     [[ -f "$MATRIX_STATE_FILE" ]] || return 1
-    awk -F '\t' -v wanted="$user" '$1 == "user" && $2 == wanted {print $3; exit}' "$MATRIX_STATE_FILE"
+    awk -F '\t' -v wanted="$user" '
+        $1 == "user" && $2 == wanted {
+            if ($3 != "") {print $3; found=1}
+            exit
+        }
+        END {if (!found) exit 1}
+    ' "$MATRIX_STATE_FILE"
+}
+
+validate_state() {
+    local state_file="$1"
+    if [[ -f "$state_file" && ! -L "$state_file" ]] &&
+        awk -F '\t' -v matrix_users="${MATRIX_USERS[*]}" '
+            BEGIN {
+                count = split(matrix_users, names, " ")
+                for (i=1; i<=count; i++) expected[names[i]]=1
+            }
+            /^version=1$/ {version++; next}
+            /^bash_path=\/[^\t\r]+$/ {bash_path++; next}
+            /^operator=[^\t\r]+$/ {operator++; next}
+            /^shell_added=[01]$/ {shell_added++; next}
+            $1 == "user" && NF == 3 && ($2 in expected) && $3 ~ /^\/./ && $3 !~ /\r/ {
+                shells[$2]++
+                next
+            }
+            {invalid=1}
+            END {
+                if (invalid || version != 1 || bash_path != 1 || operator != 1 || shell_added != 1) exit 1
+                for (user in expected) if (shells[user] != 1) exit 1
+            }
+        ' "$state_file"; then
+        return 0
+    fi
+    fail "Invalid or incomplete matrix state at '$state_file'; refusing to change configuration."
+}
+
+capture_state() {
+    local user shell shell_added=1
+    grep -Fxq "$MATRIX_BASH_PATH" "$MATRIX_SHELLS_FILE" 2>/dev/null && shell_added=0
+    printf 'version=1\nbash_path=%s\noperator=%s\nshell_added=%s\n' \
+        "$MATRIX_BASH_PATH" "$MATRIX_OPERATOR" "$shell_added" || return 1
+    for user in "${MATRIX_USERS[@]}"; do
+        shell="$(read_user_shell "$user")" || {
+            fail "Unable to capture the login shell for '$user'; configuration was not changed."
+            return 1
+        }
+        printf 'user\t%s\t%s\n' "$user" "$shell" || return 1
+    done
 }
 
 write_state() {
-    local state_dir user shell
-    state_dir="$(dirname "$MATRIX_STATE_FILE")"
+    local state_dir temp
+    state_dir="$(dirname "$MATRIX_STATE_FILE")" || return 1
     mkdir -p "$state_dir" || return 1
-    {
-        printf 'version=1\n'
-        printf 'bash_path=%s\n' "$MATRIX_BASH_PATH"
-        printf 'operator=%s\n' "$MATRIX_OPERATOR"
-        printf 'shell_added=%s\n' "$(grep -Fxq "$MATRIX_BASH_PATH" "$MATRIX_SHELLS_FILE" 2>/dev/null && printf 0 || printf 1)"
-        for user in "${MATRIX_USERS[@]}"; do
-            shell="$(read_user_shell "$user")" || return 1
-            printf 'user\t%s\t%s\n' "$user" "$shell"
-        done
-    } >"$MATRIX_STATE_FILE" || return 1
-    chmod 0600 "$MATRIX_STATE_FILE" || return 1
+    # Publish only a complete, private snapshot, using a rename on the same filesystem.
+    temp="$(mktemp "$MATRIX_STATE_FILE.tmp.XXXXXX")" || return 1
+    if ! capture_state >"$temp" ||
+        ! validate_state "$temp" ||
+        ! chmod 0600 "$temp" ||
+        ! mv "$temp" "$MATRIX_STATE_FILE"; then
+        rm -f "$temp"
+        return 1
+    fi
 }
 
 ensure_shell_entry() {
@@ -147,6 +199,10 @@ write_sudoers() {
 
 configure() {
     local user desired current
+    if [[ -e "$MATRIX_STATE_FILE" || -L "$MATRIX_STATE_FILE" ]]; then
+        validate_state "$MATRIX_STATE_FILE" || return 1
+        MATRIX_BASH_PATH="$(state_value bash_path)" || return 1
+    fi
     if ((is_dry_run)); then
         log "DRY-RUN: would configure matrix accounts: ${MATRIX_USERS[*]}"
         log "DRY-RUN: would grant $MATRIX_OPERATOR passwordless sudo only when running as the four matrix users."
@@ -156,7 +212,6 @@ configure() {
         if [[ ! -f "$MATRIX_STATE_FILE" ]]; then
             write_state || return 1
         else
-            MATRIX_BASH_PATH="$(state_value bash_path)" || return 1
             log "Using existing matrix state at $MATRIX_STATE_FILE."
         fi
     fi
@@ -190,10 +245,11 @@ configure() {
 
 remove_configuration() {
     local user old_shell shell_added
-    if [[ ! -f "$MATRIX_STATE_FILE" ]]; then
+    if [[ ! -e "$MATRIX_STATE_FILE" && ! -L "$MATRIX_STATE_FILE" ]]; then
         log "No matrix state exists at $MATRIX_STATE_FILE; nothing to remove."
         return 0
     fi
+    validate_state "$MATRIX_STATE_FILE" || return 1
     MATRIX_BASH_PATH="$(state_value bash_path)" || return 1
     if ((is_dry_run)); then
         log "DRY-RUN: would restore matrix account login shells from $MATRIX_STATE_FILE."
