@@ -283,9 +283,9 @@ base_gh_review_refresh_existing() {
         old_ref="$(git rev-parse --verify "$review_ref")" || return 1
     fi
 
-    # Fetch without a destination ref so transport and head races cannot change
-    # the existing checkout or its review ref.
-    git fetch origin "pull/$number/head" || {
+    # Ignore configured ref mappings as well as omitting a destination, so
+    # fetching cannot update the existing review ref before validation.
+    git fetch --refmap= origin "pull/$number/head" || {
         base_gh_error "Unable to fetch pull request #$number into '$review_ref'."
         return 1
     }

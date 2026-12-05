@@ -378,6 +378,8 @@ EOF
     local repo review_root worktree metadata old_head
 
     prepare_review_refresh
+    advance_review_head
+    git -C "$repo" config --add remote.origin.fetch '+refs/pull/2621/head:refs/base-review/pr/2621/stale-worktree'
 
     BASE_REVIEW_TEST_STATE=mismatch run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
 
