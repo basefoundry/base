@@ -15,9 +15,12 @@ from base_matrix.runner import Step
 from base_matrix.runner import StepExecution
 from base_matrix.runner import RunContext
 from base_matrix.runner import TIMEOUT_TERMINATE_GRACE_SECONDS
+from base_matrix.runner import MatrixUsageError
+from base_matrix.runner import _repo_root
 from base_matrix.runner import _run_cell
 from base_matrix.runner import _run_step
 from base_matrix.runner import load_scenario
+from base_matrix.runner import main
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -74,7 +77,9 @@ sys.exit(returncode if returncode >= 0 else 128 - returncode)
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
 
 
-def _run(tmp_path: Path, *args: str, mode: str = "pass") -> subprocess.CompletedProcess[str]:
+def _run(
+    tmp_path: Path, *args: str, mode: str = "pass", cwd: Path = REPO_ROOT
+) -> subprocess.CompletedProcess[str]:
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir(exist_ok=True)
     _write_sudo_stub(stub_dir)
@@ -82,7 +87,7 @@ def _run(tmp_path: Path, *args: str, mode: str = "pass") -> subprocess.Completed
     environment["BASE_MATRIX_STUB_MODE"] = mode
     return subprocess.run(
         [sys.executable, "-m", "base_matrix", *args],
-        cwd=REPO_ROOT,
+        cwd=cwd,
         env=environment,
         check=False,
         capture_output=True,
@@ -232,6 +237,67 @@ def test_runner_honors_step_cwd_after_login_shell_changes_directory(tmp_path: Pa
     run_dir = next((tmp_path / "results").iterdir())
     log_path = run_dir / "source-bash" / "logs" / "01-working-directory.log"
     assert f"stdout ---\n{REPO_ROOT / 'tests/fixtures/macos_matrix'}" in log_path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("base_ref", ["HEAD", "HEAD~1"])
+def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, base_ref: str) -> None:
+    caller_repo = tmp_path / "caller"
+    (caller_repo / "docs").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(caller_repo)], check=True, capture_output=True)
+    for _ in range(2):
+        subprocess.run(
+            ["git", "-C", str(caller_repo), "-c", "user.name=Matrix Test", "-c", "user.email=matrix@example.com",
+             "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "Caller commit"],
+            check=True, capture_output=True,
+        )
+    expected_commit = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", base_ref],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    payload = json.loads(SCENARIO.read_text(encoding="utf-8"))
+    payload["preconditions"] = []
+    payload["steps"] = [{"id": "working-directory", "command": ["/bin/pwd"], "expected_exit": 0, "cwd": "docs"}]
+    scenario_path = tmp_path / "own-checkout.json"
+    scenario_path.write_text(json.dumps(payload), encoding="utf-8")
+    result = _run(
+        tmp_path,
+        "run", "--scenario", str(scenario_path), "--cells", "source-bash",
+        "--output-dir", str(tmp_path / "results"), "--base-ref", base_ref,
+        cwd=caller_repo,
+    )
+
+    assert result.returncode == 0, result.stderr
+    run_dir = next((tmp_path / "results").iterdir())
+    cell_result = json.loads((run_dir / "source-bash.json").read_text(encoding="utf-8"))
+    schema = json.loads(RESULT_SCHEMA.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(cell_result)
+    assert cell_result["base"] == {"ref": base_ref, "commit": expected_commit}
+    assert str(REPO_ROOT) in cell_result["preconditions"][1]["command"]
+    step = cell_result["steps"][0]
+    log_text = (run_dir / "source-bash" / step["log_path"]).read_text(encoding="utf-8")
+    assert f"--- stdout ---\n{REPO_ROOT / 'docs'}\n" in log_text
+
+
+@pytest.mark.parametrize("checkout_kind", ["non-git", "nested", "missing"])
+def test_runner_rejects_own_location_outside_checkout_root(
+    tmp_path: Path, monkeypatch, capsys, checkout_kind: str
+) -> None:
+    checkout = tmp_path / "checkout"
+    if checkout_kind != "missing":
+        checkout.mkdir()
+    if checkout_kind == "nested":
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    monkeypatch.setattr("base_matrix.runner.RUNNER_CHECKOUT", checkout, raising=False)
+
+    with pytest.raises(MatrixUsageError) as error:
+        _repo_root()
+    assert str(checkout) in str(error.value)
+    output_dir = tmp_path / "results"
+    with pytest.raises(SystemExit) as exit_info:
+        main(["run", "--scenario", str(SCENARIO), "--output-dir", str(output_dir)])
+    assert exit_info.value.code == 2
+    assert str(checkout) in capsys.readouterr().err
+    assert not output_dir.exists()
 
 
 def test_runner_rejects_cwd_outside_checkout_before_runas(tmp_path: Path) -> None:
