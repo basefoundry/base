@@ -79,7 +79,8 @@ def print_usage(file=sys.stdout) -> None:
                 "[--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] "
                 "[--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]",
                 f"  {command} project issue set-fields <number> "
-                "--repo <owner/name> --project <title> [--config <path>] [--allow-cross-repo] [field options...]",
+                "--repo <owner/name> --project <title> [--config <path>] [--no-defaults] "
+                "[--allow-cross-repo] [field options...]",
                 f"  {command} project issue copy-fields --project <title> [--owner <login>] "
                 "--direction <project-to-issue|issue-to-project> [--write] [--export <path>]",
                 f"  {command} project issue defaults --config <path>",

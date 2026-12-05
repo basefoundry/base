@@ -54,6 +54,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Show `--no-defaults` in all `set-fields` usage lines and explain how
+  configured defaults can replace existing field values in its help.
+  Breaking / action required: no.
+- Stability compatibility: add the existing `set-fields --no-defaults` flag
+  to the Stable command baseline; the flag is additive and needs no migration.
+  Breaking / action required: no.
+
 - Report a non-uv project venv's Python major.minor change as `BASE-P050` in
   workspace check and doctor when `--verify-project-runtime` is requested, with
   recreate guidance and dependent pip artifacts left unverified. Preserve static
