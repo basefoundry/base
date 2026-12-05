@@ -640,7 +640,9 @@ EOF
     repo="$TEST_TMPDIR/repo"
     init_git_repo "$repo"
     printf 'hello\n' > "$repo/README.md"
-    commit_all "$repo" "Initial commit"
+    # Match run_prune's builtin clock so --days 0 never sees a future commit.
+    GIT_AUTHOR_DATE='2026-12-03T00:00:00Z' GIT_COMMITTER_DATE='2026-12-03T00:00:00Z' \
+        commit_all "$repo" "Initial commit"
 
     cat > "$TEST_MOCKBIN/date" <<'EOF'
 #!/usr/bin/env bash
