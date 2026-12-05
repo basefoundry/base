@@ -17,6 +17,13 @@ repository workflow configuration. Keep this file focused on AI-context-specific
 guidance, including agent-ready repo baselines, and link there instead of
 copying those rules.
 
+The [interim review policy](../docs/github-workflow.md#interim-review-policy)
+keeps ordinary issue reviews paused, with Ramesh setting Ready on the completed
+contract and Codex implementing. Independent PR review remains required for
+v1.11.0. Outside that release it is requested by Ramesh, or belongs to a bounded
+Stage 1 sample that Ramesh separately activates after its prerequisites are ready.
+The #2780 reconciliation activates no pilot and does not resume ordinary review.
+
 The settled [#2745 conventions](../docs/governance/DESIGN.md#71-risk-tiers--proposed)
 distinguish Ready-contract Risk assessments from record-only values and assign
 missing closure-time Risk to the maintainer. Start date remains optional, with

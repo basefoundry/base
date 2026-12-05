@@ -19,6 +19,28 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
+## Interim Review Policy
+
+Ramesh's 5 December 2026 pause applies to ordinary work: issues receive no
+independent review or Ready verdict; authors incorporate existing findings,
+Ramesh sets Ready on the complete contract and records its fingerprint, and
+Codex implements. Ramesh retains Ready, Done, overrides and every merge. The
+ordinary queues are Triage/In Review for Ramesh, Ready for Codex to start, and
+In Progress for Codex's active work.
+
+PRs assigned to v1.11.0 still require independent review and
+`Verdict: Approved at <full-head-SHA>` before maintainer merge. Ordinary PRs
+outside v1.11.0 have no independent review unless Ramesh requests one. Mechanical
+readiness, tests and security gates remain required.
+
+The accepted [bounded Stage 1 exception](governance/IMPLEMENTATION-PLAN.md#11-interim-review-pause-and-bounded-stage-1-pilot)
+does not resume ordinary reviews. Ramesh must separately activate a finite named
+pilot sample after its prerequisites and independent reviewers are ready,
+recording loop limits and a stop condition. Only that sample uses the full
+manual issue/PR loops. Ordinary bypasses remain recorded and cannot satisfy the
+pilot exit evidence. [#2780](https://github.com/basefoundry/base/issues/2780)
+records the reconciliation; it activates no pilot.
+
 ## Labels
 
 Base uses GitHub default-style labels instead of `type:*` labels.

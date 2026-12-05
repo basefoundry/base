@@ -1,10 +1,10 @@
 # Base Governance Design
 
-**Version:** 1.10, 3 December 2026
+**Version:** 1.11, 6 December 2026
 **Owner:** Ramesh (codeforester)
-**Status:** v1.10 field-provenance and one-time historical-cleanup amendment tracked in #2745; earlier decisions through #2732 remain; implementation proceeds through the companion plan's issue/PR trains
+**Status:** v1.11 scope/dependency and bounded-pilot amendment tracked in #2780; #2745 and earlier decisions remain; implementation proceeds through the companion plan's issue/PR trains
 **Intended home:** `docs/governance/DESIGN.md` in `basefoundry/base`
-**Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.10, which sequences the proposed work
+**Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.11, which sequences the proposed work
 
 **Sources consolidated:** Base Direction Memo v12 (19 Oct 2026); Base Working Notes Parts 1–37 (22 Oct–2 Nov 2026); the supplied governance drafts (3 Nov 2026); current Base workflow, configuration, review and documentation contracts; Ramesh's clarifications (7–23 Nov 2026); and accepted implementation plan v4.4.
 
@@ -314,6 +314,15 @@ Changing Problem, Expected behavior, Scope and non-goals, Approach, Rejected alt
 
 ## 6. Issue review loop
 
+**Interim exception, 5–6 December 2026 — DECIDED.** The maintainer's ordinary
+review pause and bounded Stage 1 activation gate are defined in
+[IMPLEMENTATION-PLAN §1.1](IMPLEMENTATION-PLAN.md#11-interim-review-pause-and-bounded-stage-1-pilot).
+During the pause, ordinary issues have no independent issue round or Ready
+verdict; Ramesh sets Ready on the completed contract and records its fingerprint.
+This temporarily overrides §§4.4, 5.2 (Ready), 6.2–6.4 and the reviewer step in
+§0 for that population. It does not activate the bounded pilot or change who
+owns Ready, Done and merge. Appendix E decisions 36–37 record the scope.
+
 ### 6.1 Roles and reviewer independence — DECIDED
 
 An issue author/planner and reviewer are separate agents. The reviewer starts a genuinely new session with no access to the author's transcript, session state, or persistent authoring memory. It reads only the issue, the repository and code relevant to the issue, the active decisions, and the repository's review rules. A fork or subagent inheriting the author's context is not independent.
@@ -396,11 +405,20 @@ The current .github/pull_request_template.md already asks for issue linkage, val
 
 ### 8.5 Review comments, responses and approval freshness — DECIDED
 
+During the interim pause, the [plan's §1.1 exception](IMPLEMENTATION-PLAN.md#11-interim-review-pause-and-bounded-stage-1-pilot)
+supersedes the independent-review requirement below for ordinary PRs outside
+v1.11.0 unless Ramesh requests review. The full procedure still applies to
+v1.11.0 PRs and a separately activated bounded Stage 1 sample.
+
 The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale. Once the reviewer verifies a fix, the reviewer replies exactly: Fixed at <full-head-SHA>. Only after that confirmation may the author agent resolve the thread. The author must not resolve an unconfirmed finding. If the reviewer withdraws a finding, the reviewer replies: Withdrawn at <full-head-SHA>: <reason>. The author may resolve it after that explicit withdrawal. The maintainer resolves directly only when overriding a finding and records the rationale. Unresolved disputes go to the maintainer. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
 
 During the 1.11 foundation pilot, author and reviewer agents act through the shared maintainer account `codeforester`; GitHub cannot distinguish which agent replied or resolved a thread. Beginning in Stage 1, the reviewer App has a distinct identity, while the author agent and maintainer still use `codeforester`. GitHub can therefore attribute reviewer confirmations to the App, but it cannot distinguish an author resolution from a maintainer override. The maintainer audits that each author resolution follows the App's `Fixed at` or `Withdrawn at` confirmation. The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` plus author/reviewer tool, model and session. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) `git show --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
 
 ### 8.6 Merge gate — DECIDED
+
+Apply §8.5's interim exception when deciding whether an independent current-head
+verdict is required. The maintainer's checks and merge authority below remain
+required for every PR; the pause never implies an approval verdict.
 
 Required approving reviews remain **0** during Stage 1 because the reviewer App is comment-only. Do not use formal App APPROVE or REQUEST_CHANGES reviews until a ruleset test and a new maintainer decision establish their behavior. The maintainer checks the current-head verdict, every finding response/resolution, required checks, documentation impact and any escalations, then performs the merge. No agent merges or enables auto-merge. Required conversation resolution should be enabled through a separate, reviewed branch-policy change; until that change is live, it is a manual gate rather than an asserted GitHub enforcement. The required approval count must not be raised as a substitute.
 
@@ -1109,7 +1127,7 @@ Public sources behind the choices in this document:
 
 Internal sources: Base Direction Memo v12; Base Working Notes Parts 1–37; Base Governance Implementation Plan (2 Nov 2026); Base Documentation Governance — Working Draft for 1.11 (Codex, 21 Oct 2026).
 
-## Appendix E. Maintainer clarifications recorded 8 November–3 December 2026
+## Appendix E. Maintainer clarifications recorded 8 November–6 December 2026
 
 These decisions are incorporated in the current body and supersede any inconsistent statement in the earlier 3 November appendices. Items 17–21 record later maintainer decisions; items 22–29 record #2703's D1–D7 from 21 November and the D2 rollback amendment from 22 November; item 30 records #2706's loop-extension rule from 23 November; item 31 records #2719's Status-writer decision from 27 November; item 32 records #2727's one-PR rule and dashboard-gap narrowing from 27–28 November; item 33 records #2732's Base-only Legacy-field deletion decision from 29 November; items 34–35 record #2745's D1/D6/D7 and RD3/RD4/R3-D1 decisions from 2–3 December.
 
@@ -1153,6 +1171,10 @@ These decisions are incorporated in the current body and supersede any inconsist
 34. (2–3 Dec) **#2745 D1/D6/D7, one-time historical labels and titles.** Under the [maintainer decisions](https://github.com/basefoundry/base/issues/2745#issuecomment-7352286999), §10.3's eight named Base labels are removed even from closed issues and their definitions deleted after exported evidence and zero-use/PR-impact readback. §4.1 records case-insensitive direct/scoped title cleanup and RD5's capitalization/code-identifier exception. This supersedes decision 5's historical-title default only for this migration; decision 5 remains above as history. Forward PR writes remain excluded except the accepted indirect effect on #2454; its label restoration is rollback-only. The nine D7 repositories apply the exception through their own Stage 4 issues and adoption gates. The fixed #2745 T0 population plus accepted delta ends at Tfinal; later events do not extend it. A different scope requires a maintainer decision.
 
 35. (3 Dec) **#2745 RD3/RD4 and R3-D1, field meaning and closure.** The [round-2 decisions](https://github.com/basefoundry/base/issues/2745#issuecomment-7356695514) and [round-3 clarification](https://github.com/basefoundry/base/issues/2745#issuecomment-7367762028) establish §§7.1/10.2/5.2 wherever field_source is set: only a Ready-contract Risk is a review-intensity assessment, including reapproved in-flight and later Not planned/Duplicate issues. The four classes identify other record-only values. The maintainer assesses missing Risk at or after closure and records tier/rubric/evidence in a comment. A Risk/Start date write changes only that field, adds no Project item and uses no-defaults/direct-field writes with a batch dry run. Start date remains optional and is filled by issue start before PR work; the D5 historical backfill is one-time and excludes Not planned/Duplicate conventions from metrics. Later closures receive no Start date backfill. This is documented manual policy; no new automatic writer or readiness/metrics implementation is authorized here.
+
+36. (5 Dec) **Ordinary review-loop pause.** The [maintainer record](https://github.com/basefoundry/base/issues/2665#issuecomment-7442013787) pauses independent issue reviews until the automated issue/PR loop replaces the interim process. Existing findings are folded in without a new round; Ramesh sets Ready on the complete contract, with a fingerprint but no invented Ready verdict. Codex implements. Ordinary PRs outside v1.11.0 have no independent review unless Ramesh asks; v1.11.0 PRs still require the current-head independent approval under §8.5. This temporarily overrides the affected Ready conditions and issue loop, and §8.5 outside v1.11.0. Ramesh retains decisions, Ready, Done, overrides and every merge.
+
+37. (6 Dec) **#2780, scope reconciliation and bounded Stage 1 pilot.** Ramesh directed the [reconciliation issue/PR](https://github.com/basefoundry/base/issues/2780) after accepting the proposed relationship corrections, preservation of displaced work and bounded pilot approach. The [reconciliation record](reconciliations/2026-12-06.md) maps original schema, event/state, controller-security, L2, metrics and agent-policy scope to #2783, #2784, #2785, #2782, #2781 and #2786. Prerequisite designs do not approve authoring capabilities. Ordinary work stays under decision 36; a finite named Stage 1 sample may follow the full issue/PR loops only after separate maintainer activation records prerequisites, reviewers, round limits and a stop condition. No pilot is activated by this amendment. Bypasses remain visible and do not satisfy Stage 1's successful-loop exit evidence. The separate milestone sweep remains pending.
 
 ## Appendix F. Disposition of original B1–B18 items
 
