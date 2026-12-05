@@ -87,6 +87,22 @@ prune_snapshot() {
     git -C "$1" status --porcelain
 }
 
+# Preserve run_prune's output/status while rejecting Git errors as absence.
+assert_ref_absent() {
+    local repo="$1" ref="$2" ref_status=0
+    git -C "$repo" show-ref --verify --quiet "$ref" || ref_status=$?
+    if ((ref_status != 1)); then
+        printf 'Expected absent ref %s; git show-ref exited %s\n' "$ref" "$ref_status" >&2
+    fi
+    [ "$ref_status" -eq 1 ]
+}
+
+assert_remote_branch_absent() {
+    local repo="$1" branch="$2" remote_status=0
+    git -C "$repo" ls-remote --exit-code --heads origin "$branch" >/dev/null || remote_status=$?
+    [ "$remote_status" -eq 2 ]
+}
+
 assert_prune_counts() {
     local expected="$1" auth_expected="${2:-0}" actual kind
     actual=""
@@ -432,7 +448,7 @@ prune_branch_fixture() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Deleted [1]:"*$'\n  refs/heads/merged-work'* ]]
     [[ "$output" == *"Inspected: 2 | Deleted: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
-    ! git -C "$repo" show-ref --verify --quiet refs/heads/merged-work
+    assert_ref_absent "$repo" refs/heads/merged-work
 }
 
 @test "basectl gh branch prune reports worktree-attached branches as skipped" {
@@ -631,7 +647,7 @@ EOF
     [[ "$stderr" != *"GitHub merge verification requires the GitHub CLI 'gh' on PATH."* ]]
     [[ "$output" != *"Pruning origin"* ]]
     [[ "$output" != *"URL:"* ]]
-    ! git -C "$repo" show-ref --verify --quiet refs/remotes/origin/stale-branch
+    assert_ref_absent "$repo" refs/remotes/origin/stale-branch
 }
 
 @test "basectl gh branch stale gets current time without date command" {
@@ -778,7 +794,7 @@ EOF
     [[ "$output" == *"GitHub branches — scope: live origin refs/heads/*"* ]]
     [[ "$output" == *"Deleted [1]:"*$'\n  refs/heads/squash-remote (GitHub)'* ]]
     [[ "$output" == *"Inspected: 2 | Deleted: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
-    ! git -C "$repo" ls-remote --exit-code --heads origin squash-remote >/dev/null
+    assert_remote_branch_absent "$repo" squash-remote
 }
 
 @test "basectl gh branch prune --remote reports GitHub merge verification failures" {
@@ -952,7 +968,7 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"Deleted [1]:"*$'\n  refs/heads/squash-work'* ]]
     [[ "$output" == *"Inspected: 2 | Deleted: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
-    ! git -C "$repo" show-ref --verify --quiet refs/heads/squash-work
+    assert_ref_absent "$repo" refs/heads/squash-work
 }
 
 @test "basectl gh branch prune reports GitHub merge verification failures" {
@@ -1060,7 +1076,7 @@ EOF
     [[ "$output" == *"Removed completely: 1"* ]]
     [[ "$output" == *"Inspected: 2 | Removed completely: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
     [ ! -e "$worktree" ]
-    ! git -C "$repo" show-ref --verify --quiet refs/heads/merged-work
+    assert_ref_absent "$repo" refs/heads/merged-work
 }
 
 @test "basectl gh worktree prune retains invalid linked worktree metadata without raw git fatal" {
@@ -1308,7 +1324,7 @@ EOF
     [[ "$output" == *"Removed completely: 1"* ]]
     [[ "$output" == *"Inspected: 2 | Removed completely: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
     [ ! -e "$worktree" ]
-    ! git -C "$repo" show-ref --verify --quiet refs/heads/squash-work
+    assert_ref_absent "$repo" refs/heads/squash-work
 }
 
 @test "basectl gh branch prune retains closed-unmerged branches by default" {
@@ -1392,7 +1408,7 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"Deleted — closed-unmerged selected [1]:"*$'\n  refs/heads/closed-remote (GitHub; PR #1939'* ]]
     [[ "$output" == *"Inspected: 2 | Deleted: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
-    ! git -C "$repo" ls-remote --exit-code --heads origin closed-remote >/dev/null
+    assert_remote_branch_absent "$repo" closed-remote
 }
 
 @test "basectl gh branch prune --closed-unmerged never deletes open PR branches" {
@@ -1475,7 +1491,7 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"Deleted — closed-unmerged selected [1]:"*$'\n  refs/heads/closed-local'* ]]
     [[ "$output" == *"Inspected: 2 | Deleted: 1 | Retained: 1 | Partial: 0 | Failed: 0"* ]]
-    ! git -C "$repo" show-ref --verify --quiet refs/heads/closed-local
+    assert_ref_absent "$repo" refs/heads/closed-local
 }
 
 @test "basectl gh worktree prune --closed-unmerged removes only local state" {
@@ -1518,8 +1534,8 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"Removed worktree and local branch — closed-unmerged selected [1]:"*"/closed-worktree (refs/heads/closed-work;"* ]]
     [[ "$output" == *"remote branch retained)"* ]]
-    ! [ -e "$worktree" ]
-    ! git -C "$repo" show-ref --verify --quiet refs/heads/closed-work
+    [ ! -e "$worktree" ]
+    assert_ref_absent "$repo" refs/heads/closed-work
 }
 
 prune_expected_branch() {
@@ -1862,11 +1878,11 @@ EXPECTED
                 [[ "$stderr" == *'git remote prune origin...'*'git remote prune origin (0s).'* ]]
                 if [[ "$variant" == closed ]]; then assert_prune_counts '1,1,2,1,2,0'
                 else assert_prune_counts '1,1,1,1,1,0'; fi
-                ! git -C "$repo" show-ref --verify --quiet refs/heads/merged-local
-                ! git --git-dir="$remote" show-ref --verify --quiet refs/heads/merged-remote
-                ! git -C "$repo" show-ref --verify --quiet refs/remotes/origin/merged-remote
-                ! git -C "$repo" show-ref --verify --quiet refs/remotes/origin/gone-a
-                ! git -C "$repo" show-ref --verify --quiet refs/remotes/origin/gone-b
+                assert_ref_absent "$repo" refs/heads/merged-local
+                assert_ref_absent "$remote" refs/heads/merged-remote
+                assert_ref_absent "$repo" refs/remotes/origin/merged-remote
+                assert_ref_absent "$repo" refs/remotes/origin/gone-a
+                assert_ref_absent "$repo" refs/remotes/origin/gone-b
                 if [[ "$variant" == tracking ]]; then
                     absence_status=0
                     grep -qx 'refs/remotes/origin/merged-remote' "$root/after-push" || absence_status=$?
@@ -1877,8 +1893,8 @@ EXPECTED
                 for branch in main open-local review-alias attached; do git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; done
                 for branch in main open-remote attached; do git --git-dir="$remote" show-ref --verify --quiet "refs/heads/$branch"; done
                 if [[ "$variant" == closed ]]; then
-                    ! git -C "$repo" show-ref --verify --quiet refs/heads/closed-local
-                    ! git --git-dir="$remote" show-ref --verify --quiet refs/heads/closed-remote
+                    assert_ref_absent "$repo" refs/heads/closed-local
+                    assert_ref_absent "$remote" refs/heads/closed-remote
                 else
                     git -C "$repo" show-ref --verify --quiet refs/heads/closed-local
                     git --git-dir="$remote" show-ref --verify --quiet refs/heads/closed-remote
@@ -2074,11 +2090,11 @@ prune_worktree_fixture() {
                 else assert_prune_counts '1,0,0,0,1,2' "$auth_requests"; fi
                 [ ! -e "$root/merged-clean" ]
                 [ ! -e "$root/upstream-held" ]
-                ! git -C "$repo" show-ref --verify --quiet refs/heads/merged-clean
+                assert_ref_absent "$repo" refs/heads/merged-clean
                 git -C "$repo" show-ref --verify --quiet refs/heads/upstream-held
                 if [[ "$variant" == closed ]]; then
                     [ ! -e "$root/closed-pr" ]
-                    ! git -C "$repo" show-ref --verify --quiet refs/heads/closed-pr
+                    assert_ref_absent "$repo" refs/heads/closed-pr
                 elif [[ "$variant" == details ]]; then
                     [ -d "$root/closed-pr" ]
                     git -C "$repo" show-ref --verify --quiet refs/heads/closed-pr
@@ -2198,8 +2214,8 @@ MOCK
                 [[ "$domain" != *'Inspected:'* ]]
                 # Existing remote prune still runs even after remote inventory failure.
                 if [[ "$mode" == apply ]]; then
-                    ! git show-ref --verify --quiet refs/remotes/origin/gone-a
-                    ! git show-ref --verify --quiet refs/remotes/origin/gone-b
+                    assert_ref_absent "$repo" refs/remotes/origin/gone-a
+                    assert_ref_absent "$repo" refs/remotes/origin/gone-b
                 else
                     [ "$(prune_snapshot "$repo")" = "$before" ]
                 fi
@@ -2230,9 +2246,9 @@ MOCK
     [[ "$output" != *'Removed with GitHub branch deletion [1]:'* ]]
     git show-ref --verify --quiet refs/remotes/origin/merged-remote
     git --git-dir="$remote" show-ref --verify --quiet refs/heads/merged-remote
-    ! git show-ref --verify --quiet refs/remotes/origin/gone-a
-    ! git show-ref --verify --quiet refs/remotes/origin/gone-b
-    ! git show-ref --verify --quiet refs/heads/merged-local
+    assert_ref_absent "$repo" refs/remotes/origin/gone-a
+    assert_ref_absent "$repo" refs/remotes/origin/gone-b
+    assert_ref_absent "$repo" refs/heads/merged-local
     for branch in main closed-local open-local review-alias attached; do git show-ref --verify --quiet "refs/heads/$branch"; done
     for branch in main closed-remote open-remote attached; do git --git-dir="$remote" show-ref --verify --quiet "refs/heads/$branch"; done
     [ -d "$root/attached" ]
@@ -2384,7 +2400,7 @@ MOCK
         [ "$status" -eq 0 ]
         [[ "$output" == *'Operation failed; item totals unavailable'* ]]
         [[ "$output" != *'Inspected:'* ]]
-        ! git -C "$repo" show-ref --verify --quiet refs/heads/merged
+        assert_ref_absent "$repo" refs/heads/merged
         git -C "$repo" show-ref --verify --quiet refs/heads/master
         [ -d "$repo" ]
         if [[ "$command" == worktree ]]; then
