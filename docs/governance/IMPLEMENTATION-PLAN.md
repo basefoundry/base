@@ -1,17 +1,17 @@
 # Base Ecosystem Governance Implementation Plan
 
-**Version:** 4.10, 3 December 2026
+**Version:** 4.11, 6 December 2026
 **Status:** Plan; each implementation step requires its own issue/PR train and maintainer authorization.
 **Owner:** Ramesh (codeforester)
-**Companion:** [Base Governance Design](DESIGN.md), v1.10, with the field-provenance/historical-cleanup amendment tracked in [#2745](https://github.com/basefoundry/base/issues/2745); earlier Legacy-field decisions through #2732 remain; earlier decisions accepted through [PR #2731](https://github.com/basefoundry/base/pull/2731) ([#2727](https://github.com/basefoundry/base/issues/2727)).
+**Companion:** [Base Governance Design](DESIGN.md), v1.11, with the scope/dependency reconciliation and bounded pilot amendment tracked in [#2780](https://github.com/basefoundry/base/issues/2780). The #2745 field-provenance/historical-cleanup and earlier decisions remain in force.
 **Implementation tracker:** [#2665](https://github.com/basefoundry/base/issues/2665)
 **Plan-review issues:** [#2691](https://github.com/basefoundry/base/issues/2691) (initial adoption through [PR #2692](https://github.com/basefoundry/base/pull/2692)); [#2695](https://github.com/basefoundry/base/issues/2695) (accepted follow-up through [PR #2696](https://github.com/basefoundry/base/pull/2696)); [#2700](https://github.com/basefoundry/base/issues/2700) (v4.3 design-alignment follow-up); [#2702](https://github.com/basefoundry/base/issues/2702) (v4.4 plan alignment, merged through [PR #2705](https://github.com/basefoundry/base/pull/2705)); [#2703](https://github.com/basefoundry/base/issues/2703) (v1.5 design decisions and v4.5 plan alignment, merged through [PR #2707](https://github.com/basefoundry/base/pull/2707)); [#2706](https://github.com/basefoundry/base/issues/2706) (v1.6 loop-extension rule and v4.6 plan citations); [#2719](https://github.com/basefoundry/base/issues/2719) (v1.7 Status writer and linked-PR amendment, and v4.7 alignment); [#2727](https://github.com/basefoundry/base/issues/2727) (v1.8 one-PR linking amendment and v4.8 audit alignment); [#2732](https://github.com/basefoundry/base/issues/2732) (v1.9 Base Legacy-field deletion exception and v4.9 migration alignment); [#2745](https://github.com/basefoundry/base/issues/2745) (v1.10 field-provenance and one-time historical-cleanup amendment and v4.10 alignment)
-**Current amendment:** #2745 S1 records the 2–3 December maintainer decisions, the bounded one-time cleanup and the 1.11 gate; it does not authorize S2/S3 writes.
+**Current amendment:** #2780 records the 6 December scope/dependency reconciliation, the 5 December ordinary-review pause and a separately activated bounded Stage 1 pilot. The #2745 S1 amendment and separate S2/S3 authorization gates remain unchanged.
 **Design-review record:** [#2663](https://github.com/basefoundry/base/issues/2663), closed; it is not the implementation tracker.
 
-This plan replaces v3.1 after review. Version 4.1 was adopted through #2691/#2692 and version 4.2 through #2695/#2696. Version 4.3 aligned the plan with design v1.4 and recorded Step 3's completion through #2700/PR #2701, following #2698/PR #2699. Version 4.4 aligned the remaining superseded plan lines with v1.4 through #2702/PR #2705. Version 4.5 recorded the v1.5 decisions through #2703/PR #2707, including the field, form, release-note and provenance rules in DESIGN §§4.2, 4.4, 7.1–7.2, 8.4, 10.1–10.3, 12.10, 13.3 and 18.2. Version 4.6 cited the v1.6 loop-extension rule (DESIGN §6.2 step 6) in the plan's loop and exit-evidence lines through #2706. Version 4.7 aligned the Status writer inventory, Stage 1 process-miss signal and rollback with DESIGN v1.7 and decision 31 through #2719/PR #2725. Version 4.8 added the missing-link and unsafe-link audits and aligned template and PR-loop guidance with DESIGN v1.8's one-PR exception through #2727/PR #2731. Version 4.9 recorded Base Project #10's exception to the Legacy-field retention rule and its rollback after deletion under DESIGN v1.9 through #2732/PR #2739. This v4.10 amendment records #2745 S1's bounded one-time cleanup, Risk provenance and optional Start date conventions, and v1.11.0 foundation/release gate under DESIGN v1.10. It incorporates the v4.0 draft, the accepted decisions recorded with the design review, and the pre-Triage findings on issues #2666–#2690. It separates the 1.11 foundation from four governance releases and preserves the original scope of earlier work while that work is crosswalked.
+This plan replaces v3.1 after review. Version 4.1 was adopted through #2691/#2692 and version 4.2 through #2695/#2696. Version 4.3 aligned the plan with design v1.4 and recorded Step 3's completion through #2700/PR #2701, following #2698/PR #2699. Version 4.4 aligned the remaining superseded plan lines with v1.4 through #2702/PR #2705. Version 4.5 recorded the v1.5 decisions through #2703/PR #2707, including the field, form, release-note and provenance rules in DESIGN §§4.2, 4.4, 7.1–7.2, 8.4, 10.1–10.3, 12.10, 13.3 and 18.2. Version 4.6 cited the v1.6 loop-extension rule (DESIGN §6.2 step 6) in the plan's loop and exit-evidence lines through #2706. Version 4.7 aligned the Status writer inventory, Stage 1 process-miss signal and rollback with DESIGN v1.7 and decision 31 through #2719/PR #2725. Version 4.8 added the missing-link and unsafe-link audits and aligned template and PR-loop guidance with DESIGN v1.8's one-PR exception through #2727/PR #2731. Version 4.9 recorded Base Project #10's exception to the Legacy-field retention rule and its rollback after deletion under DESIGN v1.9 through #2732/PR #2739. Version 4.10 recorded #2745 S1's bounded one-time cleanup, Risk provenance and optional Start date conventions, and v1.11.0 foundation/release gate under DESIGN v1.10. It incorporates the v4.0 draft, the accepted decisions recorded with the design review, and the pre-Triage findings on issues #2666–#2690. It separates the 1.11 foundation from four governance releases and preserves the original scope of earlier work while that work is crosswalked.
 
-The first plan adoption was reviewed through #2691 and merged in #2692; the v4.2 follow-up was tracked in #2695 and merged through #2696. The v4.3 alignment is tracked in #2700 and PR #2701; the v4.4 follow-up is tracked in #2702 and PR #2705; the v4.5 follow-up is tracked in #2703 and PR #2707; the v4.6 follow-up is tracked in #2706; the v4.7 amendment is tracked in #2719; the v4.8 amendment is tracked in #2727; the v4.9 amendment is tracked in #2732; this v4.10 amendment is tracked in #2745. Subsequent work is tracked in #2665, requires its own issue/PR train, and needs maintainer direction. This plan does not itself authorize implementation.
+The first plan adoption was reviewed through #2691 and merged in #2692; the v4.2 follow-up was tracked in #2695 and merged through #2696. The v4.3 alignment is tracked in #2700 and PR #2701; the v4.4 follow-up is tracked in #2702 and PR #2705; the v4.5 follow-up is tracked in #2703 and PR #2707; the v4.6 follow-up is tracked in #2706; the v4.7 amendment is tracked in #2719; the v4.8 amendment is tracked in #2727; the v4.9 amendment is tracked in #2732; the v4.10 amendment is tracked in #2745; this v4.11 reconciliation and interim-review amendment is tracked in #2780. Subsequent work is tracked in #2665, requires its own issue/PR train, and needs maintainer direction. This plan does not itself authorize implementation.
 
 ## 1. Purpose and operating rules
 
@@ -26,6 +26,39 @@ Issue and PR reviewer independence follows DESIGN §6.1. Stage-specific reviewer
 Every issue and PR uses the ten documentation-impact categories in the design. Each category names a destination or an evidence-based no-impact reason. Each implementation PR supplies a release-note line or a reasoned `none`. Every user-found bug gets a failing test before its fix unless the PR explains why a test is not possible; the pilot counts these exceptions. Any meaningful process change updates all documents that describe that process in the same PR.
 
 Security-sensitive automation starts read-only. Issue text, PR descriptions, comments, diffs, test output, and artifacts are untrusted input. Reviewer jobs receive minimum permissions, no secrets, pinned actions/dependencies, and no ability to execute untrusted code. Hosted model calls require a threat review and permission test and must record provider, data disclosure, and retention assumptions. Security, trust, credential, installer, workflow/ruleset, release, and MCP paths always require maintainer review. These boundaries are named in reviewer rules (#2680), apply to the read-only reviewer (#2580), and prohibit agent repair on those paths under the deferred repair gate (#2581). Automated fixes are not authorized by this plan. Any later repair capability needs its own authorization model, branch-scoped short-lived credentials, diff allowlist, tests/scanners, kill switch, and maintainer review; agents never merge, release, publish, or change policy.
+
+### 1.1 Interim review pause and bounded Stage 1 pilot
+
+Ramesh's [5 December decision](https://github.com/basefoundry/base/issues/2665#issuecomment-7442013787)
+pauses independent issue reviews for ordinary work until the automated issue/PR
+loop replaces the interim process. Claude or Codex may open issues; authors fold
+in already-posted findings without another issue-review round. Ramesh sets Ready
+on the complete contract without an independent Ready verdict, and Codex
+implements. Record the current contract fingerprint at Ready; do not invent a
+review verdict. Triage and In Review are Ramesh's queues, Ready is Codex's queue,
+and In Progress is Codex's work. Ramesh retains Ready, Done, overrides and merge.
+
+PRs in v1.11.0 still require independent review under §7.2 and DESIGN §8.5,
+with `Verdict: Approved at <full-head-SHA>` before maintainer merge. Ordinary PRs
+outside v1.11.0 have no independent review unless Ramesh requests one. This
+temporary exception takes precedence over §7.1 steps 3–4, §7.2 outside v1.11.0,
+and the corresponding Ready-verdict conditions; it does not weaken tests,
+security boundaries, provenance or maintainer authority.
+
+Under the 6 December direction in [#2780](https://github.com/basefoundry/base/issues/2780),
+keep that pause for ordinary work and allow a bounded Stage 1 sample to exercise
+the manual loops. Before activating it, Ramesh records the finite named issue/PR
+sample, completed prerequisites (including the reviewer App, contracts, baseline
+and conversation resolution), available independent reviewers, separate loop
+limits and a completion/stop condition. Only the named sample follows §§7.1–7.2
+and the normal fresh-verdict Ready gate. Activation requires a separate explicit
+maintainer direction; this reconciliation activates no pilot and resumes no
+ordinary review. The existing extension/escalation rules still apply.
+
+Stage 1 exit still requires a representative issue and PR to complete those
+loops without bypass. Record ordinary-work bypasses separately under §7.3; a
+bypass log is not successful pilot evidence. If the bounded sample cannot run,
+the maintainer must explicitly amend or defer the exit gate before release.
 
 ## 2. Release sequence
 
@@ -108,6 +141,16 @@ After Base areas and canonical documents settle, update only references and cont
 
 ### Step 7: reconcile issues and legacy scope — maintainer approval required
 
+The bounded 6 December reconciliation is tracked in [#2780](https://github.com/basefoundry/base/issues/2780).
+Its [scope and dependency record](reconciliations/2026-12-06.md) names the restored
+owners, exact relationship changes, targeted downstream deferrals and before/after
+graph evidence. #2783 owns the full manifest schema; #2784 the event/state design;
+#2785 authoring security; #2782 L2 authoring; #2781 ongoing metrics; and #2786
+manifest agent policy. The first three are v1.16.0 prerequisite work; the latter
+three remain Future. Those assignments authorize no feature implementation.
+The original fifteen unmilestoned issues retain their milestones pending the
+separate sweep. This record does not declare all of Step 7 or the foundation done.
+
 Build one reviewed crosswalk before changing any issue. Use the live comments on #2666–#2690 as pre-Triage evidence, not as issue-loop rounds. The comments do not consume the issue review limit. After the pre-Triage review, move an issue into Triage through the normal workflow to disposition its findings; before Ready, replace generic template text with its own scope, impact dispositions, real dependency issue numbers, open questions, and validation. Do not change those issue bodies or milestones in this plan PR.
 
 The crosswalk must:
@@ -117,7 +160,7 @@ The crosswalk must:
 - Link original dependents to the issue that actually owns their prerequisite. The known affected set includes #2575, #2577–#2579, #2582, #2587, #2590, #2592–#2595, and #2602; recalculate it from live relationships before editing.
 - Keep #2665 as the implementation tracker and #2555 as the broader legacy roadmap until every listed scope has a disposition. Cross-link them; do not silently close or absorb #2555.
 - Correct the inaccurate homebrew-base Project statement in the tracker through a separate authorized issue train. `homebrew-base` has no local Project; its issue items are in the Base Project.
-- Keep milestone and metadata edits separate from this plan. The maintainer approves the complete issue/disposition list before any body, status, label, dependency, or milestone change. Claude reviews every new or changed issue before it can move to Ready.
+- Keep milestone and metadata edits in their own authorized issue train. The maintainer approves the issue/disposition list before writes; #2780 carries the directed reconciliation and its readback. Apply §1.1's interim Ready rule to ordinary issues, and independent review to an activated bounded pilot. Preserving a backlog scope does not set Ready.
 
 The reviewed crosswalk must propose these specific relationship changes and state their evidence in the affected issue comments before any link is edited:
 
@@ -186,7 +229,7 @@ Run in this order:
 6. Capture the pre-pilot baseline (package 17) before running pilots.
 7. Enable required conversation resolution through a reviewed setting change (package 9) before the PR pilot. Keep required approving reviews at zero. The reviewer App confirms findings but does not resolve threads; the author resolves only after confirmation, and the maintainer audits each resolution against it (DESIGN §8.5, Appendix E, decision 17).
 8. Apply the plain-language title rule to new issues and PRs; leave migration of existing open titles to package 18 in Stage 4, after #2684/#2685 as applicable. Closed/merged titles remain historical.
-9. Before the stage starts, have the maintainer select a few small real feature or bug issues from the normal product roadmap planned after 1.15.0, excluding governance packages, and assign them to v1.12 as pilots. Run a separate representative PR through the manual PR loop; the maintainer sets Ready after checking the reviewer verdict and current fingerprint. After Ready and maintainer direction, the author agent runs `basectl gh issue start <N>` without `--no-project`; it records In Review once every planned slice has reviewable implementation or evidence. The maintainer owns Ready, Done, overrides and manual corrections, and audits agent transitions (DESIGN §5.2, Appendix E, decisions 19 and 31). Pull request linked to issue stays off. An issue still at Ready while a linked non-draft PR exists (including `Part of` references under DESIGN §8.2) is a process-miss signal: a Status transition was skipped, but it does not establish whether issue start, In Review, or both were missed. Record it in the pilot evidence.
+9. Before the stage starts, have the maintainer select a few small real feature or bug issues from the normal product roadmap planned after 1.15.0, excluding governance packages, and assign them to v1.12 as pilots. Activate only that bounded sample under §1.1 after its prerequisites and reviewers are available. Run a separate representative PR through the manual PR loop; the maintainer sets Ready after checking the reviewer verdict and current fingerprint. After Ready and maintainer direction, the author agent runs `basectl gh issue start <N>` without `--no-project`; it records In Review once every planned slice has reviewable implementation or evidence. The maintainer owns Ready, Done, overrides and manual corrections, and audits agent transitions (DESIGN §5.2, Appendix E, decisions 19 and 31). Pull request linked to issue stays off. An issue still at Ready while a linked non-draft PR exists (including `Part of` references under DESIGN §8.2) is a process-miss signal: a Status transition was skipped, but it does not establish whether issue start, In Review, or both were missed. Record it in the pilot evidence.
 
 10. Audit missing links on closed one-PR `Part of #N` issues whose PR has merged: that PR must appear in the issue's Development section and the Project's "Linked pull requests" column. A link added after merge passes this check (DESIGN §8.2).
 11. Audit unsafe manual links: investigate a manual link to an unmerged PR, a manual link made before its PR merged (compare the ConnectedEvent time with the merge time), and a GitHub link whose PR description does not associate the issue under DESIGN §8.2. A link added after merge to a PR whose description says `Part of #N` for this issue is valid; the absence of a closing keyword alone is not a violation. If a premature automated close needs correction, the maintainer may reopen it; never reopen an issue the maintainer closed as Done after accepting the evidence (§5.2).
@@ -240,8 +283,8 @@ The package number is an identifier, not execution order. Dependencies and the s
 |---:|---|---|---|
 | 1 | Document kinds, owners, impact taxonomy, ADR contract | #2666; ADR template/index and decision migration; standards stay in `STANDARDS.md` | 1.12 |
 | 2 | Single work-item form and manual Ready contract | #2667; readiness contract also feeds #2571 | 1.12 |
-| 3 | Repository governance config and manifest validation | #2668 plus #1613's current governance-key validation scope; preserve the broader full JSON Schema scope separately | 1.12 |
-| 4 | Manual issue-loop pilot | #2576 only for its matching manual-pilot scope; preserve uncovered event/autonomy contract separately | 1.12 |
+| 3 | Repository governance config and manifest validation | #2668 plus #1613's governance-key validation; full schema/editor work is #2783 in v1.16.0 | 1.12 |
+| 4 | Manual issue-loop pilot | #2576 for the bounded manual pilot; original event/state design is #2784 in v1.16.0 | 1.12 |
 | 5 | PR template and release-note contract | #2669 and #2670; update both PR template and `github.pr.required_sections` | 1.12 |
 | 6 | Manual PR review loop | #2573 where its live scope matches; reviewer rules in #2680 | 1.12 |
 | 7 | Readiness, PR-body, slice Status and round-ledger checks | #2571, #2572, #2673 | 1.13 |
@@ -252,13 +295,13 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 12 | First-party and consumer repository adoption | #2684, #2685 and nine repo-local adoption issues | 1.15 |
 | 13 | AI context generation outside repository | #2686, #2687; current bundle behavior preserved through replacement | 1.16.0 target |
 | 14 | Remove tracked context after replacement is proven | #2688, base-cli#509, base-demo#374 | After 1.16.0 release/proof |
-| 15 | Consumer governance defaults and upgrades | #2584 only if it is re-scoped to this exact work; otherwise preserve its original `agent:` scope. After 1.15, offer light/standard/full presets plus independent switches, document interactions, reject incoherent combinations clearly, and keep Stage 1–3 modules separable | Deferred pending evidence |
+| 15 | Consumer governance defaults and upgrades | #2584 retains consumer defaults; original trusted `agent:` policy is #2786 (Future). After 1.15, offer light/standard/full presets plus independent switches, document interactions, reject incoherent combinations clearly, and keep Stage 1–3 modules separable | Deferred pending evidence |
 | 16 | Versioned reviewer rules, prompts and method summary link | #2680, #2681; keep `.ai-context/` pointers until cleanup; link to the one-page DESIGN §0 summary | 1.12 |
-| 17 | Pre-pilot baseline | #2583 only for the baseline scope; restore the original metrics-report scope as a separate issue blocked by #2581/#2602; it also owns token reporting | 1.12 |
+| 17 | Pre-pilot baseline | #2583 for the manual baseline; #2781 separately owns ongoing metrics/token reporting and waits on #2581/#2602/#2577 | 1.12 |
 | 18 | Plain-language titles for open issues/PRs | #2689 follows #2684; #2690 follows #2685; nine repo-local migrations follow local adoption | 1.15 |
 | 19 | Warn-only checks and auditable override | #2682; requires #2571 and #2572 | 1.13 |
 | 20 | Pin released checker and promote rules by evidence | #2683; only after #2682 is released | 1.14 |
-| 21 | Read-only reviewer pilot and threat model | #2599 and #2580 only for read-only review; preserve controller authoring scope | 1.14 |
+| 21 | Read-only reviewer pilot and threat model | #2599 and #2580 for read-only review; authoring security is #2785, and L2 controller work is #2782 (Future) | 1.14 |
 | 22 | Redefine Base areas | New issue after plan acceptance; existing shared vocabulary remains source | 1.11 |
 | 23 | Reorganize Base documents | New issue(s) in Step 5; README last; `base-demo` has a separate downstream train; inventory durable-decision candidates and preserve their current source until package 1 migrates them | 1.11 |
 | 24 | Renumber Base milestones | New issue in Step 2; count and verify every migration | 1.11 |
@@ -297,12 +340,20 @@ Base-supported projects do not need a new `governance/` folder and do not inheri
 
 ### 7.1 Issue loop
 
+For ordinary work during the interim pause, §1.1 supersedes the independent
+review and Ready-verdict requirements below. The complete procedure applies to
+an explicitly activated bounded Stage 1 sample and after the pause is lifted.
+
 1. Intake may use the work-item form, `basectl gh issue create`, GitHub API, or an allowed blank issue. The current native Issue Type and one category label are verified at Triage.
 2. The author writes the issue contract and delivery slices in the issue body. Before Ready, every impact category has a destination/reason, expected behavior is distinct from scope, dependencies use real issue numbers, bug reports include reproduction details, and open questions are real rather than a blanket `none`.
 3. A separate reviewer in a fresh session (a different AI tool where repository configuration requires it) checks product and design contracts, scope, impacts, acceptance-to-validation mapping, slices, and risks. The issue limit is three rounds including initial review. The maintainer may extend it only under DESIGN §6.2 step 6; every finding receives an author response and reviewer verification/resolution, and disputes or findings still open at the final limit go to the maintainer.
 4. A Ready verdict records the current contract fingerprint and uses the line `Verdict: Ready at <fingerprint>`; a negative issue-loop verdict uses `Verdict: Changes needed at <fingerprint>`. The verdict body carries the remaining details in DESIGN §6.3. Changing Type or fingerprinted issue content makes it stale. At Ready, the maintainer confirms the verdict and sets Ready.
 
 ### 7.2 PR loop
+
+During the interim pause, this procedure remains required for v1.11.0 PRs and
+an explicitly activated Stage 1 sample. Ordinary PRs outside v1.11.0 follow
+§1.1 unless Ramesh requests independent review.
 
 1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change and multi-PR slices use `Part of #N`. Draft PRs keep the issue In Progress.
 2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules in a new session. It records the full head SHA, author/reviewer tool, model and session, rules version, findings and round.
