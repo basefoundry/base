@@ -649,7 +649,9 @@ temporary directories, and resolve outside the repository and its descendants.
 Record it in a private durable handoff and pass the same root consistently
 to later fetch, refresh and prune commands. An omitted/different root or a
 missing checkout is not permission to recreate ownership or delete artifacts.
-Use `--refresh` only through the existing clean/owned refresh checks. Existing
+Use `--refresh` only through the existing clean/owned refresh checks.
+A failed refresh leaves the existing checkout unchanged; if local recovery also
+fails, the error identifies the remaining worktree, ref and metadata. Existing
 nested worktrees are not moved or deleted automatically; retain/report them
 until a separately authorized migration preserves any local work.
 The optional `--repo <owner/name>` selector must match the checkout's `origin`
