@@ -226,7 +226,9 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     default; coverage is decided before directory removal and local refs are
     deleted conditionally at their verified OIDs. `--closed-unmerged` includes
     only clean worktrees covered by a closed PR head. Unavailable verification
-    retains affected candidates and exits nonzero for both commands.
+    retains affected candidates and exits nonzero for both commands. Grouped
+    reports count a late worktree/ref refusal once as partial; refused remote
+    leases never imply tracking-ref removal.
   - `basectl gh review fetch <number>` creates a detached review worktree in
     the peer `../<repo>-review-worktrees` root by default. An explicit
     `--root` must resolve outside the repository; nested and symlinked nested
@@ -284,7 +286,9 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     `issue_fields` omits Priority and Size. Configure's preview lists the resolved
     schema and exactly the item defaults its explicit config would apply.
   - `basectl gh project issue set-fields <number>` - add an issue to the
-    Project if needed and update its metadata fields. The command rejects
+    Project if needed and update its metadata fields. `--no-defaults` writes
+    only explicitly passed fields instead of filling omitted field options
+    from configured `issue_defaults`. The command rejects
     repository/Project mismatches by default; pass `--allow-cross-repo` only
     when that mismatch is deliberate. `--effort` accepts `Tiny`, `Small`,
     `Medium`, or `Large`; `--size` is the legacy `T`/`S`/`M`/`L` alias.

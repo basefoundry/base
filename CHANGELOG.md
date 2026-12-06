@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Explain branch/worktree prune retention with grouped full inventories,
+  disjoint totals, partial outcomes and diagnostics at actual waits. Distinguish
+  GitHub branch deletion from local tracking-ref removal, including push side
+  effects and excluded symbolic/detached entries. Breaking / action required: no.
 - Make agents responsible for the owned PR-review lifecycle, durable review
   roots and attended cleanup reporting. Record #2752's reviewed legacy-ref
   evidence and separate maintainer-directed migration gate; S1 deletes no
@@ -58,10 +62,22 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
-- Retain unverified post-merge and post-close commits during branch/worktree
-  pruning, including reused branch names and fork PR heads. Verify PR head
-  coverage, use live remote tips and conditional ref deletion, and decide
-  coverage before removing worktrees. Breaking / action required: no.
+- Preserve post-merge, reused/fork-name and post-close branch tips during branch
+  and worktree prune unless coverage is verified. Compare local refs and remote
+  leases against the inspected OID; preserve candidates when verification is
+  unavailable and report failed or partial outcomes. `--closed-unmerged` covers
+  only the recorded closed head and its ancestors. Breaking / action required: no.
+
+- Preserve the existing review checkout when `basectl gh review fetch --refresh`
+  fails, validating the fetched head before replacement and restoring the old
+  checkout after local failures. Breaking / action required: no.
+- Show `--no-defaults` in all `set-fields` usage lines and explain how
+  configured defaults can replace existing field values in its help.
+  Breaking / action required: no.
+- Stability compatibility: add the existing `set-fields --no-defaults` flag
+  to the Stable command baseline; the flag is additive and needs no migration.
+  Breaking / action required: no.
+
 - Stability compatibility: re-enroll the existing required workspace-test
   counts.blocked field in the Stable schema baseline after #2709 dropped it;
   the field is unchanged and needs no migration. Breaking / action required: no.

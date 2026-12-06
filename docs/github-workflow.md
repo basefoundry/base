@@ -560,7 +560,9 @@ git -C ~/work/base push origin --delete <branch>
 Delete remote branches after merge unless there is a specific reason to keep
 one around.
 
-Base can also help with branch cleanup:
+Base can also help with branch cleanup. Pruning requires verified coverage of the
+actual candidate tip; a merged PR with a matching branch name alone is
+insufficient. Commits added after a merge or after a PR closes stay preserved:
 
 ```bash
 basectl gh branch prune
@@ -573,57 +575,80 @@ basectl gh worktree prune --yes
 basectl gh worktree prune --closed-unmerged --yes
 ```
 
-The command is dry-run by default. It reports merged local branches as delete
-candidates, reports branches attached to worktrees as skipped, and treats
-`--remote` as GitHub remote branch cleanup plus stale `origin/*` tracking-ref
-cleanup. Local cleanup accepts a tip already in default-branch history. For
-squash merges, it instead requires a same-repository PR whose head covers the
-candidate tip, with that head's content independently verified against the PR's
-merge result in default-branch history. A matching branch name or head OID alone
-does not prove coverage. Fork and null head repositories cannot supply PR
-deletion authority. An older merged PR cannot authorize newer work on a reused
-branch name; pruning reports the covering PR's state and retention reason.
-Open PRs remain protected, and closed-unmerged branches remain review-only by
-default. `--closed-unmerged` explicitly includes only tips equal to or ancestral
-to the closed PR's recorded head; commits beyond that head remain with a reason.
-`--yes` applies that selected scope.
+The command is dry-run by default. Its report names the mode and resolved default
+branch, then groups full names by outcome and reason. Each domain's inspected
+total equals removed (would-remove in preview) + retained + partial + failed.
+Local `refs/heads/*`, live GitHub `refs/heads/*` and local
+`refs/remotes/origin/*` are separate domains. Tracking totals use the inventory
+from before any push: a tracking ref removed by a successful GitHub branch
+deletion is counted once locally, separately from the server branch. Symbolic
+`refs/remotes/origin/HEAD` is listed with its target and excluded from inspected
+outcomes; a direct HEAD ref is inspected. Tracking-ref removal does not itself
+delete a GitHub branch.
 
-Unavailable verification retains the branch or worktree, counts a failure and
-exits nonzero. This includes failed GitHub reads, missing tip/head/merge objects,
-and Git errors such as ancestry exit 128. A verified noncovering tip is retained
-with a reason instead of being counted as a verification failure. Squash-head
-corroboration requires Git's `merge-tree --write-tree` capability (Git 2.38+);
-unsupported Git retains those candidates and exits nonzero, while ordinary
-ancestry cleanup remains available. Pruning does not fetch missing objects to
-gain eligibility. The PR-evidence lookup is one paginated REST
-read per prune invocation, shared by local, remote, and worktree checks; it does
-not issue one GraphQL query per branch.
+Attachment is a secondary attribute. An earlier PR-state retention may not
+evaluate attachment, so the attached-worktree reason is not a complete worktree
+inventory. `no PR uses this exact source-branch name` describes the lookup;
+a number in an alias does not establish a PR association or safe deletion.
+Available PR numbers and closed dates/ages remain on each row. Worktree reports
+inspect branch-attached registrations and separately list excluded detached
+paths. Preview makes local branch deletion conditional on apply checks. If the
+worktree is removed but its branch deletion is refused, apply reports one partial
+outcome and exits 1. Invalid metadata includes remediation and preserves the
+path and branch. Unavailable verification is failed-preserved, rather than
+ordinary retention; a whole-operation failure reports unavailable item totals.
+Phase diagnostics and elapsed wall time go to stderr at actual waits. Nested
+timings are not additive; an ancestry-only run has no PR-load phase.
 
-Remote branch pruning is deliberately conservative. Without
-`--closed-unmerged`, Base requires a same-repository merged PR with corroborated
-head coverage. The candidate OID comes from the live `git ls-remote` response,
-never a possibly stale `origin/*` tracking ref. Remote deletion uses an explicit
-expected-OID lease; a changed tip is retained and reported as a failure, without
-retrying against the new tip. The closed-unmerged opt-in requires coverage by a
-closed PR's recorded head and never overrides an open PR. It does not delete the default branch,
-the current branch, or a branch attached to a local worktree. After safe GitHub
-branches are deleted, Base prunes stale local `origin/*` refs.
+`--remote` combines GitHub branch cleanup and stale local tracking-ref cleanup.
+Local/worktree tips already ancestral to the explicit default branch remain
+eligible. For squash/rebase cleanup, Base checks individual same-repository PRs:
+the reported merge result must be in default history, and merging the reported
+head into that result must reproduce its tree. The candidate must equal or be
+ancestral to that corroborated head. A reused name, fork PR or null head
+repository cannot authorize unrelated work. Relevant same-repository open PRs
+remain protected. When needed, one paginated REST read is shared by the
+invocation; there is no per-branch GraphQL or extra PR-detail request.
 
-Worktree pruning is also dry-run by default. It removes only clean, non-current
-worktrees whose current tips pass the same ancestry or corroborated PR checks.
-Coverage is decided before directory removal, with tip, attachment and clean
-state rechecked immediately before removing the worktree. Local ref deletion
-compares the original verified OID atomically, keeps attachment protection and
-cleans the deleted branch's configuration. A change detected before removal
-retains both worktree and branch. If the branch changes after directory removal,
-the conditional ref deletion refuses; Base reports the removed directory and
-retained branch as a partial failure. With `--closed-unmerged`, it may also
-remove clean worktrees only when their tips are covered by a closed PR's recorded
-head; later work remains. That option deletes only the local
-worktree and local branch; the remote branch remains for
-`basectl gh branch prune --remote --closed-unmerged`. Resolve any reported
-GitHub verification failures and rerun the preview before applying it with
-`--yes`.
+Closed-unmerged branches remain review-only by default. `--closed-unmerged`
+selects only tips equal to or ancestral to the closed PR's recorded head;
+`--yes` applies that scope. Later or different work stays retained, including
+when an older PR for the same name merged. This is explicit discard consent,
+not proof of a merge. Reachability through GitHub's `refs/pull/<N>/head` is
+long-standing practice, not a documented retention guarantee.
+
+Known noncoverage is ordinary retention. Separate grouped reasons distinguish a
+closed head that does not cover the tip, an ineligible head repository, a
+corroborated merged head that does not cover the tip, and an uncorroborated
+reported head. Rows show the available PR identities, tip, recorded head, merge
+result, default OID and cause. Missing objects, malformed/inconsistent evidence,
+failed reads or tool errors produce one failed-preserved outcome and a nonzero
+exit. Resolve the cause and rerun the preview before applying. Base does not
+fetch missing objects implicitly. The merged-head check feature-detects
+`git merge-tree --write-tree`; unsupported Git preserves candidates needing
+that check, while direct ancestry cleanup can still work.
+
+Remote branch pruning is deliberately conservative. Its tip comes from live
+`git ls-remote --heads origin`, never a possibly stale tracking ref, and PR
+authority requires a matching non-null head repository. Deletion uses an
+explicit expected-OID lease. A refused push is reported with its actual cause
+and is never retried at a new tip. The server branch is failed-preserved;
+tracking refs are accounted separately by their observed presence after pushes
+and explicit prune. A rejected lease does not predict tracking-ref removal.
+Default/current branches and branches attached to local worktrees stay protected.
+
+Worktree pruning is also dry-run by default. It verifies coverage before
+removing a clean, non-current branch-attached directory, then rechecks its tip,
+HEAD, attachment and cleanliness immediately before removal. Local ref deletion
+compares the original OID atomically, checks attachment again and cleans branch
+configuration only after success. A changed tip before removal preserves both
+artifacts as a failed verification. A compare-and-delete refusal after removal
+preserves the branch/configuration as one partial outcome and exits 1. Existing
+upstream/delete checks still run on apply after worktree removal; preview's
+conditional wording does not promise branch deletion. With `--closed-unmerged`,
+only tips covered by the recorded closed head are selected. That option deletes
+only local worktree/branch state; remote cleanup requires
+`basectl gh branch prune --remote --closed-unmerged`.
 
 Worktree pruning only handles branch-attached worktrees with valid linked
 worktree metadata. If a branch-attached path still exists but is no longer a
@@ -669,7 +694,9 @@ temporary directories, and resolve outside the repository and its descendants.
 Record it in a private durable handoff and pass the same root consistently
 to later fetch, refresh and prune commands. An omitted/different root or a
 missing checkout is not permission to recreate ownership or delete artifacts.
-Use `--refresh` only through the existing clean/owned refresh checks. Existing
+Use `--refresh` only through the existing clean/owned refresh checks.
+A failed refresh leaves the existing checkout unchanged; if local recovery also
+fails, the error identifies the remaining worktree, ref and metadata. Existing
 nested worktrees are not moved or deleted automatically; retain/report them
 until a separately authorized migration preserves any local work.
 The optional `--repo <owner/name>` selector must match the checkout's `origin`

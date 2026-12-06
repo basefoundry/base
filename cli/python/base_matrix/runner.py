@@ -29,7 +29,8 @@ MATRIX_CELLS: dict[str, dict[str, str]] = {
     "brew-zsh": {"account": "base-brew-zsh", "route": "homebrew", "shell": "zsh"},
 }
 ALL_CELLS = tuple(MATRIX_CELLS)
-SCENARIO_SCHEMA_PATH = Path(__file__).resolve().parents[3] / "docs/schemas/macos-matrix-scenario.json"
+RUNNER_CHECKOUT = Path(__file__).resolve().parents[3]
+SCENARIO_SCHEMA_PATH = RUNNER_CHECKOUT / "docs/schemas/macos-matrix-scenario.json"
 
 
 class MatrixUsageError(ValueError):
@@ -208,13 +209,18 @@ def _git_value(repo_root: Path, ref: str) -> tuple[str, str]:
 def _repo_root() -> Path:
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"], check=False, capture_output=True, text=True
+            ["git", "-C", str(RUNNER_CHECKOUT), "rev-parse", "--show-toplevel"],
+            check=False, capture_output=True, text=True,
         )
     except OSError as exc:
-        raise MatrixUsageError(f"Unable to find the Base checkout: {exc}") from exc
-    if result.returncode != 0 or not result.stdout.strip():
-        raise MatrixUsageError("The matrix runner must run inside a Base Git checkout")
-    return Path(result.stdout.strip()).resolve()
+        raise MatrixUsageError(f"Unable to find the Base checkout at '{RUNNER_CHECKOUT}': {exc}") from exc
+    if (
+        result.returncode != 0
+        or not result.stdout.strip()
+        or Path(result.stdout.strip()).resolve() != RUNNER_CHECKOUT
+    ):
+        raise MatrixUsageError(f"The matrix runner must live at the top of a Base Git checkout: '{RUNNER_CHECKOUT}'")
+    return RUNNER_CHECKOUT
 
 
 def _redacted_command(command: Sequence[str]) -> list[str]:
@@ -317,7 +323,9 @@ def _validate_scenario_cwds(scenario: Scenario, repo_root: Path) -> None:
 
 def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[subprocess.CompletedProcess[str], str]:
     error = ""
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="backslashreplace"
+    ) as process:
         try:
             stdout, stderr = process.communicate(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:

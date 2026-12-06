@@ -136,3 +136,13 @@ def test_project_usage_includes_the_s2_views_surface() -> None:
 
     assert "project views --project <title> [--owner <login>] [--config <path>]" in output.getvalue()
     assert "[--write] [--recreate [--journal <path>]]" in output.getvalue()
+
+
+def test_project_usage_lists_no_defaults_on_the_set_fields_line() -> None:
+    output = StringIO()
+    engine.project_parser.print_usage(file=output)
+    set_fields_line = next(
+        line for line in output.getvalue().splitlines() if " project issue set-fields <number> " in line
+    )
+
+    assert "[--no-defaults]" in set_fields_line

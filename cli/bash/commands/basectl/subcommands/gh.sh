@@ -65,7 +65,7 @@ Usage:
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
   basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
-  basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--config <path>] [--allow-cross-repo] [field options...]
+  basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--config <path>] [--no-defaults] [--allow-cross-repo] [field options...]
   basectl gh project issue copy-fields --project <title> --direction <project-to-issue|issue-to-project> [--write --export <path>]
   basectl gh branch stale [--days <days>] [--format <text|json>]
   basectl gh branch prune [--dry-run] [--yes] [--remote] [--closed-unmerged]
@@ -363,7 +363,7 @@ Usage:
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
   basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]
-  basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--allow-cross-repo] [field options...]
+  basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--config <path>] [--no-defaults] [--allow-cross-repo] [field options...]
 
 Purpose:
   Diagnose, preview standard views, configure, and update GitHub Project metadata for Base-managed repositories.
@@ -444,7 +444,7 @@ EOF
 base_gh_project_issue_set_fields_usage() {
     cat <<'EOF'
 Usage:
-  basectl gh project issue set-fields <number> --project <title> --repo <owner/name> [--owner <login>] [--config <path>] [--allow-cross-repo] [--status <name>] [--priority <name>] [--area <name>] [--initiative <name>] [--size <T|S|M|L>|--effort <name>] [--risk-tier <name>] [--start-date <date>] [--target-date <date>] [--dry-run]
+  basectl gh project issue set-fields <number> --project <title> --repo <owner/name> [--owner <login>] [--config <path>] [--no-defaults] [--allow-cross-repo] [--status <name>] [--priority <name>] [--area <name>] [--initiative <name>] [--size <T|S|M|L>|--effort <name>] [--risk-tier <name>] [--start-date <date>] [--target-date <date>] [--dry-run]
 
 Purpose:
   Add or update Base Project field values for a GitHub issue.
@@ -453,7 +453,8 @@ Options:
   --project <title>     Project title to update.
   --repo <owner/name>   Repository containing the issue. Defaults to the origin remote when available.
   --owner <login>       Project owner. Defaults to the repository owner or Git remote owner.
-  --config <path>       Project intake config including the repository field-source setting.
+  --config <path>       Project intake config including the repository field-source setting. Field options you omit are filled from its issue_defaults where one is set, replacing differing current values.
+  --no-defaults         Write only the fields passed; don't fill the others from the config's issue defaults.
   --allow-cross-repo    Explicitly allow updating a Project that is not linked to the issue repository.
   --status <name>       Status option, such as Backlog, In Progress, In Review, or Done.
   --priority <name>     Priority option, from the configured Project or issue-field source.

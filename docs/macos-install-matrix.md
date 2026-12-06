@@ -82,6 +82,9 @@ Run the trivial contract in all four cells:
   --output-dir /tmp/base-macos-matrix
 ```
 
+The runner always validates the checkout it lives in, regardless of the caller's
+working directory; use each checkout's own `bin/base-matrix`.
+
 The runner performs a non-interactive `sudo -n -u <account> -i` preflight before
 running scenario steps. This checks runas without entering the checkout; an
 unavailable passwordless runas rule blocks with `matrix.runas.unavailable`.
@@ -112,8 +115,9 @@ account and result directory.
 
 Each cell produces a result JSON document validated by
 `docs/schemas/macos-matrix-result.json`, plus mode `0600` logs. Captured output
-is redacted before it is persisted. Results include the full Base commit,
-route, shell, account, platform, preconditions, step durations, finding IDs,
+is redacted before it is persisted. Output that is not valid UTF-8 is kept with
+escapes such as `\xff` in logs and output assertions. Results include the full
+Base commit, route, shell, account, platform, preconditions, step durations, finding IDs,
 and relative log paths so later matrix-evidence tooling can reject stale or
 ambiguous runs. A step terminated by a signal reports the conventional shell
 status `128 + signal` in `actual_exit` and records the signal in `error`.
