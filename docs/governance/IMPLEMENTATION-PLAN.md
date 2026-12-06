@@ -48,11 +48,18 @@ security boundaries, provenance or maintainer authority.
 Under the 6 December direction in [#2780](https://github.com/basefoundry/base/issues/2780),
 keep that pause for ordinary work and allow a bounded Stage 1 sample to exercise
 the manual loops. Before activating it, Ramesh records the finite named issue/PR
-sample, completed prerequisites (including the reviewer App, contracts, baseline
-and conversation resolution), available independent reviewers, separate loop
-limits and a completion/stop condition. Only the named sample follows §§7.1–7.2
-and the normal fresh-verdict Ready gate. Activation requires a separate explicit
-maintainer direction; this reconciliation activates no pilot and resumes no
+sample, completed prerequisites applicable to each named review (including the
+reviewer App, contracts, baseline and conversation resolution where required),
+available independent reviewers, separate loop limits and a completion/stop
+condition. The activation record may also name #2666's first Ready review
+(§4.1 step 2) and the separate representative PR (§4.1 step 9). Completed
+prerequisites exclude the sample's own items: #2666's review uses the accepted
+interim design after the reviewer App is configured, and dependent product/PR
+pilots wait for their contracts, baseline and conversation resolution. Step 9's
+exclusion of governance packages applies only to its product pilot issues.
+Among ordinary work, only the named sample follows §§7.1–7.2
+and the normal fresh-verdict Ready gate; v1.11.0 PRs retain §7.2. Activation
+requires a separate explicit maintainer direction; this reconciliation activates no pilot and resumes no
 ordinary review. The existing extension/escalation rules still apply.
 
 Stage 1 exit still requires a representative issue and PR to complete those
@@ -144,10 +151,17 @@ After Base areas and canonical documents settle, update only references and cont
 The bounded 6 December reconciliation is tracked in [#2780](https://github.com/basefoundry/base/issues/2780).
 Its [scope and dependency record](reconciliations/2026-12-06.md) names the restored
 owners, exact relationship changes, targeted downstream deferrals and before/after
-graph evidence. #2783 owns the full manifest schema; #2784 the event/state design;
-#2785 authoring security; #2782 L2 authoring; #2781 ongoing metrics; and #2786
-manifest agent policy. The first three are v1.16.0 prerequisite work; the latter
-three remain Future. Those assignments authorize no feature implementation.
+graph evidence. Seven restored scopes now have explicit owners: #2783 owns the
+full manifest schema; #2784 the event JSON Schema, states and contract-tested
+fixtures; #2785 authoring security; #2782 L2 authoring; #2781 ongoing metrics;
+#2786 manifest agent policy; and #2794 bounded CI repair and handoff. #2783,
+#2784 and #2785 target v1.16.0; #2781, #2782, #2786 and #2794 remain Future.
+#2581 remains the separate repair-authorization gate and follows #2785's
+authority/credential contract; #2580/#2599 stay deliberate read-only evidence
+inputs. #2794 also requires #2581/#2582/#2602/#2782/#2784/#2785 and blocks
+#2592/#2593/#2595, which retain their #2581 gates. The original 57-change
+transaction is preserved; the round-1 amendment adds ten relationships and
+records exact source outcomes separately. Those assignments authorize no feature implementation.
 The original fifteen unmilestoned issues retain their milestones pending the
 separate sweep. This record does not declare all of Step 7 or the foundation done.
 
@@ -222,14 +236,14 @@ Run the foundation stage-end sweep in §8.3, verify every 1.11 issue is closed o
 Run in this order:
 
 1. Implement package 26, the Loop reviewer App, as the first Stage 1 item; its issue is opened in Step 7. Configure it for issue and PR loop reviews before #2666's first Ready review. Creating the App and its key is maintainer work; the token helper receives maintainer review under the security rule in §1.
-2. Run #2666 through the first manual Ready review, using the then-current accepted design as the review rubric. Implement its document/ADR contract as the first Stage 1 train; this establishes the canonical rule set before dependent issues proceed.
+2. Run #2666 through the first manual Ready review, using the then-current accepted design as the review rubric. Name this review in the §1.1 activation record after the reviewer App is configured; #2666's own contract is the reviewed item, not an already-completed prerequisite. Implement its document/ADR contract as the first Stage 1 train; this establishes the canonical rule set before dependent issues proceed.
 3. Migrate Base issue fields (package 8, #2704) and change Status order and meaning (#2672), as defined in DESIGN §§7.1–7.2, 10.1–10.3 and 18.2. #2704 maps Priority P0/P1/P2/P3 to Urgent/High/Medium/Low and Size T/S/M/L to Effort Tiny/Small/Medium/Large; it creates the Risk tier issue field and migrates all Project #10 items. The #2672 slice handles Status only. `homebrew-base` issues are Base Project items and migrate here; do not duplicate this operation in homebrew-base#96. Complete #2671 before changing Status order in #2672; the issue-field migration is independent.
 4. Deliver the one planned-work issue form and Ready contract (package 2), and the PR template/release-note contract (package 5). The form is an intake aid, not the enforcement boundary: blank issues, CLI/API issues, and external connectors can bypass it. Keep support intake and private security advisories distinct. Triage assigns exactly one existing category label; native Issue Type and category label are separate. No category prefix is added to issue or PR titles.
 5. Add repository governance config (package 3), reviewer rules/prompts, and the contributor/agent map linking to the DESIGN §0 method summary (package 16). Bounds and exact CLI syntax remain explicit Triage decisions on the implementation issue; the plan does not invent them.
 6. Capture the pre-pilot baseline (package 17) before running pilots.
 7. Enable required conversation resolution through a reviewed setting change (package 9) before the PR pilot. Keep required approving reviews at zero. The reviewer App confirms findings but does not resolve threads; the author resolves only after confirmation, and the maintainer audits each resolution against it (DESIGN §8.5, Appendix E, decision 17).
 8. Apply the plain-language title rule to new issues and PRs; leave migration of existing open titles to package 18 in Stage 4, after #2684/#2685 as applicable. Closed/merged titles remain historical.
-9. Before the stage starts, have the maintainer select a few small real feature or bug issues from the normal product roadmap planned after 1.15.0, excluding governance packages, and assign them to v1.12 as pilots. Activate only that bounded sample under §1.1 after its prerequisites and reviewers are available. Run a separate representative PR through the manual PR loop; the maintainer sets Ready after checking the reviewer verdict and current fingerprint. After Ready and maintainer direction, the author agent runs `basectl gh issue start <N>` without `--no-project`; it records In Review once every planned slice has reviewable implementation or evidence. The maintainer owns Ready, Done, overrides and manual corrections, and audits agent transitions (DESIGN §5.2, Appendix E, decisions 19 and 31). Pull request linked to issue stays off. An issue still at Ready while a linked non-draft PR exists (including `Part of` references under DESIGN §8.2) is a process-miss signal: a Status transition was skipped, but it does not establish whether issue start, In Review, or both were missed. Record it in the pilot evidence.
+9. Before the stage starts, have the maintainer select a few small real feature or bug issues from the normal product roadmap planned after 1.15.0, excluding governance packages, and assign them to v1.12 as pilots. The exclusion of governance packages applies only to these product pilot issues; the activation record may also name #2666's first Ready review (step 2) and the separate representative PR. Activate only the named sample under §1.1 after its applicable prerequisites and reviewers are available, excluding the sample's own items from completed prerequisites. Run a separate representative PR through the manual PR loop; the maintainer sets Ready after checking the reviewer verdict and current fingerprint. After Ready and maintainer direction, the author agent runs `basectl gh issue start <N>` without `--no-project`; it records In Review once every planned slice has reviewable implementation or evidence. The maintainer owns Ready, Done, overrides and manual corrections, and audits agent transitions (DESIGN §5.2, Appendix E, decisions 19 and 31). Pull request linked to issue stays off. An issue still at Ready while a linked non-draft PR exists (including `Part of` references under DESIGN §8.2) is a process-miss signal: a Status transition was skipped, but it does not establish whether issue start, In Review, or both were missed. Record it in the pilot evidence.
 
 10. Audit missing links on closed one-PR `Part of #N` issues whose PR has merged: that PR must appear in the issue's Development section and the Project's "Linked pull requests" column. A link added after merge passes this check (DESIGN §8.2).
 11. Audit unsafe manual links: investigate a manual link to an unmerged PR, a manual link made before its PR merged (compare the ConnectedEvent time with the merge time), and a GitHub link whose PR description does not associate the issue under DESIGN §8.2. A link added after merge to a PR whose description says `Part of #N` for this issue is valid; the absence of a closing keyword alone is not a violation. If a premature automated close needs correction, the maintainer may reopen it; never reopen an issue the maintainer closed as Done after accepting the evidence (§5.2).
@@ -284,7 +298,7 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 1 | Document kinds, owners, impact taxonomy, ADR contract | #2666; ADR template/index and decision migration; standards stay in `STANDARDS.md` | 1.12 |
 | 2 | Single work-item form and manual Ready contract | #2667; readiness contract also feeds #2571 | 1.12 |
 | 3 | Repository governance config and manifest validation | #2668 plus #1613's governance-key validation; full schema/editor work is #2783 in v1.16.0 | 1.12 |
-| 4 | Manual issue-loop pilot | #2576 for the bounded manual pilot; original event/state design is #2784 in v1.16.0 | 1.12 |
+| 4 | Manual issue-loop pilot | #2576 for the bounded manual pilot; event JSON Schema, documentation and contract-tested fixtures are #2784 in v1.16.0 | 1.12 |
 | 5 | PR template and release-note contract | #2669 and #2670; update both PR template and `github.pr.required_sections` | 1.12 |
 | 6 | Manual PR review loop | #2573 where its live scope matches; reviewer rules in #2680 | 1.12 |
 | 7 | Readiness, PR-body, slice Status and round-ledger checks | #2571, #2572, #2673 | 1.13 |

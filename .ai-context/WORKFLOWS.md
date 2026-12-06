@@ -21,7 +21,10 @@ The [interim review policy](../docs/github-workflow.md#interim-review-policy)
 keeps ordinary issue reviews paused, with Ramesh setting Ready on the completed
 contract and Codex implementing. Independent PR review remains required for
 v1.11.0. Outside that release it is requested by Ramesh, or belongs to a bounded
-Stage 1 sample that Ramesh separately activates after its prerequisites are ready.
+Stage 1 sample that Ramesh separately activates after its applicable prerequisites
+are ready. The activation may name #2666's first Ready review and the separate
+representative PR; completed prerequisites exclude the sample's own items, and
+the governance-package exclusion applies only to product pilots.
 The #2780 reconciliation activates no pilot and does not resume ordinary review.
 
 The settled [#2745 conventions](../docs/governance/DESIGN.md#71-risk-tiers--proposed)

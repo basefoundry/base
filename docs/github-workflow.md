@@ -35,10 +35,13 @@ readiness, tests and security gates remain required.
 
 The accepted [bounded Stage 1 exception](governance/IMPLEMENTATION-PLAN.md#11-interim-review-pause-and-bounded-stage-1-pilot)
 does not resume ordinary reviews. Ramesh must separately activate a finite named
-pilot sample after its prerequisites and independent reviewers are ready,
-recording loop limits and a stop condition. Only that sample uses the full
-manual issue/PR loops. Ordinary bypasses remain recorded and cannot satisfy the
-pilot exit evidence. [#2780](https://github.com/basefoundry/base/issues/2780)
+pilot sample after its applicable prerequisites and independent reviewers are
+ready, recording loop limits and a stop condition. The record may also name
+#2666's first Ready review and the separate representative PR. Completed
+prerequisites exclude the sample's own items; the exclusion of governance
+packages applies only to product pilot issues. Among ordinary work, only that
+sample uses the full manual issue/PR loops; v1.11.0 PRs retain the plan's §7.2.
+Ordinary bypasses remain recorded and cannot satisfy the pilot exit evidence. [#2780](https://github.com/basefoundry/base/issues/2780)
 records the reconciliation; it activates no pilot.
 
 ## Labels
