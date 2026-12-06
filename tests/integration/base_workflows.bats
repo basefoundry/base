@@ -287,14 +287,15 @@ assert_stale_creation_venv_reused() {
 }
 
 @test "setup check and doctor reject project Python minor drift with recreate guidance" {
-    local command created_major created_minor
+    local command running_major running_minor created_major_minor
     local venv_dir="$TEST_PROJECT_ROOT/.venv"
 
     printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
-    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+    read -r running_major running_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
         'import sys; print(*sys.version_info[:2])')
-    printf 'version = %s.%s.0\nhome = %s\n' \
-        "$created_major" "$((created_minor + 1))" "$venv_dir/bin" \
+    created_major_minor="$running_major.$((running_minor + 1))"
+    printf 'version = %s.0\nhome = %s\n' \
+        "$created_major_minor" "$venv_dir/bin" \
         > "$venv_dir/pyvenv.cfg"
     cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 
@@ -316,13 +317,13 @@ assert_stale_creation_venv_reused() {
 }
 
 @test "setup rejects project Python minor drift in bootstrap with recreate guidance" {
-    local created_major created_minor recorded_minor
+    local running_major running_minor created_major_minor
     local venv_dir="$TEST_PROJECT_ROOT/.venv"
 
     printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
-    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+    read -r running_major running_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
         'import sys; print(*sys.version_info[:2])')
-    recorded_minor="$created_major.$((created_minor + 1))"
+    created_major_minor="$running_major.$((running_minor + 1))"
     # After a real minor-version change the interpreter reads another
     # site-packages directory, so pip is no longer importable; -S does the same.
     cat > "$venv_dir/bin/python" <<EOF
@@ -330,12 +331,12 @@ assert_stale_creation_venv_reused() {
 exec "$TEST_INTEGRATION_PYTHON" -S "\$@"
 EOF
     chmod +x "$venv_dir/bin/python"
-    printf 'version = %s.0\nhome = %s\n' "$recorded_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
+    printf 'version = %s.0\nhome = %s\n' "$created_major_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
     cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 
     run_basectl setup demo
     [ "$status" -eq 1 ]
-    [[ "$output" == *"Virtual environment was created with Python $recorded_minor but '$venv_dir/bin/python' now runs Python $created_major.$created_minor."* ]]
+    [[ "$output" == *"Virtual environment was created with Python $created_major_minor but '$venv_dir/bin/python' now runs Python $running_major.$running_minor."* ]]
     [[ "$output" == *"Run 'basectl setup demo --recreate-venv' to back up and recreate the project virtual environment."* ]]
     [[ "$output" != *"No module named pip"* ]]
 
@@ -1033,7 +1034,7 @@ EOF
 }
 
 @test "workspace check and doctor reject project Python minor drift with recreate guidance" {
-    local command created_major created_minor recorded_minor
+    local command running_major running_minor created_major_minor
     local workspace="$TEST_TMPDIR/drift-workspace"
     mkdir -p "$workspace"
     workspace="$(cd "$workspace" && pwd -P)"
@@ -1041,10 +1042,10 @@ EOF
     TEST_PROJECT_ROOT="$workspace/demo"
     local venv_dir="$TEST_PROJECT_ROOT/.venv"
     printf '\npython: {}\n' >> "$TEST_PROJECT_ROOT/base_manifest.yaml"
-    read -r created_major created_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
+    read -r running_major running_minor < <("$TEST_INTEGRATION_PYTHON" -I -c \
         'import sys; print(*sys.version_info[:2])')
-    recorded_minor="$created_major.$((created_minor + 1))"
-    printf 'version = %s.0\nhome = %s\n' "$recorded_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
+    created_major_minor="$running_major.$((running_minor + 1))"
+    printf 'version = %s.0\nhome = %s\n' "$created_major_minor" "$venv_dir/bin" > "$venv_dir/pyvenv.cfg"
     cp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
     cat > "$venv_dir/bin/python" <<EOF
 #!/usr/bin/env bash
@@ -1080,7 +1081,7 @@ assert v["fix"] == f"Run {quote}basectl setup demo --recreate-venv{quote} to rec
 artifacts = [c for c in p["checks"] if c["id"] == "BASE-P040"]
 assert len(artifacts) == 3, artifacts
 assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified" for c in artifacts), artifacts
-' "$recorded_minor" "$created_major.$created_minor" "$venv_dir"
+' "$created_major_minor" "$running_major.$running_minor" "$venv_dir"
         [ "$status" -eq 1 ]
     done
     [ -e "$TEST_STATE_DIR/workspace-python-calls" ]
@@ -1089,7 +1090,7 @@ assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified
     run_basectl check demo --manifest "$TEST_PROJECT_ROOT/base_manifest.yaml" --verify-project-runtime --format json
     [ "$status" -eq 1 ]
     [[ "$output" == *'"id":"BASE-P050","status":"error"'* ]]
-    [[ "$output" == *"was created with Python $recorded_minor"*"now runs Python $created_major.$created_minor."* ]]
+    [[ "$output" == *"was created with Python $created_major_minor"*"now runs Python $running_major.$running_minor."* ]]
     [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
     cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 }
