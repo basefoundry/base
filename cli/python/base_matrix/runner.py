@@ -15,7 +15,6 @@ from typing import Any, Sequence
 
 import base_cli
 import jsonschema
-from base_setup.process import decode_subprocess_output
 from base_setup.process import redact_command_argv
 from base_setup.process import redact_command_output
 
@@ -321,6 +320,12 @@ def _validate_scenario_cwds(scenario: Scenario, repo_root: Path) -> None:
         _resolve_step_cwd(repo_root, step)
 
 
+def _decode_partial_output(output: bytes | str | None) -> str:
+    if isinstance(output, bytes):
+        return output.decode("utf-8", errors="backslashreplace")
+    return output or ""
+
+
 def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[subprocess.CompletedProcess[str], str]:
     error = ""
     with subprocess.Popen(
@@ -341,8 +346,8 @@ def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[su
                     stdout, stderr = process.communicate(timeout=TIMEOUT_TERMINATE_GRACE_SECONDS)
                 except subprocess.TimeoutExpired as exc:
                     # A surviving command may still hold sudo's output pipes open.
-                    stdout = decode_subprocess_output(exc.output)
-                    stderr = decode_subprocess_output(exc.stderr)
+                    stdout = _decode_partial_output(exc.output)
+                    stderr = _decode_partial_output(exc.stderr)
         return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), error
 
 
