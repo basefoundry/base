@@ -287,6 +287,9 @@ args=("$@")
 case "${BASE_TEST_PRUNE_BARRIER:-}:$1:$2" in
     ancestry-error:merge-base:--is-ancestor) exit 128 ;;
     unsupported:merge-tree:--write-tree) exit 129 ;;
+    status-error:status:--porcelain|preflight-error:status:--porcelain=v1)
+        echo 'fixture status inspection error' >&2
+        exit 128 ;;
     missing-default:rev-parse:refs/heads/master\^\{commit\}) exit 128 ;;
     missing-tip:rev-parse:refs/heads/feature\^\{commit\}) exit 128 ;;
     local:update-ref:-d)
@@ -478,6 +481,23 @@ EOF
         [ "$status" -eq 1 ]
         [[ "$output" == *"verification unavailable"* ]]
         [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+    done
+}
+
+@test "prune preserves worktrees on status inspection errors with the actual cause" {
+    prune_safety_repo
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_install_git_barrier
+    for barrier in status-error preflight-error; do
+        export BASE_TEST_PRUNE_BARRIER="$barrier"
+        prune_run worktree prune --yes
+        [ "$status" -eq 1 ]
+        [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*'cause: git status'*'failed (status 128)'* ]]
+        [[ "$stderr" == *'fixture status inspection error'* ]]
+        [[ "$output" == *'Removed completely: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+        [ -d "$wt_path" ]
+        [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$head_oid" ]
+        assert_prune_counts "$([[ "$barrier" == status-error ]] && echo '0,0,0,0,0,0' || echo '1,0,0,0,0,0')"
     done
 }
 

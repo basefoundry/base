@@ -516,7 +516,9 @@ base_gh_branch_merged_head_covered() {
         return 1
     elif ((proof_status)); then return 2; fi
     merge_tree="$(git rev-parse "$proof_merge^{tree}")" || {
-        printf -v "$cause_var" '%s' 'git rev-parse merge result tree failed'; return 2;
+        proof_status=$?
+        printf -v "$cause_var" 'git rev-parse merge result tree failed (status %s)' "$proof_status"
+        return 2
     }
     # This actual operation feature-detects --write-tree without a global Git floor.
     result="$(git merge-tree --write-tree "$proof_merge" "$proof_head")" || proof_status=$?
@@ -694,9 +696,16 @@ base_gh_branch_delete() {
     printf -v "$refusal_var" '%s' 'current/default or attached branch protected'
     [[ -n "$expected_tip" && "$branch" != "$default_branch" ]] || return 1
     current_ref="$(git symbolic-ref -q HEAD)" || delete_status=$?
-    ((delete_status <= 1)) || return 1
+    if ((delete_status > 1)); then
+        printf -v "$refusal_var" 'git symbolic-ref HEAD failed (status %s)' "$delete_status"
+        return 1
+    fi
     [[ "$current_ref" != "refs/heads/$branch" ]] || return 1
-    worktrees="$(git worktree list --porcelain)" || return 1
+    worktrees="$(git worktree list --porcelain)" || {
+        delete_status=$?
+        printf -v "$refusal_var" 'git worktree list failed (status %s)' "$delete_status"
+        return 1
+    }
     [[ $'\n'"$worktrees"$'\n' != *$'\n'"branch refs/heads/$branch"$'\n'* ]] || return 1
     diagnostic="$(git update-ref -d "refs/heads/$branch" "$expected_tip" 2>&1)"
     delete_status=$?
@@ -710,17 +719,20 @@ base_gh_branch_delete() {
     keys="$(git config --local --name-only --get-regexp '^branch\.')"
     delete_status=$?
     if ((delete_status > 1)); then
-        printf -v "$refusal_var" '%s' 'branch deleted; configuration inspection failed'
+        printf -v "$refusal_var" 'branch deleted; configuration inspection failed (status %s)' "$delete_status"
         base_gh_error "Branch '$branch' was deleted, but its configuration could not be inspected."
         return 3
     fi
     while IFS= read -r key; do
         [[ "${key%.*}" != "branch.$branch" ]] || found=1
     done <<< "$keys"
-    if ((found)) && ! git config --local --remove-section "branch.$branch"; then
-        printf -v "$refusal_var" '%s' 'branch deleted; configuration cleanup failed'
-        base_gh_error "Branch '$branch' was deleted, but its configuration cleanup failed."
-        return 3
+    if ((found)); then
+        git config --local --remove-section "branch.$branch" || {
+            delete_status=$?
+            printf -v "$refusal_var" 'branch deleted; configuration cleanup failed (status %s)' "$delete_status"
+            base_gh_error "Branch '$branch' was deleted, but its configuration cleanup failed."
+            return 3
+        }
     fi
     return 0
 }
@@ -793,7 +805,11 @@ base_gh_branch_prune_local() {
         upstream="$(base_gh_branch_upstream "$branch")"
         if [[ "$merge_source" == git && -n "$upstream" ]]; then
             upstream_status=0; deletion_cause=""
-            upstream_oid="$(git rev-parse "$upstream^{commit}")" || upstream_status=2
+            upstream_oid="$(git rev-parse "$upstream^{commit}")" || {
+                upstream_status=$?
+                deletion_cause="git rev-parse upstream failed (status $upstream_status)"
+                upstream_status=2
+            }
             if ((upstream_status == 0)); then
                 base_gh_branch_tip_ancestor "$tip_oid" "$upstream_oid" deletion_cause || upstream_status=$?
             fi
@@ -1147,8 +1163,12 @@ base_gh_list_worktree_branches() {
 }
 
 base_gh_worktree_dirty() {
-    local porcelain
-    porcelain="$(git -C "$1" status --porcelain --ignore-submodules=none)" || return 2
+    local porcelain inspection_status=0
+    porcelain="$(git -C "$1" status --porcelain --ignore-submodules=none)" || inspection_status=$?
+    if ((inspection_status)); then
+        [[ -z "${2:-}" ]] || printf -v "$2" 'git status failed (status %s)' "$inspection_status"
+        return 2
+    fi
     [[ -n "$porcelain" ]]
 }
 
@@ -1166,7 +1186,11 @@ base_gh_worktree_prune_delete_branch() {
     # intentionally retains #2753's upstream-held partial outcome.
     upstream="$(base_gh_branch_upstream "$branch")"
     if [[ "$merge_source" == git && -n "$upstream" ]]; then
-        upstream_oid="$(git rev-parse "$upstream^{commit}")" || upstream_status=2
+        upstream_oid="$(git rev-parse "$upstream^{commit}")" || {
+            upstream_status=$?
+            upstream_cause="git rev-parse upstream failed (status $upstream_status)"
+            upstream_status=2
+        }
         if ((upstream_status == 0)); then
             base_gh_branch_tip_ancestor "$expected_tip" "$upstream_oid" upstream_cause || upstream_status=$?
         fi
@@ -1183,26 +1207,46 @@ base_gh_worktree_prune_delete_branch() {
 
 base_gh_worktree_prune_preflight() {
     local path="$1" branch="$2" expected_tip="$3" default_branch="$4" cause_var="$5"
-    local dirty current_tip checkout_tip attached_path preflight_ref
+    local dirty current_tip checkout_tip attached_path preflight_ref preflight_status
     printf -v "$cause_var" '%s' 'worktree metadata, attachment or cleanliness changed before removal'
     base_gh_worktree_is_valid "$path" || return 1
-    dirty="$(git -C "$path" status --porcelain=v1 --ignore-submodules=none)" || return 1
+    dirty="$(git -C "$path" status --porcelain=v1 --ignore-submodules=none)" || {
+        preflight_status=$?
+        printf -v "$cause_var" 'git status before removal failed (status %s)' "$preflight_status"
+        return 1
+    }
     [[ -z "$dirty" && "$branch" != "$default_branch" ]] || return 1
-    preflight_ref="$(git -C "$path" symbolic-ref -q HEAD)" || return 1
+    preflight_ref="$(git -C "$path" symbolic-ref -q HEAD)" || {
+        preflight_status=$?
+        printf -v "$cause_var" 'git symbolic-ref before removal failed (status %s)' "$preflight_status"
+        return 1
+    }
     [[ "$preflight_ref" == "refs/heads/$branch" ]] || return 1
-    current_tip="$(git rev-parse "refs/heads/$branch^{commit}")" || return 1
-    checkout_tip="$(git -C "$path" rev-parse 'HEAD^{commit}')" || return 1
+    current_tip="$(git rev-parse "refs/heads/$branch^{commit}")" || {
+        preflight_status=$?
+        printf -v "$cause_var" 'git rev-parse tip before removal failed (status %s)' "$preflight_status"
+        return 1
+    }
+    checkout_tip="$(git -C "$path" rev-parse 'HEAD^{commit}')" || {
+        preflight_status=$?
+        printf -v "$cause_var" 'git rev-parse worktree HEAD failed (status %s)' "$preflight_status"
+        return 1
+    }
     if [[ "$current_tip" != "$expected_tip" || "$checkout_tip" != "$expected_tip" ]]; then
         printf -v "$cause_var" '%s' 'tip changed before removal; previous coverage no longer applies'
         return 1
     fi
-    attached_path="$(base_gh_worktree_path_for_branch "$branch")" || return 1
+    attached_path="$(base_gh_worktree_path_for_branch "$branch")" || {
+        preflight_status=$?
+        printf -v "$cause_var" 'worktree attachment inspection failed (status %s)' "$preflight_status"
+        return 1
+    }
     [[ "$(base_gh_resolve_physical_path "$attached_path")" == "$(base_gh_resolve_physical_path "$path")" ]] || return 1
 }
 
 base_gh_worktree_prune() {
     local dry_run=1 default_branch current_worktree
-    local path branch merge_source merge_status physical_path tip_oid proof_details dirty_status observed_tip delete_status
+    local path branch merge_source merge_status physical_path tip_oid proof_details dirty_status observed_tip delete_status dirty_cause
     local include_closed_unmerged=0 state pr_numbers closed_at closed_unix attributes row key branch_refusal
     local started evaluation_started status=0 worktree_inventory record registered=0 inventory_status=0 detached_status=0
     local -a prune_keys=() prune_rows=() detached_paths=()
@@ -1307,12 +1351,12 @@ base_gh_worktree_prune() {
             continue
         fi
         dirty_status=0
-        base_gh_worktree_dirty "$path" || dirty_status=$?
+        base_gh_worktree_dirty "$path" dirty_cause || dirty_status=$?
         if ((dirty_status == 0)); then
             base_gh_prune_record dirty "$path (refs/heads/$branch)"
             continue
         elif ((dirty_status != 1)); then
-            base_gh_prune_record verification "$path (refs/heads/$branch; cause: git status failed)"
+            base_gh_prune_record verification "$path (refs/heads/$branch; cause: $dirty_cause)"
             failed=$((failed + 1)); continue
         fi
         merge_source=""; tip_oid=""; proof_details=""
