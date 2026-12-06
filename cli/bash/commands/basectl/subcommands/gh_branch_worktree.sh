@@ -422,6 +422,12 @@ base_gh_branch_github_pr_state_load() {
                  (.state != "open" and .state != "closed") or
                  (.number | type) != "number"
               then error("invalid PR identity/state") else . end
+            | if (.head.sha != null and (.head.sha | type) != "string") or
+                 (.head.repo.full_name != null and (.head.repo.full_name | type) != "string") or
+                 (.base.ref != null and ((.base.ref | type) != "string" or .base.ref == "")) or
+                 (.merge_commit_sha != null and (.merge_commit_sha | type) != "string") or
+                 (.merged_at != null and (.merged_at | type) != "string")
+              then error("invalid PR evidence field type") else . end
             | [.head.ref, .state, (.number | tostring), (.closed_at // "-"),
                (if .closed_at == null then 0 else (.closed_at | fromdateiso8601) end),
                (.merged_at // "-"), (.head.sha // "-"),

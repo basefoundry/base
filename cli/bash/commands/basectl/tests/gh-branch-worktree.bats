@@ -604,8 +604,9 @@ EOF
 @test "prune rejects malformed and missing REST evidence" {
     prune_safety_repo
     cp "$BASE_TEST_PRUNE_PRS" "$TEST_STATE_DIR/prs-original.json"
-    for defect in head state json; do
+    for defect in base head state json; do
         case "$defect" in
+            base) jq '.[0].base.ref = 42' "$TEST_STATE_DIR/prs-original.json" > "$BASE_TEST_PRUNE_PRS" ;;
             head) jq '.[0] |= del(.head.sha)' "$TEST_STATE_DIR/prs-original.json" > "$BASE_TEST_PRUNE_PRS" ;;
             state) jq '.[0].state = "unknown"' "$TEST_STATE_DIR/prs-original.json" > "$BASE_TEST_PRUNE_PRS" ;;
             json) printf '{' > "$BASE_TEST_PRUNE_PRS" ;;
