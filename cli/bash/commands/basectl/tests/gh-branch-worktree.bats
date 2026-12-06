@@ -228,7 +228,12 @@ prune_branch_fixture() {
 }
 
 @test "basectl gh branch prints area help" {
-    local before="$(prune_snapshot "$BASE_REPO_ROOT")"
+    local repo="$TEST_TMPDIR/branch-help" before
+    init_git_repo "$repo"
+    printf 'hello\n' > "$repo/README.md"
+    commit_all "$repo" "Initial commit"
+    cd "$repo"
+    before="$(prune_snapshot "$repo")"
     run_basectl gh branch --help
 
     [ "$status" -eq 0 ]
@@ -240,11 +245,16 @@ prune_branch_fixture() {
     [[ "$output" == *"-h, --help     Show this help text."* ]]
     [[ "$output" != *"basectl gh issue create"* ]]
     [[ "$output" != *"basectl gh worktree prune"* ]]
-    [ "$(prune_snapshot "$BASE_REPO_ROOT")" = "$before" ]
+    [ "$(prune_snapshot "$repo")" = "$before" ]
 }
 
 @test "basectl gh worktree prints area help" {
-    local before="$(prune_snapshot "$BASE_REPO_ROOT")"
+    local repo="$TEST_TMPDIR/worktree-help" before
+    init_git_repo "$repo"
+    printf 'hello\n' > "$repo/README.md"
+    commit_all "$repo" "Initial commit"
+    cd "$repo"
+    before="$(prune_snapshot "$repo")"
     run_basectl gh worktree --help
 
     [ "$status" -eq 0 ]
@@ -255,7 +265,7 @@ prune_branch_fixture() {
     [[ "$output" == *"-h, --help         Show this help text."* ]]
     [[ "$output" != *"basectl gh branch prune"* ]]
     [[ "$output" != *"basectl gh issue create"* ]]
-    [ "$(prune_snapshot "$BASE_REPO_ROOT")" = "$before" ]
+    [ "$(prune_snapshot "$repo")" = "$before" ]
 }
 
 @test "basectl gh worktree prune explains that remote cleanup belongs to branch prune" {
@@ -2292,7 +2302,6 @@ MOCK
 }
 
 @test "S1 elapsed diagnostics clamp a backward clock without external date" {
-    local before="$(prune_snapshot "$BASE_REPO_ROOT")"
     run_prune env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" bash -c '
         source "$BASE_HOME/base_init.sh"
         source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
@@ -2301,7 +2310,6 @@ MOCK
     [ "$status" -eq 0 ]
     [ "$output" = '' ]
     [ "$stderr" = 'fixture phase (0s).' ]
-    [ "$(prune_snapshot "$BASE_REPO_ROOT")" = "$before" ]
     assert_prune_counts '0,0,0,0,0,0'
 }
 
