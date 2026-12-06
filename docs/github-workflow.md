@@ -573,10 +573,33 @@ basectl gh worktree prune --yes
 basectl gh worktree prune --closed-unmerged --yes
 ```
 
-The command is dry-run by default. It reports merged local branches as delete
-candidates, reports branches attached to worktrees as skipped, and treats
-`--remote` as GitHub remote branch cleanup plus stale `origin/*` tracking-ref
-cleanup. Because Base usually uses squash merges, pruning checks GitHub PR state
+The command is dry-run by default. Its report names the mode and resolved default
+branch, then groups full names by outcome and reason. Each domain's inspected
+total equals removed (would-remove in preview) + retained + partial + failed.
+Local `refs/heads/*`, live GitHub `refs/heads/*` and local
+`refs/remotes/origin/*` are separate domains. Tracking totals use the inventory
+from before any push: a tracking ref removed by a successful GitHub branch
+deletion is counted once locally, separately from the server branch. Symbolic
+`refs/remotes/origin/HEAD` is listed with its target and excluded from inspected
+outcomes; a direct HEAD ref is inspected. Tracking-ref removal does not itself
+delete a GitHub branch.
+
+Attachment is a secondary attribute. An earlier PR-state retention may not
+evaluate attachment, so the attached-worktree reason is not a complete worktree
+inventory. `no PR uses this exact source-branch name` describes the lookup;
+a number in an alias does not establish a PR association or safe deletion.
+Available PR numbers and closed dates/ages remain on each row. Worktree reports
+inspect branch-attached registrations and separately list excluded detached
+paths. Preview makes local branch deletion conditional on apply checks. If the
+worktree is removed but its branch deletion is refused, apply reports one partial
+outcome and exits 1. Invalid metadata includes remediation and preserves the
+path and branch. Unavailable verification is failed-preserved, rather than
+ordinary retention; a whole-operation failure reports unavailable item totals.
+Phase diagnostics and elapsed wall time go to stderr at actual waits. Nested
+timings are not additive; an ancestry-only run has no PR-load phase.
+
+`--remote` combines GitHub branch cleanup and stale local tracking-ref cleanup.
+Because Base usually uses squash merges, pruning checks GitHub PR state
 when Git ancestry does not prove the merge. A successful GitHub query with no
 merged PR classifies the branch as open, closed-unmerged, or no-PR and prints the
 retention reason. Closed-unmerged branches remain review-only by default. Pass
@@ -584,9 +607,9 @@ retention reason. Closed-unmerged branches remain review-only by default. Pass
 applies that explicitly selected cleanup scope. If the GitHub query cannot
 complete, pruning retains the branch or worktree, reports the underlying
 verification error, counts the incomplete check as a failure, and exits nonzero
-instead of classifying it as unmerged. The PR-state lookup is one paginated REST
-read per prune invocation, shared by local, remote, and worktree checks; it does
-not issue one GraphQL query per branch.
+instead of classifying it as unmerged. When needed, the PR-state lookup is one
+paginated REST read per invocation, shared by its checks; it does not issue one
+GraphQL query per branch.
 
 Remote branch pruning is deliberately conservative. Without
 `--closed-unmerged`, Base deletes a GitHub branch only when GitHub confirms a

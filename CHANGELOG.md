@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Explain branch/worktree prune retention with grouped full inventories,
+  disjoint totals, partial outcomes and diagnostics at actual waits. Distinguish
+  GitHub branch deletion from local tracking-ref removal, including push side
+  effects and excluded symbolic/detached entries. Breaking / action required: no.
 - Make agents responsible for the owned PR-review lifecycle, durable review
   roots and attended cleanup reporting. Record #2752's reviewed legacy-ref
   evidence and separate maintainer-directed migration gate; S1 deletes no
