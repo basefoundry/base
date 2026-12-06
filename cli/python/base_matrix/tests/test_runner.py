@@ -558,6 +558,50 @@ def test_runner_reports_sigkill_fallback_and_retains_partial_output(
     assert "partial_secret" not in log_text
 
 
+@pytest.mark.parametrize(
+    "partial_streams,expected_streams",
+    [
+        ((b"ok\xff\ncaf\xc3\xa9\n", b"ok\xff\ncaf\xc3\xa9\n"), ("ok\\xff\ncafé\n", "ok\\xff\ncafé\n")),
+        ((b"ok\xff\n", None), ("ok\\xff\n", "")),
+        ((None, b"ok\xff\n"), ("", "ok\\xff\n")),
+        ((None, None), ("", "")),
+        (("café\n", "café\n"), ("café\n", "café\n")),
+    ],
+    ids=["both-streams", "no-stderr", "no-stdout", "no-output", "text-output"],
+)
+def test_runner_escapes_non_utf8_partial_output_after_sigkill(
+    tmp_path: Path, monkeypatch, partial_streams, expected_streams
+) -> None:
+    process = MagicMock()
+    process.__enter__.return_value = process
+    process.returncode = -9
+    process.communicate.side_effect = [
+        subprocess.TimeoutExpired("sudo", 1),
+        subprocess.TimeoutExpired("sudo", TIMEOUT_TERMINATE_GRACE_SECONDS),
+        subprocess.TimeoutExpired(
+            "sudo", TIMEOUT_TERMINATE_GRACE_SECONDS, output=partial_streams[0], stderr=partial_streams[1]
+        ),
+    ]
+    monkeypatch.setattr("base_matrix.runner.subprocess.Popen", lambda *_args, **_kwargs: process)
+    step = Step("hang", ("/bin/sleep", "30"), 0, (), (), (), (), (), 1.0, None)
+    result, passed = _run_step(step, StepExecution("base-source-bash", REPO_ROOT, tmp_path), "logs/timeout.log")
+
+    assert not passed
+    assert result["finding_ids"] == ["matrix.hang.timeout"]
+    assert result["actual_exit"] is None
+    assert result["error"] == (
+        "step timed out after 1 seconds; SIGKILL fallback was needed; "
+        "processes may still be running in the matrix account"
+    )
+    process.terminate.assert_called_once()
+    process.kill.assert_called_once()
+    assert process.communicate.call_count == 3
+    log_text = (tmp_path / "logs/timeout.log").read_text(encoding="utf-8")
+    expected_stdout, expected_stderr = expected_streams
+    assert f"--- stdout ---\n{expected_stdout}\n--- stderr ---\n{expected_stderr}\n" in log_text
+    assert "�" not in log_text
+
+
 def test_runner_normalizes_signal_exit_code_to_valid_shell_status(tmp_path: Path, monkeypatch) -> None:
     def return_signal(command, **_kwargs):
         process = MagicMock(args=command, returncode=-9)
