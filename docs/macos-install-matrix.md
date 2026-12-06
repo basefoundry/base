@@ -83,7 +83,7 @@ Run the trivial contract in all four cells:
 ```
 
 The runner always validates the checkout it lives in, regardless of the caller's
-working directory; use each checkout's own `bin/base-matrix`.
+working directory or Git environment; use each checkout's own `bin/base-matrix`.
 
 The runner performs a non-interactive `sudo -n -u <account> -i` preflight before
 running scenario steps. This checks runas without entering the checkout; an

@@ -284,7 +284,10 @@ def test_runner_honors_step_cwd_after_login_shell_changes_directory(tmp_path: Pa
 
 
 @pytest.mark.parametrize("explicit_ref", [False, True], ids=["head", "commit-sha"])
-def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, explicit_ref: bool) -> None:
+@pytest.mark.parametrize("git_context", ["none", "git-dir", "git-dir-and-work-tree"])
+def test_runner_uses_own_checkout_from_another_repository(
+    tmp_path: Path, monkeypatch, explicit_ref: bool, git_context: str
+) -> None:
     caller_repo = tmp_path / "caller"
     (caller_repo / "docs").mkdir(parents=True)
     subprocess.run(["git", "init", "-q", str(caller_repo)], check=True, capture_output=True)
@@ -310,6 +313,10 @@ def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, explic
     ]
     if explicit_ref:
         run_args.extend(["--base-ref", base_ref])
+    if git_context != "none":
+        monkeypatch.setenv("GIT_DIR", str(caller_repo / ".git"))
+    if git_context == "git-dir-and-work-tree":
+        monkeypatch.setenv("GIT_WORK_TREE", str(caller_repo))
     result = _run(tmp_path, *run_args, cwd=caller_repo)
 
     assert result.returncode == 0, result.stderr
@@ -322,6 +329,41 @@ def test_runner_uses_own_checkout_from_another_repository(tmp_path: Path, explic
     step = cell_result["steps"][0]
     log_text = (run_dir / "source-bash" / step["log_path"]).read_text(encoding="utf-8")
     assert f"--- stdout ---\n{REPO_ROOT / 'docs'}\n" in log_text
+
+
+@pytest.mark.parametrize("command", ["--help", "run"])
+def test_launcher_uses_own_package_from_shadowing_directory(tmp_path: Path, command: str) -> None:
+    caller = tmp_path / "caller"
+    shadow_package = caller / "base_matrix"
+    shadow_package.mkdir(parents=True)
+    (shadow_package / "__init__.py").write_text("print('SHADOWED')\n", encoding="utf-8")
+    stub_dir = tmp_path / "bin"
+    stub_dir.mkdir()
+    _write_sudo_stub(stub_dir)
+    environment = _environment(stub_dir)
+    environment["BASE_MATRIX_PYTHON"] = sys.executable
+    args = [str(REPO_ROOT / "bin/base-matrix"), command]
+    if command == "run":
+        args.extend([
+            "--scenario", str(SCENARIO), "--cells", "source-bash",
+            "--output-dir", str(tmp_path / "results"),
+        ])
+    result = subprocess.run(args, cwd=caller, env=environment, check=False, capture_output=True, text=True)
+
+    assert result.returncode == 0, result.stderr
+    assert "SHADOWED" not in result.stdout
+    if command == "--help":
+        assert "usage: base-matrix" in result.stdout
+    else:
+        expected_commit = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        run_dir = next((tmp_path / "results").iterdir())
+        cell_result = json.loads((run_dir / "source-bash.json").read_text(encoding="utf-8"))
+        assert cell_result["status"] == "passed"
+        assert cell_result["base"] == {"ref": "HEAD", "commit": expected_commit}
+        assert str(REPO_ROOT) in cell_result["preconditions"][1]["command"]
 
 
 @pytest.mark.parametrize("checkout_kind", ["non-git", "nested", "missing"])
@@ -556,6 +598,50 @@ def test_runner_reports_sigkill_fallback_and_retains_partial_output(
     assert "--- stdout ---\nTOKEN=[REDACTED]" in log_text
     assert "--- stderr ---\npartial stderr" in log_text
     assert "partial_secret" not in log_text
+
+
+@pytest.mark.parametrize(
+    "partial_streams,expected_streams",
+    [
+        ((b"ok\xff\ncaf\xc3\xa9\n", b"ok\xff\ncaf\xc3\xa9\n"), ("ok\\xff\ncafé\n", "ok\\xff\ncafé\n")),
+        ((b"ok\xff\n", None), ("ok\\xff\n", "")),
+        ((None, b"ok\xff\n"), ("", "ok\\xff\n")),
+        ((None, None), ("", "")),
+        (("café\n", "café\n"), ("café\n", "café\n")),
+    ],
+    ids=["both-streams", "no-stderr", "no-stdout", "no-output", "text-output"],
+)
+def test_runner_escapes_non_utf8_partial_output_after_sigkill(
+    tmp_path: Path, monkeypatch, partial_streams, expected_streams
+) -> None:
+    process = MagicMock()
+    process.__enter__.return_value = process
+    process.returncode = -9
+    process.communicate.side_effect = [
+        subprocess.TimeoutExpired("sudo", 1),
+        subprocess.TimeoutExpired("sudo", TIMEOUT_TERMINATE_GRACE_SECONDS),
+        subprocess.TimeoutExpired(
+            "sudo", TIMEOUT_TERMINATE_GRACE_SECONDS, output=partial_streams[0], stderr=partial_streams[1]
+        ),
+    ]
+    monkeypatch.setattr("base_matrix.runner.subprocess.Popen", lambda *_args, **_kwargs: process)
+    step = Step("hang", ("/bin/sleep", "30"), 0, (), (), (), (), (), 1.0, None)
+    result, passed = _run_step(step, StepExecution("base-source-bash", REPO_ROOT, tmp_path), "logs/timeout.log")
+
+    assert not passed
+    assert result["finding_ids"] == ["matrix.hang.timeout"]
+    assert result["actual_exit"] is None
+    assert result["error"] == (
+        "step timed out after 1 seconds; SIGKILL fallback was needed; "
+        "processes may still be running in the matrix account"
+    )
+    process.terminate.assert_called_once()
+    process.kill.assert_called_once()
+    assert process.communicate.call_count == 3
+    log_text = (tmp_path / "logs/timeout.log").read_text(encoding="utf-8")
+    expected_stdout, expected_stderr = expected_streams
+    assert f"--- stdout ---\n{expected_stdout}\n--- stderr ---\n{expected_stderr}\n" in log_text
+    assert "�" not in log_text
 
 
 def test_runner_normalizes_signal_exit_code_to_valid_shell_status(tmp_path: Path, monkeypatch) -> None:
