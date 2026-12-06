@@ -112,8 +112,9 @@ account and result directory.
 
 Each cell produces a result JSON document validated by
 `docs/schemas/macos-matrix-result.json`, plus mode `0600` logs. Captured output
-is redacted before it is persisted. Results include the full Base commit,
-route, shell, account, platform, preconditions, step durations, finding IDs,
+is redacted before it is persisted. Output that is not valid UTF-8 is kept with
+escapes such as `\xff` in logs and output assertions. Results include the full
+Base commit, route, shell, account, platform, preconditions, step durations, finding IDs,
 and relative log paths so later matrix-evidence tooling can reject stale or
 ambiguous runs. A step terminated by a signal reports the conventional shell
 status `128 + signal` in `actual_exit` and records the signal in `error`.
