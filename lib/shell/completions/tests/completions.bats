@@ -273,7 +273,7 @@ PY
     local path
     # GitHub pass-through leaves have no Base-owned option contract. Workspace
     # check/doctor are covered after #2427 publishes their consent flag in help.
-    local skip_list="gh issue list|gh issue create|gh auth status|gh auth refresh|gh pr create|gh pr status|gh pr checks|gh pr ready|gh pr merge|gh project issue set-fields|workspace check|workspace doctor"
+    local skip_list="gh issue list|gh issue create|gh auth status|gh auth refresh|gh pr create|gh pr status|gh pr checks|gh pr ready|gh pr merge|workspace check|workspace doctor"
 
     while read -r path; do
         [[ -n "$path" ]] || continue
@@ -415,6 +415,7 @@ run_zsh_positional_completion() {
     assert_zsh_completion_options_match_help gh-project-doctor gh project doctor
     assert_zsh_completion_options_match_help gh-project-views gh project views
     assert_zsh_completion_options_match_help gh-project-configure gh project configure
+    assert_zsh_completion_options_match_help gh-project-issue-set-fields gh project issue set-fields
 }
 
 @test "format completions expose public values and preserve exceptions" {

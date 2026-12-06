@@ -944,7 +944,7 @@ _base_basectl_completion() {
                             elif [[ "${COMP_WORDS[4]:-}" == copy-fields ]]; then
                                 _base_basectl_completion_compgen "--project --owner --direction --write --export -h --help" "$cur"
                             else
-                                _base_basectl_completion_compgen "--repo --project --owner --config --allow-cross-repo --status --priority --area --initiative --size --dry-run -h --help" "$cur"
+                                _base_basectl_completion_compgen "--repo --project --owner --config --no-defaults --allow-cross-repo --status --priority --area --initiative --size --effort --risk-tier --start-date --target-date --dry-run -h --help" "$cur"
                             fi
                             ;;
                         esac
