@@ -62,6 +62,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Complete `--no-defaults`, `--effort`, `--risk-tier`, `--start-date` and
+  `--target-date` for `basectl gh project issue set-fields` in Bash and Zsh,
+  and check its completions against its help. Breaking / action required: no.
 - Preserve the existing review checkout when `basectl gh review fetch --refresh`
   fails, validating the fetched head before replacement and restoring the old
   checkout after local failures. Breaking / action required: no.
