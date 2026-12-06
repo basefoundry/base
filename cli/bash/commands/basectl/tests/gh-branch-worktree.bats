@@ -276,6 +276,7 @@ prune_install_git_barrier() {
     BASE_TEST_REAL_GIT="$(command -v git)" || return 1
     export BASE_TEST_REAL_GIT
     export BASE_TEST_PRUNE_BARRIER_STATE="$TEST_STATE_DIR/barrier"
+    export BASE_TEST_PRUNE_CAS_STATUS="$TEST_STATE_DIR/cas-status"
     export BASE_TEST_PRUNE_REPO="$repo" BASE_TEST_PRUNE_WORKTREE="$wt_path"
     export BASE_TEST_PRUNE_NEW_TIP
     BASE_TEST_PRUNE_NEW_TIP="$(printf 'race commit\n' |
@@ -315,6 +316,12 @@ case "${BASE_TEST_PRUNE_BARRIER:-}:$1:$2" in
         touch "$BASE_TEST_PRUNE_BARRIER_STATE"
         ;;
 esac
+if [[ "$1 $2 ${3:-}" == 'update-ref -d refs/heads/feature' ]]; then
+    "$BASE_TEST_REAL_GIT" "${args[@]}"
+    actual_status=$?
+    printf '%s\n' "$actual_status" > "$BASE_TEST_PRUNE_CAS_STATUS"
+    exit "$actual_status"
+fi
 exec "$BASE_TEST_REAL_GIT" "${args[@]}"
 EOF
     chmod +x "$TEST_MOCKBIN/git"
@@ -526,8 +533,13 @@ EOF
     export BASE_TEST_PRUNE_BARRIER=local
     prune_run branch prune --yes
     [ "$status" -eq 1 ]
+    local cas_status
+    cas_status="$(cat "$BASE_TEST_PRUNE_CAS_STATUS")"
+    [ "$cas_status" -gt 0 ]
     [ "$(git -C "$repo" rev-parse feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
     [ "$(git -C "$repo" config branch.feature.remote)" = origin ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*"expected tip: $head_oid; tip: $BASE_TEST_PRUNE_NEW_TIP; cause: git update-ref compare-and-delete failed (status $cas_status)"* ]]
 }
 
 @test "prune rejects a remote tip changed before leased deletion" {
@@ -540,6 +552,9 @@ EOF
     prune_run branch prune --remote --yes
     [ "$status" -eq 1 ]
     [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$BASE_TEST_PRUNE_NEW_TIP"* ]]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — git push origin --delete failed [1]:'*"PR #1; expected tip: $head_oid; cause: leased git push failed (status 1):"*'stale info'* ]]
+    [[ "$output" == *'Inspected: 2 | Removed locally: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
 }
 
 @test "prune rechecks coverage before worktree removal" {
@@ -551,6 +566,8 @@ EOF
     [ "$status" -eq 1 ]
     [ -d "$wt_path" ]
     [ "$(git -C "$repo" rev-parse feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
+    [[ "$output" == *'Inspected: 2 | Removed completely: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*"expected tip: $head_oid; tip: $BASE_TEST_PRUNE_NEW_TIP; cause: tip changed before removal; previous coverage no longer applies"* ]]
 }
 
 @test "prune reports a retained changed branch after worktree removal" {
@@ -560,9 +577,15 @@ EOF
     export BASE_TEST_PRUNE_BARRIER=after-remove
     prune_run worktree prune --yes
     [ "$status" -eq 1 ]
+    local cas_status
+    cas_status="$(cat "$BASE_TEST_PRUNE_CAS_STATUS")"
+    [ "$cas_status" -gt 0 ]
     [ ! -e "$wt_path" ]
     [ "$(git -C "$repo" rev-parse feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
     [[ "$output" == *"Partial — worktree removed, local branch retained [1]:"*"expected tip: $head_oid"*"tip: $BASE_TEST_PRUNE_NEW_TIP"* ]]
+    [[ "$output" == *'Inspected: 2 | Removed completely: 0 | Retained: 1 | Partial: 1 | Failed: 0'* ]]
+    [[ "$output" == *"cause: git update-ref compare-and-delete failed (status $cas_status)"* ]]
+    [ "$(git -C "$repo" config branch.feature.remote)" = origin ]
 }
 
 @test "prune preserves branches attached to other worktrees" {
@@ -573,6 +596,8 @@ EOF
     [ "$status" -eq 1 ]
     [ -d "$wt_path" ]
     [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*"expected tip: $head_oid; tip: $head_oid; cause: current/default or attached branch protected"* ]]
 }
 
 @test "prune shares one paginated REST projection across candidate paths" {
