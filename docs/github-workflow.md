@@ -639,8 +639,10 @@ and is never retried at a new tip. The server branch is failed-preserved;
 tracking refs are accounted separately by their observed presence after pushes
 and explicit prune. A rejected lease does not predict tracking-ref removal.
 Default/current branches and branches named by a worktree's HEAD or its
-in-progress rebase/bisect state stay protected, including the invoking worktree
-while its HEAD is detached. Detached-HEAD pseudo-entries are not local branch
+in-progress rebase/bisect state stay protected, including branches reserved by
+`rebase --update-refs`. State is read from each worktree's Git metadata even
+when its checkout directory is missing, including the invoking worktree while
+its HEAD is detached. Detached-HEAD pseudo-entries are not local branch
 candidates; local enumeration inspects only explicit `refs/heads/*` entries.
 
 Worktree pruning is also dry-run by default. It verifies coverage before

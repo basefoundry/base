@@ -82,7 +82,9 @@ ENV
         if [[ "$*" != *--yes* ]]; then
             [ "$before" = "$after" ]
         else
-            git -C "$fixture_repo" show-ref --verify --quiet "refs/heads/$(git -C "$fixture_repo" branch --show-current)"
+            if [[ "${PRUNE_SKIP_ATTACHED_POSTCONDITION:-0}" != 1 ]]; then
+                git -C "$fixture_repo" show-ref --verify --quiet "refs/heads/$(git -C "$fixture_repo" branch --show-current)"
+            fi
             [ -d "$fixture_repo" ]
         fi
     fi
@@ -3314,10 +3316,8 @@ prune_r1_fixture() {
 # Round-one attachment probes use actual Git operation state, not simulated
 # porcelain. This helper alone bypasses run_prune's branch-attached postcondition.
 prune_run_detached() {
-    run_prune env -u GH_TOKEN -u GITHUB_TOKEN HOME="$TEST_HOME" GH_REPO=basefoundry/base \
-        GH_CONFIG_DIR="$TEST_STATE_DIR/ghcfg" BASE_HOME="$BASE_REPO_ROOT" \
-        BASE_CACHE_DIR="$TEST_STATE_DIR/cache" PATH="$TEST_MOCKBIN:$PATH" \
-        bash -c 'cd "$1" || exit; shift; exec "$BASE_HOME/bin/basectl" gh "$@"' bash "$repo" "$@"
+    local PRUNE_SKIP_ATTACHED_POSTCONDITION=1
+    prune_run "$@"
 }
 
 prune_pause_rebase() {
@@ -3370,6 +3370,10 @@ EDITOR
     prune_r1_fixture
     git -C "$repo" branch -qD feature
     git -C "$repo" switch -q --detach master
+    prune_run_detached branch prune --dry-run
+    [ "$status" -eq 0 ]
+    [ "$(prune_group "$output" 'Would retain — current/default [1]:')" = $'Would retain — current/default [1]:\n  refs/heads/master' ]
+    [[ "$output" == *'Inspected: 1 | Would delete: 0 | Would retain: 1 | Partial: 0 | Failed: 0'* ]]
     prune_run_detached branch prune --yes
     [ "$status" -eq 0 ]
     [ "$(prune_group "$output" 'Retained — current/default [1]:')" = $'Retained — current/default [1]:\n  refs/heads/master' ]
@@ -3488,7 +3492,92 @@ EDITOR
     prune_run branch prune --yes
     [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
     [ "$status" -eq 1 ]
-    [[ "$output" == *'Failed — local branch deletion failed [1]:'* ]]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*'cause: current/default or attached branch protected)'* ]]
     [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
     [ -d "$wt_path" ]
+}
+
+@test "R2 preserves a covered branch reserved by another worktree's rebase --update-refs" {
+    prune_r1_fixture
+    git -C "$repo" branch stack feature
+    git -C "$repo" worktree add -q "$wt_path" stack
+    echo stacked > "$wt_path/stacked.txt"
+    commit_all "$wt_path" stacked
+    printf '#!/usr/bin/env bash\n{ printf "break\\n"; cat "$1"; } > "$1.new" && mv "$1.new" "$1"\n' > "$TEST_STATE_DIR/break-editor"
+    chmod +x "$TEST_STATE_DIR/break-editor"
+    GIT_SEQUENCE_EDITOR="$TEST_STATE_DIR/break-editor" git -C "$wt_path" rebase -q -i --update-refs HEAD~2
+    grep -qx 'refs/heads/feature' "$(git -C "$wt_path" rev-parse --git-path rebase-merge/update-refs)"
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+    [[ "$output" == *'Inspected: 3 | Deleted: 0 | Retained: 3 | Partial: 0 | Failed: 0'* ]]
+    GIT_EDITOR=true git -C "$wt_path" rebase --continue >/dev/null
+}
+
+@test "R2 preserves a covered branch whose rebasing worktree checkout is missing" {
+    prune_r1_fixture
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_pause_rebase "$wt_path"
+    mv "$wt_path" "$wt_path.moved"
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+}
+
+@test "R2 attachment inspection fails closed on invalid or unreadable reservation metadata" {
+    prune_r1_fixture
+    git -C "$repo" branch stack feature
+    git -C "$repo" worktree add -q "$wt_path" stack
+    prune_pause_rebase "$wt_path"
+    local update_file variant mode
+    update_file="$(git -C "$wt_path" rev-parse --git-path rebase-merge/update-refs)"
+    for variant in truncated invalid-oid invalid-ref nul unreadable; do
+        case "$variant" in
+            truncated) printf 'refs/heads/feature\n%s\n' "$head_oid" > "$update_file" ;;
+            invalid-oid) printf 'refs/heads/feature\ninvalid\n%s\n' "$head_oid" > "$update_file" ;;
+            invalid-ref) printf 'refs/heads/bad name\n%s\n%s\n' "$head_oid" "$head_oid" > "$update_file" ;;
+            nul) printf 'refs/heads/feature\0\n%s\n%s\n' "$head_oid" "$head_oid" > "$update_file" ;;
+            unreadable) printf 'refs/heads/feature\n%s\n%s\n' "$head_oid" "$head_oid" > "$update_file"; chmod 000 "$update_file" ;;
+        esac
+        for mode in --yes --dry-run; do
+            prune_run branch prune --remote "$mode"
+            [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+            [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+            [ "$status" -eq 1 ]
+            [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*'cause: worktree attachment inspection failed (status 1)'* ]]
+        done
+        chmod 600 "$update_file"
+    done
+}
+
+@test "R2 attachment failures preserve refs and report the actual inspection status" {
+    prune_r1_fixture
+    export BASE_TEST_PRUNE_REPO="$repo" BASE_TEST_REAL_GIT="$(command -v git)"
+    export BASE_TEST_R2_LIST_COUNT="$TEST_STATE_DIR/lists"
+    export BASE_TEST_PRUNE_GIT="$TEST_STATE_DIR/git-failure"
+    cat > "$BASE_TEST_PRUNE_GIT" <<'GIT'
+#!/usr/bin/env bash
+if [[ "$BASE_TEST_R2_FAILURE" == common && "$1 $2" == 'rev-parse --git-common-dir' ]]; then exit 23; fi
+if [[ "$BASE_TEST_R2_FAILURE" == final && "$1 $2" == 'worktree list' ]]; then
+    count=0
+    [[ ! -f "$BASE_TEST_R2_LIST_COUNT" ]] || read -r count < "$BASE_TEST_R2_LIST_COUNT"
+    count=$((count + 1)); printf '%s\n' "$count" > "$BASE_TEST_R2_LIST_COUNT"
+    ((count != 2)) || exit 29
+fi
+exec "$BASE_TEST_REAL_GIT" "$@"
+GIT
+    chmod +x "$BASE_TEST_PRUNE_GIT"
+    export BASE_TEST_R2_FAILURE=common
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*'cause: worktree attachment inspection failed (status 23)'* ]]
+    export BASE_TEST_R2_FAILURE=final
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*'cause: worktree attachment inspection failed (status 29)'* ]]
 }

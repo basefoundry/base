@@ -67,7 +67,8 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   leases against the inspected OID; preserve candidates when verification is
   unavailable and report failed or partial outcomes. `--closed-unmerged` covers
   only the recorded closed head and its ancestors. Keep branches reserved by
-  rebase/bisect operations and preserve existing gone-upstream outcomes.
+  rebase/bisect operations, including `rebase --update-refs` and missing checkout
+  directories, and preserve existing gone-upstream outcomes.
   Breaking / action required: no.
 
 - Complete `--no-defaults`, `--effort`, `--risk-tier`, `--start-date` and

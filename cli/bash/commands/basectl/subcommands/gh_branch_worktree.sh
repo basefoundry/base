@@ -355,17 +355,56 @@ base_gh_worktree_path_for_branch() {
     base_git_worktree_path_for_branch "$branch"
 }
 
-# Git also reserves a branch while its worktree HEAD is detached by a rebase
-# or bisect. Inspect per-worktree state, including the invoking worktree, rather
-# than relying only on porcelain's branch line. Empty output means unattached;
-# inspection errors remain errors so a failed read cannot authorize deletion.
+# Read operation metadata with builtins. A successful read stops only at EOF;
+# NULs, truncated lines, non-files and unreadable files are inspection failures.
+base_gh_prune_attachment_file() {
+    local file="$1" value_var="$2" attachment_data='' attachment_fd attachment_rc=0
+    [[ -f "$file" && -r "$file" ]] || return 1
+    exec {attachment_fd}< "$file" || return $?
+    IFS= read -r -d '' attachment_data <&"$attachment_fd" || attachment_rc=$?
+    exec {attachment_fd}<&-
+    ((attachment_rc == 1)) || return 1
+    [[ -z "$attachment_data" || "$attachment_data" == *$'\n' ]] || return 1
+    printf -v "$value_var" '%s' "$attachment_data"
+}
+
+# Validate ref syntax without spawning git for each worktree/state record.
+base_gh_prune_attachment_ref_valid() {
+    local ref="$1" component invalid
+    local -a components=()
+    [[ -n "$ref" && "$ref" != /* && "$ref" != */ && "$ref" != *//* &&
+       "$ref" != *..* && "$ref" != *'@{'* && "$ref" != *. &&
+       ! "$ref" =~ [[:cntrl:][:space:]] ]] || return 1
+    for invalid in '~' '^' ':' '?' '*' '[' "\\"; do
+        [[ "$ref" != *"$invalid"* ]] || return 1
+    done
+    IFS=/ read -r -a components <<< "$ref"
+    for component in "${components[@]}"; do
+        [[ "$component" != .* && "$component" != *.lock ]] || return 1
+    done
+}
+
+# Match Git's branch reservations from the common/worktree git dirs, even if
+# a checkout is missing. Keep explicit porcelain attachments too. The common
+# dir is resolved once by the public command; every scan (including the final
+# deletion gate) reads fresh inventory and state, with no git -C per worktree.
 base_gh_prune_attached_worktree() {
-    local branch="$1" record path="" matched="" state_file state_path state_branch inventory_status=1
-    local -a paths=()
+    local branch="$1" record path='' matched='' main_path='' main_bare=0 inventory_status=1
+    local common_dir="${prune_common_dir:-}" common_status="${prune_common_status:-0}"
+    local git_dir git_file state_file state_data state_branch before after index record_index hash_length
+    local -a git_dirs=() paths=() update_lines=()
+    ((common_status == 0)) || return "$common_status"
+    if [[ -z "$common_dir" ]]; then
+        common_dir="$(git rev-parse --git-common-dir)" || return $?
+    fi
+    [[ -n "$common_dir" ]] || return 1
+    [[ "$common_dir" == /* ]] || common_dir="$PWD/$common_dir"
+    [[ -d "$common_dir" && -r "$common_dir" && -x "$common_dir" ]] || return 1
     while IFS= read -r -d '' record; do
         case "$record" in
-            'worktree '*) path="${record#worktree }"; paths+=("$path") ;;
+            'worktree '*) path="${record#worktree }"; [[ -n "$main_path" ]] || main_path="$path" ;;
             "branch refs/heads/$branch") matched="$path" ;;
+            bare) [[ "$path" != "$main_path" ]] || main_bare=1 ;;
             'prune-attachment-status '*) inventory_status="${record#prune-attachment-status }" ;;
         esac
     done < <(
@@ -373,23 +412,69 @@ base_gh_prune_attached_worktree() {
         printf '\0prune-attachment-status %s\0' "$?"
     )
     ((inventory_status == 0)) || return "$inventory_status"
+    [[ -n "$main_path" ]] || return 1
     if [[ -n "$matched" ]]; then printf '%s\n' "$matched"; return 0; fi
-    for path in "${paths[@]}"; do
-        # A stale registration's explicit branch was protected above. Missing
-        # checkout metadata is handled by the existing worktree metadata gate;
-        # it cannot be an invoking/active rebase or bisect checkout.
-        [[ -e "$path/.git" ]] || continue
-        for state_file in rebase-merge/head-name rebase-apply/head-name BISECT_START; do
-            state_path="$(git -C "$path" rev-parse --git-path "$state_file")" || return $?
-            [[ "$state_path" == /* ]] || state_path="$path/$state_path"
-            [[ -e "$state_path" ]] || continue
-            state_branch=""
-            IFS= read -r state_branch < "$state_path" || [[ -n "$state_branch" ]] || return 1
+    if ((main_bare == 0)); then git_dirs+=("$common_dir"); paths+=("$main_path"); fi
+    if [[ -e "$common_dir/worktrees" || -L "$common_dir/worktrees" ]]; then
+        [[ -d "$common_dir/worktrees" && -r "$common_dir/worktrees" && -x "$common_dir/worktrees" ]] || return 1
+        for git_dir in "$common_dir"/worktrees/*; do
+            [[ -e "$git_dir" || -L "$git_dir" ]] || continue
+            [[ -d "$git_dir" && -r "$git_dir" && -x "$git_dir" ]] || return 1
+            base_gh_prune_attachment_file "$git_dir/gitdir" state_data || return $?
+            git_file="${state_data%$'\n'}"
+            [[ -n "$git_file" && "$git_file" != *$'\n'* && "$git_file" == */.git ]] || return 1
+            path="${git_file%/.git}"
+            if [[ "$path" != /* ]]; then
+                path="$(base_gh_normalize_absolute_path "$git_dir/$path")" || return $?
+            fi
+            git_dirs+=("$git_dir"); paths+=("$path")
+        done
+    fi
+    for index in "${!git_dirs[@]}"; do
+        git_dir="${git_dirs[$index]}"; path="${paths[$index]}"
+        for state_file in HEAD rebase-merge/head-name rebase-apply/head-name BISECT_START; do
+            if [[ "$state_file" == rebase-*/* ]]; then
+                # git am uses rebase-apply too, but does not reserve its head.
+                [[ "$state_file" != rebase-apply/* || ! -e "$git_dir/rebase-apply/applying" ]] || continue
+                if [[ -e "$git_dir/${state_file%/*}" || -L "$git_dir/${state_file%/*}" ]]; then
+                    [[ -d "$git_dir/${state_file%/*}" && -r "$git_dir/${state_file%/*}" && -x "$git_dir/${state_file%/*}" ]] || return 1
+                fi
+            fi
+            if [[ ! -e "$git_dir/$state_file" && ! -L "$git_dir/$state_file" ]]; then
+                [[ "$state_file" != HEAD ]] || return 1
+                continue
+            fi
+            base_gh_prune_attachment_file "$git_dir/$state_file" state_data || return $?
+            state_branch="${state_data%$'\n'}"
+            [[ -n "$state_branch" && "$state_branch" != *$'\n'* ]] || return 1
+            if [[ "$state_file" == HEAD ]]; then
+                if [[ "$state_branch" == 'ref: '* ]]; then state_branch="${state_branch#ref: }"
+                elif [[ "$state_branch" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then continue
+                else return 1; fi
+            elif [[ "$state_branch" == 'detached HEAD' || "$state_branch" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+                continue
+            fi
+            base_gh_prune_attachment_ref_valid "$state_branch" || return 1
             if [[ "$state_branch" == "refs/heads/$branch" || "$state_branch" == "$branch" ]]; then
-                printf '%s\n' "$path"
-                return 0
+                printf '%s\n' "$path"; return 0
             fi
         done
+        state_file="$git_dir/rebase-merge/update-refs"
+        [[ -e "$state_file" || -L "$state_file" ]] || continue
+        base_gh_prune_attachment_file "$state_file" state_data || return $?
+        [[ -n "$state_data" ]] || continue
+        mapfile -t update_lines <<< "${state_data%$'\n'}"
+        ((${#update_lines[@]} % 3 == 0)) || return 1
+        matched=''; hash_length=0
+        for ((record_index=0; record_index<${#update_lines[@]}; record_index+=3)); do
+            state_branch="${update_lines[$record_index]}"; before="${update_lines[$((record_index+1))]}"; after="${update_lines[$((record_index+2))]}"
+            [[ "$state_branch" == refs/* ]] && base_gh_prune_attachment_ref_valid "$state_branch" || return 1
+            [[ "$before" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ && "$after" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || return 1
+            ((hash_length)) || hash_length="${#before}"
+            ((${#before} == hash_length && ${#after} == hash_length)) || return 1
+            [[ "$state_branch" != "refs/heads/$branch" ]] || matched="$path"
+        done
+        if [[ -n "$matched" ]]; then printf '%s\n' "$matched"; return 0; fi
     done
     return 0
 }
@@ -762,7 +847,7 @@ base_gh_branch_delete() {
     [[ "$current_ref" != "refs/heads/$branch" ]] || return 1
     attached_path="$(base_gh_prune_attached_worktree "$branch")" || {
         delete_status=$?
-        printf -v "$refusal_var" 'git worktree list failed (status %s)' "$delete_status"
+        printf -v "$refusal_var" 'worktree attachment inspection failed (status %s)' "$delete_status"
         return 1
     }
     [[ -z "$attached_path" ]] || return 1
@@ -1042,6 +1127,7 @@ base_gh_branch_prune_remote_tracking_refs() {
 }
 
 base_gh_branch_prune() {
+    local prune_common_dir prune_common_status=0
     local dry_run=1 remote=0 include_closed_unmerged=0 default_branch status=0
     local dry_run_requested=0 yes_requested=0 started ref tracking_inventory_status=0 reported_failure=0
     local -a tracking_refs=() tracking_aliases=()
@@ -1102,6 +1188,7 @@ base_gh_branch_prune() {
 
     base_gh_require_git_repo || return 1
     default_branch="$(base_gh_default_branch)"
+    prune_common_dir="$(git rev-parse --git-common-dir)" || prune_common_status=$?
     printf -v started '%(%s)T' -1
     printf 'Mode: %s\nDefault branch: %s\n\n' "$([[ "$dry_run" == 1 ]] && printf PREVIEW || printf APPLY)" "$default_branch"
     if ((remote)); then
@@ -1302,6 +1389,7 @@ base_gh_worktree_prune_preflight() {
 }
 
 base_gh_worktree_prune() {
+    local prune_common_dir prune_common_status=0
     local dry_run=1 default_branch current_worktree
     local path branch merge_source merge_status physical_path tip_oid proof_details dirty_status observed_tip delete_status dirty_cause
     local include_closed_unmerged=0 state pr_numbers closed_at closed_unix attributes row key branch_refusal
@@ -1365,6 +1453,7 @@ base_gh_worktree_prune() {
 
     base_gh_require_git_repo || return 1
     default_branch="$(base_gh_default_branch)"
+    prune_common_dir="$(git rev-parse --git-common-dir)" || prune_common_status=$?
     current_worktree="$(base_gh_resolve_physical_path "$(git rev-parse --show-toplevel)")" || return 1
 
     printf -v started '%(%s)T' -1
