@@ -621,7 +621,10 @@ Known noncoverage is ordinary retention. Separate grouped reasons distinguish a
 closed head that does not cover the tip, an ineligible head repository, a
 corroborated merged head that does not cover the tip, and an uncorroborated
 reported head. Rows show the available PR identities, tip, recorded head, merge
-result, default OID and cause. Missing objects, malformed/inconsistent evidence,
+result, default OID and cause. A corroborated same-repository merge that covers
+the tip can establish eligibility despite unavailable evidence on another PR
+record; relevant open-PR protection is checked first. Without a covering proof,
+missing required objects, malformed/inconsistent evidence,
 failed reads or tool errors produce one failed-preserved outcome and a nonzero
 exit. Resolve the cause and rerun the preview before applying. Base does not
 fetch missing objects implicitly. The merged-head check feature-detects
@@ -635,12 +638,16 @@ explicit expected-OID lease. A refused push is reported with its actual cause
 and is never retried at a new tip. The server branch is failed-preserved;
 tracking refs are accounted separately by their observed presence after pushes
 and explicit prune. A rejected lease does not predict tracking-ref removal.
-Default/current branches and branches attached to local worktrees stay protected.
+Default/current branches and branches named by a worktree's HEAD or its
+in-progress rebase/bisect state stay protected, including the invoking worktree
+while its HEAD is detached. Detached-HEAD pseudo-entries are not local branch
+candidates; local enumeration inspects only explicit `refs/heads/*` entries.
 
 Worktree pruning is also dry-run by default. It verifies coverage before
 removing a clean, non-current branch-attached directory, then rechecks its tip,
 HEAD, attachment and cleanliness immediately before removal. Local ref deletion
-compares the original OID atomically, checks attachment again and cleans branch
+compares the original OID atomically, checks HEAD and rebase/bisect attachment
+again and cleans branch
 configuration only after success. A changed tip before removal preserves both
 artifacts as a failed verification. A compare-and-delete refusal after removal
 preserves the branch/configuration as one partial outcome and exits 1. Existing
@@ -649,6 +656,12 @@ conditional wording does not promise branch deletion. With `--closed-unmerged`,
 only tips covered by the recorded closed head are selected. That option deletes
 only local worktree/branch state; remote cleanup requires
 `basectl gh branch prune --remote --closed-unmerged`.
+
+A configured upstream whose ref is `[gone]` remains an ordinary upstream-policy
+refusal, not unavailable candidate verification. Standalone branch pruning
+retains it under `not fully merged to upstream` and exits 0; worktree apply may
+remove the directory while retaining that branch as the existing partial/exit-1
+outcome. Tool or object errors remain verification failures.
 
 Worktree pruning only handles branch-attached worktrees with valid linked
 worktree metadata. If a branch-attached path still exists but is no longer a
