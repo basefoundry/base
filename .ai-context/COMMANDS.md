@@ -36,7 +36,7 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
 - `basectl update [project]` - update Base by default, or the named consumer
   project. Current Homebrew updates always reconcile setup; ordinary Git
   updates do so only when the revision changes. Stable Base source checkouts
-  can use `--release <tag>`, which refuses ignored/untracked local-path
+  can use `--release <tag>`. Release updates refuse ignored/untracked local-path
   collisions before checkout or setup, including ancestor obstacles and local
   descendants under a directory the release replaces. Consult
   `docs/upgrading.md` for version availability,
