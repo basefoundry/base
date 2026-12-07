@@ -38,5 +38,10 @@ below when precise detail matters:
 - `docs/release-process.md` - release ceremony and Homebrew tap handoff.
 - `CHANGELOG.md` - current release and unreleased changes.
 - `AGENTS.md` - repo-specific instructions for AI coding agents.
+- `CLAUDE.md` - Claude Code's adapter importing `AGENTS.md`. Start at the
+  repository or issue-worktree root. For a session started in a parent
+  directory, read a repository file and confirm the adapter loaded with
+  `/context all`; restart at the root if it is absent. See CONTRIBUTING.md's
+  AI-Assisted Development section for details.
 - `.ai-context/prompts/` - repo-owned prompt templates rendered by
   `basectl prompt`.

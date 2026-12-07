@@ -8,6 +8,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Added
+
+- Add a repository-root `CLAUDE.md` that imports the canonical `AGENTS.md`
+  guidance for Claude Code sessions. Breaking / action required: no.
+
 ### Changed
 
 - Explain branch/worktree prune retention with grouped full inventories,

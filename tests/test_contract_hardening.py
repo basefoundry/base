@@ -198,6 +198,16 @@ def test_canonical_positioning_docs_keep_current_thesis_and_loop() -> None:
         assert PRODUCT_LOOP in text, path.relative_to(REPO_ROOT)
 
 
+def test_claude_adapter_imports_canonical_agent_guidance() -> None:
+    adapter = REPO_ROOT / "CLAUDE.md"
+
+    assert adapter.is_file()
+    assert not adapter.is_symlink()
+    lines = adapter.read_text(encoding="utf-8").splitlines()
+    assert "@AGENTS.md" in lines
+    assert len([line for line in lines if line.strip()]) <= 8
+
+
 def test_superseded_pr_cleanup_guidance_is_shared_across_ai_tools() -> None:
     agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     skills = (REPO_ROOT / "skills.md").read_text(encoding="utf-8")
