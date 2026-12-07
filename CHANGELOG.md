@@ -62,6 +62,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Prevent source-release upgrades from overwriting ignored local files,
+  including ancestor and descendant collisions and filenames with non-ASCII,
+  whitespace or glob characters. Preserve unrelated local content and refuse
+  before checkout or setup when path inspection fails. Breaking / action
+  required: no.
+
 - Complete `--no-defaults`, `--effort`, `--risk-tier`, `--start-date` and
   `--target-date` for `basectl gh project issue set-fields` in Bash and Zsh,
   and check its completions against its help. Breaking / action required: no.

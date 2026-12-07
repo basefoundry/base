@@ -12,6 +12,273 @@ assert_status() {
     fi
 }
 
+create_release_collision_fixture() {
+    local scenario="$1" filename="" repo="$TEST_TMPDIR/repo"
+
+    init_git_repo "$repo"
+    git -C "$repo" config core.quotePath true
+    printf '1.10.5\n' > "$repo/VERSION"
+    case "$scenario" in
+        ancestor|symlink-ancestor|dangling-ancestor)
+            printf 'cache\n' > "$repo/.gitignore"
+            ;;
+        descendant-file|descendant-symlink|tracked-directory)
+            printf 'data/local.db\n' > "$repo/.gitignore"
+            mkdir "$repo/data"
+            printf 'old tracked data\n' > "$repo/data/tracked.txt"
+            printf 'symlink target\n' > "$repo/release-target"
+            ;;
+        non-ascii)
+            filename='café.txt'
+            printf '%s\n' "$filename" > "$repo/.gitignore"
+            ;;
+        glob)
+            filename='a[1].txt'
+            printf 'a[[]1].txt\n' > "$repo/.gitignore"
+            printf 'tracked glob match\n' > "$repo/a1.txt"
+            ;;
+        whitespace)
+            filename=$'local note\t"quoted"\nname.txt'
+            printf 'local*\n' > "$repo/.gitignore"
+            ;;
+        unrelated-ignored)
+            printf 'local-notes.txt\n' > "$repo/.gitignore"
+            ;;
+        unrelated-untracked)
+            printf '# no exclusions\n' > "$repo/.gitignore"
+            ;;
+        unrelated-ignored-descendant|unrelated-untracked-descendant)
+            mkdir "$repo/data"
+            printf 'tracked original\n' > "$repo/data/tracked.txt"
+            if [[ "$scenario" == unrelated-ignored-descendant ]]; then
+                printf 'data/local.db\n' > "$repo/.gitignore"
+            fi
+            ;;
+        tracked-file)
+            printf 'tracked original\n' > "$repo/cache"
+            ;;
+        tracked-symlink)
+            mkdir "$TEST_TMPDIR/outside"
+            printf 'local content\n' > "$TEST_TMPDIR/outside/new.txt"
+            ln -s "$TEST_TMPDIR/outside" "$repo/cache"
+            ;;
+    esac
+    commit_all "$repo" 'Release 1.10.5'
+    git -C "$repo" tag v1.10.5
+    printf '1.11.0\n' > "$repo/VERSION"
+    case "$scenario" in
+        ancestor|symlink-ancestor|dangling-ancestor)
+            mkdir "$repo/cache"
+            printf 'released content\n' > "$repo/cache/new.txt"
+            git -C "$repo" --literal-pathspecs add -f -- cache/new.txt
+            ;;
+        descendant-file|tracked-directory)
+            git -C "$repo" rm data/tracked.txt >/dev/null
+            printf 'released content\n' > "$repo/data"
+            ;;
+        descendant-symlink)
+            git -C "$repo" rm data/tracked.txt >/dev/null
+            ln -s release-target "$repo/data"
+            ;;
+        non-ascii|glob|whitespace)
+            printf 'released content\n' > "$repo/$filename"
+            git -C "$repo" --literal-pathspecs add -f -- "$filename"
+            ;;
+        unrelated-ignored|unrelated-untracked)
+            printf 'released content\n' > "$repo/released.txt"
+            ;;
+        unrelated-ignored-descendant|unrelated-untracked-descendant)
+            printf 'released content\n' > "$repo/data/new.txt"
+            ;;
+        tracked-file|tracked-symlink)
+            git -C "$repo" rm cache >/dev/null
+            mkdir "$repo/cache"
+            printf 'released content\n' > "$repo/cache/new.txt"
+            ;;
+    esac
+    commit_all "$repo" 'Release 1.11.0'
+    git -C "$repo" tag v1.11.0
+    git init --bare "$TEST_TMPDIR/remote.git" >/dev/null 2>&1
+    git -C "$repo" remote add origin "$TEST_TMPDIR/remote.git"
+    git -C "$repo" push origin master --tags >/dev/null 2>&1
+    git -C "$repo" checkout --detach v1.10.5 >/dev/null 2>&1
+
+    RELEASE_COLLISION_LOCAL_PATH=""
+    case "$scenario" in
+        ancestor) RELEASE_COLLISION_LOCAL_PATH="$repo/cache" ;;
+        descendant-file|descendant-symlink) RELEASE_COLLISION_LOCAL_PATH="$repo/data/local.db" ;;
+        non-ascii|glob|whitespace) RELEASE_COLLISION_LOCAL_PATH="$repo/$filename" ;;
+        unrelated-ignored|unrelated-untracked) RELEASE_COLLISION_LOCAL_PATH="$repo/local-notes.txt" ;;
+        unrelated-ignored-descendant|unrelated-untracked-descendant) RELEASE_COLLISION_LOCAL_PATH="$repo/data/local.db" ;;
+        symlink-ancestor)
+            mkdir "$TEST_TMPDIR/outside"
+            RELEASE_COLLISION_LOCAL_PATH="$TEST_TMPDIR/outside/keep.txt"
+            ln -s "$TEST_TMPDIR/outside" "$repo/cache"
+            ;;
+        dangling-ancestor)
+            ln -s "$TEST_TMPDIR/missing" "$repo/cache"
+            ;;
+        tracked-symlink) RELEASE_COLLISION_LOCAL_PATH="$TEST_TMPDIR/outside/new.txt" ;;
+    esac
+    if [[ -n "$RELEASE_COLLISION_LOCAL_PATH" ]]; then
+        printf 'local content\n' > "$RELEASE_COLLISION_LOCAL_PATH"
+    fi
+}
+
+run_release_collision_update() {
+    run env \
+        HOME="$TEST_HOME" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_TEST_RELEASE_REPO="$TEST_TMPDIR/repo" \
+        BASE_TEST_SETUP_LOG="$TEST_TMPDIR/setup.log" \
+        BASE_TEST_GIT_PROBE_FAILURE="${BASE_TEST_GIT_PROBE_FAILURE:-}" \
+        bash -c '
+            source "$BASE_HOME/base_init.sh"
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/update.sh"
+            base_update_resolve_project() {
+                printf -v "$3" "%s" base
+                printf -v "$4" "%s" "$BASE_TEST_RELEASE_REPO"
+                printf -v "$5" "%s" "$BASE_TEST_RELEASE_REPO/base_manifest.yaml"
+            }
+            base_update_source_git_library() { :; }
+            base_update_run_setup() { printf "setup\n" > "$BASE_TEST_SETUP_LOG"; }
+            git() {
+                case "$BASE_TEST_GIT_PROBE_FAILURE:$*" in
+                    diff:*" diff --name-only "*|tracked:*" ls-files -z --error-unmatch "*|descendants:*" ls-files --others -z "*)
+                        return 73
+                        ;;
+                esac
+                command git "$@"
+            }
+            base_update_subcommand_main --release v1.11.0
+        '
+}
+
+assert_release_collision_refused() {
+    assert_status 1
+    [[ "$output" == *"Untracked or ignored local path"* ]]
+    [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.10.5 ]
+    [ ! -e "$TEST_TMPDIR/setup.log" ]
+    if [[ -n "$RELEASE_COLLISION_LOCAL_PATH" ]]; then
+        [ -f "$RELEASE_COLLISION_LOCAL_PATH" ]
+        [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+    fi
+}
+
+@test "release update preserves an ignored ancestor file" {
+    create_release_collision_fixture ancestor
+    run_release_collision_update
+    assert_release_collision_refused
+}
+
+@test "release update preserves ignored descendants when a tracked directory becomes a file" {
+    create_release_collision_fixture descendant-file
+    run_release_collision_update
+    assert_release_collision_refused
+    [ -d "$TEST_TMPDIR/repo/data" ]
+}
+
+@test "release update preserves ignored descendants when a tracked directory becomes a symlink" {
+    create_release_collision_fixture descendant-symlink
+    run_release_collision_update
+    assert_release_collision_refused
+    [ ! -L "$TEST_TMPDIR/repo/data" ]
+}
+
+@test "release update preserves an ignored non-ASCII filename" {
+    create_release_collision_fixture non-ascii
+    run_release_collision_update
+    assert_release_collision_refused
+}
+
+@test "release update preserves an ignored glob-character filename" {
+    create_release_collision_fixture glob
+    run_release_collision_update
+    assert_release_collision_refused
+    [ "$(cat "$TEST_TMPDIR/repo/a1.txt")" = 'tracked glob match' ]
+}
+
+@test "release update preserves an ignored whitespace filename" {
+    create_release_collision_fixture whitespace
+    run_release_collision_update
+    assert_release_collision_refused
+}
+
+@test "release update refuses an ignored symlink ancestor" {
+    create_release_collision_fixture symlink-ancestor
+    run_release_collision_update
+    assert_release_collision_refused
+    [ -L "$TEST_TMPDIR/repo/cache" ]
+    [ "$(readlink "$TEST_TMPDIR/repo/cache")" = "$TEST_TMPDIR/outside" ]
+}
+
+@test "release update refuses an ignored dangling symlink ancestor" {
+    create_release_collision_fixture dangling-ancestor
+    run_release_collision_update
+    assert_release_collision_refused
+    [ -L "$TEST_TMPDIR/repo/cache" ]
+    [ "$(readlink "$TEST_TMPDIR/repo/cache")" = "$TEST_TMPDIR/missing" ]
+}
+
+@test "release update keeps an unrelated ignored file and succeeds" {
+    create_release_collision_fixture unrelated-ignored
+    run_release_collision_update
+    assert_status 0
+    [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+    [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+    [ -f "$TEST_TMPDIR/setup.log" ]
+}
+
+@test "release update keeps an unrelated untracked file and succeeds" {
+    create_release_collision_fixture unrelated-untracked
+    run_release_collision_update
+    assert_status 0
+    [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+    [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+    [ -f "$TEST_TMPDIR/setup.log" ]
+}
+
+@test "release update allows tracked path shape changes without local collisions" {
+    local scenario
+    for scenario in tracked-directory tracked-file tracked-symlink; do
+        create_release_collision_fixture "$scenario"
+        run_release_collision_update
+        assert_status 0
+        [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+        if [[ -n "$RELEASE_COLLISION_LOCAL_PATH" ]]; then
+            [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+        fi
+        rm -rf "$TEST_TMPDIR/repo" "$TEST_TMPDIR/remote.git" "$TEST_TMPDIR/outside"
+    done
+}
+
+@test "release update keeps unrelated ignored and untracked descendants of an existing directory" {
+    local scenario
+    for scenario in unrelated-ignored-descendant unrelated-untracked-descendant; do
+        create_release_collision_fixture "$scenario"
+        run_release_collision_update
+        assert_status 0
+        [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+        [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+        [ -f "$TEST_TMPDIR/repo/data/new.txt" ]
+        rm -rf "$TEST_TMPDIR/repo" "$TEST_TMPDIR/remote.git"
+    done
+}
+
+@test "release update refuses failed Git collision probes before checkout or setup" {
+    local probe
+    for probe in diff tracked descendants; do
+        create_release_collision_fixture descendant-file
+        BASE_TEST_GIT_PROBE_FAILURE="$probe" run_release_collision_update
+        assert_status 1
+        [[ "$output" == *"Could not inspect"* ]]
+        [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.10.5 ]
+        [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+        [ ! -e "$TEST_TMPDIR/setup.log" ]
+        rm -rf "$TEST_TMPDIR/repo" "$TEST_TMPDIR/remote.git"
+    done
+}
+
 
 @test "basectl update prints help" {
     run_basectl update --help
