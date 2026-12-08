@@ -432,7 +432,7 @@ base_gh_prune_attached_worktree() {
     fi
     for index in "${!git_dirs[@]}"; do
         git_dir="${git_dirs[$index]}"; path="${paths[$index]}"
-        for state_file in HEAD rebase-merge/head-name rebase-apply/head-name BISECT_START; do
+        for state_file in rebase-merge/head-name rebase-apply/head-name BISECT_START; do
             if [[ "$state_file" == rebase-*/* ]]; then
                 # git am uses rebase-apply too, but does not reserve its head.
                 [[ "$state_file" != rebase-apply/* || ! -e "$git_dir/rebase-apply/applying" ]] || continue
@@ -440,18 +440,11 @@ base_gh_prune_attached_worktree() {
                     [[ -d "$git_dir/${state_file%/*}" && -r "$git_dir/${state_file%/*}" && -x "$git_dir/${state_file%/*}" ]] || return 1
                 fi
             fi
-            if [[ ! -e "$git_dir/$state_file" && ! -L "$git_dir/$state_file" ]]; then
-                [[ "$state_file" != HEAD ]] || return 1
-                continue
-            fi
+            [[ -e "$git_dir/$state_file" || -L "$git_dir/$state_file" ]] || continue
             base_gh_prune_attachment_file "$git_dir/$state_file" state_data || return $?
             state_branch="${state_data%$'\n'}"
             [[ -n "$state_branch" && "$state_branch" != *$'\n'* ]] || return 1
-            if [[ "$state_file" == HEAD ]]; then
-                if [[ "$state_branch" == 'ref: '* ]]; then state_branch="${state_branch#ref: }"
-                elif [[ "$state_branch" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then continue
-                else return 1; fi
-            elif [[ "$state_branch" == 'detached HEAD' || "$state_branch" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
+            if [[ "$state_branch" == 'detached HEAD' || "$state_branch" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]; then
                 continue
             fi
             base_gh_prune_attachment_ref_valid "$state_branch" || return 1

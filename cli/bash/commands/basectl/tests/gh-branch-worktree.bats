@@ -3581,3 +3581,91 @@ GIT
     [ "$status" -eq 1 ]
     [[ "$output" == *'Failed — local branch deletion failed [1]:'*'cause: worktree attachment inspection failed (status 29)'* ]]
 }
+
+prune_reftable_fixture() {
+    repo="$TEST_TMPDIR/reftable"
+    remote="$TEST_TMPDIR/origin.git"
+    local init_output init_status=0
+    init_output="$(LC_ALL=C git init -q --ref-format=reftable "$repo" 2>&1)" || init_status=$?
+    if ((init_status)); then
+        case "$init_output" in
+            *'unknown option'*|*'unknown ref storage format'*|*'unknown ref format'*)
+                skip "requires Git with --ref-format=reftable (Git >= 2.45); $(git --version): ${init_output%%$'\n'*}" ;;
+            *) printf '%s\n' "$init_output" >&2; return "$init_status" ;;
+        esac
+    fi
+    repo="$(cd "$repo" && pwd -P)"
+    wt_path="${repo%/*}/reftable-worktree"
+    [ "$(git -C "$repo" config --get extensions.refStorage)" = reftable ]
+    git -C "$repo" checkout -qB master
+    git -C "$repo" config user.name 'Bats Test'
+    git -C "$repo" config user.email bats@example.com
+    printf 'base\n' > "$repo/base.txt"
+    commit_all "$repo" base
+    printf 'covered\n' >> "$repo/base.txt"
+    commit_all "$repo" covered
+    head_oid="$(git -C "$repo" rev-parse refs/heads/master)"
+    git init -q --bare "$remote"
+    git -C "$repo" remote add origin "$remote"
+    git -C "$repo" push -qu origin master
+    git --git-dir="$remote" symbolic-ref HEAD refs/heads/master
+    git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
+    cat > "$TEST_MOCKBIN/gh" <<'MOCK'
+#!/usr/bin/env bash
+printf 'unexpected GitHub call in ancestry-only reftable fixture\n' >&2
+exit 99
+MOCK
+    chmod +x "$TEST_MOCKBIN/gh"
+}
+
+@test "R3 reftable branch prune preserves attachments and rebase reservations" {
+    prune_reftable_fixture
+    git -C "$repo" branch covered master
+    git -C "$repo" branch attached master
+    git -C "$repo" worktree add -q "$wt_path" attached
+    local mode delete_label retain_label
+    for mode in --dry-run --yes; do
+        prune_run branch prune "$mode"
+        [ "$status" -eq 0 ]
+        if [[ "$mode" == --dry-run ]]; then
+            delete_label='Would delete'; retain_label='Would retain'
+            [[ "$output" == *'Inspected: 3 | Would delete: 1 | Would retain: 2 | Partial: 0 | Failed: 0'* ]]
+            [ "$(git -C "$repo" rev-parse refs/heads/covered)" = "$head_oid" ]
+            assert_prune_counts '0,0,0,0,0,0'
+        else
+            delete_label=Deleted; retain_label=Retained
+            [[ "$output" == *'Inspected: 3 | Deleted: 1 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+            assert_ref_absent "$repo" refs/heads/covered
+            assert_prune_counts '0,0,0,0,1,0'
+        fi
+        [ "$(prune_group "$output" "$delete_label [1]:")" = "$delete_label [1]:"$'\n  refs/heads/covered' ]
+        [ "$(prune_group "$output" "$retain_label — attached worktree [1]:")" = "$retain_label — attached worktree [1]:"$'\n  '"refs/heads/attached (worktree: $wt_path)" ]
+        [ "$(prune_group "$output" "$retain_label — current/default [1]:")" = "$retain_label — current/default [1]:"$'\n  refs/heads/master' ]
+        [ "$(git -C "$repo" rev-parse refs/heads/attached)" = "$head_oid" ]
+        [ -d "$wt_path" ]
+    done
+    prune_pause_rebase "$wt_path"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [ "$(prune_group "$output" 'Retained — attached worktree [1]:')" = $'Retained — attached worktree [1]:\n  '"refs/heads/attached (worktree: $wt_path)" ]
+    [ "$(prune_group "$output" 'Retained — current/default [1]:')" = $'Retained — current/default [1]:\n  refs/heads/master' ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+    [ "$(git -C "$repo" rev-parse refs/heads/attached)" = "$head_oid" ]
+    assert_prune_counts '0,0,0,0,0,0'
+    GIT_EDITOR=true git -C "$wt_path" rebase --continue >/dev/null
+}
+
+@test "R3 reftable worktree prune removes a covered directory and branch" {
+    prune_reftable_fixture
+    git -C "$repo" branch done1 master
+    git -C "$repo" worktree add -q "$wt_path" done1
+    prune_run worktree prune --yes
+    [ ! -e "$wt_path" ]
+    [ "$status" -eq 0 ]
+    assert_ref_absent "$repo" refs/heads/done1
+    [ "$(prune_group "$output" 'Removed worktree and local branch [1]:')" = $'Removed worktree and local branch [1]:\n  '"$wt_path (refs/heads/done1)" ]
+    [ "$(prune_group "$output" 'Retained — current/default [1]:')" = $'Retained — current/default [1]:\n  '"$repo (refs/heads/master)" ]
+    [[ "$output" == *'Registered: 2 | Inspected: 2 | Excluded detached: 0'* ]]
+    [[ "$output" == *'Inspected: 2 | Removed completely: 1 | Retained: 1 | Partial: 0 | Failed: 0'* ]]
+    assert_prune_counts '0,0,0,0,1,1'
+}
