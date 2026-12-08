@@ -60,9 +60,12 @@ Recent trust and workspace updates are part of the current implementation:
 - project-originated IDE mutations require explicit
   `--allow-project-ide-mutations` consent; `--yes` alone does not authorize
   those changes
-- `basectl gh branch prune` and `basectl gh worktree prune` accept opt-in
-  `--closed-unmerged` handling for clean branches and worktrees tied to closed,
-  unmerged pull requests
+- `basectl gh branch prune` and `basectl gh worktree prune` verify current-tip
+  coverage and PR head identity/merged content before conditional ref deletion;
+  `--closed-unmerged` includes only tips covered by a closed PR's recorded head,
+  retaining later work and failing conservatively when verification is unavailable;
+  grouped reports count a late worktree/ref refusal once as partial and observe
+  tracking presence after a rejected remote lease
 - `basectl workspace status --format json` includes a top-level aggregate
   status using the existing `error`, `warn`, and `ok` precedence
 
