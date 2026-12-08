@@ -205,6 +205,7 @@ def test_claude_adapter_imports_canonical_agent_guidance() -> None:
     assert not adapter.is_symlink()
     lines = adapter.read_text(encoding="utf-8").splitlines()
     assert "@AGENTS.md" in lines
+    assert not any(line.lstrip().startswith(("```", "~~~", "<!--")) for line in lines)
     assert len([line for line in lines if line.strip()]) <= 8
 
 

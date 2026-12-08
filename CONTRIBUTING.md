@@ -20,13 +20,15 @@ for issue-backed work, validation, and design-only sessions.
 
 Claude Code uses [CLAUDE.md](CLAUDE.md) to import the same canonical
 `AGENTS.md` guidance. Start Claude Code from the repository or issue-worktree
-root to load the adapter at launch. If the session started in a parent
-directory, ask it to read a file in this repository, then use `/context all`
-to confirm the adapter loaded; `/memory` lists instruction-file locations.
-If the adapter is absent, restart from the repository or issue-worktree root
-before beginning work. See [Claude Code's instruction-loading
-documentation](https://code.claude.com/docs/en/memory) for loading and import
-behavior.
+root: the adapter and `AGENTS.md` then load at launch, and `/context all` lists
+both under **Memory files**. A session started in a parent directory loads
+neither at launch. Claude Code loads them on demand only after the session
+reads a file in this checkout, and on-demand files are not listed under
+**Memory files**, so `/context all` cannot confirm them. Until that first read,
+the session works without Base's agent rules, so restart it from the repository
+or issue-worktree root before beginning work. See [Claude Code's
+instruction-loading documentation](https://code.claude.com/docs/en/memory) for
+loading and import behavior.
 
 ## Workflow
 
