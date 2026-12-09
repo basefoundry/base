@@ -84,6 +84,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   to the Stable command baseline; the flag is additive and needs no migration.
   Breaking / action required: no.
 
+- Retain locally committed review work when refresh ownership or OID checks fail.
+  Refuse missing or mismatched ownership metadata, branch-attached checkouts and
+  failed inspections before fetching or removing review artifacts. Breaking /
+  action required: no.
+
 - Stability compatibility: re-enroll the existing required workspace-test
   counts.blocked field in the Stable schema baseline after #2709 dropped it;
   the field is unchanged and needs no migration. Breaking / action required: no.

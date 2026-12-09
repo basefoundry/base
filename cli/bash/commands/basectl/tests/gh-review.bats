@@ -447,6 +447,253 @@ EOF
     assert_review_refresh_unchanged
 }
 
+snapshot_review_refusal() {
+    python3 - "$repo" "$review_root" "$metadata" "$TEST_TMPDIR/$1.json" <<'PY_SNAPSHOT'
+import base64, json, os, pathlib, subprocess, sys
+repo, root, metadata, output = sys.argv[1:]
+def tree(path):
+    path = pathlib.Path(path)
+    result = {}
+    if not path.exists():
+        return result
+    for entry in sorted(path.rglob('*')):
+        name = str(entry.relative_to(path))
+        if entry.is_symlink():
+            result[name] = ['link', os.readlink(entry)]
+        elif entry.is_file():
+            result[name] = ['file', base64.b64encode(entry.read_bytes()).decode()]
+        else:
+            result[name] = ['directory']
+    return result
+result = {
+    'paths': tree(root),
+    'metadata': tree(pathlib.Path(metadata).parent),
+    'refs': subprocess.check_output(['git', '-C', repo, 'show-ref']).decode(),
+    'worktrees': subprocess.check_output(['git', '-C', repo, 'worktree', 'list', '--porcelain']).decode(),
+}
+pathlib.Path(output).write_text(json.dumps(result, sort_keys=True))
+PY_SNAPSHOT
+}
+
+watch_review_refresh_git() {
+    export BASE_REVIEW_TEST_REAL_GIT="${BASE_REVIEW_TEST_REAL_GIT:-$(command -v git)}"
+    export BASE_REVIEW_TEST_OPERATION_LOG="$TEST_TMPDIR/refresh-operations.log"
+    export BASE_REVIEW_TEST_PROBE_FAILURE="${1:-}"
+    cat > "$TEST_MOCKBIN/git" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    fetch\ *|worktree\ remove\ *) printf '%s\n' "$*" >> "$BASE_REVIEW_TEST_OPERATION_LOG" ;;
+esac
+case "$BASE_REVIEW_TEST_PROBE_FAILURE:$*" in
+    dirty:*" status --porcelain "*|head:*" rev-parse HEAD"|branch:*" symbolic-ref -q HEAD"|ref:"rev-parse refs/base-review/"*|ref-exists:"show-ref --verify --quiet refs/base-review/"*) exit 73 ;;
+esac
+exec "$BASE_REVIEW_TEST_REAL_GIT" "$@"
+EOF
+    chmod +x "$TEST_MOCKBIN/git"
+}
+
+assert_owned_refresh_refused() {
+    local message="$1"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Cannot refresh review worktree"* ]]
+    [[ "$output" == *"$message"* ]]
+    [[ "$output" == *"Inspect"* ]]
+    [[ "$output" == *"$worktree"* ]]
+    [ ! -e "$BASE_REVIEW_TEST_OPERATION_LOG" ]
+    snapshot_review_refusal after-refusal
+    cmp "$TEST_TMPDIR/before-refusal.json" "$TEST_TMPDIR/after-refusal.json"
+}
+
+@test "review refresh retains clean locally committed work" {
+    local repo review_root worktree metadata old_head local_head
+    prepare_review_refresh
+    printf 'local fix\n' > "$worktree/fix.txt"
+    commit_all "$worktree" 'Local review fix'
+    local_head="$(git -C "$worktree" rev-parse HEAD)"
+    [ -z "$(git -C "$worktree" status --porcelain)" ]
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    if [[ "$status" == 0 ]]; then
+        printf 'Unexpected success; local commit %s reachability:\n' "$local_head" >&3
+        git -C "$repo" fsck --unreachable --no-reflogs >&3
+    fi
+    assert_owned_refresh_refused 'review head/ref is stale or mismatched'
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$local_head" ]
+}
+
+@test "review refresh refuses a review ref moved away from recorded head_sha" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    git -C "$repo" update-ref refs/base-review/pr/2621/stale-worktree "$(git -C "$repo" rev-parse master)"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'review head/ref is stale or mismatched'
+}
+
+@test "review refresh refuses missing metadata" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    rm "$metadata"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'metadata is missing'
+}
+
+@test "review refresh refuses invalid metadata" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    printf '{invalid json\n' > "$metadata"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'invalid metadata'
+}
+
+@test "review refresh refuses metadata for another repository or path" {
+    local repo review_root worktree metadata old_head field
+    prepare_review_refresh
+    for field in repository worktree_path review_ref pull_request slug; do
+        case "$field" in
+            repository) jq '.repository = "other/repo"' "$TEST_TMPDIR/original-metadata.json" > "$metadata" ;;
+            worktree_path) jq '.worktree_path += "-other"' "$TEST_TMPDIR/original-metadata.json" > "$metadata" ;;
+            review_ref) jq '.review_ref += "-other"' "$TEST_TMPDIR/original-metadata.json" > "$metadata" ;;
+            pull_request) jq '.pull_request = 2622' "$TEST_TMPDIR/original-metadata.json" > "$metadata" ;;
+            slug) jq '.slug = "other"' "$TEST_TMPDIR/original-metadata.json" > "$metadata" ;;
+        esac
+        snapshot_review_refusal before-refusal
+        watch_review_refresh_git
+        run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+        assert_owned_refresh_refused 'metadata ownership/path mismatch'
+    done
+}
+
+@test "review refresh refuses a root different from recorded ownership" {
+    local repo review_root worktree metadata old_head other_root
+    prepare_review_refresh
+    other_root="$TEST_TMPDIR/other-review-root"
+    mkdir "$other_root"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$other_root" --refresh
+    assert_owned_refresh_refused 'metadata ownership/path mismatch'
+    [ -z "$(find "$other_root" -mindepth 1)" ]
+}
+
+@test "review refresh refuses a branch-attached checkout" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    git -C "$worktree" switch -c local-review >/dev/null 2>&1
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'worktree is branch-attached'
+}
+
+@test "review refresh retains changed and mismatched checkout artifacts" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    git -C "$worktree" checkout --detach master >/dev/null 2>&1
+    printf 'keep changed file\n' > "$worktree/local.txt"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'worktree is dirty'
+}
+
+@test "review refresh refuses when dirty inspection fails" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git dirty
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'dirty inspection failed'
+}
+
+@test "review refresh refuses failed Git and metadata inspections" {
+    local repo review_root worktree metadata old_head probe real_jq
+    prepare_review_refresh
+    for probe in head branch ref ref-exists; do
+        snapshot_review_refusal before-refusal
+        watch_review_refresh_git "$probe"
+        run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+        assert_owned_refresh_refused 'inspection failed'
+    done
+    real_jq="$(command -v jq)"
+    printf '#!/usr/bin/env bash\nif [[ "$1" == -r && "$3" == */base-review/worktrees/*.json ]]; then exit 74; fi\nexec %q "$@"\n' "$real_jq" > "$TEST_MOCKBIN/jq"
+    chmod +x "$TEST_MOCKBIN/jq"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'metadata inspection failed'
+}
+
+@test "review refresh refuses a missing recorded ref" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    git -C "$repo" update-ref -d refs/base-review/pr/2621/stale-worktree "$old_head"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'review head/ref is stale or mismatched'
+}
+
+@test "review refresh refuses a missing recorded checkout" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    git -C "$repo" worktree remove "$worktree"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'worktree missing'
+}
+
+@test "review refresh refuses missing metadata with only a ref or checkout remaining" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    rm "$metadata"
+    git -C "$repo" worktree remove "$worktree"
+    snapshot_review_refusal before-refusal
+    watch_review_refresh_git
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'metadata is missing'
+
+    "$BASE_REVIEW_TEST_REAL_GIT" -C "$repo" worktree add --detach "$worktree" "$old_head" >/dev/null 2>&1
+    git -C "$repo" update-ref -d refs/base-review/pr/2621/stale-worktree "$old_head"
+    snapshot_review_refusal before-refusal
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    assert_owned_refresh_refused 'metadata is missing'
+}
+
+@test "review prune preserves ownership refusal messages and counters" {
+    local repo review_root worktree metadata old_head
+    prepare_review_refresh
+    git -C "$worktree" switch -c local-review >/dev/null 2>&1
+    run_review "$repo" prune --root "$review_root"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"SKIP   $worktree (refs/base-review/pr/2621/stale-worktree)  worktree is branch-attached; retained"* ]]
+    [[ "$output" == *'0 skipped dirty, 0 skipped stale, 1 skipped orphaned/unowned, 0 failed.'* ]]
+    git -C "$worktree" checkout --detach master >/dev/null 2>&1
+    printf 'local work\n' > "$worktree/local.txt"
+    run_review "$repo" prune --root "$review_root"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"SKIP   $worktree (refs/base-review/pr/2621/stale-worktree)  dirty worktree; retained"* ]]
+    [[ "$output" == *'1 skipped dirty, 0 skipped stale, 0 skipped orphaned/unowned, 0 failed.'* ]]
+    rm "$worktree/local.txt"
+    run_review "$repo" prune --root "$review_root"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"SKIP   $worktree (refs/base-review/pr/2621/stale-worktree)  review head/ref is stale or mismatched; retained"* ]]
+    [[ "$output" == *'0 skipped dirty, 1 skipped stale, 0 skipped orphaned/unowned, 0 failed.'* ]]
+    git -C "$worktree" checkout --detach "$old_head" >/dev/null 2>&1
+    jq '.repository = "other/repo"' "$TEST_TMPDIR/original-metadata.json" > "$metadata"
+    run_review "$repo" prune --root "$review_root"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"SKIP   $metadata  metadata ownership/path mismatch; retained"* ]]
+    [[ "$output" == *'0 skipped dirty, 0 skipped stale, 1 skipped orphaned/unowned, 0 failed.'* ]]
+}
+
 @test "review refresh replaces the checkout with a moved PR head without extra artifacts" {
     local repo review_root worktree metadata old_head
 

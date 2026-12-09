@@ -232,7 +232,9 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
   - `basectl gh review fetch <number>` creates a detached review worktree in
     the peer `../<repo>-review-worktrees` root by default. An explicit
     `--root` must resolve outside the repository; nested and symlinked nested
-    roots are rejected before GitHub or Git mutation.
+    roots are rejected before GitHub or Git mutation. `--refresh` verifies
+    metadata ownership, detached clean state and matching HEAD/ref OIDs before
+    fetch or removal; ownership and inspection failures retain existing artifacts.
     Agents use this command exclusively for review acquisition/refresh: no
     ad-hoc PR refs or scratch-directory worktrees. If the peer root is not
     writable, stop and ask for access or a durable root.

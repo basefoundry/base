@@ -48,7 +48,8 @@ Options:
                       match the checkout's origin repository.
   --root <path>       Review worktree root outside the repository. Defaults to
                       ../<repo>-review-worktrees; nested roots are rejected.
-  --refresh           Replace an existing clean review worktree with the current PR head.
+  --refresh           Replace a clean, detached, metadata-owned review checkout.
+                      Refuse changed HEAD/ref, ownership or inspection failures.
   -h, --help          Show this help text.
 EOF
             ;;
@@ -258,6 +259,122 @@ base_gh_review_restore_existing() {
     fi
 }
 
+base_gh_review_ownership_failure() {
+    printf -v "$1" '%s' "$3"
+    printf -v "$2" '%s' "$4"
+    return 1
+}
+
+# Shared prune/refresh ownership predicate. Prune retains its historical SKIP
+# categories and inspection handling; refresh requires every inspection to pass.
+base_gh_review_owned_checkout() {
+    local metadata_path="$1" current_repo="$2" physical_root="$3"
+    local reason_var="$4" kind_var="$5" pr_filter="${6:-}" expected_id="${7:-}" strict="${8:-0}"
+    local field value id metadata_id physical_path actual_head actual_ref probe_status inspection_details
+    local -A record=()
+
+    if [[ ! -e "$metadata_path" ]]; then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'metadata is missing' orphan
+        return 1
+    fi
+    if ! base_gh_review_metadata_valid "$metadata_path"; then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'invalid metadata' orphan
+        return 1
+    fi
+    for field in pull_request slug repository review_ref worktree_path head_sha; do
+        value="$(jq -r ".$field" "$metadata_path")" || {
+            base_gh_review_ownership_failure "$reason_var" "$kind_var" 'metadata inspection failed' orphan
+            return 1
+        }
+        record["$field"]="$value"
+    done
+    metadata_id="$(basename "$metadata_path" .json)"
+    id="$(base_gh_review_id "${record[pull_request]}" "${record[slug]}")"
+    if [[ "$metadata_id" != "$id" || ( -n "$expected_id" && "$id" != "$expected_id" ) ||
+        "${record[repository]}" != "$current_repo" ||
+        "${record[review_ref]}" != "$(base_gh_review_ref "${record[pull_request]}" "${record[slug]}")" ||
+        "${record[worktree_path]}" != "$(base_gh_review_path "$physical_root" "${record[pull_request]}" "${record[slug]}")" ]]; then
+        value='metadata ownership/path mismatch'
+        ((strict == 0)) || value+=" (recorded worktree '${record[worktree_path]}')"
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" "$value" orphan
+        return 1
+    fi
+    if [[ -n "$pr_filter" && "${record[pull_request]}" != "$pr_filter" ]]; then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" '' filtered
+        return 1
+    fi
+    if [[ ! -e "${record[worktree_path]}" ]]; then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'worktree missing; metadata and ref retained' orphan
+        return 1
+    fi
+    if ! base_gh_worktree_is_valid "${record[worktree_path]}"; then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'invalid worktree' orphan
+        return 1
+    fi
+    physical_path="$(base_gh_resolve_physical_path "${record[worktree_path]}")" || {
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'path could not be resolved' orphan
+        return 1
+    }
+    if [[ "$physical_path" != "$physical_root"/* ]]; then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'worktree is outside the review root' orphan
+        return 1
+    fi
+    probe_status=0
+    git -C "${record[worktree_path]}" symbolic-ref -q HEAD >/dev/null 2>&1 || probe_status=$?
+    if ((probe_status == 0)); then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'worktree is branch-attached' orphan
+        return 1
+    elif ((strict && probe_status != 1)); then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'branch attachment inspection failed' orphan
+        return 1
+    fi
+    probe_status=0
+    base_gh_worktree_dirty "${record[worktree_path]}" inspection_details || probe_status=$?
+    if ((probe_status == 0)); then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'dirty worktree' dirty
+        return 1
+    elif ((strict && probe_status != 1)); then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" "dirty inspection failed ($inspection_details)" orphan
+        return 1
+    fi
+    actual_head="$(git -C "${record[worktree_path]}" rev-parse HEAD 2>/dev/null)" || {
+        if ((strict)); then
+            base_gh_review_ownership_failure "$reason_var" "$kind_var" 'HEAD inspection failed' stale
+            return 1
+        fi
+        actual_head=''
+    }
+    actual_ref=''
+    # Preserve prune's short circuit and classification of stale HEADs.
+    probe_status=1
+    if [[ "$actual_head" == "${record[head_sha]}" ]]; then
+        probe_status=0
+        base_gh_review_ref_exists "${record[review_ref]}" || probe_status=$?
+    fi
+    if ((strict && probe_status > 1)); then
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'review ref inspection failed' stale
+        return 1
+    fi
+    if ((probe_status == 0)); then
+        actual_ref="$(git rev-parse "${record[review_ref]}^{commit}" 2>/dev/null)" || {
+            if ((strict)); then
+                base_gh_review_ownership_failure "$reason_var" "$kind_var" 'review ref inspection failed' stale
+                return 1
+            fi
+            actual_ref=''
+        }
+    fi
+    if [[ "$actual_head" != "${record[head_sha]}" || "$actual_ref" != "${record[head_sha]}" ]]; then
+        value='review head/ref is stale or mismatched'
+        ((strict == 0)) || value+=" (HEAD=$actual_head, ref=$actual_ref, recorded=${record[head_sha]})"
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" "$value" stale
+        return 1
+    fi
+    [[ -z "${9:-}" ]] || printf -v "$9" '%s' "$actual_head"
+    [[ -z "${10:-}" ]] || printf -v "${10}" '%s' "$actual_ref"
+    return 0
+}
+
 base_gh_review_refresh_existing() {
     local worktree_path="$1"
     local review_ref="$2"
@@ -266,21 +383,19 @@ base_gh_review_refresh_existing() {
     local number="$5"
     local slug="$6"
     local head_sha="$7"
-    local old_head="" old_ref="" actual_sha created_at
+    local old_head old_ref actual_sha created_at ownership_reason ownership_kind physical_root
 
-    if [[ -e "$worktree_path" ]]; then
-        base_gh_worktree_is_valid "$worktree_path" || {
-            base_gh_error "Cannot refresh review worktree '$worktree_path': path is not a valid Git worktree."
-            return 1
-        }
-        base_gh_worktree_dirty "$worktree_path" && {
-            base_gh_error "Cannot refresh review worktree '$worktree_path': worktree is dirty."
-            return 1
-        }
-        old_head="$(git -C "$worktree_path" rev-parse HEAD)" || return 1
-    fi
-    if base_gh_review_ref_exists "$review_ref"; then
-        old_ref="$(git rev-parse --verify "$review_ref")" || return 1
+    physical_root="$(base_gh_resolve_physical_path "$(dirname "$worktree_path")")" || {
+        base_gh_error "Cannot refresh review worktree '$worktree_path': review root inspection failed. Inspect the recorded root in '$metadata_path' before retrying."
+        return 1
+    }
+    if ! base_gh_review_owned_checkout "$metadata_path" "$repo" "$physical_root" ownership_reason ownership_kind '' "$(base_gh_review_id "$number" "$slug")" 1 old_head old_ref; then
+        case "$ownership_reason" in
+            'invalid worktree') ownership_reason='path is not a valid Git worktree' ;;
+            'dirty worktree') ownership_reason='worktree is dirty' ;;
+        esac
+        base_gh_error "Cannot refresh review worktree '$worktree_path': $ownership_reason. Inspect '$worktree_path', ref '$review_ref' and metadata '$metadata_path'; keep local commits on a branch before retrying."
+        return 1
     fi
 
     # Ignore configured ref mappings as well as omitting a destination, so
@@ -323,7 +438,7 @@ base_gh_review_fetch() {
     local number="${1:-}"
     local repo="" slug="" root="" review_root="" review_id review_ref worktree_path metadata_path
     local pr_json head_sha base_repo state created_at actual_sha origin_repo
-    local refresh=0 review_ref_exists=0
+    local refresh=0 review_ref_exists=0 ref_status
     local -a parser_args=() positionals=()
     # shellcheck disable=SC2034 # base_arg_parse receives caller-owned arrays by name.
     local -a option_specs=(
@@ -443,8 +558,14 @@ base_gh_review_fetch() {
 
     if base_gh_review_ref_exists "$review_ref"; then
         review_ref_exists=1
+    else
+        ref_status=$?
+        if ((ref_status != 1)); then
+            base_gh_error "Cannot refresh review worktree '$worktree_path': review ref inspection failed. Inspect ref '$review_ref' and metadata '$metadata_path' before retrying."
+            return 1
+        fi
     fi
-    if [[ -e "$metadata_path" || -e "$worktree_path" ]] || ((review_ref_exists)); then
+    if [[ -e "$metadata_path" || -L "$metadata_path" || -e "$worktree_path" || -L "$worktree_path" ]] || ((review_ref_exists)); then
         if ((refresh == 0)); then
             base_gh_error "Review checkout '$review_id' already exists; pass --refresh only for a clean checkout."
             return 1
@@ -531,7 +652,7 @@ base_gh_review_pr_state() {
 }
 
 base_gh_review_prune() {
-    local root="" review_root metadata_dir metadata_path
+    local root="" review_root metadata_dir metadata_path ownership_reason ownership_kind
     local dry_run=1 dry_run_requested=0 yes=0 closed_unmerged=0 pr_filter=""
     local number slug repo current_repo review_ref worktree_path head_sha created_at id
     local state current_sha physical_root physical_path actual_sha
@@ -632,46 +753,20 @@ base_gh_review_prune() {
             seen_paths["$worktree_path"]=1
             seen_refs["$review_ref"]=1
 
-            if [[ "$metadata_id" != "$id" || "$repo" != "$current_repo" || "$review_ref" != "$(base_gh_review_ref "$number" "$slug")" || "$worktree_path" != "$(base_gh_review_path "$physical_root" "$number" "$slug")" ]]; then
-                printf 'SKIP   %s  metadata ownership/path mismatch; retained\n' "$metadata_path"
-                skipped_orphan=$((skipped_orphan + 1))
-                continue
-            fi
-            [[ -z "$pr_filter" || "$number" == "$pr_filter" ]] || continue
-            if [[ ! -e "$worktree_path" ]]; then
-                printf 'SKIP   %s (%s)  worktree missing; metadata and ref retained\n' "$worktree_path" "$review_ref"
-                skipped_orphan=$((skipped_orphan + 1))
-                continue
-            fi
-            if ! base_gh_worktree_is_valid "$worktree_path"; then
-                printf 'SKIP   %s (%s)  invalid worktree; retained\n' "$worktree_path" "$review_ref"
-                skipped_orphan=$((skipped_orphan + 1))
-                continue
-            fi
-            physical_path="$(base_gh_resolve_physical_path "$worktree_path")" || {
-                printf 'SKIP   %s (%s)  path could not be resolved; retained\n' "$worktree_path" "$review_ref"
-                skipped_orphan=$((skipped_orphan + 1))
-                continue
-            }
-            if [[ "$physical_path" != "$physical_root"/* ]]; then
-                printf 'SKIP   %s (%s)  worktree is outside the review root; retained\n' "$worktree_path" "$review_ref"
-                skipped_orphan=$((skipped_orphan + 1))
-                continue
-            fi
-            if git -C "$worktree_path" symbolic-ref -q HEAD >/dev/null 2>&1; then
-                printf 'SKIP   %s (%s)  worktree is branch-attached; retained\n' "$worktree_path" "$review_ref"
-                skipped_orphan=$((skipped_orphan + 1))
-                continue
-            fi
-            if base_gh_worktree_dirty "$worktree_path"; then
-                printf 'SKIP   %s (%s)  dirty worktree; retained\n' "$worktree_path" "$review_ref"
-                skipped_dirty=$((skipped_dirty + 1))
-                continue
-            fi
-            actual_sha="$(git -C "$worktree_path" rev-parse HEAD 2>/dev/null || true)"
-            if [[ "$actual_sha" != "$head_sha" ]] || ! base_gh_review_ref_exists "$review_ref" || [[ "$(git rev-parse "$review_ref^{commit}" 2>/dev/null || true)" != "$head_sha" ]]; then
-                printf 'SKIP   %s (%s)  review head/ref is stale or mismatched; retained\n' "$worktree_path" "$review_ref"
-                skipped_stale=$((skipped_stale + 1))
+            if ! base_gh_review_owned_checkout "$metadata_path" "$current_repo" "$physical_root" ownership_reason ownership_kind "$pr_filter"; then
+                case "$ownership_kind" in
+                    filtered) continue ;;
+                    dirty) skipped_dirty=$((skipped_dirty + 1)) ;;
+                    stale) skipped_stale=$((skipped_stale + 1)) ;;
+                    *) skipped_orphan=$((skipped_orphan + 1)) ;;
+                esac
+                if [[ "$ownership_reason" == 'metadata ownership/path mismatch' ]]; then
+                    printf 'SKIP   %s  %s; retained\n' "$metadata_path" "$ownership_reason"
+                elif [[ "$ownership_reason" == 'worktree missing; metadata and ref retained' ]]; then
+                    printf 'SKIP   %s (%s)  %s\n' "$worktree_path" "$review_ref" "$ownership_reason"
+                else
+                    printf 'SKIP   %s (%s)  %s; retained\n' "$worktree_path" "$review_ref" "$ownership_reason"
+                fi
                 continue
             fi
             if ! base_gh_review_pr_state "$repo" "$number" state current_sha; then

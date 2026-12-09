@@ -709,11 +709,20 @@ temporary directories, and resolve outside the repository and its descendants.
 Record it in a private durable handoff and pass the same root consistently
 to later fetch, refresh and prune commands. An omitted/different root or a
 missing checkout is not permission to recreate ownership or delete artifacts.
-Use `--refresh` only through the existing clean/owned refresh checks.
-A failed refresh leaves the existing checkout unchanged; if local recovery also
-fails, the error identifies the remaining worktree, ref and metadata. Existing
-nested worktrees are not moved or deleted automatically; retain/report them
-until a separately authorized migration preserves any local work.
+`--refresh` requires valid ownership metadata for the same repository, review
+name and resolved root, a clean detached checkout, and both HEAD and the review
+ref matching the recorded `head_sha`. Missing, invalid or mismatched metadata,
+a different root, a branch-attached checkout, changed HEAD/ref, or failed
+inspection refuses refresh before fetching or removing anything. The refusal
+keeps the checkout, review ref and metadata unchanged and names what to inspect.
+Save local commits on a branch and use the recorded root before retrying; there
+is no force-disposal option.
+
+If replacement fails after that preflight, Base attempts to restore the previous
+checkout; incomplete recovery identifies the remaining worktree, ref and
+metadata. Existing nested worktrees are not moved or deleted automatically;
+retain/report them until a separately authorized migration preserves any local
+work.
 The optional `--repo <owner/name>` selector must match the checkout's `origin`
 repository; use a checkout of that repository when reviewing an upstream PR.
 
