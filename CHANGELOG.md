@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Explain branch/worktree prune retention with grouped full inventories,
+  disjoint totals, partial outcomes and diagnostics at actual waits. Distinguish
+  GitHub branch deletion from local tracking-ref removal, including push side
+  effects and excluded symbolic/detached entries. Breaking / action required: no.
 - Make agents responsible for the owned PR-review lifecycle, durable review
   roots and attended cleanup reporting. Record #2752's reviewed legacy-ref
   evidence and separate maintainer-directed migration gate; S1 deletes no
@@ -58,6 +62,21 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Preserve post-merge, reused/fork-name and post-close branch tips during branch
+  and worktree prune unless coverage is verified. Compare local refs and remote
+  leases against the inspected OID; preserve candidates when verification is
+  unavailable and report failed or partial outcomes. `--closed-unmerged` covers
+  only the recorded closed head and its ancestors. Keep branches reserved by
+  rebase/bisect operations, including `rebase --update-refs` and missing checkout
+  directories, and preserve existing gone-upstream outcomes.
+  Breaking / action required: no.
+
+- Complete `--no-defaults`, `--effort`, `--risk-tier`, `--start-date` and
+  `--target-date` for `basectl gh project issue set-fields` in Bash and Zsh,
+  and check its completions against its help. Breaking / action required: no.
+- Preserve the existing review checkout when `basectl gh review fetch --refresh`
+  fails, validating the fetched head before replacement and restoring the old
+  checkout after local failures. Breaking / action required: no.
 - Show `--no-defaults` in all `set-fields` usage lines and explain how
   configured defaults can replace existing field values in its help.
   Breaking / action required: no.

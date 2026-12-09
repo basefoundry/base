@@ -82,9 +82,13 @@ one artifact.
 - Project-originated IDE mutations require explicit
   `--allow-project-ide-mutations` consent; `--yes` alone does not authorize
   those changes.
-- `basectl gh branch prune` and `basectl gh worktree prune` support opt-in
-  `--closed-unmerged` handling for clean branches and worktrees tied to closed,
-  unmerged pull requests.
+- `basectl gh branch prune` and `basectl gh worktree prune` require verified
+  current-tip coverage and conditional ref deletion; PR-based cleanup verifies
+  head repository identity and merged content. `--closed-unmerged` includes only
+  tips covered by a closed PR's recorded head, retaining later work. Unavailable
+  verification retains affected candidates and exits nonzero. Reports preserve
+  grouped, disjoint domains; a refused local deletion after worktree removal is
+  one partial outcome, and rejected remote leases use observed tracking state.
 - `basectl workspace status --format json` exposes a top-level aggregate status
   using the existing `error`, `warn`, and `ok` precedence.
 

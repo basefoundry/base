@@ -31,4 +31,13 @@ if [[ -n "$base_cli_source" ]]; then
 else
     export PYTHONPATH="$REPO_ROOT/cli/python${PYTHONPATH:+:$PYTHONPATH}"
 fi
-exec "$PYTHON_BIN" -m base_matrix "$@"
+exec "$PYTHON_BIN" -c '
+import sys
+
+if sys.path and sys.path[0] == "":
+    del sys.path[0]
+
+import runpy
+
+runpy.run_module("base_matrix", run_name="__main__", alter_sys=True)
+' "$@"

@@ -15,7 +15,6 @@ from typing import Any, Sequence
 
 import base_cli
 import jsonschema
-from base_setup.process import decode_subprocess_output
 from base_setup.process import redact_command_argv
 from base_setup.process import redact_command_output
 
@@ -29,7 +28,8 @@ MATRIX_CELLS: dict[str, dict[str, str]] = {
     "brew-zsh": {"account": "base-brew-zsh", "route": "homebrew", "shell": "zsh"},
 }
 ALL_CELLS = tuple(MATRIX_CELLS)
-SCENARIO_SCHEMA_PATH = Path(__file__).resolve().parents[3] / "docs/schemas/macos-matrix-scenario.json"
+RUNNER_CHECKOUT = Path(__file__).resolve().parents[3]
+SCENARIO_SCHEMA_PATH = RUNNER_CHECKOUT / "docs/schemas/macos-matrix-scenario.json"
 
 
 class MatrixUsageError(ValueError):
@@ -190,10 +190,25 @@ def load_scenario(path: Path) -> Scenario:
     )
 
 
+def _git_environment() -> dict[str, str]:
+    environment = os.environ.copy()
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--local-env-vars"],
+            check=False, capture_output=True, text=True,
+        )
+    except OSError:
+        return environment
+    for name in result.stdout.splitlines():
+        environment.pop(name, None)
+    return environment
+
+
 def _git_value(repo_root: Path, ref: str) -> tuple[str, str]:
     try:
         commit = subprocess.run(
             ["git", "-C", str(repo_root), "rev-parse", f"{ref}^{{commit}}"],
+            env=_git_environment(),
             check=False,
             capture_output=True,
             text=True,
@@ -208,13 +223,19 @@ def _git_value(repo_root: Path, ref: str) -> tuple[str, str]:
 def _repo_root() -> Path:
     try:
         result = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"], check=False, capture_output=True, text=True
+            ["git", "-C", str(RUNNER_CHECKOUT), "rev-parse", "--show-toplevel"],
+            env=_git_environment(),
+            check=False, capture_output=True, text=True,
         )
     except OSError as exc:
-        raise MatrixUsageError(f"Unable to find the Base checkout: {exc}") from exc
-    if result.returncode != 0 or not result.stdout.strip():
-        raise MatrixUsageError("The matrix runner must run inside a Base Git checkout")
-    return Path(result.stdout.strip()).resolve()
+        raise MatrixUsageError(f"Unable to find the Base checkout at '{RUNNER_CHECKOUT}': {exc}") from exc
+    if (
+        result.returncode != 0
+        or not result.stdout.strip()
+        or Path(result.stdout.strip()).resolve() != RUNNER_CHECKOUT
+    ):
+        raise MatrixUsageError(f"The matrix runner must live at the top of a Base Git checkout: '{RUNNER_CHECKOUT}'")
+    return RUNNER_CHECKOUT
 
 
 def _redacted_command(command: Sequence[str]) -> list[str]:
@@ -315,9 +336,17 @@ def _validate_scenario_cwds(scenario: Scenario, repo_root: Path) -> None:
         _resolve_step_cwd(repo_root, step)
 
 
+def _decode_partial_output(output: bytes | str | None) -> str:
+    if isinstance(output, bytes):
+        return output.decode("utf-8", errors="backslashreplace")
+    return output or ""
+
+
 def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[subprocess.CompletedProcess[str], str]:
     error = ""
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="backslashreplace"
+    ) as process:
         try:
             stdout, stderr = process.communicate(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
@@ -333,8 +362,8 @@ def _execute_command(command: Sequence[str], timeout_seconds: float) -> tuple[su
                     stdout, stderr = process.communicate(timeout=TIMEOUT_TERMINATE_GRACE_SECONDS)
                 except subprocess.TimeoutExpired as exc:
                     # A surviving command may still hold sudo's output pipes open.
-                    stdout = decode_subprocess_output(exc.output)
-                    stderr = decode_subprocess_output(exc.stderr)
+                    stdout = _decode_partial_output(exc.output)
+                    stderr = _decode_partial_output(exc.stderr)
         return subprocess.CompletedProcess(command, process.returncode, stdout, stderr), error
 
 

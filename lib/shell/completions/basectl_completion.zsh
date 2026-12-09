@@ -1222,12 +1222,17 @@ _base_basectl_completion() {
                                     '--project[GitHub Project title]:title:' \
                                     '--owner[GitHub Project owner]:owner:' \
                                     '--config[Project intake config]:path:_files' \
+                                    '--no-defaults[Write only explicit fields without filling configured defaults]' \
+                                    '--allow-cross-repo[Allow updating a Project not linked to the issue repository]' \
                                     '--status[Status option]:status:' \
                                     '--priority[Priority option]:priority:' \
                                     '--area[Area option]:area:' \
                                     '--initiative[Initiative option]:initiative:' \
                                     '--size[Size option]:size:' \
-                                    '--allow-cross-repo[Allow updating a Project not linked to the issue repository]' \
+                                    '--effort[Effort issue-field value]:effort:' \
+                                    '--risk-tier[Risk tier issue-field value]:risk tier:' \
+                                    '--start-date[Start date issue-field value]:date (YYYY-MM-DD):' \
+                                    '--target-date[Target date issue-field value]:date (YYYY-MM-DD):' \
                                     '--dry-run[Print planned changes]' \
                                     '(-h --help)'{-h,--help}'[Show help text]'
                             fi
