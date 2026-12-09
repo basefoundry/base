@@ -713,10 +713,15 @@ missing checkout is not permission to recreate ownership or delete artifacts.
 name and resolved root, a clean detached checkout, and both HEAD and the review
 ref matching the recorded `head_sha`. Missing, invalid or mismatched metadata,
 a different root, a branch-attached checkout, changed HEAD/ref, or failed
-inspection refuses refresh before fetching or removing anything. The refusal
-keeps the checkout, review ref and metadata unchanged and names what to inspect.
-Save local commits on a branch and use the recorded root before retrying; there
-is no force-disposal option.
+inspection at the initial preflight refuses refresh before fetching. After
+fetching and verifying `FETCH_HEAD`, Base repeats the ownership checks immediately
+before removal and requires the original HEAD/ref OIDs. A refusal keeps the
+checkout, review ref and metadata unchanged and names what to inspect; a fetch
+that already ran may have changed `FETCH_HEAD`.
+Preserve local commits with `git -C <worktree> branch <name>`, then return the
+checkout to the metadata's recorded `head_sha` with
+`git -C <worktree> switch --detach <head_sha>` before retrying with the recorded
+root. Alternatively, fetch under a new `--name`. There is no force-disposal option.
 
 If replacement fails after that preflight, Base attempts to restore the previous
 checkout; incomplete recovery identifies the remaining worktree, ref and

@@ -303,6 +303,9 @@ base_gh_review_owned_checkout() {
         base_gh_review_ownership_failure "$reason_var" "$kind_var" '' filtered
         return 1
     fi
+    # Refresh uses the validated recorded head in its recovery hint, including
+    # when attachment or stale-state checks below refuse the checkout.
+    [[ -z "${11:-}" ]] || printf -v "${11}" '%s' "${record[head_sha]}"
     if [[ ! -e "${record[worktree_path]}" ]]; then
         base_gh_review_ownership_failure "$reason_var" "$kind_var" 'worktree missing; metadata and ref retained' orphan
         return 1
@@ -345,24 +348,27 @@ base_gh_review_owned_checkout() {
         actual_head=''
     }
     actual_ref=''
-    # Preserve prune's short circuit and classification of stale HEADs.
+    # Preserve prune's short circuit and classification of stale HEADs, while
+    # strict refresh also inspects the ref for an accurate stale diagnostic.
     probe_status=1
-    if [[ "$actual_head" == "${record[head_sha]}" ]]; then
+    if ((strict)) || [[ "$actual_head" == "${record[head_sha]}" ]]; then
         probe_status=0
         base_gh_review_ref_exists "${record[review_ref]}" || probe_status=$?
     fi
     if ((strict && probe_status > 1)); then
-        base_gh_review_ownership_failure "$reason_var" "$kind_var" 'review ref inspection failed' stale
+        base_gh_review_ownership_failure "$reason_var" "$kind_var" "review ref inspection failed (HEAD=$actual_head, ref=<inspection failed>, recorded=${record[head_sha]})" stale
         return 1
     fi
     if ((probe_status == 0)); then
         actual_ref="$(git rev-parse "${record[review_ref]}^{commit}" 2>/dev/null)" || {
             if ((strict)); then
-                base_gh_review_ownership_failure "$reason_var" "$kind_var" 'review ref inspection failed' stale
+                base_gh_review_ownership_failure "$reason_var" "$kind_var" "review ref inspection failed (HEAD=$actual_head, ref=<inspection failed>, recorded=${record[head_sha]})" stale
                 return 1
             fi
             actual_ref=''
         }
+    elif ((strict)); then
+        actual_ref='<missing>'
     fi
     if [[ "$actual_head" != "${record[head_sha]}" || "$actual_ref" != "${record[head_sha]}" ]]; then
         value='review head/ref is stale or mismatched'
@@ -375,6 +381,23 @@ base_gh_review_owned_checkout() {
     return 0
 }
 
+base_gh_review_refresh_refusal() {
+    local worktree_path="$1" review_ref="$2" metadata_path="$3" reason="$4" recorded_head="${5:-}"
+    local hint='Inspect and preserve local work before retrying, or fetch under a new --name.' checkout_arg
+
+    case "$reason" in
+        'invalid worktree') reason='path is not a valid Git worktree' ;;
+        'dirty worktree') reason='worktree is dirty' ;;
+        'worktree is branch-attached'|'review head/ref is stale or mismatched'*)
+            if [[ -n "$recorded_head" ]]; then
+                printf -v checkout_arg '%q' "$worktree_path"
+                hint="Preserve commits with git -C $checkout_arg branch <name>, then git -C $checkout_arg switch --detach $recorded_head before retrying, or fetch under a new --name."
+            fi
+            ;;
+    esac
+    base_gh_error "Cannot refresh review worktree '$worktree_path': $reason. Inspect '$worktree_path', ref '$review_ref' and metadata '$metadata_path'. $hint"
+}
+
 base_gh_review_refresh_existing() {
     local worktree_path="$1"
     local review_ref="$2"
@@ -384,17 +407,14 @@ base_gh_review_refresh_existing() {
     local slug="$6"
     local head_sha="$7"
     local old_head old_ref actual_sha created_at ownership_reason ownership_kind physical_root
+    local verified_head verified_ref recorded_head=''
 
     physical_root="$(base_gh_resolve_physical_path "$(dirname "$worktree_path")")" || {
         base_gh_error "Cannot refresh review worktree '$worktree_path': review root inspection failed. Inspect the recorded root in '$metadata_path' before retrying."
         return 1
     }
-    if ! base_gh_review_owned_checkout "$metadata_path" "$repo" "$physical_root" ownership_reason ownership_kind '' "$(base_gh_review_id "$number" "$slug")" 1 old_head old_ref; then
-        case "$ownership_reason" in
-            'invalid worktree') ownership_reason='path is not a valid Git worktree' ;;
-            'dirty worktree') ownership_reason='worktree is dirty' ;;
-        esac
-        base_gh_error "Cannot refresh review worktree '$worktree_path': $ownership_reason. Inspect '$worktree_path', ref '$review_ref' and metadata '$metadata_path'; keep local commits on a branch before retrying."
+    if ! base_gh_review_owned_checkout "$metadata_path" "$repo" "$physical_root" ownership_reason ownership_kind '' "$(base_gh_review_id "$number" "$slug")" 1 old_head old_ref recorded_head; then
+        base_gh_review_refresh_refusal "$worktree_path" "$review_ref" "$metadata_path" "$ownership_reason" "$recorded_head"
         return 1
     fi
 
@@ -410,6 +430,16 @@ base_gh_review_refresh_existing() {
         return 1
     fi
 
+    # Fetch may take long enough for another terminal to commit or change
+    # ownership. Revalidate at the removal boundary against the original OIDs.
+    if ! base_gh_review_owned_checkout "$metadata_path" "$repo" "$physical_root" ownership_reason ownership_kind '' "$(base_gh_review_id "$number" "$slug")" 1 verified_head verified_ref; then
+        base_gh_review_refresh_refusal "$worktree_path" "$review_ref" "$metadata_path" "$ownership_reason" "$recorded_head"
+        return 1
+    fi
+    if [[ "$verified_head" != "$old_head" || "$verified_ref" != "$old_ref" ]]; then
+        base_gh_review_refresh_refusal "$worktree_path" "$review_ref" "$metadata_path" 'review head/ref changed during fetch' "$recorded_head"
+        return 1
+    fi
     if [[ -n "$old_head" ]]; then
         git worktree remove "$worktree_path" || {
             base_gh_error "Unable to remove existing review worktree '$worktree_path'."
@@ -561,7 +591,7 @@ base_gh_review_fetch() {
     else
         ref_status=$?
         if ((ref_status != 1)); then
-            base_gh_error "Cannot refresh review worktree '$worktree_path': review ref inspection failed. Inspect ref '$review_ref' and metadata '$metadata_path' before retrying."
+            base_gh_error "Cannot inspect review ref '$review_ref' for '$worktree_path': review ref inspection failed. Inspect metadata '$metadata_path' before retrying."
             return 1
         fi
     fi

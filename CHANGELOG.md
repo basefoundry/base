@@ -86,8 +86,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 - Retain locally committed review work when refresh ownership or OID checks fail.
   Refuse missing or mismatched ownership metadata, branch-attached checkouts and
-  failed inspections before fetching or removing review artifacts. Breaking /
-  action required: no.
+  failed inspections before fetching; recheck ownership and original OIDs before
+  removal to preserve commits made during fetch. Explain how to save commits and
+  detach at the recorded head before retrying. Breaking / action required: no.
 
 - Stability compatibility: re-enroll the existing required workspace-test
   counts.blocked field in the Stable schema baseline after #2709 dropped it;

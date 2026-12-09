@@ -486,6 +486,13 @@ case "$*" in
 esac
 case "$BASE_REVIEW_TEST_PROBE_FAILURE:$*" in
     dirty:*" status --porcelain "*|head:*" rev-parse HEAD"|branch:*" symbolic-ref -q HEAD"|ref:"rev-parse refs/base-review/"*|ref-exists:"show-ref --verify --quiet refs/base-review/"*) exit 73 ;;
+    predicate-ref-exists:"show-ref --verify --quiet refs/base-review/"*)
+        counter="$BASE_GH_TEST_STATE_DIR/ref-exists-count"
+        count=0
+        [[ ! -f "$counter" ]] || read -r count < "$counter"
+        printf '%s\n' "$((count + 1))" > "$counter"
+        ((count != 1)) || exit 73
+        ;;
 esac
 exec "$BASE_REVIEW_TEST_REAL_GIT" "$@"
 EOF
@@ -519,7 +526,81 @@ assert_owned_refresh_refused() {
         git -C "$repo" fsck --unreachable --no-reflogs >&3
     fi
     assert_owned_refresh_refused 'review head/ref is stale or mismatched'
+    [[ "$output" == *"ref=$old_head,"* ]]
     [ "$(git -C "$worktree" rev-parse HEAD)" = "$local_head" ]
+}
+
+@test "review refresh retains a commit made during fetch before removal" {
+    local repo review_root worktree metadata old_head concurrent_head refresh_status refresh_output
+    prepare_review_refresh
+    advance_review_head
+    watch_review_refresh_git
+    export BASE_REVIEW_TEST_CONCURRENT_WORKTREE="$worktree"
+    cat > "$TEST_MOCKBIN/git" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    fetch\ *|worktree\ remove\ *) printf '%s\n' "$*" >> "$BASE_REVIEW_TEST_OPERATION_LOG" ;;
+esac
+if [[ "$1 $2" == 'fetch --refmap=' ]]; then
+    "$BASE_REVIEW_TEST_REAL_GIT" "$@" || exit $?
+    printf 'concurrent review fix\n' > "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE/concurrent.txt"
+    "$BASE_REVIEW_TEST_REAL_GIT" -C "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE" add concurrent.txt || exit $?
+    "$BASE_REVIEW_TEST_REAL_GIT" -C "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE" commit -m 'Concurrent review fix' >/dev/null || exit $?
+    "$BASE_REVIEW_TEST_REAL_GIT" -C "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE" rev-parse HEAD > "$BASE_GH_TEST_STATE_DIR/concurrent-head"
+    exit $?
+fi
+exec "$BASE_REVIEW_TEST_REAL_GIT" "$@"
+EOF
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    refresh_status="$status"
+    refresh_output="$output"
+    concurrent_head="$(cat "$TEST_STATE_DIR/concurrent-head")"
+    if [[ "$refresh_status" == 0 ]]; then
+        printf 'Unexpected success; concurrent commit %s reachability:\n' "$concurrent_head" >&3
+        git -C "$repo" fsck --unreachable --no-reflogs >&3
+    fi
+    [ "$refresh_status" -eq 1 ]
+    [[ "$refresh_output" == *'Cannot refresh review worktree'* ]]
+    [[ "$refresh_output" == *'review head/ref is stale or mismatched'* ]]
+    [[ "$(cat "$BASE_REVIEW_TEST_OPERATION_LOG")" == 'fetch --refmap= '* ]]
+    [[ "$(cat "$BASE_REVIEW_TEST_OPERATION_LOG")" != *'worktree remove '* ]]
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$concurrent_head" ]
+    run git -C "$repo" fsck --unreachable --no-reflogs
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"unreachable commit $concurrent_head"* ]]
+    [ "$(git -C "$repo" rev-parse refs/base-review/pr/2621/stale-worktree)" = "$old_head" ]
+    cmp "$TEST_TMPDIR/original-metadata.json" "$metadata"
+}
+
+@test "review refresh retry guidance preserves local commits and returns to recorded head" {
+    local repo review_root worktree metadata old_head local_head refusal attached_refusal checkout_arg
+    prepare_review_refresh
+    printf 'local fix\n' > "$worktree/fix.txt"
+    commit_all "$worktree" 'Local review fix'
+    local_head="$(git -C "$worktree" rev-parse HEAD)"
+    advance_review_head
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    [ "$status" -eq 1 ]
+    refusal="$output"
+    git -C "$worktree" branch saved-review
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    [ "$status" -eq 1 ]
+    git -C "$worktree" switch saved-review >/dev/null 2>&1
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    [ "$status" -eq 1 ]
+    attached_refusal="$output"
+    git -C "$worktree" switch --detach "$old_head" >/dev/null 2>&1
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$repo" rev-parse saved-review)" = "$local_head" ]
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+    [ "$(git -C "$repo" rev-parse refs/base-review/pr/2621/stale-worktree)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+    jq -e '.head_sha == env.BASE_REVIEW_TEST_HEAD_SHA' "$metadata" >/dev/null
+    printf -v checkout_arg '%q' "$worktree"
+    [[ "$refusal" == *"git -C $checkout_arg branch <name>"* ]]
+    [[ "$refusal" == *"git -C $checkout_arg switch --detach $old_head"* ]]
+    [[ "$attached_refusal" == *"git -C $checkout_arg switch --detach $old_head"* ]]
+    [[ "$refusal" == *'new --name'* ]]
 }
 
 @test "review refresh refuses a review ref moved away from recorded head_sha" {
@@ -613,13 +694,21 @@ assert_owned_refresh_refused() {
 }
 
 @test "review refresh refuses failed Git and metadata inspections" {
-    local repo review_root worktree metadata old_head probe real_jq
+    local repo review_root worktree metadata old_head probe reason real_jq
     prepare_review_refresh
-    for probe in head branch ref ref-exists; do
+    for probe in head branch ref predicate-ref-exists; do
+        case "$probe" in
+            head) reason='HEAD inspection failed' ;;
+            branch) reason='branch attachment inspection failed' ;;
+            ref|predicate-ref-exists) reason='review ref inspection failed' ;;
+        esac
         snapshot_review_refusal before-refusal
         watch_review_refresh_git "$probe"
         run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
-        assert_owned_refresh_refused 'inspection failed'
+        assert_owned_refresh_refused "$reason"
+        if [[ "$probe" == predicate-ref-exists ]]; then
+            [ "$(cat "$TEST_STATE_DIR/ref-exists-count")" = 2 ]
+        fi
     done
     real_jq="$(command -v jq)"
     printf '#!/usr/bin/env bash\nif [[ "$1" == -r && "$3" == */base-review/worktrees/*.json ]]; then exit 74; fi\nexec %q "$@"\n' "$real_jq" > "$TEST_MOCKBIN/jq"
@@ -638,6 +727,39 @@ assert_owned_refresh_refused() {
     watch_review_refresh_git
     run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
     assert_owned_refresh_refused 'review head/ref is stale or mismatched'
+    [[ "$output" == *'ref=<missing>,'* ]]
+}
+
+@test "review refresh stale diagnostics identify failed ref inspections" {
+    local repo review_root worktree metadata old_head probe
+    prepare_review_refresh
+    printf 'local fix\n' > "$worktree/fix.txt"
+    commit_all "$worktree" 'Local review fix'
+    for probe in ref predicate-ref-exists; do
+        snapshot_review_refusal before-refusal
+        watch_review_refresh_git "$probe"
+        run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+        assert_owned_refresh_refused 'review ref inspection failed'
+        [[ "$output" == *'ref=<inspection failed>,'* ]]
+    done
+}
+
+@test "review fetch reports ref inspection failure without claiming a refresh" {
+    local repo review_root review_ref
+    create_review_repo
+    repo="$BASE_REVIEW_TEST_REPO"
+    mkdir -p "$TEST_TMPDIR/review-worktrees"
+    review_root="$(cd "$TEST_TMPDIR/review-worktrees" && pwd -P)"
+    review_ref='refs/base-review/pr/2621/stale-worktree'
+    write_review_gh_mock
+    watch_review_refresh_git ref-exists
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Cannot inspect review ref '$review_ref' for '$review_root/pr-2621-stale-worktree'"* ]]
+    [[ "$output" != *'Cannot refresh'* ]]
+    [ ! -e "$BASE_REVIEW_TEST_OPERATION_LOG" ]
+    ! git -C "$repo" show-ref --verify --quiet "$review_ref"
+    [ -z "$(find "$review_root" -mindepth 1)" ]
 }
 
 @test "review refresh refuses a missing recorded checkout" {
