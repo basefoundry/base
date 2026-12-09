@@ -6010,5 +6010,1538 @@
         "seven_restored_issues_backlog": true
       }
     }
+  ],
+  "policy_amendments": [
+    {
+      "id": "2026-12-09-ir1-d1-d4",
+      "sources": {
+        "initial_reversal": "https://github.com/basefoundry/base/issues/2780#issuecomment-7548609972",
+        "maintainer_decisions": "https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115",
+        "issue_ready_verdict": "https://github.com/basefoundry/base/issues/2780#issuecomment-7551103659"
+      },
+      "approved_issue_fingerprint": "9f08392da44f3542cde6ce82386d9c0a14aeb256e24f48e19ce16527b424ef1e",
+      "approved_issue_body_sha256": "5bebbf3b81b712a84a22fab4cad99443719026908ecaa6c9f2e878204540e740",
+      "decision": 38,
+      "partial_supersession": {
+        "5": "open-title migration schedule only",
+        "29": "before-1.13 backlog conversion/closure gate only",
+        "34": "Stage 4 historical-cleanup schedule/gate only",
+        "36": "ordinary-review pause and ordinary-PR waiver",
+        "37": "pilot-only loop eligibility and activation gate; reconciliation mappings retained"
+      },
+      "decision_13_retained": true,
+      "historical_record_section_superseded": "Interim pause and pilot gate",
+      "pending_issue_text_corrections": [
+        {
+          "issue": 2573,
+          "section": "Current reconciliation — #2780",
+          "superseded_claim": "5 December pause remains in force; only an activated bounded sample runs loops",
+          "disposition": "Correct at own Triage; no body edit authorized here"
+        },
+        {
+          "issue": 2576,
+          "section": "Current reconciliation — #2780",
+          "superseded_claim": "5 December pause remains in force; only an activated bounded sample runs loops",
+          "disposition": "Correct at own Triage; no body edit authorized here"
+        },
+        {
+          "issue": 2795,
+          "disposition": "Stale pause wording corrected at own Triage; existing nonblocking dispositions and reporting question retained"
+        }
+      ],
+      "pr_review_loop": {
+        "round": 1,
+        "default_limit": 3,
+        "extensions": "DESIGN §6.2 step 6",
+        "historical_reviews": [
+          6212274663,
+          6212500962
+        ]
+      },
+      "base_update": {
+        "old_head": "ebd2a2861244e76789f916fc78a1f274eb87ea33",
+        "old_upstream_base": "d1342bbe86fdcb5f46f43ac2c588aaebf04f51e7",
+        "old_merge_base": "e2a43e970ed7b9c343adce23c706d3f2ec93a4f6",
+        "fetched_main": "d1342bbe86fdcb5f46f43ac2c588aaebf04f51e7",
+        "new_upstream_base": "d1342bbe86fdcb5f46f43ac2c588aaebf04f51e7",
+        "new_merge_base": "d1342bbe86fdcb5f46f43ac2c588aaebf04f51e7",
+        "base_merge_head": "c2bbef433e4f3d19dfd93a4535ef42ebfa1d13f4",
+        "old_pr_reported_base": "e2a43e970ed7b9c343adce23c706d3f2ec93a4f6",
+        "base_definitions": "Upstream tip is origin/main at S1 start/fetch; historical PR-reported base and merge base were e2a43e97. New head here is the base-merge commit; the final S1 head is recorded in the PR/delivery comment."
+      },
+      "external_documentation_checked": "2026-12-09",
+      "external_sources": [
+        "https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork",
+        "https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/fix-reported-vulnerabilities/add-collaborators"
+      ],
+      "not_verified": [
+        "No private-advisory/fork rehearsal",
+        "No reviewer App/provider operation or private integration access tested",
+        "No urgent bake class extension; data-loss class extension remains a maintainer option"
+      ],
+      "fresh_readback": {
+        "captured_start": "2026-12-09T12:46:57.276344+00:00",
+        "captured_end": "2026-12-09T12:47:14.956780+00:00",
+        "method": "Paginated open-issue REST inventory excluding PRs; paginated native blocked_by for every issue; Tarjan SCC on open-to-open edges; numeric release ordering and Future checks. Snapshot is not atomic.",
+        "open_issues": 131,
+        "open_dependency_edges": 194,
+        "cyclic_sccs": [],
+        "release_inversions": [],
+        "numbered_waiting_on_future": [],
+        "recorded_operations_checked": 67,
+        "recorded_operation_drift": [],
+        "recorded_operation_checks": [
+          {
+            "op": "add",
+            "issue": 2573,
+            "prerequisite": 2674,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2575,
+            "prerequisite": 2576,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2575,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2577,
+            "prerequisite": 2576,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2577,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2578,
+            "prerequisite": 2576,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2578,
+            "prerequisite": 2599,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2578,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2578,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2579,
+            "prerequisite": 2576,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2579,
+            "prerequisite": 2599,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2579,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2579,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2580,
+            "prerequisite": 2578,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2580,
+            "prerequisite": 2579,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2580,
+            "prerequisite": 2582,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2580,
+            "prerequisite": 2602,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2582,
+            "prerequisite": 2576,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2582,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2583,
+            "prerequisite": 2581,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2583,
+            "prerequisite": 2602,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2587,
+            "prerequisite": 1613,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2587,
+            "prerequisite": 2783,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2590,
+            "prerequisite": 1613,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2590,
+            "prerequisite": 2783,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2592,
+            "prerequisite": 2580,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2592,
+            "prerequisite": 2599,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2592,
+            "prerequisite": 2782,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2592,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2593,
+            "prerequisite": 2580,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2593,
+            "prerequisite": 2599,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2593,
+            "prerequisite": 2782,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2593,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2595,
+            "prerequisite": 2580,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2595,
+            "prerequisite": 2583,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2595,
+            "prerequisite": 2781,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2595,
+            "prerequisite": 2782,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2674,
+            "prerequisite": 2573,
+            "matches": true
+          },
+          {
+            "op": "remove",
+            "issue": 2675,
+            "prerequisite": 2666,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2781,
+            "prerequisite": 2577,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2781,
+            "prerequisite": 2581,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2781,
+            "prerequisite": 2602,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2570,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2571,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2572,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2578,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2579,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2582,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2602,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2782,
+            "prerequisite": 2786,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2783,
+            "prerequisite": 1613,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2784,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2785,
+            "prerequisite": 2666,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2786,
+            "prerequisite": 2783,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2786,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "op": "add",
+            "issue": 2786,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2581,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2794,
+            "prerequisite": 2581,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2794,
+            "prerequisite": 2582,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2794,
+            "prerequisite": 2602,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2794,
+            "prerequisite": 2782,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2794,
+            "prerequisite": 2784,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2794,
+            "prerequisite": 2785,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2592,
+            "prerequisite": 2794,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2593,
+            "prerequisite": 2794,
+            "matches": true
+          },
+          {
+            "operation": "add",
+            "issue": 2595,
+            "prerequisite": 2794,
+            "matches": true
+          }
+        ],
+        "issues": [
+          {
+            "number": 124,
+            "title": "Implement future docker-service artifact support when a real project needs it",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 570,
+            "title": "enhancement: evaluate AI context provider upload adapters",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 747,
+            "title": "Support Bash/Zsh-aware project activation",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 875,
+            "title": "Design local dashboard after observability data is ready",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 947,
+            "title": "Evaluate Pi as an optional Base AI tooling integration",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1562,
+            "title": "Add agent handoff report bundle for issue-backed work",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1574,
+            "title": "Add JetBrains IDE support to the manifest ide block",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1578,
+            "title": "Detect cross-project dependency conflicts in workspace reports",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1603,
+            "title": "Introduce incremental static type checking for Python core modules",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1606,
+            "title": "Make command metadata canonical across help, dispatch, and completions",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 1610,
+            "title": "Extract manifest contracts from base_setup behind a neutral package boundary",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1611,
+            "title": "Run Base project reconciliation from the Base runtime instead of project virtualenvs",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 1613,
+            "title": "Publish and test the governance-aware base manifest schema",
+            "milestone": null,
+            "prerequisites": [
+              2666
+            ]
+          },
+          {
+            "number": 1616,
+            "title": "Run an external polyrepo design-partner validation cycle",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2082,
+            "title": "Define and implement a staged native Windows support contract",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2215,
+            "title": "feat(windows): implement the Phase 1 read-only command subset",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2216,
+            "title": "feat(windows): add native platform adapters and PowerShell launcher",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2218,
+            "title": "ci(release): validate and document Phase 1 native Windows support",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2266,
+            "title": "community: restore a welcoming public support and discussion front door",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2269,
+            "title": "community: publish adoption stories, recipes, and integration examples",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2270,
+            "title": "community: define sustainable communications, recognition, and adoption metrics",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2271,
+            "title": "community: build the Base Foundry open source community program",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2499,
+            "title": "release: publish the stable release-train contract and AI harness in Base 1.11.0",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2508,
+            "title": "design: derive current release state and paginate release-train reads",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2518,
+            "title": "Return usage errors for out-of-range history windows and log tail sizes",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2519,
+            "title": "Measure the release-train checker in the coverage ratchet and settle its module location",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2555,
+            "title": "tracking: next-release plan - test bed, governance, agent loop, MCP/RAG (Oct 2026 - Jan 2027)",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2556,
+            "title": "docs: retarget native Windows from v1.12.0 to Future",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2557,
+            "title": "ci: exercise real Zsh login and interactive startup on the macOS runner",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2558,
+            "title": "test: run profile and runtime BATS scenarios under both Bash and Zsh",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2560,
+            "title": "test: golden-home reset and per-cell preconditions for matrix accounts",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2561,
+            "title": "test: matrix scenarios - source route clean install and base-demo loop (Bash and Zsh)",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2562,
+            "title": "test: matrix scenarios - Homebrew consumer path, N-1 to N upgrade, state preservation",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2596,
+              2597
+            ]
+          },
+          {
+            "number": 2563,
+            "title": "test: matrix scenarios - agent shell modes, idempotency, and uninstall residue",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2564,
+            "title": "ci: alert on nightly base-demo e2e failures",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2565,
+            "title": "test: permanent extreme-value option sweep (no 'Unexpected internal error')",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2566,
+            "title": "test: known-bad canary for every required gate",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2567,
+            "title": "ci(release): rehearse the publish path against a sandbox repository with immutable releases",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2568,
+            "title": "docs: rebuild macOS install validation and testing docs around the matrix",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2569,
+            "title": "ci: explain why non-conforming PR head branches exist under the active branch-name ruleset",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2570,
+            "title": "feat(gh): PR preflight for branch name, issue link, and body contract",
+            "milestone": "v1.12.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2571,
+            "title": "Validate issue readiness through API and CLI intake",
+            "milestone": null,
+            "prerequisites": [
+              2573,
+              2576,
+              2583,
+              2667,
+              2668
+            ]
+          },
+          {
+            "number": 2572,
+            "title": "Validate pull request impact, acceptance and release-note evidence",
+            "milestone": null,
+            "prerequisites": [
+              2570,
+              2573,
+              2669,
+              2680
+            ]
+          },
+          {
+            "number": 2573,
+            "title": "Run a manual PR review loop with SHA-bound verdict provenance",
+            "milestone": null,
+            "prerequisites": [
+              2583,
+              2669,
+              2674,
+              2680
+            ]
+          },
+          {
+            "number": 2575,
+            "title": "feat(gh): surface and automate worktree hygiene",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2602,
+              2784
+            ]
+          },
+          {
+            "number": 2576,
+            "title": "Run the manual issue review loop with maintainer escalation",
+            "milestone": null,
+            "prerequisites": [
+              2583,
+              2667,
+              2680
+            ]
+          },
+          {
+            "number": 2577,
+            "title": "feat: agent loop ledger (JSONL events with run IDs) on history and logs",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2784
+            ]
+          },
+          {
+            "number": 2578,
+            "title": "feat: agent controller L1 - select, claim, and prepare",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2577,
+              2579,
+              2582,
+              2784,
+              2785
+            ]
+          },
+          {
+            "number": 2579,
+            "title": "feat: issue claim and lease so two agents cannot work one issue",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2577,
+              2784,
+              2785
+            ]
+          },
+          {
+            "number": 2580,
+            "title": "Pilot a read-only reviewer on exact issue and pull request revisions",
+            "milestone": null,
+            "prerequisites": [
+              2570,
+              2571,
+              2572,
+              2599,
+              2675,
+              2677,
+              2678,
+              2679,
+              2680,
+              2683
+            ]
+          },
+          {
+            "number": 2581,
+            "title": "Define a separate authorization gate for bounded automated repairs",
+            "milestone": null,
+            "prerequisites": [
+              2580,
+              2582,
+              2599,
+              2602,
+              2785
+            ]
+          },
+          {
+            "number": 2582,
+            "title": "test: replayable loop fixtures and evals (extends #2499)",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2499,
+              2577,
+              2784
+            ]
+          },
+          {
+            "number": 2583,
+            "title": "Capture the pre-pilot governance baseline and sample limits",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2584,
+            "title": "Design opt-in governance defaults for Base-supported projects",
+            "milestone": null,
+            "prerequisites": [
+              2573,
+              2576
+            ]
+          },
+          {
+            "number": 2585,
+            "title": "test: documentation question eval set with token baselines",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2586,
+            "title": "feat: heading-aware chunker and SQLite FTS5 index with git-SHA provenance",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2587,
+            "title": "feat: basectl mcp serve (stdio) with deterministic lookup tools",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              1606,
+              2586,
+              2589,
+              2600,
+              2783
+            ]
+          },
+          {
+            "number": 2588,
+            "title": "feat: MCP search tool with index_sha and staleness reporting",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2585,
+              2586,
+              2587,
+              2589
+            ]
+          },
+          {
+            "number": 2589,
+            "title": "security: read-only MCP/index threat model, root allowlist, and untrusted-content framing",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2585,
+              2586
+            ]
+          },
+          {
+            "number": 2590,
+            "title": "feat(manifest): docs block and repo configure --ai writes the project MCP config",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2588,
+              2589,
+              2600,
+              2783
+            ]
+          },
+          {
+            "number": 2591,
+            "title": "feat: workspace-level aggregate MCP server (optional)",
+            "milestone": "v1.17.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2592,
+            "title": "validate: bankbuddy pilot - retrofit on current Base with loop, MCP, and friction log",
+            "milestone": "Future",
+            "prerequisites": [
+              2561,
+              2581,
+              2588,
+              2590,
+              2601,
+              2602,
+              2782,
+              2785,
+              2794
+            ]
+          },
+          {
+            "number": 2593,
+            "title": "validate: blend pilot - greenfield project from first commit through Base and the loop",
+            "milestone": "Future",
+            "prerequisites": [
+              2570,
+              2581,
+              2590,
+              2601,
+              2602,
+              2782,
+              2785,
+              2794
+            ]
+          },
+          {
+            "number": 2594,
+            "title": "process: dogfood-friction label and weekly triage cadence",
+            "milestone": "v1.12.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2595,
+            "title": "docs+test: January readiness scorecard - every public claim mapped to evidence",
+            "milestone": "Future",
+            "prerequisites": [
+              2561,
+              2562,
+              2578,
+              2581,
+              2588,
+              2589,
+              2592,
+              2593,
+              2601,
+              2602,
+              2603,
+              2781,
+              2782,
+              2794
+            ]
+          },
+          {
+            "number": 2599,
+            "title": "Review the read-only governance agent threat model and permissions",
+            "milestone": null,
+            "prerequisites": [
+              2573,
+              2666,
+              2680
+            ]
+          },
+          {
+            "number": 2600,
+            "title": "packaging: make optional MCP SDK installation deterministic and supportable",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2601,
+            "title": "ci: verify and bind matrix evidence to release and scorecard claims",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2559,
+              2560,
+              2561,
+              2562
+            ]
+          },
+          {
+            "number": 2602,
+            "title": "cli: add crash-safe, resumable agent-loop ledger",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2577,
+              2582
+            ]
+          },
+          {
+            "number": 2603,
+            "title": "adoption: run an independent design-partner validation sprint",
+            "milestone": "v1.17.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2637,
+            "title": "enhancement: add generic basectl stack for isolated PR testing",
+            "milestone": "v1.17.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2638,
+            "title": "enhancement: define basectl stack schema and lifecycle",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2639,
+            "title": "enhancement: materialize stack PRs as immutable peer worktrees",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2638
+            ]
+          },
+          {
+            "number": 2640,
+            "title": "enhancement: execute stack tests through Base contracts and trust preflight",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2638,
+              2639,
+              2642,
+              2643,
+              2644,
+              2645
+            ]
+          },
+          {
+            "number": 2641,
+            "title": "enhancement: add stack status cleanup and machine-readable UX",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2638,
+              2639,
+              2640
+            ]
+          },
+          {
+            "number": 2642,
+            "title": "fix(trust): bind manifest command approval to exact source revision",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2625,
+              2646,
+              2647
+            ]
+          },
+          {
+            "number": 2643,
+            "title": "feat(stack): define generic dependency-source override contract",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2638
+            ]
+          },
+          {
+            "number": 2644,
+            "title": "fix(stack): isolate project runtimes and test artifacts per materialized worktree",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2639
+            ]
+          },
+          {
+            "number": 2645,
+            "title": "feat(stack): define and approve canonical resolved stack plans",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2638,
+              2642,
+              2643,
+              2644
+            ]
+          },
+          {
+            "number": 2665,
+            "title": "Track implementation of the accepted Base governance plan",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2666,
+            "title": "Define the canonical documentation and decision-record contract",
+            "milestone": "v1.12.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2667,
+            "title": "Use one issue form and a reviewed Ready checklist",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2666
+            ]
+          },
+          {
+            "number": 2668,
+            "title": "Add repository-scoped governance settings to basectl config",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              1613
+            ]
+          },
+          {
+            "number": 2669,
+            "title": "Define the pull request template and documentation-impact contract",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2666
+            ]
+          },
+          {
+            "number": 2670,
+            "title": "Assemble release notes from reviewed pull request entries",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2669
+            ]
+          },
+          {
+            "number": 2671,
+            "title": "Review community triage guidance against the internal Triage status",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2672,
+            "title": "Migrate the shared Project schema and Base Project values",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2666,
+              2671
+            ]
+          },
+          {
+            "number": 2673,
+            "title": "Reconcile issue status from named delivery slices",
+            "milestone": "v1.13.0",
+            "prerequisites": [
+              2573,
+              2576,
+              2667,
+              2668,
+              2672
+            ]
+          },
+          {
+            "number": 2674,
+            "title": "Require conversation resolution while preserving maintainer merge authority",
+            "milestone": "v1.12.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2675,
+            "title": "Inventory canonical documents and their owners",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2676,
+            "title": "Map repository paths to canonical documentation areas",
+            "milestone": "v1.14.0",
+            "prerequisites": [
+              2675
+            ]
+          },
+          {
+            "number": 2677,
+            "title": "Check PRD, design and contract impacts against changed behavior",
+            "milestone": "v1.14.0",
+            "prerequisites": [
+              2676
+            ]
+          },
+          {
+            "number": 2678,
+            "title": "Check user, reference, operations and example documentation impacts",
+            "milestone": "v1.14.0",
+            "prerequisites": [
+              2676
+            ]
+          },
+          {
+            "number": 2679,
+            "title": "Check decision and release-note records for changed contracts",
+            "milestone": "v1.14.0",
+            "prerequisites": [
+              2666,
+              2669,
+              2675,
+              2676
+            ]
+          },
+          {
+            "number": 2680,
+            "title": "Publish versioned issue and pull request reviewer rules",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2666
+            ]
+          },
+          {
+            "number": 2681,
+            "title": "Map contributors and agents to canonical process and design documents",
+            "milestone": "v1.12.0",
+            "prerequisites": [
+              2666
+            ]
+          },
+          {
+            "number": 2682,
+            "title": "Add warn-only governance checks and an expiring maintainer override record",
+            "milestone": "v1.13.0",
+            "prerequisites": [
+              2673,
+              2674
+            ]
+          },
+          {
+            "number": 2683,
+            "title": "Pin the released governance checker and promote rules from evidence",
+            "milestone": "v1.14.0",
+            "prerequisites": [
+              2682
+            ]
+          },
+          {
+            "number": 2684,
+            "title": "Adopt the accepted governance profile in the Base repository",
+            "milestone": "v1.15.0",
+            "prerequisites": [
+              2573,
+              2583,
+              2667,
+              2668,
+              2669,
+              2672,
+              2674,
+              2680,
+              2681,
+              2682,
+              2683
+            ]
+          },
+          {
+            "number": 2685,
+            "title": "Adopt the governance profile in the organization configuration repository",
+            "milestone": "v1.15.0",
+            "prerequisites": [
+              2583,
+              2667,
+              2669,
+              2672,
+              2674,
+              2680,
+              2682,
+              2683
+            ]
+          },
+          {
+            "number": 2686,
+            "title": "Specify the generated AI context export contract",
+            "milestone": "v1.16.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2687,
+            "title": "Generate AI context outside the repository through basectl",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2686
+            ]
+          },
+          {
+            "number": 2688,
+            "title": "Remove tracked AI context files from the Base repository after replacement release",
+            "milestone": "v1.17.0",
+            "prerequisites": [
+              2669,
+              2673,
+              2687
+            ]
+          },
+          {
+            "number": 2689,
+            "title": "Migrate open Base issue and pull request titles to plain outcome wording",
+            "milestone": "v1.15.0",
+            "prerequisites": [
+              2667,
+              2669,
+              2684
+            ]
+          },
+          {
+            "number": 2690,
+            "title": "Migrate open .github pull request titles to plain outcome wording",
+            "milestone": "v1.15.0",
+            "prerequisites": [
+              2667,
+              2669,
+              2685
+            ]
+          },
+          {
+            "number": 2733,
+            "title": "Remove basectl's Project-field path for Priority and Size after Stage 4",
+            "milestone": "Future",
+            "prerequisites": []
+          },
+          {
+            "number": 2734,
+            "title": "Provide a portable governance baseline for private user-owned repositories",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2735,
+            "title": "Separate product-specific Project taxonomy from the generic repository baseline",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2736,
+            "title": "Allow private repository initialization without an open-source license",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2737,
+            "title": "Include initial commit and push effects in repository-init previews",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2745,
+            "title": "Backfill Base issue metadata and clean up closed titles and legacy labels",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2752,
+            "title": "Migrate legacy review refs and make agent review ownership explicit",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2760,
+            "title": "Stop source-release updates from overwriting ignored local files",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2761,
+            "title": "Retain local commits when refreshing a review checkout",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2762,
+            "title": "Resolve review metadata correctly from repository subdirectories",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2763,
+            "title": "Keep resumed Project-view recreation on its journaled spec",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2764,
+            "title": "Reject incomplete readback when copying Project and issue fields",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2780,
+            "title": "Reconcile governance scopes and release dependencies",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2781,
+            "title": "Report ongoing agent-loop metrics from ledger evidence",
+            "milestone": "Future",
+            "prerequisites": [
+              2577,
+              2581,
+              2602
+            ]
+          },
+          {
+            "number": 2782,
+            "title": "Design and implement a separately authorized L2 draft-PR controller",
+            "milestone": "Future",
+            "prerequisites": [
+              2570,
+              2571,
+              2572,
+              2578,
+              2579,
+              2582,
+              2602,
+              2785,
+              2786
+            ]
+          },
+          {
+            "number": 2783,
+            "title": "Publish the complete manifest JSON Schema and editor contract",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              1613
+            ]
+          },
+          {
+            "number": 2784,
+            "title": "Define the agent event schema, states and stop conditions",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2785
+            ]
+          },
+          {
+            "number": 2785,
+            "title": "Review authoring-controller authority and credential boundaries",
+            "milestone": "v1.16.0",
+            "prerequisites": [
+              2666
+            ]
+          },
+          {
+            "number": 2786,
+            "title": "Design a separately trusted manifest agent policy",
+            "milestone": "Future",
+            "prerequisites": [
+              2783,
+              2784,
+              2785
+            ]
+          },
+          {
+            "number": 2790,
+            "title": "Exit nonzero when branch or worktree prune cannot list its inventory",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2791,
+            "title": "Make negated assertions in Bats tests able to fail",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2792,
+            "title": "Let review prune remove superseded and orphaned review checkouts of merged PRs",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2794,
+            "title": "Implement the bounded CI repair and handoff cycle after its authorization gate",
+            "milestone": "Future",
+            "prerequisites": [
+              2581,
+              2582,
+              2602,
+              2782,
+              2784,
+              2785
+            ]
+          },
+          {
+            "number": 2795,
+            "title": "Tighten the 2026-12-06 reconciliation record's evidence and leftover issue wording",
+            "milestone": null,
+            "prerequisites": []
+          },
+          {
+            "number": 2796,
+            "title": "Load AGENTS.md in Claude Code sessions through a repository CLAUDE.md",
+            "milestone": "v1.11.0",
+            "prerequisites": []
+          },
+          {
+            "number": 2799,
+            "title": "Warn when a review checkout carries pull-request agent configuration",
+            "milestone": null,
+            "prerequisites": []
+          }
+        ]
+      },
+      "authorization_boundary": "Documentation/policy amendment only; no issue contract/other-issue/relationship/milestone changes, App setup, trimming, closeout, cleanup, merge or release"
+    }
   ]
 }

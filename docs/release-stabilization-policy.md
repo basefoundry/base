@@ -6,6 +6,12 @@ and the release issue. Automated checks remain the normal gate; this policy
 adds candidate time and independent judgment where those checks cannot prove
 upgrade behavior or reviewer independence.
 
+## Scope of release-class judgment
+
+The independent review in this policy is a release-level compatibility/operational judgment, separate from the issue and PR loops in [DESIGN](governance/DESIGN.md#6-issue-review-loop) and [the implementation plan](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules). Waivers and post-release review below apply only to that release-class judgment; they never substitute for or waive a required issue or PR loop. Mechanical CLI checks do not enforce this semantic distinction.
+
+The narrow maintainer-designated urgent workflow still completes both loops before merge, with its existing-Ready case and private-advisory mechanics in [DESIGN §4.5](governance/DESIGN.md#45-issue-type-category-labels-and-branch-policy--decided). This policy's urgent shortened-bake class remains **security or availability**: data-loss/destructive fixes use the other release classes unless Ramesh explicitly extends the class in a separate decision. No class is extended here. Urgency affects timing, not the required loops.
+
 ## Release classes
 
 | Release class | Candidate or bake expectation | Independent review | Required evidence |

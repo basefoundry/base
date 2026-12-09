@@ -31,7 +31,7 @@ Before choosing a release date, classify the change with the [Release
 Stabilization and Independent Review Policy](release-stabilization-policy.md).
 That policy determines whether a patch can proceed directly, whether a
 candidate or bake window is required, and how an unavailable independent
-reviewer is recorded. `basectl release check` remains the mechanical gate; the
+release-class reviewer is recorded. That judgment's waiver/post-release allowance never replaces the issue or PR loop; the explicitly designated urgent path still completes both loops before merge, and shortened bake remains limited to the stabilization policy's security-or-availability class. `basectl release check` remains the mechanical gate; the
 release issue records the policy decision and evidence that repository state
 cannot prove by itself.
 
@@ -107,7 +107,7 @@ For a high-impact change, run the release check at the beginning and end of
 the candidate window, and attach both outputs to the release issue. The check
 does not replace the policy record: it verifies reproducible repository and
 artifact state, while the release issue records the bake interval, independent
-reviewer or waiver, and unresolved-risk decisions.
+release-class reviewer or waiver, and unresolved-risk decisions. The issue/PR loops are separate and cannot be waived by this release-level record.
 
 Use `check` before publishing to validate the version file, changelog section,
 Git worktree cleanliness, GitHub CLI authentication, and local and remote tag
@@ -220,8 +220,8 @@ Complete these steps in `basefoundry/base`:
 1. Choose the release version and create or use a GitHub issue for the release
    artifact work.
 2. Classify the release with [the stabilization policy](release-stabilization-policy.md).
-   Record the candidate/bake window and independent review or waiver in the
-   release issue before publication work begins.
+   Record the candidate/bake window and release-class independent judgment or its waiver in the
+   release issue before publication work begins. Independently verify the applicable issue approval/transition and current-head PR approval; no release-level waiver supplies either. Governance priority is not a feature freeze, and lower-priority cleanup is not a governance-release gate.
 3. Create a release-prep branch and worktree from `origin/main`.
 4. Update release metadata:
    - `VERSION`

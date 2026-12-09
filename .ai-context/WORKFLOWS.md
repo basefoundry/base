@@ -17,15 +17,9 @@ repository workflow configuration. Keep this file focused on AI-context-specific
 guidance, including agent-ready repo baselines, and link there instead of
 copying those rules.
 
-The [interim review policy](../docs/github-workflow.md#interim-review-policy)
-keeps ordinary issue reviews paused, with Ramesh setting Ready on the completed
-contract and Codex implementing. Independent PR review remains required for
-v1.11.0. Outside that release it is requested by Ramesh, or belongs to a bounded
-Stage 1 sample that Ramesh separately activates after its applicable prerequisites
-are ready. The activation may name #2666's first Ready review and the separate
-representative PR; completed prerequisites exclude the sample's own items, and
-the governance-package exclusion applies only to product pilots.
-The #2780 reconciliation activates no pilot and does not resume ordinary review.
+The [review policy](../docs/github-workflow.md#review-policy) requires the issue loop for new/Backlog/Triage-to-Ready work and the PR loop for every PR. The existing Ready-or-later set at the 9 December decision keeps maintainer Ready until a fingerprint-equivalent contract/Type change or Ramesh returns it to Triage; metadata moves and freshness expiry alone do not trigger review. No invented verdict or missing-verdict inventory. Authors respond, independent reviewers verify, and Ramesh owns Ready, Done and merge. Manual shared-account provenance continues until verified App configuration/readback, then App identity applies.
+
+Governance has priority, not a feature freeze; lower-priority work is permitted but is neither a governance gate nor exit evidence. The narrow explicitly designated urgent path retains both loops and private-advisory safeguards. Release-class waivers/bake timing never waive issue/PR review. See [plan §1.1](../docs/governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and DESIGN decision 38 for scope, closeout and the separate trimming pass.
 
 The settled [#2745 conventions](../docs/governance/DESIGN.md#71-risk-tiers--proposed)
 distinguish Ready-contract Risk assessments from record-only values and assign
@@ -33,7 +27,7 @@ missing closure-time Risk to the maintainer. Start date remains optional, with
 no backfill after the one-time sweep. Follow the bounded historical label/title
 exceptions in DESIGN §§4.1/10.3; other retirements preserve closed history. The
 [implementation plan](../docs/governance/IMPLEMENTATION-PLAN.md#step-9a-one-time-base-issue-cleanup--package-27-2745)
-records the 1.11 gate and separate direction required for S2/S3 writes.
+retires the 1.11 cleanup gate while retaining separate direction and safety requirements for S2/S3 writes.
 
 Project Intake prefers the standard `gh project` path, then uses the REST
 Projects API when GraphQL quota exhaustion or owner resolution makes that path

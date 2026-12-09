@@ -19,30 +19,13 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
-## Interim Review Policy
+## Review Policy
 
-Ramesh's 5 December 2026 pause applies to ordinary work: issues receive no
-independent review or Ready verdict; authors incorporate existing findings,
-Ramesh sets Ready on the complete contract and records its fingerprint, and
-Codex implements. Ramesh retains Ready, Done, overrides and every merge. The
-ordinary queues are Triage/In Review for Ramesh, Ready for Codex to start, and
-In Progress for Codex's active work.
+New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A fingerprint-equivalent contract/Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
 
-PRs assigned to v1.11.0 still require independent review and
-`Verdict: Approved at <full-head-SHA>` before maintainer merge. Ordinary PRs
-outside v1.11.0 have no independent review unless Ramesh requests one. Mechanical
-readiness, tests and security gates remain required.
+Every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. Codex authors/implements; the reviewer is a fresh independent session under the configured tool policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
 
-The accepted [bounded Stage 1 exception](governance/IMPLEMENTATION-PLAN.md#11-interim-review-pause-and-bounded-stage-1-pilot)
-does not resume ordinary reviews. Ramesh must separately activate a finite named
-pilot sample after its applicable prerequisites and independent reviewers are
-ready, recording loop limits and a stop condition. The record may also name
-#2666's first Ready review and the separate representative PR. Completed
-prerequisites exclude the sample's own items; the exclusion of governance
-packages applies only to product pilot issues. Among ordinary work, only that
-sample uses the full manual issue/PR loops; v1.11.0 PRs retain the plan's §7.2.
-Ordinary bypasses remain recorded and cannot satisfy the pilot exit evidence. [#2780](https://github.com/basefoundry/base/issues/2780)
-records the reconciliation; it activates no pilot.
+Governance is the priority without a feature freeze. Lower-priority work is permitted by Ramesh, but neither gates governance releases nor supplies stage exit evidence. The explicitly designated urgent path retains failing-test-first and both loops before merge; release-class waivers/shortened bake never waive those loops. Essential governance work supplies stage samples. See [plan §1.1](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and [DESIGN §§5.4/6](governance/DESIGN.md#54-returning-to-triage--decided) for the transition/legacy-input mapping, bounded closeout, private-advisory mechanics and separate scope pass.
 
 ## Labels
 

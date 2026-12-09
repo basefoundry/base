@@ -60,8 +60,7 @@ This is a staged mitigation, not a claim that a second maintainer already
 exists. The project should update this page when a reviewer accepts the
 invitation, completes the shadow cycles, receives a scoped role, or becomes
 unavailable. The [release stabilization policy](release-stabilization-policy.md)
-defines the explicit waiver when an independent reviewer is not available for
-a qualifying release.
+defines a release-class compatibility/operational judgment and its explicit waiver for qualifying releases. That release-level waiver and post-release judgment never waive the separate issue or PR loop; required independent loop review must complete before merge. See the [current review policy](github-workflow.md#review-policy).
 
 For repository review settings and the no-weakening rule, see the
 [team review policy](review-governance.md). For private vulnerability reports,
