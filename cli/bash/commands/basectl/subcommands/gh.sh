@@ -536,11 +536,16 @@ Usage:
 Purpose:
   Preview or remove safely merged local and GitHub branches.
 
+Notes:
+  Requires verified current-tip coverage; a matching PR branch name is insufficient.
+  Unavailable verification retains the branch and exits nonzero.
+
 Options:
   --dry-run          Preview branches that would be deleted (default).
   --yes              Delete selected branches after preview.
   --remote           Also clean selected GitHub branches and stale origin refs.
-  --closed-unmerged  Include branches whose PRs were closed without merging.
+  --closed-unmerged  Include only tips covered by a closed PR's recorded head.
+                     Commits beyond that head are retained.
   -h, --help         Show this help text.
 EOF
             ;;
@@ -561,11 +566,13 @@ Purpose:
 Note:
   Runs in dry-run mode by default. Pass --yes to apply changes.
   --dry-run and --yes are mutually exclusive; choose one when overriding the default.
+  Current-tip coverage is verified before removal; unavailable checks retain and fail.
 
 Options:
   --dry-run          Preview worktrees that would be removed (default).
   --yes              Remove selected worktrees after preview.
-  --closed-unmerged  Include clean worktrees tied to closed, unmerged PRs.
+  --closed-unmerged  Include only clean worktrees covered by a closed PR head.
+                     Commits beyond that head are retained; remote branches remain.
   -h, --help         Show this help text.
 EOF
 }
@@ -787,6 +794,7 @@ base_gh_normalize_github_repo() {
     printf '%s\n' "$repo"
 }
 
+# shellcheck disable=SC2120 # Prune uses the optional-argument origin/GH_REPO mode.
 base_gh_pr_target_repo() {
     local repo="${GH_REPO:-}"
 

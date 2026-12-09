@@ -68,6 +68,15 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   before checkout or setup when path inspection fails. Breaking / action
   required: no.
 
+- Preserve post-merge, reused/fork-name and post-close branch tips during branch
+  and worktree prune unless coverage is verified. Compare local refs and remote
+  leases against the inspected OID; preserve candidates when verification is
+  unavailable and report failed or partial outcomes. `--closed-unmerged` covers
+  only the recorded closed head and its ancestors. Keep branches reserved by
+  rebase/bisect operations, including `rebase --update-refs` and missing checkout
+  directories, and preserve existing gone-upstream outcomes.
+  Breaking / action required: no.
+
 - Complete `--no-defaults`, `--effort`, `--risk-tier`, `--start-date` and
   `--target-date` for `basectl gh project issue set-fields` in Bash and Zsh,
   and check its completions against its help. Breaking / action required: no.

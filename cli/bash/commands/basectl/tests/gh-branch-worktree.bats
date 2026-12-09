@@ -23,10 +23,12 @@ git() {
             if [[ -n "${PRUNE_AFTER_PUSH:-}" ]]; then
                 "$PRUNE_REAL_GIT" for-each-ref --format='%(refname)' refs/remotes/origin > "$PRUNE_AFTER_PUSH"
             fi ;;
-        'push origin')
+        'push origin'|'push --force-with-lease='*)
             echo push >> "$PRUNE_OPERATIONS"
             [[ "${PRUNE_FAIL_PUSH:-0}" == 0 ]] || { echo 'fixture push refusal' >&2; return "$PRUNE_FAIL_PUSH"; } ;;
         'branch -d'|'branch -D') echo branch-delete >> "$PRUNE_OPERATIONS" ;;
+        'update-ref -d')
+            [[ "${args[2]}" != refs/heads/* ]] || echo branch-delete >> "$PRUNE_OPERATIONS" ;;
         'worktree remove') echo worktree-remove >> "$PRUNE_OPERATIONS" ;;
     esac
     "$PRUNE_REAL_GIT" "$@"
@@ -46,11 +48,16 @@ prune_rest_response() {
     [[ -n "$projection" ]] || return 98
     merged_oid="$("$PRUNE_REAL_GIT" rev-parse HEAD)"
     while IFS= read -r branch; do
-        oid="$("$PRUNE_REAL_GIT" rev-parse --verify "refs/heads/$branch" 2>/dev/null ||
-            "$PRUNE_REAL_GIT" rev-parse --verify "refs/remotes/origin/$branch" 2>/dev/null)" || return 97
+        oid=""
+        if jq -e --arg branch "$branch" 'any(.[]; .head.ref == $branch and (.head | has("sha") | not))' <<< "$json" >/dev/null; then
+            oid="$("$PRUNE_REAL_GIT" rev-parse --verify "refs/heads/$branch" 2>/dev/null ||
+                "$PRUNE_REAL_GIT" rev-parse --verify "refs/remotes/origin/$branch" 2>/dev/null)" || return 97
+        fi
         json="$(jq --arg branch "$branch" --arg oid "$oid" --arg merged_oid "$merged_oid" \
-            'map(if .head.ref == $branch then .head.sha=$oid |
-                .merge_commit_sha=(if .merged_at == null then null else $merged_oid end) else . end)' <<< "$json")"
+            'map(if .head.ref == $branch then .head.sha=(if (.head | has("sha")) then .head.sha else $oid end) |
+                .head.repo=(if (.head | has("repo")) then .head.repo else {full_name:"fixture/base"} end) |
+                .base.ref=(if (.base | has("ref")) then .base.ref else "master" end) |
+                .merge_commit_sha=(if has("merge_commit_sha") then .merge_commit_sha else (if .merged_at == null then null else $merged_oid end) end) else . end)' <<< "$json")"
     done < <(jq -r '.[].head.ref' <<< "$json")
     jq -r "$projection" <<< "$json"
 }
@@ -66,7 +73,7 @@ ENV
     if [[ -d "$fixture_repo/.git" ]] && git -C "$fixture_repo" rev-parse --git-dir >/dev/null 2>&1; then
         before="$(prune_snapshot "$fixture_repo")"
     fi
-    run --separate-stderr env \
+    run --separate-stderr env GH_REPO=fixture/base \
         PRUNE_ORIGINAL_ENV="$BASH_ENV" BASH_ENV="$TEST_TMPDIR/prune-env" \
         PRUNE_REAL_GIT="$(command -v git)" PRUNE_OPERATIONS="$TEST_TMPDIR/prune-operations" \
         "$@"
@@ -75,7 +82,9 @@ ENV
         if [[ "$*" != *--yes* ]]; then
             [ "$before" = "$after" ]
         else
-            git -C "$fixture_repo" show-ref --verify --quiet "refs/heads/$(git -C "$fixture_repo" branch --show-current)"
+            if [[ "${PRUNE_SKIP_ATTACHED_POSTCONDITION:-0}" != 1 ]]; then
+                git -C "$fixture_repo" show-ref --verify --quiet "refs/heads/$(git -C "$fixture_repo" branch --show-current)"
+            fi
             [ -d "$fixture_repo" ]
         fi
     fi
@@ -175,18 +184,602 @@ prune_branch_fixture() {
     ]' > "$root/page2.json"
     jq --arg open_oid "$(git -C "$repo" rev-parse open-local)" \
         --arg closed_oid "$(git -C "$repo" rev-parse closed-local)" \
-        'map(.base={repo:{full_name:"fixture/base"}} | .merge_commit_sha=null |
+        'map(.base={ref:"main",repo:{full_name:"fixture/base"}} | .merge_commit_sha=null |
             if .head.ref == "open-local" then .head.sha=$open_oid
             elif .head.ref == "closed-local" then .head.sha=$closed_oid else . end)' \
         "$root/page1.json" > "$root/enriched.json"
     mv "$root/enriched.json" "$root/page1.json"
-    jq 'map(.base={repo:{full_name:"fixture/base"}} |
+    jq 'map(.base={ref:"main",repo:{full_name:"fixture/base"}} |
         .merge_commit_sha=(if .merged_at == null then null else .head.sha end))' \
         "$root/page2.json" > "$root/enriched.json"
     mv "$root/enriched.json" "$root/page2.json"
     : > "$root/pages"
     prune_json_mock
 }
+
+# Disposable origins use filesystem URLs; gh's repository context is explicit.
+
+
+prune_mock_pr() {
+    local repo="$1" branch="$2" number="$3" state="$4"
+    local head_repo="${5-basefoundry/base}" head_oid merge_oid="" fixture
+    fixture="$TEST_STATE_DIR/prs.json"
+    head_oid="$(git -C "$repo" rev-parse --verify "refs/heads/$branch" 2>/dev/null ||
+        git -C "$repo" rev-parse --verify "refs/remotes/origin/$branch")"
+    if [[ "$state" == merged ]]; then
+        git -C "$repo" merge --squash "$head_oid" >/dev/null
+        git -C "$repo" commit -qm "Squash fixture PR #$number"
+        merge_oid="$(git -C "$repo" rev-parse HEAD)"
+    fi
+    [[ -f "$fixture" ]] || printf '[]\n' > "$fixture"
+    jq --arg branch "$branch" --arg head "$head_oid" --arg repo "$head_repo" \
+        --arg merge "$merge_oid" --arg state "$state" --argjson number "$number" '
+        . + [{number: $number, state: (if $state == "open" then "open" else "closed" end),
+            closed_at: (if $state == "open" then null else "2026-08-08T20:44:31Z" end),
+            merged_at: (if $state == "merged" then "2026-08-09T20:44:31Z" else null end),
+            head: {ref: $branch, sha: $head, repo: {full_name: $repo}},
+            base: {ref: "master"}, merge_commit_sha: (if $merge == "" then null else $merge end)}]
+    ' "$fixture" > "$fixture.new"
+    mv "$fixture.new" "$fixture"
+    export BASE_TEST_PRUNE_PRS="$fixture"
+    cat > "$TEST_MOCKBIN/gh" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$1" == api && "$2" == 'repos/{owner}/{repo}/pulls' ]]; then
+    [[ -z "${MOCK_GH_CALLS:-}" ]] || printf x >> "$MOCK_GH_CALLS"
+    [[ -z "${BASE_TEST_PRUNE_CALLS:-}" ]] || printf x >> "$BASE_TEST_PRUNE_CALLS"
+    while (($#)); do
+        if [[ "$1" == --jq ]]; then
+            exec jq -r "$2" "${BASE_TEST_PRUNE_PRS:?}"
+        fi
+        shift
+    done
+fi
+printf 'unexpected gh args\n' >&2
+exit 1
+EOF
+    chmod +x "$TEST_MOCKBIN/gh"
+}
+
+prune_safety_repo() {
+    repo="$TEST_TMPDIR/repo"
+    remote="$TEST_TMPDIR/remote.git"
+    wt_path="$TEST_TMPDIR/feature-worktree"
+    create_tracked_repo_with_upstream "$repo" "$remote" base.txt base
+    git -C "$repo" switch -qc feature
+    printf 'first\n' > "$repo/first.txt"
+    commit_all "$repo" first
+    behind_oid="$(git -C "$repo" rev-parse HEAD)"
+    printf 'second\n' > "$repo/second.txt"
+    commit_all "$repo" second
+    head_oid="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" push -qu origin feature
+    git -C "$repo" switch -q master
+    prune_mock_pr "$repo" feature 1 "${1:-merged}"
+    merge_oid="$(git -C "$repo" rev-parse HEAD)"
+}
+
+prune_run() {
+    run_prune env -u GH_TOKEN -u GITHUB_TOKEN HOME="$TEST_HOME" GH_REPO=basefoundry/base \
+        PRUNE_REAL_GIT="${BASE_TEST_PRUNE_GIT:-$(command -v git)}" \
+        GH_CONFIG_DIR="$TEST_STATE_DIR/ghcfg" BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_CACHE_DIR="$TEST_STATE_DIR/cache" PATH="$TEST_MOCKBIN:$PATH" \
+        bash -c 'repo="${!#}"; set -- "${@:1:$#-1}"; cd "$repo" || exit; exec "$BASE_HOME/bin/basectl" gh "$@"' bash "$@" "$repo"
+}
+
+prune_add_extra() {
+    git -C "$repo" switch -q feature
+    printf 'later\n' > "$repo/later.txt"
+    commit_all "$repo" later
+    extra_oid="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" switch -q master
+}
+
+prune_install_git_barrier() {
+    BASE_TEST_REAL_GIT="$(command -v git)" || return 1
+    export BASE_TEST_REAL_GIT
+    export BASE_TEST_PRUNE_BARRIER_STATE="$TEST_STATE_DIR/barrier"
+    export BASE_TEST_PRUNE_CAS_STATUS="$TEST_STATE_DIR/cas-status"
+    export BASE_TEST_PRUNE_REPO="$repo" BASE_TEST_PRUNE_WORKTREE="$wt_path"
+    export BASE_TEST_PRUNE_NEW_TIP
+    BASE_TEST_PRUNE_NEW_TIP="$(printf 'race commit\n' |
+        git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "$head_oid^{tree}")" -p "$head_oid")"
+    cat > "$TEST_MOCKBIN/git" <<'EOF'
+#!/usr/bin/env bash
+args=("$@")
+[[ "$1" != -C ]] || shift 2
+case "${BASE_TEST_PRUNE_BARRIER:-}:$1:$2" in
+    ancestry-error:merge-base:--is-ancestor) exit 128 ;;
+    unsupported:merge-tree:--write-tree) exit 129 ;;
+    status-error:status:--porcelain|preflight-error:status:--porcelain=v1)
+        echo 'fixture status inspection error' >&2
+        exit 128 ;;
+    missing-default:rev-parse:refs/heads/master\^\{commit\}) exit 128 ;;
+    missing-tip:rev-parse:refs/heads/feature\^\{commit\}) exit 128 ;;
+    local:update-ref:-d)
+        if [[ "$3" == refs/heads/feature ]]; then
+            "$BASE_TEST_REAL_GIT" update-ref "$3" "$BASE_TEST_PRUNE_NEW_TIP"
+        fi
+        ;;
+    before-remove:status:--porcelain=v1)
+        "$BASE_TEST_REAL_GIT" -C "$BASE_TEST_PRUNE_REPO" update-ref refs/heads/feature "$BASE_TEST_PRUNE_NEW_TIP"
+        ;;
+    after-remove:worktree:remove)
+        "$BASE_TEST_REAL_GIT" "${args[@]}" || exit $?
+        "$BASE_TEST_REAL_GIT" update-ref refs/heads/feature "$BASE_TEST_PRUNE_NEW_TIP"
+        exit $?
+        ;;
+    remote:push:--force-with-lease=*)
+        "$BASE_TEST_REAL_GIT" -C "$BASE_TEST_PRUNE_OTHER" push -q origin "$BASE_TEST_PRUNE_NEW_TIP:refs/heads/feature" || exit $?
+        ;;
+    rebase-attach:worktree:list|rebase-attach:branch:-d|rebase-attach:branch:-D)
+        if [[ -f "$BASE_TEST_PRUNE_BARRIER_STATE" && ! -f "$BASE_TEST_PRUNE_BARRIER_STATE.started" ]] || [[ "$1" == branch ]]; then
+            "$BASE_TEST_REAL_GIT" worktree add -q "$BASE_TEST_PRUNE_WORKTREE" feature || exit $?
+            GIT_SEQUENCE_EDITOR="$BASE_TEST_R1_EDITOR" "$BASE_TEST_REAL_GIT" -C "$BASE_TEST_PRUNE_WORKTREE" rebase -q -i HEAD~1 || exit $?
+            touch "$BASE_TEST_PRUNE_BARRIER_STATE.started"
+        fi
+        touch "$BASE_TEST_PRUNE_BARRIER_STATE"
+        ;;
+    attach:worktree:list)
+        if [[ -f "$BASE_TEST_PRUNE_BARRIER_STATE" ]]; then
+            "$BASE_TEST_REAL_GIT" worktree add -q "$BASE_TEST_PRUNE_WORKTREE" feature || exit $?
+        fi
+        touch "$BASE_TEST_PRUNE_BARRIER_STATE"
+        ;;
+esac
+if [[ "$1 $2 ${3:-}" == 'update-ref -d refs/heads/feature' ]]; then
+    "$BASE_TEST_REAL_GIT" "${args[@]}"
+    actual_status=$?
+    printf '%s\n' "$actual_status" > "$BASE_TEST_PRUNE_CAS_STATUS"
+    exit "$actual_status"
+fi
+exec "$BASE_TEST_REAL_GIT" "${args[@]}"
+EOF
+    chmod +x "$TEST_MOCKBIN/git"
+    export BASE_TEST_PRUNE_GIT="$TEST_MOCKBIN/git"
+}
+
+@test "prune retains post-merge worktree commits before removing the worktree" {
+    prune_safety_repo
+    prune_add_extra
+    git -C "$repo" worktree add -q "$wt_path" feature
+    for mode in --dry-run --yes; do
+        prune_run worktree prune "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"current tip not covered"* ]]
+        [ -d "$wt_path" ]
+        [ "$(git -C "$repo" rev-parse feature)" = "$extra_oid" ]
+    done
+}
+
+@test "prune retains post-merge standalone local commits" {
+    prune_safety_repo
+    prune_add_extra
+    for mode in --dry-run --yes; do
+        prune_run branch prune "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"current tip not covered"* ]]
+        [ "$(git -C "$repo" rev-parse feature)" = "$extra_oid" ]
+    done
+}
+
+@test "prune retains the live remote tip when origin tracking is stale" {
+    prune_safety_repo
+    git clone -q "$remote" "$TEST_TMPDIR/other"
+    git -C "$TEST_TMPDIR/other" config user.name Fixture
+    git -C "$TEST_TMPDIR/other" config user.email fixture@example.invalid
+    git -C "$TEST_TMPDIR/other" switch -q feature
+    printf 'remote later\n' > "$TEST_TMPDIR/other/later.txt"
+    commit_all "$TEST_TMPDIR/other" later
+    extra_oid="$(git -C "$TEST_TMPDIR/other" rev-parse HEAD)"
+    git -C "$TEST_TMPDIR/other" push -q origin feature
+    git -C "$repo" branch -qD feature
+    [ "$(git -C "$repo" rev-parse origin/feature)" = "$head_oid" ]
+    for mode in --dry-run --yes; do
+        prune_run branch prune --remote "$mode"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"verification unavailable"* ]]
+        [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$extra_oid"* ]]
+    done
+    git -C "$repo" fetch -q --no-write-fetch-head origin "$extra_oid"
+    prune_run branch prune --remote --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"current tip not covered"* ]]
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$extra_oid"* ]]
+}
+
+@test "prune classifies reused names by covering PR evidence" {
+    prune_safety_repo
+    git -C "$repo" branch -qD feature
+    git -C "$repo" switch -qc feature master
+    printf 'reused\n' > "$repo/reused.txt"
+    commit_all "$repo" reused
+    extra_oid="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" switch -q master
+    prune_mock_pr "$repo" feature 2 closed
+    for order in original reversed; do
+        if [[ "$order" == reversed ]]; then
+            jq 'reverse' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+            mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+        fi
+        for mode in --dry-run --yes; do
+            prune_run branch prune "$mode"
+            [ "$status" -eq 0 ]
+            [[ "$output" == *"— closed-unmerged [1]:"*"PR #2"* ]]
+            [[ "$output" == *"older merged PR #1"*"cause: older merged head does not cover current tip"* ]]
+            [[ "$output" == *"Partial: 0 | Failed: 0"* ]]
+            [ "$(git -C "$repo" rev-parse feature)" = "$extra_oid" ]
+        done
+    done
+    prune_run branch prune --closed-unmerged --yes
+    [ "$status" -eq 0 ]
+    assert_ref_absent "$repo" refs/heads/feature
+}
+
+@test "prune rejects fork and null head repository authority" {
+    prune_safety_repo
+    for identity in fork null; do
+        jq --arg identity "$identity" '.[] |= (.head.repo =
+            (if $identity == "fork" then {full_name:"someone-else/base"} else null end))' \
+            "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+        mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+        for mode in --dry-run --yes; do
+            prune_run branch prune --remote "$mode"
+            [ "$status" -eq 0 ]
+            [[ "$output" == *"— PR head repository ineligible"*"head repository:"*"target repository: basefoundry/base"* ]]
+            git -C "$repo" show-ref --verify --quiet refs/heads/feature
+            git -C "$repo" ls-remote --exit-code origin refs/heads/feature
+        done
+        git -C "$repo" worktree add -q "$wt_path" feature
+        prune_run worktree prune --yes
+        [ "$status" -eq 0 ]
+        [ -d "$wt_path" ]
+        git -C "$repo" worktree remove "$wt_path"
+    done
+}
+
+@test "prune retains commits beyond the closed PR head with closed-unmerged" {
+    prune_safety_repo closed
+    prune_add_extra
+    git -C "$repo" push -q origin feature
+    for mode in --dry-run --yes; do
+        prune_run branch prune --remote --closed-unmerged "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"current tip not covered by closed PR head"* ]]
+        [ "$(git -C "$repo" rev-parse feature)" = "$extra_oid" ]
+        [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$extra_oid"* ]]
+    done
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_run worktree prune --closed-unmerged --yes
+    [ "$status" -eq 0 ]
+    [ -d "$wt_path" ]
+}
+
+@test "prune corroborates a reported merged head against the merge result" {
+    prune_safety_repo
+    prune_add_extra
+    jq --arg sha "$extra_oid" '.[0].head.sha = $sha' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"reported PR head not corroborated"* ]]
+    [ "$(git -C "$repo" rev-parse feature)" = "$extra_oid" ]
+}
+
+@test "prune deletes exact and behind corroborated squash heads" {
+    prune_safety_repo
+    git -C "$repo" tag feature "$head_oid"
+    for tip in "$head_oid" "$behind_oid"; do
+        git -C "$repo" update-ref refs/heads/feature "$tip"
+        prune_run branch prune --yes
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"Deleted [1]:"*$'\n  refs/heads/feature'* ]]
+        assert_ref_absent "$repo" refs/heads/feature
+    done
+}
+
+@test "prune distinguishes missing objects and verification errors from noncoverage" {
+    prune_safety_repo
+    cp "$BASE_TEST_PRUNE_PRS" "$TEST_STATE_DIR/original.json"
+    for field in head merge; do
+        jq --arg field "$field" '
+            if $field == "head" then .[0].head.sha = "1111111111111111111111111111111111111111"
+            else .[0].merge_commit_sha = "1111111111111111111111111111111111111111" end' \
+            "$TEST_STATE_DIR/original.json" > "$BASE_TEST_PRUNE_PRS"
+        prune_run branch prune --yes
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"Failed — verification unavailable; preserved [1]:"* ]]
+        [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+    done
+    cp "$TEST_STATE_DIR/original.json" "$BASE_TEST_PRUNE_PRS"
+    prune_install_git_barrier
+    for barrier in ancestry-error unsupported missing-default missing-tip; do
+        export BASE_TEST_PRUNE_BARRIER="$barrier"
+        prune_run branch prune --yes
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"verification unavailable"* ]]
+        [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+    done
+}
+
+@test "prune preserves worktrees on status inspection errors with the actual cause" {
+    prune_safety_repo
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_install_git_barrier
+    for barrier in status-error preflight-error; do
+        export BASE_TEST_PRUNE_BARRIER="$barrier"
+        prune_run worktree prune --yes
+        [ "$status" -eq 1 ]
+        [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*'cause: git status'*'failed (status 128)'* ]]
+        [[ "$stderr" == *'fixture status inspection error'* ]]
+        [[ "$output" == *'Removed completely: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+        [ -d "$wt_path" ]
+        [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$head_oid" ]
+        assert_prune_counts "$([[ "$barrier" == status-error ]] && echo '0,0,0,0,0,0' || echo '1,0,0,0,0,0')"
+    done
+}
+
+@test "prune conditionally deletes local refs and cleans branch configuration" {
+    prune_safety_repo
+    git -C "$repo" config branch.feature.description fixture
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_BARRIER=local
+    prune_run branch prune --yes
+    [ "$status" -eq 1 ]
+    [ "$(git -C "$repo" config branch.feature.description)" = fixture ]
+    [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
+    unset BASE_TEST_PRUNE_BARRIER
+    git -C "$repo" update-ref refs/heads/feature "$head_oid"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    assert_ref_absent "$repo" refs/heads/feature
+    local config_status=0
+    git -C "$repo" config --get-regexp '^branch\.feature\.' || config_status=$?
+    [ "$config_status" -eq 1 ]
+}
+
+@test "prune retains a local ref changed at compare-and-delete" {
+    prune_safety_repo
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_BARRIER=local
+    prune_run branch prune --yes
+    [ "$status" -eq 1 ]
+    local cas_status
+    cas_status="$(cat "$BASE_TEST_PRUNE_CAS_STATUS")"
+    [ "$cas_status" -gt 0 ]
+    [ "$(git -C "$repo" rev-parse feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
+    [ "$(git -C "$repo" config branch.feature.remote)" = origin ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*"expected tip: $head_oid; tip: $BASE_TEST_PRUNE_NEW_TIP; cause: git update-ref compare-and-delete failed (status $cas_status)"* ]]
+}
+
+@test "prune rejects a remote tip changed before leased deletion" {
+    prune_safety_repo
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_OTHER="$TEST_TMPDIR/other"
+    git clone -q "$remote" "$BASE_TEST_PRUNE_OTHER"
+    git -C "$BASE_TEST_PRUNE_OTHER" fetch -q "$repo" "$BASE_TEST_PRUNE_NEW_TIP"
+    export BASE_TEST_PRUNE_BARRIER=remote
+    prune_run branch prune --remote --yes
+    [ "$status" -eq 1 ]
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$BASE_TEST_PRUNE_NEW_TIP"* ]]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — git push origin --delete failed [1]:'*"PR #1; expected tip: $head_oid; cause: leased git push failed (status 1):"*'stale info'* ]]
+    [[ "$output" == *'Inspected: 2 | Removed locally: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+}
+
+@test "prune rechecks coverage before worktree removal" {
+    prune_safety_repo
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_BARRIER=before-remove
+    prune_run worktree prune --yes
+    [ "$status" -eq 1 ]
+    [ -d "$wt_path" ]
+    [ "$(git -C "$repo" rev-parse feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
+    [[ "$output" == *'Inspected: 2 | Removed completely: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*"expected tip: $head_oid; tip: $BASE_TEST_PRUNE_NEW_TIP; cause: tip changed before removal; previous coverage no longer applies"* ]]
+}
+
+@test "prune reports a retained changed branch after worktree removal" {
+    prune_safety_repo
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_BARRIER=after-remove
+    prune_run worktree prune --yes
+    [ "$status" -eq 1 ]
+    local cas_status
+    cas_status="$(cat "$BASE_TEST_PRUNE_CAS_STATUS")"
+    [ "$cas_status" -gt 0 ]
+    [ ! -e "$wt_path" ]
+    [ "$(git -C "$repo" rev-parse feature)" = "$BASE_TEST_PRUNE_NEW_TIP" ]
+    [[ "$output" == *"Partial — worktree removed, local branch retained [1]:"*"expected tip: $head_oid"*"tip: $BASE_TEST_PRUNE_NEW_TIP"* ]]
+    [[ "$output" == *'Inspected: 2 | Removed completely: 0 | Retained: 1 | Partial: 1 | Failed: 0'* ]]
+    [[ "$output" == *"cause: git update-ref compare-and-delete failed (status $cas_status)"* ]]
+    [ "$(git -C "$repo" config branch.feature.remote)" = origin ]
+}
+
+@test "prune preserves branches attached to other worktrees" {
+    prune_safety_repo
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_BARRIER=attach
+    prune_run branch prune --yes
+    [ "$status" -eq 1 ]
+    [ -d "$wt_path" ]
+    [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*"expected tip: $head_oid; tip: $head_oid; cause: current/default or attached branch protected"* ]]
+}
+
+@test "prune shares one paginated REST projection across candidate paths" {
+    prune_safety_repo
+    export BASE_TEST_PRUNE_CALLS="$TEST_STATE_DIR/calls"
+    prune_run branch prune --remote
+    [ "$status" -eq 0 ]
+    [ "$(wc -c < "$BASE_TEST_PRUNE_CALLS")" -eq 1 ]
+    [[ "$output" == *"Would delete [1]:"*$'\n  refs/heads/feature'* ]]
+    [[ "$output" == *"Would delete [1]:"*$'\n  refs/heads/feature (GitHub)'* ]]
+    jq 'map(.head.repo={full_name:"someone-else/base"})' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    : > "$BASE_TEST_PRUNE_CALLS"
+    prune_run branch prune --remote
+    [ "$status" -eq 0 ]
+    [ "$(wc -c < "$BASE_TEST_PRUNE_CALLS")" -eq 1 ]
+    [ "$(awk '/^Would retain — PR head repository ineligible \[1\]:/ {n++} END {print n+0}' <<< "$output")" -eq 2 ]
+    [[ "$output" == *"head repository: someone-else/base; target repository: basefoundry/base; tip: $head_oid"* ]]
+}
+
+@test "prune preserves ordinary default ancestry cleanup" {
+    prune_safety_repo
+    prune_add_extra
+    git -C "$repo" push -q origin feature
+    git -C "$repo" merge --no-ff -qm "Include later work" refs/heads/feature
+    git -C "$repo" tag feature "$head_oid"
+    prune_run branch prune --remote --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Deleted [1]:'*$'\n  refs/heads/feature'* ]]
+    [ "$(git -C "$repo" rev-parse refs/tags/feature)" = "$head_oid" ]
+    assert_ref_absent "$repo" refs/heads/feature
+    assert_remote_branch_absent "$repo" feature
+    assert_prune_counts '1,1,1,1,1,0'
+}
+
+@test "prune preserves ordinary default ancestry cleanup without merge-tree" {
+    prune_safety_repo
+    git -C "$repo" branch -qD feature
+    git -C "$repo" branch ancestry master
+    git -C "$repo" tag ancestry "$head_oid"
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_BARRIER=unsupported
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Deleted [1]:"*$'\n  refs/heads/ancestry'* ]]
+    assert_ref_absent "$repo" refs/heads/ancestry
+}
+
+@test "prune rejects malformed and missing REST evidence" {
+    prune_safety_repo
+    cp "$BASE_TEST_PRUNE_PRS" "$TEST_STATE_DIR/prs-original.json"
+    for defect in base head state json; do
+        case "$defect" in
+            base) jq '.[0].base.ref = 42' "$TEST_STATE_DIR/prs-original.json" > "$BASE_TEST_PRUNE_PRS" ;;
+            head) jq '.[0] |= del(.head.sha)' "$TEST_STATE_DIR/prs-original.json" > "$BASE_TEST_PRUNE_PRS" ;;
+            state) jq '.[0].state = "unknown"' "$TEST_STATE_DIR/prs-original.json" > "$BASE_TEST_PRUNE_PRS" ;;
+            json) printf '{' > "$BASE_TEST_PRUNE_PRS" ;;
+        esac
+        prune_run branch prune --remote --yes
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"verification unavailable"* ]]
+        [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+        [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+    done
+}
+
+@test "prune requires a merged result in default history and retains conflicts" {
+    prune_safety_repo
+    local unrelated
+    unrelated="$(printf 'unrelated\n' | git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "$head_oid^{tree}")")"
+    jq --arg sha "$unrelated" '.[0].merge_commit_sha = $sha' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"cause: merge result not in default history"* ]]
+    git -C "$repo" switch -q feature
+    printf 'rewritten\n' > "$repo/first.txt"
+    commit_all "$repo" rewrite
+    extra_oid="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" switch -q master
+    jq --arg head "$extra_oid" --arg merge "$merge_oid" \
+        '.[0] |= (.head.sha = $head | .merge_commit_sha = $merge)' \
+        "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"reported PR head not corroborated"* ]]
+    [ "$(git -C "$repo" rev-parse feature)" = "$extra_oid" ]
+}
+
+@test "prune closed-unmerged accepts equal and behind heads for each candidate path" {
+    prune_safety_repo closed
+    git -C "$repo" tag feature "$head_oid"
+    for tip in "$head_oid" "$behind_oid"; do
+        git -C "$repo" update-ref refs/heads/feature "$tip"
+        prune_run branch prune --closed-unmerged --yes
+        [ "$status" -eq 0 ]
+        assert_ref_absent "$repo" refs/heads/feature
+    done
+    git -C "$repo" branch feature "$head_oid"
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_run worktree prune --closed-unmerged --yes
+    [ "$status" -eq 0 ]
+    [ ! -e "$wt_path" ]
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+    prune_run branch prune --remote --closed-unmerged --yes
+    [ "$status" -eq 0 ]
+    assert_remote_branch_absent "$repo" feature
+}
+
+@test "prune retains relevant open PRs across candidate paths and closed opt-in" {
+    prune_safety_repo
+    prune_mock_pr "$repo" feature 2 open
+    for mode in --dry-run --yes; do
+        prune_run branch prune --remote --closed-unmerged "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"— open PR [1]:"*"PR #2"* ]]
+        [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+        [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+    done
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_run worktree prune --closed-unmerged --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"— open PR [1]:"*"PR #2"* ]]
+    [ -d "$wt_path" ]
+    git -C "$repo" switch -qc unrelated master
+    echo unrelated > "$repo/unrelated.txt"
+    commit_all "$repo" unrelated
+    local fork_tip
+    fork_tip="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" switch -q master
+    prune_mock_pr "$repo" unrelated 9 open someone-else/base
+    prune_run branch prune --closed-unmerged --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — open PR [1]:'*'PR #2'* ]]
+    [[ "$output" == *'Retained — PR head repository ineligible [1]:'*"refs/heads/unrelated (PR #9; head repository: someone-else/base; target repository: basefoundry/base; tip: $fork_tip; cause: repository mismatch)"* ]]
+    [ "$(git -C "$repo" rev-parse refs/heads/unrelated)" = "$fork_tip" ]
+}
+
+@test "prune refuses inconsistent closed-head observations" {
+    prune_safety_repo closed
+    jq --arg head "$behind_oid" '. + [.[0] | .head.sha = $head]' \
+        "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    prune_run branch prune --remote --closed-unmerged --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"verification unavailable"* ]]
+    [ "$(git -C "$repo" rev-parse feature)" = "$head_oid" ]
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+}
+
+@test "prune resolves default and candidate branches independently of same-named tags" {
+    prune_safety_repo
+    prune_add_extra
+    git -C "$repo" push -q origin feature
+    git -C "$repo" tag master "$extra_oid"
+    for mode in --dry-run --yes; do
+        prune_run branch prune --remote "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"— current/default [1]:"*$'\n  refs/heads/master'* ]]
+        [[ "$output" == *"current tip not covered"* ]]
+        [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$extra_oid" ]
+        [ "$(git -C "$repo" rev-parse refs/heads/master)" = "$merge_oid" ]
+        [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$extra_oid"* ]]
+    done
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_run worktree prune --yes
+    [ "$status" -eq 0 ]
+    [ -d "$wt_path" ]
+    [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$extra_oid" ]
+}
+
 
 @test "basectl gh branch and worktree primitives delegate to reusable gh helpers" {
     run_prune env \
@@ -204,8 +797,9 @@ prune_branch_fixture() {
             base_git_branch_merged_to_ref() {
                 [[ "$2" == "feature" && "$3" == "main" ]]
             }
-            base_git_list_remote_branches() {
-                printf "%s\n" "main" "feature"
+            git() {
+                [[ "$1 $2 $3" == "ls-remote --heads origin" ]] || return 99
+                printf "%s\trefs/heads/%s\n" 1111111111111111111111111111111111111111 main 2222222222222222222222222222222222222222 feature
             }
             base_git_list_worktree_branches() {
                 printf "%s\t%s\n" "/tmp/shared-worktree" "feature"
@@ -223,7 +817,7 @@ prune_branch_fixture() {
     [[ "$output" == *"worktree=/tmp/shared-worktree"* ]]
     [[ "$output" == *"upstream=origin/feature"* ]]
     [[ "$output" == *"merged=0"* ]]
-    [[ "$output" == *"remote=main,feature"* ]]
+    [[ "$output" == *$'remote=1111111111111111111111111111111111111111\tmain,2222222222222222222222222222222222222222\tfeature'* ]]
     [[ "$output" == *$'worktrees=/tmp/shared-worktree\tfeature'* ]]
 }
 
@@ -334,10 +928,17 @@ prune_branch_fixture() {
 }
 
 @test "basectl gh branch cleanup returns merge source without module global" {
+    local repo="$TEST_TMPDIR/cleanup-source"
+    init_git_repo "$repo"
+    echo hello > "$repo/README.md"
+    commit_all "$repo" initial
+    git -C "$repo" branch main
+    git -C "$repo" branch feature
     run_prune env \
         HOME="$TEST_HOME" \
         BASE_HOME="$BASE_REPO_ROOT" \
         bash -c '
+            cd "$1"
             source "$BASE_HOME/base_init.sh"
             source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
             base_gh_branch_merged_to_ref() { return 0; }
@@ -347,7 +948,7 @@ prune_branch_fixture() {
             base_gh_branch_cleanup_merged feature main merge_source || exit $?
             printf "merge_source=%s\n" "$merge_source"
             printf "global=%s\n" "${BASE_GH_BRANCH_MERGE_SOURCE:-unset}"
-        '
+        ' bash "$repo"
 
     [ "$status" -eq 0 ]
     [[ "$output" == *"merge_source=git"* ]]
@@ -367,9 +968,9 @@ prune_branch_fixture() {
                     "branch --show-current")
                         printf "master\n"
                         ;;
-                    "branch --format=%(refname:short)")
+                    "branch --format=%(refname)")
                         for ((index = 1; index <= 256; index++)); do
-                            printf "unverified-%s\n" "$index"
+                            printf "refs/heads/unverified-%s\n" "$index"
                         done
                         ;;
                     *)
@@ -582,6 +1183,9 @@ EOF
         git -C "$repo" switch master >/dev/null
     done
 
+    git -C "$repo" merge --squash merged-one >/dev/null
+    git -C "$repo" commit -qm "Squash fixture"
+
     cat > "$TEST_MOCKBIN/gh" <<'EOF'
 #!/usr/bin/env bash
 if [[ "$1" == "api" && "$2" == "repos/{owner}/{repo}/pulls" ]]; then
@@ -724,6 +1328,8 @@ EOF
     commit_all "$repo" "Topic commit"
     git -C "$repo" push -u origin squash-remote >/dev/null 2>&1
     git -C "$repo" switch master >/dev/null
+    git -C "$repo" merge --squash "squash-remote" >/dev/null
+    git -C "$repo" commit -qm "Squash fixture"
     git -C "$repo" branch -D squash-remote >/dev/null 2>&1
 
     cat > "$TEST_MOCKBIN/gh" <<'EOF'
@@ -772,6 +1378,8 @@ EOF
     commit_all "$repo" "Topic commit"
     git -C "$repo" push -u origin squash-remote >/dev/null 2>&1
     git -C "$repo" switch master >/dev/null
+    git -C "$repo" merge --squash "squash-remote" >/dev/null
+    git -C "$repo" commit -qm "Squash fixture"
     git -C "$repo" branch -D squash-remote >/dev/null 2>&1
 
     cat > "$TEST_MOCKBIN/gh" <<'EOF'
@@ -848,7 +1456,7 @@ EOF
     assert_prune_counts '1,1,0,1,0,0' 1
     [ "$status" -eq 1 ]
     [[ "$stderr" == *"failed to connect to api.github.com"* ]]
-    [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*$'\n  refs/heads/lookup-failure (GitHub)'* ]]
+    [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*$'\n  refs/heads/lookup-failure (GitHub; tip: '"$(git -C "$repo" rev-parse origin/lookup-failure)""; default: ""$(git -C "$repo" rev-parse refs/heads/master)""; cause: GitHub PR state read/projection failed (status 1))"* ]]
     [[ "$output" == *"Inspected: 2 | Would delete: 0 | Would retain: 1 | Partial: 0 | Failed: 1"* ]]
     [[ "$output" == *"Resolve the reported failures and rerun before using --yes."* ]]
     git -C "$repo" ls-remote --exit-code --heads origin lookup-failure >/dev/null
@@ -902,6 +1510,8 @@ EOF
     commit_all "$repo" "Topic commit"
     git -C "$repo" push -u origin squash-work >/dev/null 2>&1
     git -C "$repo" switch master >/dev/null
+    git -C "$repo" merge --squash "squash-work" >/dev/null
+    git -C "$repo" commit -qm "Squash fixture"
     git -C "$repo" worktree add "$worktree" squash-work >/dev/null 2>&1
 
     cat > "$TEST_MOCKBIN/gh" <<'EOF'
@@ -948,6 +1558,8 @@ EOF
     printf 'topic\n' > "$repo/topic.txt"
     commit_all "$repo" "Topic commit"
     git -C "$repo" switch master >/dev/null
+    git -C "$repo" merge --squash "squash-work" >/dev/null
+    git -C "$repo" commit -qm "Squash fixture"
 
     cat > "$TEST_MOCKBIN/gh" <<'EOF'
 #!/usr/bin/env bash
@@ -1160,7 +1772,7 @@ EOF
     assert_prune_counts '0,0,0,0,0,1'
     [ "$status" -eq 1 ]
     [[ "$output" == *"Partial — worktree removed, local branch retained [1]:"*"/merged-worktree (refs/heads/merged-work;"* ]]
-    [[ "$output" == *"refs/heads/merged-work; simulated branch delete failure)"* ]]
+    [[ "$output" == *"refs/heads/merged-work; expected tip: $(git -C "$repo" rev-parse refs/heads/merged-work); tip: $(git -C "$repo" rev-parse refs/heads/merged-work); cause: simulated branch delete failure)"* ]]
     [[ "$output" == *"Inspected: 2 | Removed completely: 0 | Retained: 1 | Partial: 1 | Failed: 0"* ]]
     [ ! -e "$worktree" ]
     git -C "$repo" show-ref --verify --quiet refs/heads/merged-work
@@ -1283,7 +1895,7 @@ EOF
     assert_prune_counts '1,0,0,0,0,0' 1
     [ "$status" -eq 1 ]
     [[ "$stderr" == *"failed to connect to api.github.com"* ]]
-    [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*"/lookup-failure-worktree (refs/heads/lookup-failure)"* ]]
+    [[ "$output" == *"Failed — verification unavailable; preserved [1]:"*"/lookup-failure-worktree (refs/heads/lookup-failure; tip: $(git -C "$repo" rev-parse refs/heads/lookup-failure); default: $(git -C "$repo" rev-parse refs/heads/master); cause: GitHub PR state read/projection failed (status 1))"* ]]
     [[ "$output" == *"Inspected: 2 | Removed completely: 0 | Retained: 1 | Partial: 0 | Failed: 1"* ]]
     [ -d "$worktree" ]
     git -C "$repo" show-ref --verify --quiet refs/heads/lookup-failure
@@ -1301,6 +1913,8 @@ EOF
     printf 'topic\n' > "$repo/topic.txt"
     commit_all "$repo" "Topic commit"
     git -C "$repo" switch master >/dev/null
+    git -C "$repo" merge --squash "squash-work" >/dev/null
+    git -C "$repo" commit -qm "Squash fixture"
     git -C "$repo" worktree add "$worktree" squash-work >/dev/null 2>&1
 
     cat > "$TEST_MOCKBIN/gh" <<'EOF'
@@ -1935,7 +2549,7 @@ Would retain — current/default [1]:
 Would retain — dirty [1]:
   <peer>/dirty (refs/heads/dirty)
 Failed — verification unavailable; preserved [1]:
-  <peer>/unverified (refs/heads/unverified)
+  <peer>/unverified (refs/heads/unverified; tip: <unverified-tip>; default: <default>; cause: GitHub PR state read/projection failed (status 1))
 Failed — invalid linked metadata; preserved [1]:
   <peer>/invalid (refs/heads/invalid)
   remediation: inspect the path, then run git worktree prune for stale metadata; path and branch retained
@@ -1963,7 +2577,7 @@ Retained — current/default [1]:
 Retained — dirty [1]:
   <peer>/dirty (refs/heads/dirty)
 Failed — verification unavailable; preserved [1]:
-  <peer>/unverified (refs/heads/unverified)
+  <peer>/unverified (refs/heads/unverified; tip: <unverified-tip>; default: <default>; cause: GitHub PR state read/projection failed (status 1))
 Failed — invalid linked metadata; preserved [1]:
   <peer>/invalid (refs/heads/invalid)
   remediation: inspect the path, then run git worktree prune for stale metadata; path and branch retained
@@ -2016,7 +2630,7 @@ prune_worktree_fixture() {
     echo '[]' > "$root/page2.json"
     jq --arg open_oid "$(git -C "$repo" rev-parse open-pr)" \
         --arg closed_oid "$(git -C "$repo" rev-parse closed-pr)" \
-        'map(.base={repo:{full_name:"fixture/base"}} | .merge_commit_sha=null |
+        'map(.base={ref:"main",repo:{full_name:"fixture/base"}} | .merge_commit_sha=null |
             if .head.ref == "open-pr" then .head.sha=$open_oid else .head.sha=$closed_oid end)' \
         "$root/page1.json" > "$root/enriched.json"
     mv "$root/enriched.json" "$root/page1.json"
@@ -2066,6 +2680,8 @@ prune_worktree_fixture() {
             normalized="${normalized//<peer>\/detached-a/<scratch>\/detached-a}"
             normalized="${normalized//<peer>\/detached-c/<scratch>\/detached-c}"
             if [[ "$variant" == base ]]; then
+                normalized="${normalized//$(git -C "$repo" rev-parse refs/heads/unverified)/<unverified-tip>}"
+                normalized="${normalized//$(git -C "$repo" rev-parse refs/heads/main)/<default>}"
                 [ "$normalized" = "$(prune_expected_worktrees "$mode")" ]
             else
                 [ "$(wc -l < "$root/pages")" -eq 2 ]
@@ -2327,7 +2943,7 @@ MOCK
                 source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
                 if [[ "$2" == branch ]]; then
                     git() {
-                        if [[ "$1" == branch && "$2" == "--format=%(refname:short)" ]]; then
+                        if [[ "$1" == branch && "$2" == "--format=%(refname)" ]]; then
                             echo "fixture local inventory failure" >&2
                             return 1
                         fi
@@ -2387,13 +3003,13 @@ MOCK
                 source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
                 if [[ "$2" == branch ]]; then
                     git() {
-                        if [[ "$1" == branch && "$2" == "--format=%(refname:short)" ]]; then
-                            printf "master\nmerged\n"
+                        if [[ "$1" == branch && "$2" == "--format=%(refname)" ]]; then
+                            printf "refs/heads/master\nrefs/heads/merged\n"
                             echo "fixture incomplete inventory" >&2
                             return 1
                         fi
                         # Keep counting the actual delete through the same instrumentation.
-                        if [[ "$1" == branch && "$2" == -d ]]; then echo branch-delete >> "$PRUNE_OPERATIONS"; fi
+                        if [[ "$1" == update-ref && "$2" == -d && "$3" == refs/heads/* ]]; then echo branch-delete >> "$PRUNE_OPERATIONS"; fi
                         "$PRUNE_REAL_GIT" "$@"
                     }
                 else
@@ -2452,4 +3068,604 @@ MOCK
             assert_prune_counts '0,1,0,1,0,0'
         done
     done
+}
+
+# Extend the pinned B/W fixtures with fixed PR evidence. These arrays are
+# fixture observations, independent of the production classifier and live refs.
+prune_matrix_pr() {
+    local number="$1" branch="$2" kind="$3" head="$4" merge="${5:-}" identity="${6-fixture/base}"
+    jq --argjson number "$number" --arg branch "$branch" --arg kind "$kind" \
+        --arg head "$head" --arg merge "$merge" --arg identity "$identity" '
+        . + [{number:$number,state:"closed",closed_at:"2026-10-14T00:00:00Z",
+          merged_at:(if $kind == "merged" then "2026-10-14T00:00:00Z" else null end),
+          head:{ref:$branch,sha:$head,repo:(if $identity == "null" then null else {full_name:$identity} end)},
+          base:{ref:"main"},merge_commit_sha:(if $merge == "" then null else $merge end)}]' \
+        "$root/page2.json" > "$root/added.json"
+    mv "$root/added.json" "$root/page2.json"
+}
+
+prune_matrix_commit() {
+    local branch="$1" suffix="$2"
+    git -C "$repo" switch -q "$branch"
+    echo "$suffix" > "$repo/$branch-$suffix"
+    commit_all "$repo" "$branch $suffix"
+    matrix_tips["$branch"]="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" switch -q main
+}
+
+prune_matrix_fixture() {
+    local domain="$1" branch number
+    for branch in safety-d safety-e-fork safety-e-null safety-f safety-a safety-u safety-bad; do
+        git -C "$repo" branch "$branch" main
+        prune_matrix_commit "$branch" original
+        matrix_heads["$branch"]="${matrix_tips[$branch]}"
+        case "$branch" in
+            safety-d|safety-a|safety-u)
+                git -C "$repo" merge --squash "$branch" >/dev/null
+                git -C "$repo" commit -qm "Squash $branch"
+                matrix_merges["$branch"]="$(git -C "$repo" rev-parse HEAD)"
+                prune_matrix_commit "$branch" later
+                case "$branch" in
+                    safety-d)
+                        prune_matrix_pr 31 "$branch" merged "${matrix_heads[$branch]}" "${matrix_merges[$branch]}"
+                        prune_matrix_pr 32 "$branch" closed "${matrix_tips[$branch]}" ;;
+                    safety-a) prune_matrix_pr 71 "$branch" merged "${matrix_heads[$branch]}" "${matrix_merges[$branch]}" ;;
+                    safety-u) prune_matrix_pr 72 "$branch" merged "${matrix_tips[$branch]}" "${matrix_merges[$branch]}" ;;
+                esac ;;
+            safety-e-fork) prune_matrix_pr 61 "$branch" merged "${matrix_heads[$branch]}" "$(git -C "$repo" rev-parse HEAD)" someone-else/base ;;
+            safety-e-null) prune_matrix_pr 62 "$branch" merged "${matrix_heads[$branch]}" "$(git -C "$repo" rev-parse HEAD)" null ;;
+            safety-f)
+                prune_matrix_pr 51 "$branch" closed "${matrix_heads[$branch]}"
+                prune_matrix_commit "$branch" later ;;
+            safety-bad)
+                matrix_merges["$branch"]="$(git -C "$repo" rev-parse HEAD)"
+                prune_matrix_pr 73 "$branch" merged 1111111111111111111111111111111111111111 "${matrix_merges[$branch]}" ;;
+        esac
+        git -C "$repo" push -q origin "$branch"
+        if [[ "$domain" == W ]]; then git -C "$repo" worktree add -q "$root/$branch" "$branch"; fi
+    done
+    if [[ "$domain" == W ]]; then
+        # Preserve W's known unverified item using missing API evidence, without
+        # replacing production functions in this public-launcher safety variant.
+        prune_matrix_pr 74 unverified merged - "$(git -C "$repo" rev-parse HEAD)"
+    fi
+    matrix_default="$(git -C "$repo" rev-parse refs/heads/main)"
+}
+
+prune_group() {
+    awk -v header="$2" '$0 == header {found=1; print; next} found && /^  / {print; next} found {exit}' <<< "$1"
+}
+
+prune_matrix_row() {
+    local domain="$1" branch="$2" attrs="$3"
+    case "$domain" in
+        local) printf '  refs/heads/%s (%s)\n' "$branch" "$attrs" ;;
+        github) printf '  refs/heads/%s (GitHub; %s)\n' "$branch" "$attrs" ;;
+        worktree) printf '  %s/%s (refs/heads/%s; %s)\n' "$root" "$branch" "$branch" "$attrs" ;;
+    esac
+}
+
+prune_matrix_expected() {
+    local domain="$1" verb="$2" key="$3" branch
+    case "$key" in
+        closed_unmerged)
+            if [[ "$domain" == worktree ]]; then printf '%s — closed-unmerged [1]:\n' "$verb"
+            else
+                printf '%s — closed-unmerged [2]:\n' "$verb"
+                if [[ "$domain" == local ]]; then prune_matrix_row "$domain" closed-local 'PR #102; closed 2026-10-14; 50 days ago'
+                else prune_matrix_row "$domain" closed-remote 'PR #202; closed 2026-10-14; 50 days ago'; fi
+            fi
+            prune_matrix_row "$domain" safety-d "PR #32; closed 2026-10-14; 50 days ago; older merged PR #31; tip: ${matrix_tips[safety-d]}; recorded head: ${matrix_tips[safety-d]}; cause: older merged head does not cover current tip" ;;
+        closed_tip_uncovered)
+            printf '%s — current tip not covered by closed PR head [1]:\n' "$verb"
+            prune_matrix_row "$domain" safety-f "PR #51; closed 2026-10-14; 50 days ago; tip: ${matrix_tips[safety-f]}; recorded head: ${matrix_heads[safety-f]}; cause: tip is neither equal to nor an ancestor of recorded head" ;;
+        head_repository)
+            printf '%s — PR head repository ineligible [2]:\n' "$verb"
+            prune_matrix_row "$domain" safety-e-fork "PR #61; head repository: someone-else/base; target repository: fixture/base; tip: ${matrix_tips[safety-e-fork]}; cause: repository mismatch"
+            prune_matrix_row "$domain" safety-e-null "PR #62; head repository: null; target repository: fixture/base; tip: ${matrix_tips[safety-e-null]}; cause: null head repository" ;;
+        tip_uncovered)
+            printf '%s — current tip not covered by merged PR head [1]:\n' "$verb"
+            prune_matrix_row "$domain" safety-a "PR #71; tip: ${matrix_tips[safety-a]}; recorded head: ${matrix_heads[safety-a]}; merge result: ${matrix_merges[safety-a]}; default: $matrix_default" ;;
+        head_uncorroborated)
+            printf '%s — reported PR head not corroborated [1]:\n' "$verb"
+            prune_matrix_row "$domain" safety-u "PR #72; tip: ${matrix_tips[safety-u]}; recorded head: ${matrix_tips[safety-u]}; merge result: ${matrix_merges[safety-u]}; default: $matrix_default; cause: merge-tree result differs" ;;
+    esac
+}
+
+@test "S1 combined B/W safety variant pins coverage groups and disjoint outcomes" {
+    local fixture mode root repo remote matrix_default verb domain report header key branch
+    local -A matrix_tips=() matrix_heads=() matrix_merges=()
+    local -a flags=()
+    for fixture in B W; do
+        for mode in preview apply; do
+            root="$TEST_TMPDIR/safety-$fixture-$mode"
+            mkdir -p "$root"
+            root="$(cd "$root" && pwd -P)"
+            if [[ "$fixture" == B ]]; then
+                prune_branch_fixture "$root"
+                git -C "$repo" update-ref refs/remotes/origin/merged-remote HEAD
+                flags=(branch prune --remote)
+            else
+                prune_worktree_fixture "$root" base
+                flags=(worktree prune)
+            fi
+            prune_matrix_fixture "$fixture"
+            [[ "$mode" != apply ]] || flags+=(--yes)
+            cd "$repo"
+            run_prune env HOME="$TEST_HOME" BASE_CACHE_DIR="$root/cache" PATH="$TEST_MOCKBIN:$PATH" TZ=UTC \
+                PRUNE_JSON="$root/page1.json" PRUNE_JSON_PAGE2="$root/page2.json" PRUNE_PAGES="$root/pages" \
+                "$BASE_REPO_ROOT/bin/basectl" gh "${flags[@]}"
+            [ "$status" -eq 1 ]
+            [ "$(wc -l < "$root/pages")" -eq 2 ]
+            verb=Retained
+            [[ "$mode" != preview ]] || verb='Would retain'
+            for domain in local github worktree; do
+                if [[ "$fixture" == B ]]; then
+                    [[ "$domain" != worktree ]] || continue
+                    if [[ "$domain" == local ]]; then report="${output%%GitHub branches —*}"
+                    else report="${output#*GitHub branches —}"; report="${report%%Local tracking refs —*}"; fi
+                else
+                    [[ "$domain" == worktree ]] || continue
+                    report="$output"
+                fi
+                for key in closed_unmerged closed_tip_uncovered head_repository tip_uncovered head_uncorroborated; do
+                    header="$(prune_matrix_expected "$domain" "$verb" "$key")"
+                    [ "$(prune_group "$report" "${header%%$'\n'*}")" = "$header" ]
+                done
+                if [[ "$domain" == worktree ]]; then
+                    [[ "$report" == *'Registered: 16 | Inspected: 13 | Excluded detached: 3'* ]]
+                    if [[ "$mode" == preview ]]; then
+                        [[ "$report" == *'Inspected: 13 | Would remove worktree: 2 | Would retain: 8 | Partial: 0 | Failed: 3'* ]]
+                    else
+                        [[ "$report" == *'Inspected: 13 | Removed completely: 1 | Retained: 8 | Partial: 1 | Failed: 3'* ]]
+                        [ "$(prune_group "$report" 'Partial — worktree removed, local branch retained [1]:')" = "$(printf 'Partial — worktree removed, local branch retained [1]:\n  %s/upstream-held (refs/heads/upstream-held; not fully merged to upstream)' "$root")" ]
+                    fi
+                    [[ "$report" == *'Failed — verification unavailable; preserved [2]:'* ]]
+                else
+                    if [[ "$domain" == local ]]; then header='Inspected: 13 |'; key=11
+                    else header='Inspected: 12 |'; key=10; fi
+                    if [[ "$mode" == preview ]]; then
+                        [[ "$report" == *"$header Would delete: 1 | Would retain: $key | Partial: 0 | Failed: 1"* ]]
+                    else
+                        [[ "$report" == *"$header Deleted: 1 | Retained: $key | Partial: 0 | Failed: 1"* ]]
+                    fi
+                    [[ "$report" == *'Failed — verification unavailable; preserved [1]:'* ]]
+                fi
+                [[ "$report" == *"PR #73; tip: ${matrix_tips[safety-bad]}; recorded head: 1111111111111111111111111111111111111111; merge result: ${matrix_merges[safety-bad]}; default: $matrix_default; cause: git cat-file 1111111111111111111111111111111111111111 failed (status 128)"* ]]
+            done
+            if [[ "$mode" == preview ]]; then
+                if [[ "$fixture" == B ]]; then assert_prune_counts '1,1,0,1,0,0'
+                else assert_prune_counts '1,0,0,0,0,0'; fi
+            elif [[ "$fixture" == B ]]; then
+                assert_prune_counts '1,1,1,1,1,0'
+                assert_ref_absent "$repo" refs/heads/merged-local
+                assert_remote_branch_absent "$repo" merged-remote
+                [[ "$output" == *'Inspected: 12 | Removed locally: 3 | Retained: 9 | Partial: 0 | Failed: 0'* ]]
+            else
+                assert_prune_counts '1,0,0,0,1,2'
+                [ ! -e "$root/merged-clean" ]
+                [ ! -e "$root/upstream-held" ]
+                assert_ref_absent "$repo" refs/heads/merged-clean
+                git -C "$repo" show-ref --verify --quiet refs/heads/upstream-held
+            fi
+            for branch in "${!matrix_tips[@]}"; do
+                [ "$(git -C "$repo" rev-parse "refs/heads/$branch")" = "${matrix_tips[$branch]}" ]
+                [ "$(git --git-dir="$remote" rev-parse "refs/heads/$branch")" = "${matrix_tips[$branch]}" ]
+                [[ "$fixture" != W ]] || [ -d "$root/$branch" ]
+            done
+            cd "$TEST_TMPDIR"
+        done
+    done
+}
+
+@test "S1 rejected lease retains observed tracking refs and reports the actual push cause" {
+    prune_safety_repo
+    # Keep the local candidate out of scope, but retain its tracking baseline.
+    git -C "$repo" branch -qD feature
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_OTHER="$TEST_TMPDIR/other"
+    git clone -q "$remote" "$BASE_TEST_PRUNE_OTHER"
+    git -C "$BASE_TEST_PRUNE_OTHER" fetch -q "$repo" "$BASE_TEST_PRUNE_NEW_TIP"
+    export BASE_TEST_PRUNE_BARRIER=remote
+    prune_run branch prune --remote --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [[ "$output" == *"Failed — git push origin --delete failed [1]:"*"refs/heads/feature (GitHub; PR #1; expected tip: $head_oid; cause: leased git push failed (status 1):"*'stale info'* ]]
+    [[ "$output" == *'Inspected: 2 | Removed locally: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+    [ "$(prune_group "$output" 'Retained — still on origin [2]:')" = $'Retained — still on origin [2]:\n  refs/remotes/origin/feature\n  refs/remotes/origin/master' ]
+    [ "$(git -C "$repo" rev-parse refs/remotes/origin/feature)" = "$head_oid" ]
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$BASE_TEST_PRUNE_NEW_TIP"* ]]
+    [[ "$stderr" == *'stale info'*'git push origin --delete feature failed (0s).'* ]]
+    assert_prune_counts '1,1,1,1,0,0'
+}
+
+@test "prune REST fixture defaults preserve recorded heads and merge results" {
+    prune_safety_repo
+    prune_add_extra
+    echo default-later > "$repo/default-later"
+    commit_all "$repo" default-later
+    local default_oid mode
+    default_oid="$(git -C "$repo" rev-parse refs/heads/master)"
+    cat > "$TEST_MOCKBIN/gh" <<'MOCK'
+#!/usr/bin/env bash
+[[ "$1" == api && "$2" == 'repos/{owner}/{repo}/pulls' ]] || exit 99
+prune_rest_response "$(cat "$BASE_TEST_PRUNE_PRS")" "$@"
+MOCK
+    chmod +x "$TEST_MOCKBIN/gh"
+    for mode in --dry-run --yes; do
+        prune_run branch prune "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'— current tip not covered by merged PR head [1]:'*"refs/heads/feature (PR #1; tip: $extra_oid; recorded head: $head_oid; merge result: $merge_oid; default: $default_oid)"* ]]
+        [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$extra_oid" ]
+        assert_prune_counts '1,0,0,0,0,0'
+    done
+    jq '.[0].head.repo=null' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — PR head repository ineligible [1]:'*'head repository: null;'* ]]
+    [ "$(git -C "$repo" rev-parse refs/heads/feature)" = "$extra_oid" ]
+}
+
+prune_r1_fixture() {
+    prune_safety_repo "$@"
+    repo="$(cd "$repo" && pwd -P)"
+    wt_path="$(dirname "$repo")/feature-worktree"
+}
+
+# Round-one attachment probes use actual Git operation state, not simulated
+# porcelain. This helper alone bypasses run_prune's branch-attached postcondition.
+prune_run_detached() {
+    local PRUNE_SKIP_ATTACHED_POSTCONDITION=1
+    prune_run "$@"
+}
+
+prune_pause_rebase() {
+    cat > "$TEST_STATE_DIR/break-editor" <<'EDITOR'
+#!/usr/bin/env bash
+{ printf 'break\n'; cat "$1"; } > "$1.new"
+mv "$1.new" "$1"
+EDITOR
+    chmod +x "$TEST_STATE_DIR/break-editor"
+    GIT_SEQUENCE_EDITOR="$TEST_STATE_DIR/break-editor" git -C "$1" rebase -q -i HEAD~1
+}
+
+@test "R1 preserves a covered branch another worktree is rebasing" {
+    prune_r1_fixture
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_pause_rebase "$wt_path"
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+    GIT_EDITOR=true git -C "$wt_path" rebase --continue >/dev/null
+}
+
+@test "R1 preserves a covered branch the invoking worktree is rebasing" {
+    prune_r1_fixture
+    git -C "$repo" switch -q feature
+    prune_pause_rebase "$repo"
+    for mode in --yes --dry-run; do
+        prune_run_detached branch prune "$mode"
+        [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'— attached worktree [1]:'*"refs/heads/feature (worktree: $repo)"* ]]
+        [[ "$output" == *'Inspected: 2 | '*': 0 | '*': 2 | Partial: 0 | Failed: 0'* ]]
+    done
+    GIT_EDITOR=true git -C "$repo" rebase --continue >/dev/null
+}
+
+@test "R1 preserves a covered branch during bisect" {
+    prune_r1_fixture
+    git -C "$repo" worktree add -q "$wt_path" feature
+    git -C "$wt_path" bisect start feature master~1 >/dev/null
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+}
+
+@test "R1 detached HEAD inventory inspects only explicit local refs" {
+    prune_r1_fixture
+    git -C "$repo" branch -qD feature
+    git -C "$repo" switch -q --detach master
+    prune_run_detached branch prune --dry-run
+    [ "$status" -eq 0 ]
+    [ "$(prune_group "$output" 'Would retain — current/default [1]:')" = $'Would retain — current/default [1]:\n  refs/heads/master' ]
+    [[ "$output" == *'Inspected: 1 | Would delete: 0 | Would retain: 1 | Partial: 0 | Failed: 0'* ]]
+    prune_run_detached branch prune --yes
+    [ "$status" -eq 0 ]
+    [ "$(prune_group "$output" 'Retained — current/default [1]:')" = $'Retained — current/default [1]:\n  refs/heads/master' ]
+    [[ "$output" == *'Inspected: 1 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 0'* ]]
+}
+
+@test "R1 gone upstream keeps standalone upstream retention" {
+    prune_r1_fixture
+    git -C "$repo" merge -q --no-ff -m 'merge feature' feature
+    git -C "$repo" push -q origin --delete feature
+    [ "$(git -C "$repo" for-each-ref --format='%(upstream:track)' refs/heads/feature)" = '[gone]' ]
+    for mode in --dry-run --yes; do
+        prune_run branch prune "$mode"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'— not fully merged to upstream [1]:'*$'\n  refs/heads/feature (upstream: origin/feature)'* ]]
+        [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    done
+}
+
+@test "R1 gone upstream keeps the worktree partial reason" {
+    prune_r1_fixture
+    git -C "$repo" merge -q --no-ff -m 'merge feature' feature
+    git -C "$repo" push -q origin --delete feature
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_run worktree prune --yes
+    [ "$status" -eq 1 ]
+    [ "$(prune_group "$output" 'Partial — worktree removed, local branch retained [1]:')" = "$(printf 'Partial — worktree removed, local branch retained [1]:\n  %s (refs/heads/feature; not fully merged to upstream)' "$wt_path")" ]
+    [ ! -e "$wt_path" ]
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+}
+
+@test "R1 covering merged proof wins over an unavailable older closed head" {
+    prune_r1_fixture
+    jq '.[0].number=9 | . + [.[0] | .number=3 | .merged_at=null | .merge_commit_sha=null | .head.sha="1111111111111111111111111111111111111111"]' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+    mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+    for order in original reversed; do
+        [[ "$order" != reversed ]] || {
+            jq 'reverse' "$BASE_TEST_PRUNE_PRS" > "$BASE_TEST_PRUNE_PRS.new"
+            mv "$BASE_TEST_PRUNE_PRS.new" "$BASE_TEST_PRUNE_PRS"
+        }
+        prune_run branch prune --remote --dry-run
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'Inspected: 2 | Would delete: 1 | Would retain: 1 | Partial: 0 | Failed: 0'* ]]
+        git -C "$repo" worktree add -q "$wt_path" feature
+        prune_run worktree prune --dry-run
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'Would remove worktree; local branch deletion conditional on apply checks [1]:'* ]]
+        git -C "$repo" worktree remove "$wt_path"
+    done
+    prune_run branch prune --remote --yes
+    [ "$status" -eq 0 ]
+    assert_ref_absent "$repo" refs/heads/feature
+    assert_remote_branch_absent "$repo" feature
+    [[ "$output" == *'Inspected: 2 | Deleted: 1 | Retained: 1 | Partial: 0 | Failed: 0'* ]]
+}
+
+@test "R1 refused closed lease shows its PR identity once" {
+    prune_r1_fixture closed
+    git -C "$repo" branch -qD feature
+    prune_install_git_barrier
+    export BASE_TEST_PRUNE_OTHER="$TEST_TMPDIR/other"
+    git clone -q "$remote" "$BASE_TEST_PRUNE_OTHER"
+    git -C "$BASE_TEST_PRUNE_OTHER" fetch -q "$repo" "$BASE_TEST_PRUNE_NEW_TIP"
+    export BASE_TEST_PRUNE_BARRIER=remote
+    prune_run branch prune --remote --closed-unmerged --yes
+    [ "$status" -eq 1 ]
+    local failed_row
+    failed_row="$(prune_group "$output" 'Failed — git push origin --delete failed [1]:')"
+    [[ "$failed_row" == *"refs/heads/feature (GitHub; PR #1; closed 2026-08-08; 116 days ago; expected tip: $head_oid; cause: leased git push failed (status 1):"*'stale info'* ]]
+    [ "$(awk -F 'PR #1' '{n+=NF-1} END {print n}' <<< "$failed_row")" -eq 1 ]
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$BASE_TEST_PRUNE_NEW_TIP"* ]]
+}
+
+@test "R1 preserves a covered branch during apply-backend rebase" {
+    prune_r1_fixture
+    git -C "$repo" switch -qc rebase-target master~1
+    echo conflict > "$repo/first.txt"
+    commit_all "$repo" conflicting-target
+    local target rebase_status=0 state_path
+    target="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" switch -q master
+    git -C "$repo" worktree add -q "$wt_path" feature
+    git -C "$wt_path" rebase --apply --onto "$target" master~1 >/dev/null 2>&1 || rebase_status=$?
+    [ "$rebase_status" -eq 1 ]
+    state_path="$(git -C "$wt_path" rev-parse --git-path rebase-apply/head-name)"
+    [ "$(cat "$state_path")" = refs/heads/feature ]
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+}
+
+@test "R1 remote prune retains a branch reserved by a rebase" {
+    prune_r1_fixture
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_pause_rebase "$wt_path"
+    prune_run branch prune --remote --yes
+    [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (GitHub; worktree: $wt_path)"* ]]
+    assert_prune_counts '1,1,0,1,0,0'
+}
+
+@test "R1 deletion gate rechecks an in-progress operation attachment" {
+    prune_r1_fixture
+    # Populate the real editor, then abort the preparatory rebase. The barrier
+    # starts it anew at the final guard (or baseline branch -D) only.
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_pause_rebase "$wt_path"
+    git -C "$wt_path" rebase --abort
+    git -C "$repo" worktree remove "$wt_path"
+    prune_install_git_barrier
+    export BASE_TEST_R1_EDITOR="$TEST_STATE_DIR/break-editor"
+    export BASE_TEST_PRUNE_BARRIER=rebase-attach
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*'cause: current/default or attached branch protected)'* ]]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 1 | Partial: 0 | Failed: 1'* ]]
+    [ -d "$wt_path" ]
+}
+
+@test "R2 preserves a covered branch reserved by another worktree's rebase --update-refs" {
+    prune_r1_fixture
+    git -C "$repo" branch stack feature
+    git -C "$repo" worktree add -q "$wt_path" stack
+    echo stacked > "$wt_path/stacked.txt"
+    commit_all "$wt_path" stacked
+    printf '#!/usr/bin/env bash\n{ printf "break\\n"; cat "$1"; } > "$1.new" && mv "$1.new" "$1"\n' > "$TEST_STATE_DIR/break-editor"
+    chmod +x "$TEST_STATE_DIR/break-editor"
+    GIT_SEQUENCE_EDITOR="$TEST_STATE_DIR/break-editor" git -C "$wt_path" rebase -q -i --update-refs HEAD~2
+    grep -qx 'refs/heads/feature' "$(git -C "$wt_path" rev-parse --git-path rebase-merge/update-refs)"
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+    [[ "$output" == *'Inspected: 3 | Deleted: 0 | Retained: 3 | Partial: 0 | Failed: 0'* ]]
+    GIT_EDITOR=true git -C "$wt_path" rebase --continue >/dev/null
+}
+
+@test "R2 preserves a covered branch whose rebasing worktree checkout is missing" {
+    prune_r1_fixture
+    git -C "$repo" worktree add -q "$wt_path" feature
+    prune_pause_rebase "$wt_path"
+    mv "$wt_path" "$wt_path.moved"
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Retained — attached worktree [1]:'*"refs/heads/feature (worktree: $wt_path)"* ]]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+}
+
+@test "R2 attachment inspection fails closed on invalid or unreadable reservation metadata" {
+    prune_r1_fixture
+    git -C "$repo" branch stack feature
+    git -C "$repo" worktree add -q "$wt_path" stack
+    prune_pause_rebase "$wt_path"
+    local update_file variant mode
+    update_file="$(git -C "$wt_path" rev-parse --git-path rebase-merge/update-refs)"
+    for variant in truncated invalid-oid invalid-ref nul unreadable; do
+        case "$variant" in
+            truncated) printf 'refs/heads/feature\n%s\n' "$head_oid" > "$update_file" ;;
+            invalid-oid) printf 'refs/heads/feature\ninvalid\n%s\n' "$head_oid" > "$update_file" ;;
+            invalid-ref) printf 'refs/heads/bad name\n%s\n%s\n' "$head_oid" "$head_oid" > "$update_file" ;;
+            nul) printf 'refs/heads/feature\0\n%s\n%s\n' "$head_oid" "$head_oid" > "$update_file" ;;
+            unreadable) printf 'refs/heads/feature\n%s\n%s\n' "$head_oid" "$head_oid" > "$update_file"; chmod 000 "$update_file" ;;
+        esac
+        for mode in --yes --dry-run; do
+            prune_run branch prune --remote "$mode"
+            [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+            [[ "$(git -C "$repo" ls-remote origin refs/heads/feature)" == "$head_oid"* ]]
+            [ "$status" -eq 1 ]
+            [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*'cause: worktree attachment inspection failed (status 1)'* ]]
+        done
+        chmod 600 "$update_file"
+    done
+}
+
+@test "R2 attachment failures preserve refs and report the actual inspection status" {
+    prune_r1_fixture
+    export BASE_TEST_PRUNE_REPO="$repo" BASE_TEST_REAL_GIT="$(command -v git)"
+    export BASE_TEST_R2_LIST_COUNT="$TEST_STATE_DIR/lists"
+    export BASE_TEST_PRUNE_GIT="$TEST_STATE_DIR/git-failure"
+    cat > "$BASE_TEST_PRUNE_GIT" <<'GIT'
+#!/usr/bin/env bash
+if [[ "$BASE_TEST_R2_FAILURE" == common && "$1 $2" == 'rev-parse --git-common-dir' ]]; then exit 23; fi
+if [[ "$BASE_TEST_R2_FAILURE" == final && "$1 $2" == 'worktree list' ]]; then
+    count=0
+    [[ ! -f "$BASE_TEST_R2_LIST_COUNT" ]] || read -r count < "$BASE_TEST_R2_LIST_COUNT"
+    count=$((count + 1)); printf '%s\n' "$count" > "$BASE_TEST_R2_LIST_COUNT"
+    ((count != 2)) || exit 29
+fi
+exec "$BASE_TEST_REAL_GIT" "$@"
+GIT
+    chmod +x "$BASE_TEST_PRUNE_GIT"
+    export BASE_TEST_R2_FAILURE=common
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Failed — verification unavailable; preserved [1]:'*'cause: worktree attachment inspection failed (status 23)'* ]]
+    export BASE_TEST_R2_FAILURE=final
+    prune_run branch prune --yes
+    [ "$(git -C "$repo" rev-parse --verify refs/heads/feature)" = "$head_oid" ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Failed — local branch deletion failed [1]:'*'cause: worktree attachment inspection failed (status 29)'* ]]
+}
+
+prune_reftable_fixture() {
+    repo="$TEST_TMPDIR/reftable"
+    remote="$TEST_TMPDIR/origin.git"
+    local init_output init_status=0
+    init_output="$(LC_ALL=C git init -q --ref-format=reftable "$repo" 2>&1)" || init_status=$?
+    if ((init_status)); then
+        case "$init_output" in
+            *'unknown option'*|*'unknown ref storage format'*|*'unknown ref format'*)
+                skip "requires Git with --ref-format=reftable (Git >= 2.45); $(git --version): ${init_output%%$'\n'*}" ;;
+            *) printf '%s\n' "$init_output" >&2; return "$init_status" ;;
+        esac
+    fi
+    repo="$(cd "$repo" && pwd -P)"
+    wt_path="${repo%/*}/reftable-worktree"
+    [ "$(git -C "$repo" config --get extensions.refStorage)" = reftable ]
+    git -C "$repo" checkout -qB master
+    git -C "$repo" config user.name 'Bats Test'
+    git -C "$repo" config user.email bats@example.com
+    printf 'base\n' > "$repo/base.txt"
+    commit_all "$repo" base
+    printf 'covered\n' >> "$repo/base.txt"
+    commit_all "$repo" covered
+    head_oid="$(git -C "$repo" rev-parse refs/heads/master)"
+    git init -q --bare "$remote"
+    git -C "$repo" remote add origin "$remote"
+    git -C "$repo" push -qu origin master
+    git --git-dir="$remote" symbolic-ref HEAD refs/heads/master
+    git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/master
+    cat > "$TEST_MOCKBIN/gh" <<'MOCK'
+#!/usr/bin/env bash
+printf 'unexpected GitHub call in ancestry-only reftable fixture\n' >&2
+exit 99
+MOCK
+    chmod +x "$TEST_MOCKBIN/gh"
+}
+
+@test "R3 reftable branch prune preserves attachments and rebase reservations" {
+    prune_reftable_fixture
+    git -C "$repo" branch covered master
+    git -C "$repo" branch attached master
+    git -C "$repo" worktree add -q "$wt_path" attached
+    local mode delete_label retain_label
+    for mode in --dry-run --yes; do
+        prune_run branch prune "$mode"
+        [ "$status" -eq 0 ]
+        if [[ "$mode" == --dry-run ]]; then
+            delete_label='Would delete'; retain_label='Would retain'
+            [[ "$output" == *'Inspected: 3 | Would delete: 1 | Would retain: 2 | Partial: 0 | Failed: 0'* ]]
+            [ "$(git -C "$repo" rev-parse refs/heads/covered)" = "$head_oid" ]
+            assert_prune_counts '0,0,0,0,0,0'
+        else
+            delete_label=Deleted; retain_label=Retained
+            [[ "$output" == *'Inspected: 3 | Deleted: 1 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+            assert_ref_absent "$repo" refs/heads/covered
+            assert_prune_counts '0,0,0,0,1,0'
+        fi
+        [ "$(prune_group "$output" "$delete_label [1]:")" = "$delete_label [1]:"$'\n  refs/heads/covered' ]
+        [ "$(prune_group "$output" "$retain_label — attached worktree [1]:")" = "$retain_label — attached worktree [1]:"$'\n  '"refs/heads/attached (worktree: $wt_path)" ]
+        [ "$(prune_group "$output" "$retain_label — current/default [1]:")" = "$retain_label — current/default [1]:"$'\n  refs/heads/master' ]
+        [ "$(git -C "$repo" rev-parse refs/heads/attached)" = "$head_oid" ]
+        [ -d "$wt_path" ]
+    done
+    prune_pause_rebase "$wt_path"
+    prune_run branch prune --yes
+    [ "$status" -eq 0 ]
+    [ "$(prune_group "$output" 'Retained — attached worktree [1]:')" = $'Retained — attached worktree [1]:\n  '"refs/heads/attached (worktree: $wt_path)" ]
+    [ "$(prune_group "$output" 'Retained — current/default [1]:')" = $'Retained — current/default [1]:\n  refs/heads/master' ]
+    [[ "$output" == *'Inspected: 2 | Deleted: 0 | Retained: 2 | Partial: 0 | Failed: 0'* ]]
+    [ "$(git -C "$repo" rev-parse refs/heads/attached)" = "$head_oid" ]
+    assert_prune_counts '0,0,0,0,0,0'
+    GIT_EDITOR=true git -C "$wt_path" rebase --continue >/dev/null
+}
+
+@test "R3 reftable worktree prune removes a covered directory and branch" {
+    prune_reftable_fixture
+    git -C "$repo" branch done1 master
+    git -C "$repo" worktree add -q "$wt_path" done1
+    prune_run worktree prune --yes
+    [ ! -e "$wt_path" ]
+    [ "$status" -eq 0 ]
+    assert_ref_absent "$repo" refs/heads/done1
+    [ "$(prune_group "$output" 'Removed worktree and local branch [1]:')" = $'Removed worktree and local branch [1]:\n  '"$wt_path (refs/heads/done1)" ]
+    [ "$(prune_group "$output" 'Retained — current/default [1]:')" = $'Retained — current/default [1]:\n  '"$repo (refs/heads/master)" ]
+    [[ "$output" == *'Registered: 2 | Inspected: 2 | Excluded detached: 0'* ]]
+    [[ "$output" == *'Inspected: 2 | Removed completely: 1 | Retained: 1 | Partial: 0 | Failed: 0'* ]]
+    assert_prune_counts '0,0,0,0,1,1'
 }
