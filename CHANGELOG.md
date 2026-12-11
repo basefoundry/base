@@ -133,6 +133,8 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- Add a repository-root `CLAUDE.md` that imports the canonical `AGENTS.md`
+  guidance for Claude Code sessions. Breaking / action required: no.
 - Stability compatibility: add `basectl gh project views` and its `--write`,
   `--recreate`, and `--journal` options to the Stable command contract. It
   previews Base's four standard views by default; `--write` applies supported
