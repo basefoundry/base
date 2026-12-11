@@ -23,10 +23,10 @@ Claude Code uses [CLAUDE.md](CLAUDE.md) to import the same canonical
 root: the adapter and `AGENTS.md` then load at launch, and `/context all` lists
 both under **Memory files**. A session started in a parent directory loads
 neither at launch. Claude Code loads them on demand only after the session
-reads a file in this checkout, and on-demand files are not listed under
-**Memory files**, so `/context all` cannot confirm them. Until that first read,
-the session works without Base's agent rules, so restart it from the repository
-or issue-worktree root before beginning work. See [Claude Code's
+reads, writes or edits a file in this checkout, and on-demand files are not
+listed under **Memory files**, so `/context all` cannot confirm them. Until
+then, the session works without Base's agent rules, so restart it from the
+repository or issue-worktree root before beginning work. See [Claude Code's
 instruction-loading documentation](https://code.claude.com/docs/en/memory) for
 loading and import behavior.
 
