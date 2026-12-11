@@ -454,14 +454,14 @@ The [#2569 investigation](https://github.com/basefoundry/base/issues/2569#issuec
 reproduced this distinction on 11 December 2026: `basefoundry` reported the Free
 plan, while ruleset `18969101` was active, had no bypass actors, and appeared in
 the rules-for-branch response. The invalid name
-`ci/2569-ruleset-probe-20261211` was nevertheless accepted by `git push`, the
-Git Data REST API, and `gh api`. Git creation and update with a new commit also
-succeeded. Each temporary ref was deleted and its absence verified. For this
-repository/plan, branch-name rejection at push time is therefore unavailable;
-the required PR status below supplies the merge-time gate. Revalidate with an
-explicitly authorized throwaway-ref probe after a plan or capability change
-before claiming synchronous enforcement. Read-only configuration checks are
-not such a probe.
+`ci/2569-ruleset-probe-20261211` was nevertheless accepted by `git push` and the
+Git Data REST API, exercised both directly and through its `gh api` client.
+Git creation and update with a new commit also succeeded. Each temporary ref
+was deleted and its absence verified. For this repository/plan, branch-name
+rejection at push time is therefore unavailable; the required PR status below
+gates merges into the default branch. Revalidate with an explicitly authorized
+throwaway-ref probe after a plan or capability change before claiming
+synchronous enforcement. Read-only configuration checks are not such a probe.
 
 Teams can declare an optional `.github/base-review-policy.yml` with
 `required_approving_reviews` from 0 through 6 and
@@ -514,10 +514,11 @@ workflow therefore aggregates every open pull request sharing a head commit
 and treats any mismatch as a failure for that commit. The status workflow is
 asynchronous and also validates pull requests whose branches live in forks that
 this repository's branch ruleset cannot govern. Once its status is required, it
-blocks nonconforming PRs from merging, but it never prevents a direct branch
-create or push. An available, behaviorally verified branch-name metadata rule
-can additionally reject invalid ref writes in its owning repository; do not
-infer that boundary from the ruleset's presence alone. Local PR preflight is
+blocks nonconforming PRs from merging into the default branch, but it never
+prevents a direct branch create or push. An available, behaviorally verified
+branch-name metadata rule can additionally reject invalid ref writes in its
+owning repository; do not infer that boundary from the ruleset's presence alone.
+Local PR preflight is
 tracked separately in [#2570](https://github.com/basefoundry/base/issues/2570).
 
 Before committing or opening a pull request, verify the active branch is not

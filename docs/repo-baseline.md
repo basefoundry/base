@@ -547,20 +547,23 @@ the active `Base branch naming` ruleset for all non-default branches, requesting
 branch-name metadata restrictions require Enterprise support; an accepted API
 write or an active ruleset is not proof that invalid writes are rejected. The
 [#2569 reproduction](github-workflow.md#branch-names) found that Base's Free-plan
-organization accepted invalid names through Git, the Git Data API, and `gh api`,
-including Git writes with a new commit, despite that active rule. Only describe
-push-time rejection as available after a behaviorally verified probe for the
-repository/plan. If GitHub explicitly rejects the rule, Base warns. The trusted
+organization accepted invalid names through Git and the Git Data API, exercised
+both directly and through its `gh api` client, despite that active rule. Git
+writes with a new commit also succeeded. Only describe push-time rejection as
+available after a behaviorally verified probe for the repository/plan. If GitHub
+explicitly rejects the rule, Base warns. The trusted
 issue-branch policy workflow validates branch shape, real calendar dates, and
 the issue/category relationship after a PR exists; once its status is required,
-it blocks nonconforming PRs at merge time. It cannot prevent any direct branch
-create or push, including when the API accepts an unenforced metadata rule.
+it blocks nonconforming PRs from merging into the default branch. It cannot
+prevent any direct branch create or push, including when the API accepts an
+unenforced metadata rule.
 
-The generated `.github/workflows/issue-branch-policy.yml` verifies the semantic
-half of the convention: the referenced number must be an issue with exactly one
-standard category label, and the branch prefix must match it. The workflow uses
-`pull_request_target`, does not check out or execute pull-request code, and
-publishes `base/issue-branch-policy` to the PR head SHA. It only reads PR and
+The generated `.github/workflows/issue-branch-policy.yml` verifies branch shape,
+real calendar dates, and the issue/category relationship: the referenced number
+must be an issue with exactly one standard category label, and the branch
+prefix must match it. The workflow uses `pull_request_target`, does not check
+out or execute pull-request code, and publishes `base/issue-branch-policy` to
+the PR head SHA. It only reads PR and
 issue data through GitHub's API and publishes a commit status using the default
 `GITHUB_TOKEN`; it does not execute PR code. For a public repository, GitHub
 requires an Actions event policy that permits `pull_request_target` for
@@ -579,9 +582,10 @@ pull requests, using the same head-SHA concurrency key as ordinary pull request
 validation. Each run validates every open pull request sharing that SHA, and
 synchronize events revalidate peers left on the previous SHA. Because GitHub
 commit statuses are SHA-scoped, the workflow is an asynchronous PR gate. It
-checks branch shape as well as semantics and blocks merging when required.
-Push-time rejection by a branch-name metadata rule requires both capability
-support and behavioral verification. Fork branches cannot be governed by the
+checks branch shape as well as semantics and, when required, blocks
+nonconforming PRs from merging into the default branch. Claiming push-time
+rejection by a branch-name metadata rule requires both capability support and
+behavioral verification. Fork branches cannot be governed by the
 repository's branch-name ruleset, so their validation occurs through the
 workflow. `repo configure` seeds the workflow when it is missing, but only
 makes its status required after
