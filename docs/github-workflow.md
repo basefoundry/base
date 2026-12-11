@@ -437,15 +437,31 @@ must use the same shape. Prefixes such as `feat/`, `agent/`, `codex/`, and bare
 `<issue>-<slug>` names are invalid. `YYYYMMDD` must be a real calendar date.
 
 `basectl repo configure` creates or updates the active `Base branch naming`
-GitHub ruleset when the repository supports branch-name metadata restrictions.
-It targets all non-default branches and uses a branch-name regular expression,
-so an invalid name is rejected when any tool tries to create or push the remote
-branch. The default branch is excluded and remains protected by the separate
-`Base default branch protection` ruleset. When GitHub rejects repository
-rulesets or the branch-name rule for the repository's current plan or ownership
-context, Base reports that enforcement was skipped and keeps the trusted issue
-branch policy workflow as the fallback instead of claiming the repository is
-fully protected.
+GitHub ruleset, requesting a branch-name regular expression for all non-default
+branches. The default branch is excluded and remains protected by the separate
+`Base default branch protection` ruleset. GitHub documents branch/tag-name
+[metadata restrictions](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#metadata-restrictions)
+as a GitHub Enterprise feature; general repository-ruleset availability on Free
+does not establish support for this particular rule. A successful configuration
+write, `enforcement: active`, or a rules-for-branch response establishes the
+stored configuration, not demonstrated rejection of an invalid ref write.
+When GitHub explicitly rejects repository rulesets or the branch-name rule,
+Base reports that enforcement was skipped and keeps the trusted issue branch
+policy workflow as the fallback. API acceptance alone does not establish that
+the repository is protected at push time.
+
+The [#2569 investigation](https://github.com/basefoundry/base/issues/2569#issuecomment-7630203234)
+reproduced this distinction on 11 December 2026: `basefoundry` reported the Free
+plan, while ruleset `18969101` was active, had no bypass actors, and appeared in
+the rules-for-branch response. The invalid name
+`ci/2569-ruleset-probe-20261211` was nevertheless accepted by `git push`, the
+Git Data REST API, and `gh api`. Git creation and update with a new commit also
+succeeded. Each temporary ref was deleted and its absence verified. For this
+repository/plan, branch-name rejection at push time is therefore unavailable;
+the required PR status below supplies the merge-time gate. Revalidate with an
+explicitly authorized throwaway-ref probe after a plan or capability change
+before claiming synchronous enforcement. Read-only configuration checks are
+not such a probe.
 
 Teams can declare an optional `.github/base-review-policy.yml` with
 `required_approving_reviews` from 0 through 6 and
@@ -456,8 +472,10 @@ absent file preserves the solo-maintainer-compatible default of zero required
 approvals. The command fails closed when a declared policy cannot be validated
 or the effective GitHub settings cannot be read back.
 
-The regular expression can validate shape but cannot look up the referenced
-issue. `.github/workflows/issue-branch-policy.yml` closes that semantic gap. Its
+Where enforced, the regular expression validates shape but cannot look up the
+referenced issue or validate a calendar date.
+`.github/workflows/issue-branch-policy.yml` validates the branch shape, real
+calendar date, and issue/category relationship after a PR exists. Its
 trusted `pull_request_target` job never checks out pull-request code; it reads
 the PR and issue through GitHub APIs, requires exactly one standard issue
 category, compares that label to the branch prefix, and publishes
@@ -493,12 +511,14 @@ unbound requirement without a recent trusted success.
 
 GitHub commit statuses are SHA-scoped rather than pull-request-scoped. The
 workflow therefore aggregates every open pull request sharing a head commit
-and treats any mismatch as a failure for that commit. The branch-name ruleset
-is still the immediate hard boundary for branches created in the repository;
-the status workflow adds asynchronous semantic validation, including for pull
-requests whose branches live in forks that this repository cannot govern. The
-workflow can block merges once its status is required, but it cannot prevent a
-direct branch create or push when the GitHub branch-name ruleset is unavailable.
+and treats any mismatch as a failure for that commit. The status workflow is
+asynchronous and also validates pull requests whose branches live in forks that
+this repository's branch ruleset cannot govern. Once its status is required, it
+blocks nonconforming PRs from merging, but it never prevents a direct branch
+create or push. An available, behaviorally verified branch-name metadata rule
+can additionally reject invalid ref writes in its owning repository; do not
+infer that boundary from the ruleset's presence alone. Local PR preflight is
+tracked separately in [#2570](https://github.com/basefoundry/base/issues/2570).
 
 Before committing or opening a pull request, verify the active branch is not
 `main` and follows the issue-backed branch convention.
