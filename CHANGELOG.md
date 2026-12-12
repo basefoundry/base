@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Measure checkout-only release tooling and Python subprocesses in the coverage
+  report, and enforce a separate release-train checker floor. Document `tools/`
+  as the home for checkout-only release and repository-policy scripts.
+  Breaking / action required: no.
 - Correct branch-name enforcement documentation: configuring an active ruleset
   does not prove push-time rejection; the required Issue Branch Policy status
   gates nonconforming PRs merging into the default branch. No runtime behavior

@@ -514,6 +514,13 @@ Base Python command packages and shared Base integration helpers live under
 `cli/python`. Keep helpers in the owning package; reusable CLI framework
 behavior belongs in the standalone `base-cli` repository.
 
+Checkout-only release and repository-policy tooling may live under `tools/`,
+including `release_train_check.py` and `version_consistency_check.py`. These
+scripts inspect the source checkout for contributors and CI; they are not
+installed Base command packages or shared runtime helpers. Keep their tests
+under `tests/` and include their Python source in the coverage report. The
+release-train checker also has its own coverage floor.
+
 Keep package tests next to the package:
 
 ```text

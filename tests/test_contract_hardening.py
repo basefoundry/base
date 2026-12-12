@@ -108,12 +108,15 @@ def test_python_coverage_policy_is_wired_and_documented() -> None:
 
     assert "pytest-cov==7.1.0" in requirements
     assert "--cov=cli/python" in workflow
+    assert "--cov=tools" in workflow
     assert "--cov-report=term-missing" in workflow
     assert "--cov-report=json:coverage.json" in workflow
     assert "python -m tests.coverage_gate coverage.json" in workflow
     assert "branch = True" in coverage_config
     assert "source =\n    cli/python" in coverage_config
-    assert "cli/python/**/tests/*" in coverage_config
+    assert "\n    tools\n" in coverage_config
+    assert "patch =\n    subprocess" in coverage_config
+    assert "*/cli/python/**/tests/*" in coverage_config
     assert f"{PYTHON_COVERAGE_FLOOR}% statements" in testing_doc
     assert f"{PYTHON_BRANCH_COVERAGE_FLOOR}% branches" in testing_doc
     assert f"{PYTHON_COMBINED_COVERAGE_FLOOR}% combined" in testing_doc

@@ -107,9 +107,11 @@ PYTHONPATH=../base-cli/lib/python:cli/python \
 python -m pytest
 ```
 
-Python CI also enables branch coverage, writes `coverage.json`, and runs
+Python CI measures `cli/python` and checkout-only release tooling in `tools/`,
+including Python subprocess coverage. It writes `coverage.json` and runs
 `python -m tests.coverage_gate coverage.json`. The gate keeps separate 85%
-statement, 76% branch, and 84% combined floors; see
+statement, 76% branch, and 84% combined floors, plus release-train checker
+floors of 72% statements, 57% branches, and 67% combined; see
 [`docs/testing.md`](../docs/testing.md) for the reproducible command and Bash
 coverage policy.
 

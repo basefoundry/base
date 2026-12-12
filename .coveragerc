@@ -1,8 +1,11 @@
 [run]
 branch = True
+patch =
+    subprocess
 source =
     cli/python
+    tools
 omit =
-    cli/python/**/tests/*
-    cli/python/**/__main__.py
-    cli/python/**/__init__.py
+    */cli/python/**/tests/*
+    */cli/python/**/__main__.py
+    */cli/python/**/__init__.py

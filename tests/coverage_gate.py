@@ -14,14 +14,21 @@ METRICS = (
     ("branches", "Branches", "percent_branches_covered", 76.0),
     ("combined", "Combined", "percent_covered", 84.0),
 )
+CHECKER_PATH = "tools/release_train_check.py"
+CHECKER_METRICS = (
+    ("statements", "Statements", "percent_statements_covered", 72.0),
+    ("branches", "Branches", "percent_branches_covered", 57.0),
+    ("combined", "Combined", "percent_covered", 67.0),
+)
+RATCHETS = (("total", METRICS), (CHECKER_PATH, CHECKER_METRICS))
 
 
 class CoverageReportError(ValueError):
     """Raised when a coverage report cannot provide the required metrics."""
 
 
-def load_percentages(report_path: Path) -> dict[str, float]:
-    """Load the separate statement, branch, and combined percentages."""
+def load_percentages(report_path: Path) -> dict[str, dict[str, float]]:
+    """Load required whole-suite and release-train checker percentages."""
     try:
         payload: Any = json.loads(report_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -31,19 +38,30 @@ def load_percentages(report_path: Path) -> dict[str, float]:
     if not isinstance(totals, dict):
         raise CoverageReportError("coverage report is missing numeric totals")
 
-    percentages: dict[str, float] = {}
-    missing: list[str] = []
-    for metric, _label, json_key, _floor in METRICS:
-        value = totals.get(json_key)
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            missing.append(json_key)
-            continue
-        percentages[metric] = float(value)
+    files = payload.get("files")
+    checker = files.get(CHECKER_PATH) if isinstance(files, dict) else None
+    summaries = {
+        "total": totals,
+        CHECKER_PATH: checker.get("summary") if isinstance(checker, dict) else None,
+    }
+    percentages: dict[str, dict[str, float]] = {}
+    for source, metrics in RATCHETS:
+        summary = summaries[source]
+        if not isinstance(summary, dict):
+            raise CoverageReportError(f"coverage report is missing {source} summary")
+        percentages[source] = {}
+        missing: list[str] = []
+        for metric, _label, json_key, _floor in metrics:
+            value = summary.get(json_key)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                missing.append(json_key)
+                continue
+            percentages[source][metric] = float(value)
 
-    if missing:
-        raise CoverageReportError(
-            "coverage report is missing numeric totals: " + ", ".join(missing)
-        )
+        if missing:
+            raise CoverageReportError(
+                f"coverage report is missing numeric {source} metrics: " + ", ".join(missing)
+            )
     return percentages
 
 
@@ -59,12 +77,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     failed: list[str] = []
-    for metric, label, _json_key, floor in METRICS:
-        percentage = percentages[metric]
-        result = "PASS" if percentage >= floor else "FAIL"
-        print(f"{label}: {percentage:.2f}% (minimum {floor:.2f}%) {result}")
-        if percentage < floor:
-            failed.append(metric)
+    for source, metrics in RATCHETS:
+        prefix = "" if source == "total" else f"{source} "
+        for metric, label, _json_key, floor in metrics:
+            percentage = percentages[source][metric]
+            result = "PASS" if percentage >= floor else "FAIL"
+            print(f"{prefix}{label}: {percentage:.2f}% (minimum {floor:.2f}%) {result}")
+            if percentage < floor:
+                failed.append(f"{prefix}{metric}")
 
     if failed:
         print(
