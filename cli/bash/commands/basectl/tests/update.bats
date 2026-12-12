@@ -37,8 +37,11 @@ create_release_collision_fixture() {
             printf 'a[[]1].txt\n' > "$repo/.gitignore"
             printf 'tracked glob match\n' > "$repo/a1.txt"
             ;;
-        whitespace)
+        whitespace|controls)
             filename=$'local note\t"quoted"\nname.txt'
+            if [[ "$scenario" == controls ]]; then
+                filename=$'local \001\002\003\004\005\006\007\010\t\n\013\014\r\016\017\020\021\022\023\024\025\026\027\030\031\032\e\034\035\036\037\177\\café[1].txt'
+            fi
             printf 'local*\n' > "$repo/.gitignore"
             ;;
         unrelated-ignored)
@@ -80,7 +83,7 @@ create_release_collision_fixture() {
             git -C "$repo" rm data/tracked.txt >/dev/null
             ln -s release-target "$repo/data"
             ;;
-        non-ascii|glob|whitespace)
+        non-ascii|glob|whitespace|controls)
             printf 'released content\n' > "$repo/$filename"
             git -C "$repo" --literal-pathspecs add -f -- "$filename"
             ;;
@@ -107,7 +110,7 @@ create_release_collision_fixture() {
     case "$scenario" in
         ancestor) RELEASE_COLLISION_LOCAL_PATH="$repo/cache" ;;
         descendant-file|descendant-symlink) RELEASE_COLLISION_LOCAL_PATH="$repo/data/local.db" ;;
-        non-ascii|glob|whitespace) RELEASE_COLLISION_LOCAL_PATH="$repo/$filename" ;;
+        non-ascii|glob|whitespace|controls) RELEASE_COLLISION_LOCAL_PATH="$repo/$filename" ;;
         unrelated-ignored|unrelated-untracked) RELEASE_COLLISION_LOCAL_PATH="$repo/local-notes.txt" ;;
         unrelated-ignored-descendant|unrelated-untracked-descendant) RELEASE_COLLISION_LOCAL_PATH="$repo/data/local.db" ;;
         symlink-ancestor)
@@ -132,6 +135,7 @@ run_release_collision_update() {
         BASE_TEST_RELEASE_REPO="$TEST_TMPDIR/repo" \
         BASE_TEST_SETUP_LOG="$TEST_TMPDIR/setup.log" \
         BASE_TEST_GIT_PROBE_FAILURE="${BASE_TEST_GIT_PROBE_FAILURE:-}" \
+        BASE_TEST_GIT_PATHSPEC_MODE="${BASE_TEST_GIT_PATHSPEC_MODE:-}" \
         bash -c '
             source "$BASE_HOME/base_init.sh"
             source "$BASE_HOME/cli/bash/commands/basectl/subcommands/update.sh"
@@ -150,13 +154,23 @@ run_release_collision_update() {
                 esac
                 command git "$@"
             }
-            base_update_subcommand_main --release v1.11.0
+            if [[ -n "$BASE_TEST_GIT_PATHSPEC_MODE" ]]; then
+                export "$BASE_TEST_GIT_PATHSPEC_MODE=1"
+            fi
+            update_status=0
+            base_update_subcommand_main --release v1.11.0 || update_status=$?
+            if [[ -n "$BASE_TEST_GIT_PATHSPEC_MODE" ]]; then
+                [[ "${!BASE_TEST_GIT_PATHSPEC_MODE}" == 1 ]] || exit 99
+            fi
+            exit "$update_status"
         '
 }
 
 assert_release_collision_refused() {
-    assert_status 1
-    [[ "$output" == *"Untracked or ignored local path"* ]]
+    local expected_path="$1"
+
+    assert_status 1 || return 1
+    [[ "$output" == *"Untracked or ignored local path '$expected_path' overlaps"* ]] || return 1
     [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.10.5 ]
     [ ! -e "$TEST_TMPDIR/setup.log" ]
     if [[ -n "$RELEASE_COLLISION_LOCAL_PATH" ]]; then
@@ -165,49 +179,100 @@ assert_release_collision_refused() {
     fi
 }
 
+run_release_collision_guard() {
+    mkdir -p "$TEST_TMPDIR/guard-tmp"
+    run env \
+        HOME="$TEST_HOME" \
+        TMPDIR="$TEST_TMPDIR/guard-tmp" \
+        BASE_HOME="$BASE_REPO_ROOT" \
+        BASE_TEST_RELEASE_REPO="$TEST_TMPDIR/repo" \
+        BASE_TEST_GIT_PROBE_FAILURE="${BASE_TEST_GIT_PROBE_FAILURE:-}" \
+        BASE_TEST_TEMP_FAILURE="${BASE_TEST_TEMP_FAILURE:-}" \
+        bash -c '
+            source "$BASE_HOME/base_init.sh"
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/update.sh"
+            git() {
+                case "$BASE_TEST_GIT_PROBE_FAILURE:$*" in
+                    diff:*" diff --name-only "*|tracked:*" ls-files -z --error-unmatch "*|descendants:*" ls-files --others -z "*)
+                        return 73
+                        ;;
+                esac
+                command git "$@"
+            }
+            mktemp() {
+                if [[ -n "$BASE_TEST_TEMP_FAILURE" && "$*" == *"$BASE_TEST_TEMP_FAILURE."* ]]; then
+                    return 73
+                fi
+                command mktemp "$@"
+            }
+            guard_status=0
+            base_update_release_untracked_files_safe "$BASE_TEST_RELEASE_REPO" v1.10.5 v1.11.0 v1.11.0 || guard_status=$?
+            printf "debug_trap=%s\n" "$(trap -p DEBUG)"
+            shopt -s nullglob
+            remaining=("$TMPDIR"/base-update-release-*)
+            printf "remaining_temp_files=%s\n" "${#remaining[@]}"
+            exit "$guard_status"
+        '
+}
+
+assert_release_guard_clean() {
+    if [[ "$output" != *$'debug_trap=\n'* || "$output" != *'remaining_temp_files=0'* ]]; then
+        printf '%s\n' "$output" >&3
+        return 1
+    fi
+    local -a remaining
+    shopt -s nullglob
+    remaining=("$TEST_TMPDIR/guard-tmp"/base-update-release-*)
+    [ "${#remaining[@]}" -eq 0 ]
+}
+
 @test "release update preserves an ignored ancestor file" {
     create_release_collision_fixture ancestor
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'cache'
 }
 
 @test "release update preserves ignored descendants when a tracked directory becomes a file" {
     create_release_collision_fixture descendant-file
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'data/local.db'
     [ -d "$TEST_TMPDIR/repo/data" ]
 }
 
 @test "release update preserves ignored descendants when a tracked directory becomes a symlink" {
     create_release_collision_fixture descendant-symlink
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'data/local.db'
     [ ! -L "$TEST_TMPDIR/repo/data" ]
 }
 
 @test "release update preserves an ignored non-ASCII filename" {
     create_release_collision_fixture non-ascii
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'café.txt'
 }
 
 @test "release update preserves an ignored glob-character filename" {
     create_release_collision_fixture glob
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'a[1].txt'
     [ "$(cat "$TEST_TMPDIR/repo/a1.txt")" = 'tracked glob match' ]
 }
 
 @test "release update preserves an ignored whitespace filename" {
     create_release_collision_fixture whitespace
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'local note\t"quoted"\nname.txt'
+    local refusal_line
+    refusal_line="$(printf '%s\n' "$output" | sed -n '/Untracked or ignored local path/p')"
+    [[ "$refusal_line" == *"Move or save it before retrying." ]]
+    [[ "$refusal_line" != *$'\t'* ]]
 }
 
 @test "release update refuses an ignored symlink ancestor" {
     create_release_collision_fixture symlink-ancestor
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'cache'
     [ -L "$TEST_TMPDIR/repo/cache" ]
     [ "$(readlink "$TEST_TMPDIR/repo/cache")" = "$TEST_TMPDIR/outside" ]
 }
@@ -215,7 +280,7 @@ assert_release_collision_refused() {
 @test "release update refuses an ignored dangling symlink ancestor" {
     create_release_collision_fixture dangling-ancestor
     run_release_collision_update
-    assert_release_collision_refused
+    assert_release_collision_refused 'cache'
     [ -L "$TEST_TMPDIR/repo/cache" ]
     [ "$(readlink "$TEST_TMPDIR/repo/cache")" = "$TEST_TMPDIR/missing" ]
 }
@@ -279,6 +344,153 @@ assert_release_collision_refused() {
     done
 }
 
+
+
+@test "release collision assertions reject a refusal naming the wrong path" {
+    create_release_collision_fixture ancestor
+    run_release_collision_update
+    local output="${output//\'cache\'/\'wrong-path\'}"
+    if (assert_release_collision_refused cache); then
+        printf 'collision assertion accepted the wrong path\n' >&3
+        return 1
+    fi
+}
+
+@test "release update escapes every C0 and DEL character while preserving printable filename bytes" {
+    create_release_collision_fixture controls
+    run_release_collision_update
+    assert_release_collision_refused 'local \x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\e\x1c\x1d\x1e\x1f\x7f\café[1].txt'
+}
+
+@test "release update keeps unrelated ignored files with GIT_GLOB_PATHSPECS" {
+    create_release_collision_fixture unrelated-ignored
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_GLOB_PATHSPECS run_release_collision_update
+    assert_status 0
+    [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+    [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+    [ -f "$TEST_TMPDIR/setup.log" ]
+}
+
+@test "release update refuses literal glob collisions with GIT_GLOB_PATHSPECS" {
+    create_release_collision_fixture glob
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_GLOB_PATHSPECS run_release_collision_update
+    assert_release_collision_refused 'a[1].txt'
+    [ "$(cat "$TEST_TMPDIR/repo/a1.txt")" = 'tracked glob match' ]
+}
+
+@test "release update inspects descendants literally with GIT_GLOB_PATHSPECS" {
+    create_release_collision_fixture descendant-file
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_GLOB_PATHSPECS run_release_collision_update
+    assert_release_collision_refused 'data/local.db'
+}
+
+@test "release update keeps unrelated ignored files with GIT_ICASE_PATHSPECS" {
+    create_release_collision_fixture unrelated-ignored
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_ICASE_PATHSPECS run_release_collision_update
+    assert_status 0
+    [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+    [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+    [ -f "$TEST_TMPDIR/setup.log" ]
+}
+
+@test "release update refuses literal glob collisions with GIT_ICASE_PATHSPECS" {
+    create_release_collision_fixture glob
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_ICASE_PATHSPECS run_release_collision_update
+    assert_release_collision_refused 'a[1].txt'
+    [ "$(cat "$TEST_TMPDIR/repo/a1.txt")" = 'tracked glob match' ]
+}
+
+@test "release update inspects descendants literally with GIT_ICASE_PATHSPECS" {
+    create_release_collision_fixture descendant-file
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_ICASE_PATHSPECS run_release_collision_update
+    assert_release_collision_refused 'data/local.db'
+}
+
+@test "release update keeps unrelated ignored files with GIT_NOGLOB_PATHSPECS" {
+    create_release_collision_fixture unrelated-ignored
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_NOGLOB_PATHSPECS run_release_collision_update
+    assert_status 0
+    [ "$(git -C "$TEST_TMPDIR/repo" describe --tags --exact-match HEAD)" = v1.11.0 ]
+    [ "$(cat "$RELEASE_COLLISION_LOCAL_PATH")" = 'local content' ]
+    [ -f "$TEST_TMPDIR/setup.log" ]
+}
+
+@test "release update refuses literal glob collisions with GIT_NOGLOB_PATHSPECS" {
+    create_release_collision_fixture glob
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_NOGLOB_PATHSPECS run_release_collision_update
+    assert_release_collision_refused 'a[1].txt'
+    [ "$(cat "$TEST_TMPDIR/repo/a1.txt")" = 'tracked glob match' ]
+}
+
+@test "release update inspects descendants literally with GIT_NOGLOB_PATHSPECS" {
+    create_release_collision_fixture descendant-file
+    BASE_TEST_GIT_PATHSPEC_MODE=GIT_NOGLOB_PATHSPECS run_release_collision_update
+    assert_release_collision_refused 'data/local.db'
+}
+
+@test "release guard leaves no temporary files or DEBUG trap after success" {
+    create_release_collision_fixture unrelated-ignored
+    run_release_collision_guard
+    assert_status 0
+    assert_release_guard_clean
+}
+
+@test "release guard leaves no temporary files or DEBUG trap after refusal" {
+    create_release_collision_fixture ancestor
+    run_release_collision_guard
+    assert_status 1
+    assert_release_guard_clean
+}
+
+@test "release guard leaves no temporary files or DEBUG trap after failed Git probes" {
+    local probe
+    for probe in diff tracked descendants; do
+        create_release_collision_fixture descendant-file
+        BASE_TEST_GIT_PROBE_FAILURE="$probe" run_release_collision_guard
+        assert_status 1
+        [[ "$output" == *"Could not inspect"* ]]
+        assert_release_guard_clean
+        rm -rf "$TEST_TMPDIR/repo" "$TEST_TMPDIR/remote.git"
+    done
+}
+
+@test "release guard cleans up when either temporary file cannot be created" {
+    local prefix
+    create_release_collision_fixture unrelated-ignored
+    for prefix in base-update-release-paths base-update-release-local-paths; do
+        BASE_TEST_TEMP_FAILURE="$prefix" run_release_collision_guard
+        assert_status 1
+        assert_release_guard_clean
+    done
+}
+
+@test "release inspection errors escape control characters in tracked paths and directories" {
+    run env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" bash -c '
+        source "$BASE_HOME/base_init.sh"
+        source "$BASE_HOME/cli/bash/commands/basectl/subcommands/update.sh"
+        path=$'"'"'café\\note\t\n\e.txt'"'"'
+        git() { return 73; }
+        base_update_release_path_is_tracked "$TMPDIR" "$path"
+    '
+    assert_status 2
+    [[ "$output" == *"Could not inspect tracked path 'café\note\t\n\e.txt';"* ]]
+    [[ "$output" != *$'\n'* ]]
+
+    mkdir "$TEST_TMPDIR/"$'café\\note\t\n\e.txt'
+    run env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" BASE_TEST_RELEASE_REPO="$TEST_TMPDIR" bash -c '
+        source "$BASE_HOME/base_init.sh"
+        source "$BASE_HOME/cli/bash/commands/basectl/subcommands/update.sh"
+        path=$'"'"'café\\note\t\n\e.txt'"'"'
+        git() {
+            [[ "$*" == *" ls-files --others "* ]] && return 73
+            return 0
+        }
+        base_update_release_local_path_safe "$BASE_TEST_RELEASE_REPO" "$path" v1.11.0 "$BASE_TEST_RELEASE_REPO/probe"
+    '
+    assert_status 2
+    [[ "$output" == *"Could not inspect local content under 'café\note\t\n\e.txt';"* ]]
+    [[ "$output" != *$'\n'* ]]
+}
 
 @test "basectl update prints help" {
     run_basectl update --help
