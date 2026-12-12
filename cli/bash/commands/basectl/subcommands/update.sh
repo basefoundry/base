@@ -592,7 +592,11 @@ base_update_release_tracked_worktree_clean() {
 base_update_release_path_is_tracked() {
     local repo="$1" path="$2" status
 
-    git -C "$repo" --literal-pathspecs ls-files -z --error-unmatch -- "$path" >/dev/null 2>&1
+    # Isolate caller pathspec modes without bypassing shell-function Git stubs.
+    (
+        unset GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
+        git -C "$repo" --literal-pathspecs ls-files -z --error-unmatch -- "$path" >/dev/null 2>&1
+    )
     status=$?
     if ((status == 0 || status == 1)); then
         return "$status"
@@ -642,7 +646,10 @@ base_update_release_local_path_safe() {
     if [[ -d "$repo/$path" && ! -L "$repo/$path" ]]; then
         # With no exclude rules, --others includes ignored and untracked
         # descendants. A directory replaced by a file/symlink must retain none.
-        if ! git -C "$repo" --literal-pathspecs ls-files --others -z -- "$path" > "$probe_file"; then
+        if ! (
+            unset GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
+            git -C "$repo" --literal-pathspecs ls-files --others -z -- "$path" > "$probe_file"
+        ); then
             base_std_log_error "Could not inspect local content under '$path'; no checkout or environment changes were made."
             return 2
         fi
