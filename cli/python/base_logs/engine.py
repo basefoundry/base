@@ -40,6 +40,8 @@ LOG_SECRET_ASSIGNMENT_RE = re.compile(
     re.IGNORECASE,
 )
 SECRET_KEY_RE = re.compile(r"token|password|secret|api[-_]?key|authorization", re.IGNORECASE)
+# The tail buffer keeps one extra line to detect truncation.
+MAX_TAIL_LINES = sys.maxsize - 1
 
 app = base_cli_app(name="base_logs", log_to_file=False)
 
@@ -151,6 +153,8 @@ def run(
         normalize_command_filters(command_filter)
         limit_value = parse_positive_int("--limit", limit)
         line_count = parse_positive_int("--lines", lines)
+        if action == "last-failed" and line_count > MAX_TAIL_LINES:
+            raise ValueError(f"Option '--lines' must be at most {MAX_TAIL_LINES} for 'last-failed'.")
         normalized_format = normalize_logs_format(output_format)
     except ValueError as exc:
         ctx.log.error(str(exc))
