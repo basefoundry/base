@@ -589,6 +589,26 @@ base_update_release_tracked_worktree_clean() {
     [[ -z "$(git -C "$repo" status --porcelain --untracked-files=no --ignore-submodules=none)" ]]
 }
 
+base_update_release_display_path() {
+    local path="$1" display_path="" char index
+    local LC_ALL=C
+
+    # Escape only control bytes; preserve printable bytes, including UTF-8,
+    # glob characters and literal backslashes, exactly as supplied.
+    for ((index = 0; index < ${#path}; index++)); do
+        char="${path:index:1}"
+        case "$char" in
+            $'\t') char='\t' ;;
+            $'\n') char='\n' ;;
+            $'\r') char='\r' ;;
+            $'\e') char='\e' ;;
+            [[:cntrl:]]) printf -v char '\\x%02x' "'$char" ;;
+        esac
+        display_path+="$char"
+    done
+    printf '%s' "$display_path"
+}
+
 base_update_release_path_is_tracked() {
     local repo="$1" path="$2" status
 
@@ -601,6 +621,7 @@ base_update_release_path_is_tracked() {
     if ((status == 0 || status == 1)); then
         return "$status"
     fi
+    path="$(base_update_release_display_path "$path")"
     base_std_log_error "Could not inspect tracked path '$path'; no checkout or environment changes were made."
     return 2
 }
@@ -608,6 +629,7 @@ base_update_release_path_is_tracked() {
 base_update_release_collision_error() {
     local path="$1" target_tag="$2"
 
+    path="$(base_update_release_display_path "$path")"
     base_std_log_error "Untracked or ignored local path '$path' overlaps files changed by target release '$target_tag'; no checkout or environment changes were made. Move or save it before retrying."
     return 1
 }
@@ -650,6 +672,7 @@ base_update_release_local_path_safe() {
             unset GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
             git -C "$repo" --literal-pathspecs ls-files --others -z -- "$path" > "$probe_file"
         ); then
+            path="$(base_update_release_display_path "$path")"
             base_std_log_error "Could not inspect local content under '$path'; no checkout or environment changes were made."
             return 2
         fi
