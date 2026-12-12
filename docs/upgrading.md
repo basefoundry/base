@@ -110,7 +110,13 @@ A different target must be a later stable version; it does not follow `main`,
 accept prerelease tags, or provide an automatic downgrade. Apply verifies the
 target tag's commit against `origin`, refuses a conflicting local tag, fetches
 the target when necessary, and refuses untracked or ignored paths overlapping
-files changed by the target release. Unrelated local files are preserved.
+files changed by the target release. This includes a local file or symlink
+blocking a new directory, and local content beneath a tracked directory that
+the release replaces with a file or symlink. Filenames are checked literally,
+including spaces, newlines, non-ASCII characters and glob characters. Move or
+save the reported local content before retrying; the refusal leaves HEAD and
+local content unchanged and does not run setup. Unrelated local files are
+preserved.
 
 The dry run queries the remote tag without fetching, changing refs, or running
 setup. The real upgrade performs the additional local-path collision check.

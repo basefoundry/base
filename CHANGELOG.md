@@ -62,6 +62,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Prevent source-release upgrades from overwriting ignored local files,
+  including ancestor and descendant collisions and filenames with non-ASCII,
+  whitespace or glob characters. Preserve unrelated local content and refuse
+  before checkout or setup when path inspection fails. Breaking / action
+  required: no.
+
 - Preserve post-merge, reused/fork-name and post-close branch tips during branch
   and worktree prune unless coverage is verified. Compare local refs and remote
   leases against the inspected OID; preserve candidates when verification is
