@@ -668,8 +668,13 @@ base_update_release_untracked_files_safe() {
     local target_tag="$4"
     local path changed_paths_file probe_file status=0
 
-    base_std_make_temp_file changed_paths_file base-update-release-paths || return 1
-    base_std_make_temp_file probe_file base-update-release-local-paths || return 1
+    # Own these short-lived files here so cleanup registration does not leave
+    # a DEBUG trap running throughout the rest of the update process.
+    base_std_make_temp_file --keep changed_paths_file base-update-release-paths || return 1
+    if ! base_std_make_temp_file --keep probe_file base-update-release-local-paths; then
+        rm -f -- "$changed_paths_file"
+        return 1
+    fi
     if ! git -C "$repo" diff --name-only -z --no-renames "$previous_commit" "$target_commit" -- > "$changed_paths_file"; then
         base_std_log_error "Could not inspect changed release paths; no checkout or environment changes were made."
         rm -f -- "$changed_paths_file" "$probe_file"
