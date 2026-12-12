@@ -92,6 +92,256 @@ def args(direction: str, *, write: bool = False, export_path: Path | None = None
     )
 
 
+def copy_ops_with_readback(items, events, refresh):
+    ops = copy_ops(items, events)
+    fetch_count = 0
+
+    def fetch_items(_project_id):
+        nonlocal fetch_count
+        fetch_count += 1
+        return tuple(items if fetch_count == 1 else refresh(items))
+
+    return replace(ops, fetch_project_issue_items=fetch_items)
+
+
+def migration_item(direction, *, current=False):
+    return project_item(
+        project_values={"Legacy priority": "P1", "Legacy size": "S"}
+        if current or direction == "project-to-issue" else {},
+        issue_values={"Priority": "High", "Effort": "Small"}
+        if current or direction == "issue-to-project" else {},
+    )
+
+
+def test_copy_does_not_verify_success_when_written_item_disappears(tmp_path, capsys):
+    events = []
+    ops = copy_ops_with_readback([migration_item("project-to-issue")], events, lambda _items: [])
+
+    status = run_copy(args("project-to-issue", write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Items scanned: 1" in output
+    assert "Items read back: 0" in output
+    assert "Values written: 2" in output
+    assert "Unverifiable writes: 2" in output
+    assert "basefoundry/base#42 Priority: expected 'High'" in output
+    assert "basefoundry/base#42 Effort: expected 'Small'" in output
+    assert "item missing from readback" in output
+    assert "Drift items: 1" in output
+    assert "left population" in output
+    assert "Readback verified" not in output
+    assert len(events) == 1
+
+
+def test_issue_to_project_copy_rejects_disappearing_item(tmp_path, capsys):
+    events = []
+    ops = copy_ops_with_readback([migration_item("issue-to-project")], events, lambda _items: [])
+
+    status = run_copy(args("issue-to-project", write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Unverifiable writes: 2" in output
+    assert "basefoundry/base#42 Legacy priority: expected 'P1'" in output
+    assert "basefoundry/base#42 Legacy size: expected 'S'" in output
+    assert "Readback verified" not in output
+    assert len(events) == 2
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+@pytest.mark.parametrize("missing", [False, True])
+def test_copy_rejects_mismatched_readback_on_present_item(direction, missing, tmp_path, capsys):
+    events = []
+    field = "Priority" if direction == "project-to-issue" else "Legacy priority"
+
+    def refresh(items):
+        target = items[0].issue_values if direction == "project-to-issue" else items[0].project_values
+        if missing:
+            target.pop(field)
+        else:
+            target[field] = "Low" if direction == "project-to-issue" else "P3"
+        return items
+
+    ops = copy_ops_with_readback([migration_item(direction)], events, refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert f"basefoundry/base#42 {field}: expected" in output
+    assert f"Unverifiable writes: {int(missing)}" in output
+    assert f"Readback mismatches: {int(not missing)}" in output
+    assert "Drift items: 1" in output
+    assert "pending changes" in output
+    assert "Readback verified" not in output
+    assert len(events) == (1 if direction == "project-to-issue" else 2)
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+def test_copy_uses_target_identity_for_readback(direction, tmp_path, capsys):
+    def refresh(items):
+        # Keeping the other identity must not certify the original write.
+        return [replace(items[0], **({"issue_id": "issue-2"} if direction == "project-to-issue"
+                                    else {"item_id": "item-2"}))]
+
+    ops = copy_ops_with_readback([migration_item(direction)], [], refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Unverifiable writes: 2" in output
+    assert "Drift items: 2" in output
+    assert "joined population" in output
+    assert "left population" in output
+    assert "Readback verified" not in output
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+def test_copy_checks_population_separately_from_write_target_identity(direction, tmp_path, capsys):
+    def refresh(items):
+        return [replace(items[0], **({"item_id": "item-2"} if direction == "project-to-issue"
+                                    else {"issue_id": "issue-2"}))]
+
+    ops = copy_ops_with_readback([migration_item(direction)], [], refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Unverifiable writes: 0" in output
+    assert "Readback mismatches: 0" in output
+    assert "Drift items: 2" in output
+    assert "joined population" in output
+    assert "left population" in output
+    assert "Readback verified" not in output
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+@pytest.mark.parametrize("source_change", ["different", "cleared", "equivalent", "unmapped"])
+def test_copy_keeps_original_write_expectations_after_source_change(
+    direction, source_change, tmp_path, capsys,
+):
+    def refresh(items):
+        item = items[0]
+        source = item.project_values if direction == "project-to-issue" else item.issue_values
+        source_field = "Legacy priority" if direction == "project-to-issue" else "Priority"
+        if source_change == "cleared":
+            source.pop(source_field)
+        elif source_change == "equivalent":
+            source[source_field] = "High" if direction == "project-to-issue" else "P1"
+        elif source_change == "unmapped":
+            source[source_field] = "unknown priority"
+        else:
+            source[source_field] = "P2" if direction == "project-to-issue" else "Medium"
+            target = item.issue_values if direction == "project-to-issue" else item.project_values
+            target["Priority" if direction == "project-to-issue" else "Legacy priority"] = (
+                "Medium" if direction == "project-to-issue" else "P2"
+            )
+        return items
+
+    events = []
+    ops = copy_ops_with_readback([migration_item(direction)], events, refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Drift items: 1" in output
+    assert "source changed" in output
+    if source_change == "different":
+        expected = "High" if direction == "project-to-issue" else "P1"
+        assert f"expected {expected!r}" in output
+        assert "Readback mismatches: 1" in output
+    if source_change == "unmapped":
+        assert "cannot re-plan" in output
+        assert "unknown priority" in output
+    assert "Readback verified" not in output
+    assert len(events) == (1 if direction == "project-to-issue" else 2)
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+@pytest.mark.parametrize("current", [False, True])
+def test_copy_reports_joined_item_as_drift(direction, current, tmp_path, capsys):
+    def refresh(items):
+        return [*items, replace(migration_item(direction, current=current),
+                                item_id="item-2", issue_id="issue-2", number=43)]
+
+    events = []
+    ops = copy_ops_with_readback([migration_item(direction)], events, refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Items scanned: 1" in output
+    assert "Items read back: 2" in output
+    assert "Drift items: 1" in output
+    assert "basefoundry/base#43" in output
+    assert "joined population" in output
+    if not current:
+        assert "pending changes" in output
+    assert "Readback verified" not in output
+    assert len(events) == (1 if direction == "project-to-issue" else 2)
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+@pytest.mark.parametrize("change", ["source", "cleared", "departed", "target"])
+def test_copy_reports_unwritten_item_source_change_as_drift(direction, change, tmp_path, capsys):
+    def refresh(items):
+        if change == "departed":
+            return []
+        if change == "target":
+            target = items[0].issue_values if direction == "project-to-issue" else items[0].project_values
+            target.clear()
+            return items
+        source = items[0].project_values if direction == "project-to-issue" else items[0].issue_values
+        field = "Legacy priority" if direction == "project-to-issue" else "Priority"
+        if change == "cleared":
+            source.pop(field)
+        else:
+            source[field] = "P2" if direction == "project-to-issue" else "Medium"
+        return items
+
+    events = []
+    ops = copy_ops_with_readback([migration_item(direction, current=True)], events, refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Drift items: 1" in output
+    reason = {"departed": "left population", "target": "pending changes"}.get(change, "source changed")
+    assert reason in output
+    assert "Unverifiable writes: 0" in output
+    assert "Readback verified" not in output
+    assert not events
+
+
+@pytest.mark.parametrize("direction", ["project-to-issue", "issue-to-project"])
+def test_copy_reports_original_readback_unverifiable_and_drift_counts(direction, tmp_path, capsys):
+    original = [migration_item(direction), replace(migration_item(direction, current=True),
+                                                 item_id="item-2", issue_id="issue-2", number=43)]
+
+    def refresh(items):
+        target = items[0].issue_values if direction == "project-to-issue" else items[0].project_values
+        target.pop("Priority" if direction == "project-to-issue" else "Legacy priority")
+        target["Effort" if direction == "project-to-issue" else "Legacy size"] = (
+            "Large" if direction == "project-to-issue" else "L"
+        )
+        return items[:1]
+
+    events = []
+    ops = copy_ops_with_readback(original, events, refresh)
+    status = run_copy(args(direction, write=True, export_path=tmp_path / "before.json"), ops)
+
+    output = capsys.readouterr().out
+    assert status == base_cli.ExitCode.FAILURE
+    assert "Items scanned: 2" in output
+    assert "Items read back: 1" in output
+    assert "Values written: 2" in output
+    assert "Unverifiable writes: 1" in output
+    assert "Readback mismatches: 1" in output
+    assert "Drift items: 2" in output
+    assert ("Effort: Large=1" if direction == "project-to-issue" else "Legacy size: L=1") in output
+    assert len(events) == (1 if direction == "project-to-issue" else 2)
+
+
 def test_fetch_project_issue_items_uses_issue_field_query(monkeypatch: pytest.MonkeyPatch) -> None:
     response = {
         "data": {

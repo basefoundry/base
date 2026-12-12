@@ -290,7 +290,21 @@ daily project loop commands from the local checkout.
 | `basectl gh project views` | Preview Base's four standard Project views by default. `--write` creates missing views and issue fields and updates layout, filter and columns in place; grouping, board-column and sort drift remains deferred. Add `--write --recreate --journal <path>` to apply those settings with a resumable, append-only journal; recreation changes the view URL. `--recreate` without `--write` only previews the recreation steps. | `--project <title>`, `--owner <login>`, `--config <path>`, `--write`, `--recreate`, `--journal <path>` |
 | `basectl gh project configure` | Create or repair Base-managed Project metadata. | `--project <title>`, `--owner <login>`, `--repo <owner/name>`, `--schema base-project`, `--config <path>`, `--copy-fields-from <title>`, `--replace-project`, `--initiative-option <name>`, `--dry-run` |
 | `basectl gh project issue set-fields <number>` | Add an issue to the Project if needed and update metadata fields from the configured source. Priority/Effort use issue fields in `issue_fields` mode and standard Project fields in `project_fields` rollback mode, falling back to retired Legacy fields only when a standard field is absent; Risk tier and dates require a configured source. `--no-defaults` suppresses repository defaults while keeping explicitly requested values. | `--project <title>`, `--repo <owner/name>`, `--owner <login>`, `--config <path>`, `--no-defaults`, `--allow-cross-repo`, `--status <name>`, `--priority <name>`, `--area <name>`, `--initiative <name>`, `--size <T\|S\|M\|L>`, `--effort <name>`, `--risk-tier <name>`, `--start-date <date>`, `--target-date <date>`, `--dry-run` |
-| `basectl gh project issue copy-fields` | Dry-run a mapping between legacy Project Priority/Size and issue-field Priority/Effort. `--write` applies only differences and requires `--export <path>`; the before-state export is created without overwriting an existing file, then values are read back and mismatch counts are reported. | `--project <title>`, `--owner <login>`, `--direction <project-to-issue\|issue-to-project>`, `--write`, `--export <path>` |
+| `basectl gh project issue copy-fields` | Dry-run a mapping between legacy Project Priority/Size and issue-field Priority/Effort. `--write` applies only differences and requires a new `--export <path>` before-state file, then verifies original write expectations and checks refreshed population/source drift. | `--project <title>`, `--owner <login>`, `--direction <project-to-issue\|issue-to-project>`, `--write`, `--export <path>` |
+
+For `copy-fields`, `Items scanned` counts the original plan population. In write
+mode, `Items read back` counts the refreshed population, and `Per-value counts`
+reports its actual target values. In dry run, per-value counts show the planned
+target values. `Readback mismatches` counts attempted field writes with known
+values that differ from their original expectations; `Unverifiable writes`
+counts attempted field writes whose target item or field is missing from
+readback. `Drift items` counts distinct items that joined or left the Project
+population, changed source values, or still need changes under the refreshed
+plan. An item with several drift reasons counts once. Both copy directions
+exit 1 for any mismatch, unverifiable write, or drift, without verified-success
+wording or compensating writes. Keep the export and investigate before cutover;
+after resolving the cause, resume with a new export path. A rerun writes only
+values that differ.
 
 `project doctor` and `project configure` print the config used, or why they use
 no config. Explicit `--config` wins. Otherwise they discover the checkout root's

@@ -265,6 +265,19 @@ evidence. Start date is optional; start work with `basectl gh issue start` befor
 any PR so an empty date is filled. The one-time closed-issue fallback and its
 Not planned/Duplicate metric exclusion are in DESIGN §10.2; later closures get
 no Start date backfill.
+
+`basectl gh project issue copy-fields` previews the Priority/Effort migration
+in either direction. Applying it requires `--write --export <new-path>` to
+preserve the before-state without overwriting an existing export. Readback
+checks every attempted write against its original target identity and expected
+value, then re-plans the refreshed population. Missing items or target fields,
+known value mismatches, joined/departed items, changed source values and pending
+changes cause exit 1. Verification makes no compensating writes. Keep the
+export and investigate any incomplete verification or drift before cutover or
+rollback; after resolving the cause, rerun with a new export path to copy only
+remaining differences. See the [command reference](command-reference.md#repository-and-github-workflow)
+for count meanings.
+
 When GraphQL quota or transport pressure is classified, `project doctor` and
 `project issue set-fields` recover through the REST Projects API. REST recovery
 resolves the exact owner and Project, handles duplicate or delayed item

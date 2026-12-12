@@ -31,6 +31,18 @@ class CopyWriteProgress:
 
 
 @dataclass
+class CopyReadback:
+    items: tuple[ProjectIssueData, ...]
+    mismatches: list[tuple[ProjectIssueData, str, str, str]] = dataclass_field(default_factory=list)
+    unverifiable: list[tuple[ProjectIssueData, str, str, str]] = dataclass_field(default_factory=list)
+    drift: list[tuple[ProjectIssueData, list[str]]] = dataclass_field(default_factory=list)
+
+    @property
+    def failed(self) -> bool:
+        return bool(self.mismatches or self.unverifiable or self.drift)
+
+
+@dataclass
 class CopyWriter:
     ops: ProjectOperations
     pause: Callable[[float], None]
@@ -84,7 +96,7 @@ def copy_issue_fields_command(
         plan = make_copy_plan(items, fields, direction, project_title=project.title)
     except ValueError as exc:
         raise ops.ProjectUsageError(str(exc)) from exc
-    changed_items = [row for row in plan if row["changes"]]
+    readback = None
     if args.write:
         if not args.export_path:
             raise ops.ProjectUsageError("--write requires --export <path> for the before-state snapshot.")
@@ -92,44 +104,128 @@ def copy_issue_fields_command(
             write_before_state(Path(args.export_path), project, direction, items)
         except OSError as exc:
             raise ops.ProjectUsageError(f"Could not write before-state export '{args.export_path}': {exc}.") from exc
-        plan, values_written = write_copy_plan(
+        readback, values_written = write_copy_plan(
             project,
             fields,
-            changed_items,
+            plan,
             direction,
             CopyWriter(ops, pause),
         )
     else:
         values_written = 0
 
-    report(plan, direction, dry_run=not args.write, values_written=values_written)
-    has_write_mismatch = any(row["mismatches"] for row in plan) and args.write
-    return base_cli.ExitCode.FAILURE if has_write_mismatch else base_cli.ExitCode.SUCCESS
+    report(plan, direction, dry_run=not args.write, values_written=values_written, readback=readback)
+    return base_cli.ExitCode.FAILURE if readback is not None and readback.failed else base_cli.ExitCode.SUCCESS
 
 
 def write_copy_plan(
     project: Any,
     fields: tuple[ProjectField, ...],
-    changed_items: list[dict[str, Any]],
+    plan: list[dict[str, Any]],
     direction: str,
     writer: CopyWriter,
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[CopyReadback, int]:
     try:
-        for row in changed_items:
+        for row in plan:
+            if not row["changes"]:
+                continue
             item = row["item"]
             if direction == "project-to-issue":
                 writer.write_issue_fields(row, item)
             else:
                 writer.write_project_fields(row, project.project_id, item)
         refreshed_items = writer.ops.fetch_project_issue_items(project.project_id)
-        plan = make_copy_plan(refreshed_items, fields, direction, project_title=project.title)
+        readback = verify_copy_plan(plan, refreshed_items, fields, direction, project_title=project.title)
     except ValueError as exc:
         report_copy_failure(writer.progress.values_written)
         raise writer.ops.ProjectUsageError(str(exc)) from exc
     except Exception:
         report_copy_failure(writer.progress.values_written)
         raise
-    return plan, writer.progress.values_written
+    return readback, writer.progress.values_written
+
+
+def copy_item_identity(item: ProjectIssueData, direction: str) -> str:
+    return item.issue_id if direction == "project-to-issue" else item.item_id
+
+
+def target_values(item: ProjectIssueData, direction: str) -> dict[str, str]:
+    return item.issue_values if direction == "project-to-issue" else item.project_values
+
+
+def source_values(
+    item: ProjectIssueData, direction: str, priority_field: str, size_field: str,
+) -> dict[str, str]:
+    if direction == "project-to-issue":
+        return {
+            "Priority": item.project_values.get(priority_field, ""),
+            "Effort": item.project_values.get(size_field, ""),
+        }
+    return {
+        "Priority": item.issue_values.get("Priority", ""),
+        "Effort": item.issue_values.get("Effort", ""),
+    }
+
+
+def verify_attempted_writes(
+    plan: list[dict[str, Any]],
+    items: tuple[ProjectIssueData, ...],
+    direction: str,
+) -> CopyReadback:
+    readback = CopyReadback(items)
+    refreshed = {copy_item_identity(item, direction): item for item in items}
+
+    # Verify only the attempted fields, against the values captured before writes.
+    for row in plan:
+        item = row["item"]
+        current = refreshed.get(copy_item_identity(item, direction))
+        actual = target_values(current, direction) if current is not None else {}
+        written_fields = (row["changes"] if direction == "project-to-issue"
+                          else [update.field_name for update in row["changes"]])
+        for name in written_fields:
+            expected = row["expected"][name]
+            if current is None or name not in actual:
+                reason = "item missing from readback" if current is None else "field missing from readback"
+                readback.unverifiable.append((item, name, expected, reason))
+            elif actual[name] != expected:
+                readback.mismatches.append((item, name, expected, actual[name]))
+    return readback
+
+
+def verify_copy_plan(
+    plan: list[dict[str, Any]],
+    items: tuple[ProjectIssueData, ...],
+    fields: tuple[ProjectField, ...],
+    direction: str,
+    *,
+    project_title: str,
+) -> CopyReadback:
+    readback = verify_attempted_writes(plan, items, direction)
+    priority_field = project_field_name(fields, "Priority", "Legacy priority", project_title)
+    size_field = project_field_name(fields, "Size", "Legacy size", project_title)
+    # A complete migration must also match the current population and sources.
+    original_population = {(row["item"].item_id, row["item"].issue_id): row for row in plan}
+    refreshed_population = {(item.item_id, item.issue_id): item for item in items}
+    for identity, row in original_population.items():
+        if identity not in refreshed_population:
+            readback.drift.append((row["item"], ["left population"]))
+    for identity, item in refreshed_population.items():
+        reasons = []
+        original = original_population.get(identity)
+        if original is None:
+            reasons.append("joined population")
+        elif original["source"] != source_values(item, direction, priority_field, size_field):
+            reasons.append("source changed")
+        try:
+            current_plan = make_copy_plan((item,), fields, direction, project_title=project_title)
+        except ValueError as exc:
+            reasons.append(f"cannot re-plan: {exc}")
+        else:
+            if current_plan[0]["changes"]:
+                reasons.append("pending changes")
+        if reasons:
+            readback.drift.append((item, reasons))
+    return readback
 
 
 def report_copy_failure(values_written: int) -> None:
@@ -151,11 +247,8 @@ def make_copy_plan(
     priority_field = project_field_name(fields, "Priority", "Legacy priority", project_title)
     size_field = project_field_name(fields, "Size", "Legacy size", project_title)
     for item in items:
+        source = source_values(item, direction, priority_field, size_field)
         if direction == "project-to-issue":
-            source = {
-                "Priority": item.project_values.get(priority_field, ""),
-                "Effort": item.project_values.get(size_field, ""),
-            }
             expected = {
                 name: mapped_value(value, PRIORITY_FORWARD if name == "Priority" else EFFORT_FORWARD, item, name)
                 for name, value in source.items()
@@ -173,10 +266,6 @@ def make_copy_plan(
                 if item.issue_values.get(name) != value
             ]
         else:
-            source = {
-                "Priority": item.issue_values.get("Priority", ""),
-                "Effort": item.issue_values.get("Effort", ""),
-            }
             target_names = {
                 "Priority": priority_field,
                 "Effort": size_field,
@@ -205,6 +294,7 @@ def make_copy_plan(
         rows.append(
             {
                 "item": item,
+                "source": source,
                 "expected": expected,
                 "actual": actual,
                 "changes": changes,
@@ -257,42 +347,47 @@ def write_before_state(path: Path, project: Any, direction: str, items: tuple[Pr
         stream.write("\n")
 
 
-def report(rows: list[dict[str, Any]], direction: str, *, dry_run: bool, values_written: int = 0) -> None:
+def report(
+    rows: list[dict[str, Any]], direction: str, *, dry_run: bool, values_written: int = 0,
+    readback: CopyReadback | None = None,
+) -> None:
     target_fields = (
         ("Priority", "Effort")
         if direction == "project-to-issue"
         else ("Priority", "Size", "Legacy priority", "Legacy size")
     )
     pending = sum(len(row["changes"]) for row in rows)
-    mismatch_count = sum(len(row["mismatches"]) for row in rows)
     print(f"Direction: {direction}")
     print(f"Mode: {'dry run' if dry_run else 'write'}")
     print(f"Items scanned: {len(rows)}")
+    if readback is not None:
+        print(f"Items read back: {len(readback.items)}")
     print(f"Values to change: {pending if dry_run else 0}")
     if not dry_run:
         print(f"Values written: {values_written}")
     print("Per-value counts:")
+    values = ([target_values(item, direction) for item in readback.items]
+              if readback is not None else [row["actual"] for row in rows])
     for field in target_fields:
         counts = Counter(
-            row["actual"][field]
-            for row in rows
-            if field in row["actual"] and row["actual"][field]
+            actual[field] for actual in values if field in actual and actual[field]
         )
         if counts:
             print(f"  {field}: " + ", ".join(f"{name}={count}" for name, count in sorted(counts.items())))
     if dry_run:
         print("Readback mismatches: not checked (dry run)")
         print("No values were written. Pass --write --export <path> to save the before-state and apply differences.")
-    else:
-        print(f"Readback mismatches: {mismatch_count}")
-        for row in rows:
-            item = row["item"]
-            for mismatch in row["mismatches"]:
-                print(
-                    f"  {item.repository}#{item.number} {mismatch['field']}: "
-                    f"expected {mismatch['expected']!r}, read {mismatch['actual']!r}"
-                )
-        if mismatch_count == 0:
+    elif readback is not None:
+        print(f"Readback mismatches: {len(readback.mismatches)}")
+        print(f"Unverifiable writes: {len(readback.unverifiable)}")
+        print(f"Drift items: {len(readback.drift)}")
+        for item, name, expected, actual in readback.mismatches:
+            print(f"  {item.repository}#{item.number} {name}: expected {expected!r}, read {actual!r}")
+        for item, name, expected, reason in readback.unverifiable:
+            print(f"  {item.repository}#{item.number} {name}: expected {expected!r}, unverifiable ({reason})")
+        for item, reasons in readback.drift:
+            print(f"  {item.repository}#{item.number} drift: {', '.join(reasons)}")
+        if not readback.failed:
             print("Readback verified with zero mismatches.")
         else:
             print("Keep the before-state export and investigate before cutover.", file=sys.stderr)
