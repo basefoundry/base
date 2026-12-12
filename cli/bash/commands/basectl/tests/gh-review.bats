@@ -572,6 +572,52 @@ EOF
     cmp "$TEST_TMPDIR/original-metadata.json" "$metadata"
 }
 
+@test "review refresh refuses a consistent ownership change made during fetch" {
+    local repo review_root worktree metadata old_head concurrent_head refresh_status refresh_output
+    prepare_review_refresh
+    advance_review_head
+    watch_review_refresh_git
+    export BASE_REVIEW_TEST_CONCURRENT_WORKTREE="$worktree"
+    export BASE_REVIEW_TEST_CONCURRENT_METADATA="$metadata"
+    export BASE_REVIEW_TEST_CONCURRENT_OLD_HEAD="$old_head"
+    cat > "$TEST_MOCKBIN/git" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+    fetch\ *|worktree\ remove\ *|worktree\ add\ *|update-ref\ *) printf '%s\n' "$*" >> "$BASE_REVIEW_TEST_OPERATION_LOG" ;;
+esac
+if [[ "$1 $2" == 'fetch --refmap=' ]]; then
+    "$BASE_REVIEW_TEST_REAL_GIT" "$@" || exit $?
+    "$BASE_REVIEW_TEST_REAL_GIT" -C "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE" commit --allow-empty -m 'Concurrent ownership change' >/dev/null || exit $?
+    concurrent_head="$("$BASE_REVIEW_TEST_REAL_GIT" -C "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE" rev-parse HEAD)" || exit $?
+    printf '%s\n' "$concurrent_head" > "$BASE_GH_TEST_STATE_DIR/concurrent-head" || exit $?
+    "$BASE_REVIEW_TEST_REAL_GIT" -C "$BASE_REVIEW_TEST_CONCURRENT_WORKTREE" update-ref refs/base-review/pr/2621/stale-worktree "$concurrent_head" "$BASE_REVIEW_TEST_CONCURRENT_OLD_HEAD" || exit $?
+    jq --arg head "$concurrent_head" '.head_sha = $head' "$BASE_REVIEW_TEST_CONCURRENT_METADATA" > "$BASE_GH_TEST_STATE_DIR/concurrent-metadata.json" || exit $?
+    cp "$BASE_GH_TEST_STATE_DIR/concurrent-metadata.json" "$BASE_REVIEW_TEST_CONCURRENT_METADATA"
+    exit $?
+fi
+exec "$BASE_REVIEW_TEST_REAL_GIT" "$@"
+EOF
+    run_review "$repo" fetch 2621 --name stale-worktree --repo basefoundry/base --root "$review_root" --refresh
+    refresh_status="$status"
+    refresh_output="$output"
+    concurrent_head="$(cat "$TEST_STATE_DIR/concurrent-head")"
+    [ "$concurrent_head" != "$old_head" ]
+    [ "$refresh_status" -eq 1 ]
+    [[ "$refresh_output" == *'Cannot refresh review worktree'* ]]
+    [[ "$refresh_output" == *'review head/ref changed during fetch'* ]]
+    [[ "$(cat "$BASE_REVIEW_TEST_OPERATION_LOG")" == 'fetch --refmap= '* ]]
+    [[ "$(cat "$BASE_REVIEW_TEST_OPERATION_LOG")" != *'worktree remove '* ]]
+    [[ "$(cat "$BASE_REVIEW_TEST_OPERATION_LOG")" != *'worktree add '* ]]
+    [[ "$(cat "$BASE_REVIEW_TEST_OPERATION_LOG")" != *'update-ref '* ]]
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$concurrent_head" ]
+    [ "$(git -C "$repo" rev-parse refs/base-review/pr/2621/stale-worktree)" = "$concurrent_head" ]
+    [ "$(jq -r '.head_sha' "$metadata")" = "$concurrent_head" ]
+    cmp "$TEST_STATE_DIR/concurrent-metadata.json" "$metadata"
+    run git -C "$repo" fsck --unreachable --no-reflogs
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"unreachable commit $concurrent_head"* ]]
+}
+
 @test "review refresh retry guidance preserves local commits and returns to recorded head" {
     local repo review_root worktree metadata old_head local_head refusal attached_refusal checkout_arg
     prepare_review_refresh
