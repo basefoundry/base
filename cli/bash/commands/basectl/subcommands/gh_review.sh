@@ -105,7 +105,10 @@ base_gh_review_common_dir() {
     local repo_root common_dir
 
     repo_root="$(base_gh_review_repo_root)" || return 1
-    common_dir="$(git rev-parse --git-common-dir 2>/dev/null)" || return 1
+    [[ -n "$repo_root" ]] || return 1
+    # Relative Git paths are relative to the directory where Git was run.
+    common_dir="$(git -C "$repo_root" rev-parse --git-common-dir 2>/dev/null)" || return 1
+    [[ -n "$common_dir" ]] || return 1
     if [[ "$common_dir" != /* ]]; then
         common_dir="$repo_root/$common_dir"
     fi
@@ -545,16 +548,19 @@ base_gh_review_fetch() {
             return 1
         }
     fi
+    review_id="$(base_gh_review_id "$number" "$slug")"
+    metadata_path="$(base_gh_review_metadata_path "$review_id")" || {
+        base_gh_error "Unable to resolve review metadata path."
+        return 1
+    }
     root="${parsed_options[root]:-}"
     review_root="$(base_gh_review_resolve_root "$root" 1)" || {
         base_gh_error "Unable to prepare the review worktree root."
         return 1
     }
     refresh="${parsed_options[refresh]:-0}"
-    review_id="$(base_gh_review_id "$number" "$slug")"
     review_ref="$(base_gh_review_ref "$number" "$slug")"
     worktree_path="$(base_gh_review_path "$review_root" "$number" "$slug")"
-    metadata_path="$(base_gh_review_metadata_path "$review_id")"
 
     base_gh_require_command jq || return 1
     pr_json="$(base_cli_gh_run api "repos/$repo/pulls/$number" 2>&1)" || {
@@ -753,13 +759,16 @@ base_gh_review_prune() {
         base_gh_error "Unable to infer the GitHub repository from origin."
         return 1
     }
+    metadata_dir="$(base_gh_review_metadata_dir)" || {
+        base_gh_error "Unable to resolve review metadata directory."
+        return 1
+    }
     root="${parsed_options[root]:-}"
     review_root="$(base_gh_review_resolve_root "$root")" || {
         base_gh_error "Unable to prepare the review worktree root."
         return 1
     }
     physical_root="$(base_gh_resolve_physical_path "$review_root")" || return 1
-    metadata_dir="$(base_gh_review_metadata_dir)" || return 1
     [[ "$dry_run" -eq 1 ]] && printf '[DRY-RUN] Review prune preview.\n'
     printf 'Review worktrees\n'
 
