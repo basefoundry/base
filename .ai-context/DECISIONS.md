@@ -123,8 +123,14 @@ architecture discussion.
 - GitHub Issues are the durable product backlog and activity tracker.
 - Work should use issue-backed branches and dedicated worktrees.
 - Every non-default branch name must include an allowed category, issue number,
-  date, and slug. Base enforces this at the GitHub ruleset boundary so the
-  standard does not depend on a particular human or AI tool.
+  date, and slug. The trusted `base/issue-branch-policy` status validates the
+  shape and real calendar date after a PR exists and, when required, blocks
+  nonconforming PRs from merging into the default branch. GitHub branch-name
+  metadata restrictions need Enterprise support; an API-accepted, active ruleset
+  alone does not prove push-time enforcement.
+  [#2569](https://github.com/basefoundry/base/issues/2569) reproduced accepted
+  invalid ref writes on Base's Free plan. See the canonical
+  [enforcement boundaries](../docs/github-workflow.md#branch-names).
 - The category prefix must match the issue's single standard category label.
   Base verifies that through `basectl gh` and the required, GitHub-Actions-bound
   `base/issue-branch-policy` PR-head status; issue relabeling refreshes matching

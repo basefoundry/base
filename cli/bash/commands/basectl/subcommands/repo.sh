@@ -202,7 +202,7 @@ Examples:
   basectl repo configure . --copy-project-fields-from "Legacy Roadmap"
 
 repo configure applies or repairs GitHub-side repository settings, labels,
-default-branch protection, branch naming enforcement, Project metadata, and
+default-branch protection, the Base branch naming ruleset, Project metadata, and
 repo-visible Project intake support. With --release, it also adds missing
 release metadata and agent-facing release documentation without replacing an
 existing release declaration.

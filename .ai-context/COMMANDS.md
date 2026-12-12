@@ -160,10 +160,12 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
 - `basectl repo <init|clone|check|configure|agent-guidance|installer-template>` -
   create repository baselines, clone GitHub repositories into the configured
   workspace, configure GitHub repository settings, default branch protection,
-  non-default branch naming enforcement, and the trusted issue/category branch
-  policy status, repair missing Project intake support files, configure standard
-  GitHub Project metadata, replace nonstandard
-  Project layouts from `base-project-template`, seed agent guidance, and write
+  the `Base branch naming` ruleset (see
+  [Branch Names](../docs/github-workflow.md#branch-names) for its enforcement
+  limits), and the trusted issue/category branch policy status, repair missing
+  Project intake support files, configure standard GitHub Project metadata,
+  replace nonstandard Project layouts from `base-project-template`, seed agent
+  guidance, and write
   installer templates. `repo init` defaults new
   repositories to the configured workspace root; use `--path .` for the current
   checkout. Plain `repo init` writes local baseline files without committing or

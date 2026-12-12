@@ -158,13 +158,13 @@ such command directories exist. Optional utility CLIs such as `caff` and
   short names, and treats matching existing checkouts as already satisfied.
   `basectl repo check [path]` verifies the local baseline, and
   `basectl repo configure [path]` applies or repairs the GitHub settings,
-  labels, default branch protection, branch naming enforcement, trusted Issue
-  Branch Policy workflow, and standard repo Project setup after the baseline
-  exists. Once a default-branch workflow dispatch has produced a recent trusted
-  success, its GitHub-Actions-bound PR-head status is required before merge. By
-  default, the
-  Project title matches the repository name; missing Projects are copied from
-  `base-project-template`, linked to the repository, and backfilled with
+  labels, default branch protection, the `Base branch naming` ruleset, trusted
+  Issue Branch Policy workflow, and standard repo Project setup after the
+  baseline exists. Once a default-branch workflow dispatch has produced a recent trusted
+  success, its GitHub-Actions-bound PR-head status is required for merges into
+  the default branch. By default, the Project title matches the repository name;
+  missing Projects are copied from `base-project-template`, linked to the
+  repository, and backfilled with
   repository issues. When `.github/base-project.yml` exists, repo-specific
   `Area` and `Initiative` options are added from that file and `issue_defaults`
   are applied to missing Project item field values. `repo init` also seeds a

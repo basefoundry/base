@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Correct branch-name enforcement documentation: configuring an active ruleset
+  does not prove push-time rejection; the required Issue Branch Policy status
+  gates nonconforming PRs merging into the default branch. No runtime behavior
+  changes. Breaking / action required: no.
 - Explain branch/worktree prune retention with grouped full inventories,
   disjoint totals, partial outcomes and diagnostics at actual waits. Distinguish
   GitHub branch deletion from local tracking-ref removal, including push side
