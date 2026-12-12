@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from base_github_projects import issue_field_values
+from base_github_projects import project_views, project_views_write
 from base_github_projects.project_config import ProjectConfig
 from base_github_projects.project_errors import ProjectError
 from base_github_projects.project_model import (
@@ -26,6 +27,7 @@ from base_github_projects.project_parser import parse_args
 from base_github_projects.project_rest import PROJECT_VIEWS_API_VERSION, RestProjectTransport
 from base_github_projects.project_views_command import preview_recreation
 from base_github_projects.project_views import STANDARD_VIEW_SPECS, analyze_project_views, resolve_view_field
+from base_github_projects.project_views import ViewSortSpec
 from base_github_projects.project_views_write import RESERVED_SUFFIX, write_project_views
 from base_projects.command_helpers import ProjectUsageError
 
@@ -316,6 +318,232 @@ def args(*, recreate: bool = False, journal: Path | None = None) -> ProjectArgum
 def standard_views(fields: tuple[ProjectField, ...], config: ProjectConfig) -> tuple[ProjectView, ...]:
     return tuple(view_for_spec(spec, fields, config, view_id=f"view-{index}")
                  for index, spec in enumerate(STANDARD_VIEW_SPECS, 1))
+
+
+def interrupted_recreation(tmp_path: Path) -> tuple[ProjectConfig, StubOperations, Path, ProjectView]:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    views[0] = replace(views[0], group_by_fields=())
+    ops = ops_for(fields, tuple(views))
+    ops.fail_delete_once = True
+    journal = tmp_path / "upgrade.jsonl"
+    with pytest.raises(ProjectError, match="injected delete failure"):
+        write_project_views(
+            args(recreate=True, journal=journal), "basefoundry", PROJECT, fields, tuple(views), config, ops
+        )
+    recorded = next(view for view in ops.views if view.name == "Backlog" + RESERVED_SUFFIX)
+    return config, ops, journal, replace(recorded, name="Backlog")
+
+
+def upgrade_view_specs(monkeypatch: pytest.MonkeyPatch, **changes: Any) -> None:
+    specs = (replace(STANDARD_VIEW_SPECS[0], **changes), *STANDARD_VIEW_SPECS[1:])
+    monkeypatch.setattr(project_views, "STANDARD_VIEW_SPECS", specs)
+    monkeypatch.setattr(project_views_write, "STANDARD_VIEW_SPECS", specs)
+
+
+def resume_recreation(config: ProjectConfig, ops: StubOperations, journal: Path):
+    return write_project_views(
+        args(recreate=True, journal=journal), "basefoundry", PROJECT,
+        tuple(ops.fields), tuple(ops.views), config, ops,
+    )
+
+
+def test_resume_preserves_journaled_spec_after_basectl_upgrade(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    original_bytes = journal.read_bytes()
+    upgrade_view_specs(monkeypatch, filter="is:issue is:open label:upgraded")
+    capsys.readouterr()
+    before = len(ops.mutations)
+
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    assert status == 1
+    assert ops.mutations[before:] == [
+        ("delete-view", "view-1"),
+        ("update-view", (recorded.view_id, {"name": "Backlog"})),
+    ]
+    assert journal.read_bytes().startswith(original_bytes)
+    assert [json.loads(line)["type"] for line in journal.read_text().splitlines()][-1] == "complete"
+    output = capsys.readouterr().out
+    assert "recovered to its journaled spec" in output
+    assert "current spec differs" in output
+
+
+def test_resume_grouping_change_keeps_recorded_target(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    upgrade_view_specs(monkeypatch, group_by=("Area",))
+    capsys.readouterr()
+    before = len(ops.mutations)
+
+    status, _fields, views, analysis = resume_recreation(config, ops, journal)
+
+    assert status == 1
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    output = capsys.readouterr().out
+    assert "recovered to its journaled spec" in output
+    assert "current spec differs" in output
+    assert "did not converge" not in output
+    assert not any(finding.name == "Backlog" and finding.status == "view-deferred"
+                   for finding in analysis.findings)
+    assert ops.mutations[before:] == [
+        ("delete-view", "view-1"),
+        ("update-view", (recorded.view_id, {"name": "Backlog"})),
+    ]
+
+
+@pytest.mark.parametrize("case", [
+    ({"filter": "label:upgraded"}, "filter", project_views.BACKLOG_FILTER, "label:upgraded", "--write"),
+    ({"layout": "BOARD_LAYOUT"}, "layout", "TABLE_LAYOUT", "BOARD_LAYOUT", "--write"),
+    ({"columns": tuple(reversed(STANDARD_VIEW_SPECS[0].columns))},
+     "columns", "Title", "Updated", "--write"),
+    ({"group_by": ("Area",)}, "grouping", "Effort", "Area", "--write --recreate --journal"),
+    ({"vertical_group_by": ("Status",)}, "board columns", "()", "Status", "--write --recreate --journal"),
+    ({"sort_by": (ViewSortSpec("Priority", "DESC"),)},
+     "sort", "ASC", "DESC", "--write --recreate --journal"),
+])
+def test_resume_reports_recovered_current_spec_differences(
+    tmp_path, monkeypatch, capsys, case
+) -> None:
+    changes, setting, recorded_value, current_value, follow_up = case
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    upgrade_view_specs(monkeypatch, **changes)
+    capsys.readouterr()
+
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+
+    assert status == 1
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    output = capsys.readouterr().out
+    assert "Backlog recovered to its journaled spec; current spec differs" in output
+    difference = next(line for line in output.splitlines() if line.strip().startswith(setting + ":"))
+    assert "recorded=" in difference and "current=" in difference
+    assert recorded_value in difference.split("current=", 1)[0]
+    assert current_value in difference.split("current=", 1)[1]
+    assert follow_up in output
+    if follow_up == "--write":
+        assert "--recreate" not in output
+
+
+def test_resume_returns_zero_when_recorded_and_current_specs_match(tmp_path, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    capsys.readouterr()
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+    assert status == 0
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    assert "current spec differs" not in capsys.readouterr().out
+
+
+def test_resume_reconciles_non_resumed_views_to_current_spec(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    upgraded = (replace(STANDARD_VIEW_SPECS[0], filter="label:upgraded"),
+                replace(STANDARD_VIEW_SPECS[1], filter="is:issue"), *STANDARD_VIEW_SPECS[2:])
+    monkeypatch.setattr(project_views, "STANDARD_VIEW_SPECS", upgraded)
+    monkeypatch.setattr(project_views_write, "STANDARD_VIEW_SPECS", upgraded)
+    capsys.readouterr()
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+    assert status == 1
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    assert next(view for view in views if view.name == "By Status").filter == "is:issue"
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("field_change", ["missing", "replaced", "incompatible"])
+def test_resume_refuses_unresolvable_recorded_field(tmp_path, capsys, field_change) -> None:
+    config, ops, journal, _recorded = interrupted_recreation(tmp_path)
+    original_bytes = journal.read_bytes()
+    before = len(ops.mutations)
+    if field_change == "missing":
+        ops.fields = [field for field in ops.fields if field.name != "Area"]
+    else:
+        changes = {"field_id": "replaced-Area"} if field_change == "replaced" else {"data_type": "NUMBER"}
+        ops.fields = [replace(field, **changes) if field.name == "Area" else field for field in ops.fields]
+    with pytest.raises(ProjectError, match="Journal field 'Area'"):
+        resume_recreation(config, ops, journal)
+    assert not ops.mutations[before:]
+    assert journal.read_bytes() == original_bytes
+    capsys.readouterr()
+
+
+def test_resume_reports_every_difference_in_one_run(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    upgrade_view_specs(
+        monkeypatch, filter="label:upgraded", layout="BOARD_LAYOUT",
+        columns=tuple(reversed(STANDARD_VIEW_SPECS[0].columns)), group_by=("Area",),
+        vertical_group_by=("Status",), sort_by=(ViewSortSpec("Priority", "DESC"),),
+    )
+    capsys.readouterr()
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+    assert status == 1
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    output = capsys.readouterr().out
+    for setting in ("layout", "filter", "columns", "grouping", "board columns", "sort"):
+        assert f"  {setting}: recorded=" in output
+    assert "Follow up with --write to" in output
+    assert "Follow up with --write --recreate --journal <path>" in output
+
+
+def test_resume_does_not_preflight_against_new_unresolvable_column(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    upgrade_view_specs(monkeypatch, columns=(*STANDARD_VIEW_SPECS[0].columns, "New field"))
+    capsys.readouterr()
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+    assert status == 1
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    assert json.loads(journal.read_text().splitlines()[-1])["type"] == "complete"
+    output = capsys.readouterr().out
+    assert "recovered to its journaled spec; current spec differs" in output
+    assert "New field" in output
+
+
+def test_resume_checks_recorded_grouping_again_on_final_readback(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, _recorded = interrupted_recreation(tmp_path)
+    upgrade_view_specs(monkeypatch, group_by=("Area",))
+    fetch_fields = ops.fetch_project_fields
+
+    def change_grouping_before_final_readback(project_id):
+        fields = fetch_fields(project_id)
+        area, _reason = resolve_view_field("Area", fields, config)
+        ops.views = [replace(view, group_by_fields=(area,)) if view.name == "Backlog" else view
+                     for view in ops.views]
+        return fields
+
+    monkeypatch.setattr(ops, "fetch_project_fields", change_grouping_before_final_readback)
+    capsys.readouterr()
+    status, _fields, _views, _analysis = resume_recreation(config, ops, journal)
+    assert status == 1
+    output = capsys.readouterr().out
+    assert "did not match its journaled spec on final readback" in output
+    assert "recovered to its journaled spec; current spec differs" not in output
+
+
+@pytest.mark.parametrize("new_journal", [False, True])
+@pytest.mark.parametrize("changes", [{"filter": "label:upgraded"}, {"group_by": ("Area",)}])
+def test_completed_journal_follow_up_converges_to_current_spec(
+    tmp_path, monkeypatch, capsys, new_journal, changes
+) -> None:
+    config, ops, journal, _recorded = interrupted_recreation(tmp_path)
+    upgrade_view_specs(monkeypatch, **changes)
+    status, *_rest = resume_recreation(config, ops, journal)
+    assert status == 1
+    completed_bytes = journal.read_bytes()
+    follow_up_journal = tmp_path / "follow-up.jsonl" if new_journal else journal
+    status, _fields, views, analysis = resume_recreation(config, ops, follow_up_journal)
+    assert status == 0
+    assert not any(finding.status in {"view-drift", "view-deferred"} for finding in analysis.findings)
+    assert journal.read_bytes().startswith(completed_bytes)
+    backlog = next(view for view in views if view.name == "Backlog")
+    if "filter" in changes:
+        assert backlog.filter == changes["filter"]
+    else:
+        assert [field.name for field in backlog.group_by_fields] == ["Area"]
+    before = len(ops.mutations)
+    journal_bytes = follow_up_journal.read_bytes() if follow_up_journal.exists() else None
+    assert resume_recreation(config, ops, follow_up_journal)[0] == 0
+    assert len(ops.mutations) == before
+    assert (follow_up_journal.read_bytes() if follow_up_journal.exists() else None) == journal_bytes
+    capsys.readouterr()
 
 
 def test_write_creates_missing_views_with_rest_stub_and_readback(capsys) -> None:

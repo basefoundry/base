@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import stat
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +18,10 @@ from .project_operations import ProjectOperations
 from .project_views import (
     REST_UNSUPPORTED_VIEW_DATA_TYPES,
     STANDARD_VIEW_SPECS,
+    ProjectViewSpec,
     ResolvedViewSpec,
     ViewAnalysis,
+    ViewSortSpec,
     _resolve_view_spec,
     resolve_view_field,
     _visible_view_drift,
@@ -263,6 +265,8 @@ def _resolve_field_ref(raw: dict[str, Any], fields: tuple[ProjectField, ...]) ->
     if len(exact) != 1:
         raise ProjectError(f"Journal field '{name}' cannot be resolved uniquely in the Project.")
     field = exact[0]
+    if raw.get("data_type") and raw["data_type"] != field.data_type:
+        raise ProjectError(f"Journal field '{name}' has an incompatible data type in the Project.")
     return ProjectViewField(field.field_id, field.name, field.is_issue_field, field.data_type)
 
 
@@ -553,9 +557,9 @@ def _target_view_matches_except_columns(view: ProjectView, target: ViewTarget) -
     return _target_view_matches(view, without_columns)
 
 
-def _required_issue_fields(config: ProjectConfig) -> tuple[str, ...]:
-    names = {name for spec in STANDARD_VIEW_SPECS for name in (*spec.columns, *spec.group_by, *spec.vertical_group_by)}
-    names.update(item.field for spec in STANDARD_VIEW_SPECS for item in spec.sort_by)
+def _required_issue_fields(config: ProjectConfig, specs: tuple[ProjectViewSpec, ...]) -> tuple[str, ...]:
+    names = {name for spec in specs for name in (*spec.columns, *spec.group_by, *spec.vertical_group_by)}
+    names.update(item.field for spec in specs for item in spec.sort_by)
     if config.field_source == "issue_fields":
         candidates = {"Priority", "Effort", "Risk tier", "Start date", "Target date"}
     elif config.field_source == "project_fields":
@@ -569,11 +573,11 @@ def _ensure_issue_fields(
     project: ProjectInfo,
     fields: tuple[ProjectField, ...],
     owner: str,
-    config: ProjectConfig,
+    required: tuple[str, ...],
     ops: ProjectOperations,
 ) -> tuple[ProjectField, ...]:
     existing = {field.name for field in fields if field.is_issue_field}
-    missing = tuple(name for name in _required_issue_fields(config) if name not in existing)
+    missing = tuple(name for name in required if name not in existing)
     if not missing:
         return fields
     owner_fields = ops.organization_issue_field_node_ids(owner)
@@ -589,11 +593,11 @@ def _ensure_issue_fields(
 def _preflight_issue_field_adds(
     owner: str,
     fields: tuple[ProjectField, ...],
-    config: ProjectConfig,
+    required: tuple[str, ...],
     ops: ProjectOperations,
 ) -> dict[str, int]:
     existing = {field.name for field in fields if field.is_issue_field}
-    missing = tuple(name for name in _required_issue_fields(config) if name not in existing)
+    missing = tuple(name for name in required if name not in existing)
     if not missing:
         return {}
     available = ops.organization_issue_field_ids(owner)
@@ -753,10 +757,13 @@ def _all_deferred_targets(
     views: tuple[ProjectView, ...],
     config: ProjectConfig,
     planned_issue_adds: frozenset[str] = frozenset(),
+    resumed_names: frozenset[str] = frozenset(),
 ) -> dict[str, tuple[ProjectView, ViewTarget]]:
     by_name = {view.name: view for view in views}
     targets: dict[str, tuple[ProjectView, ViewTarget]] = {}
     for spec in STANDARD_VIEW_SPECS:
+        if spec.name in resumed_names:
+            continue
         view = by_name.get(spec.name)
         if view is None:
             continue
@@ -986,6 +993,70 @@ def _show_view_readback(views: tuple[ProjectView, ...]) -> None:
         )
 
 
+def _spec_for_recorded_target(target: ViewTarget, spec: ProjectViewSpec) -> ProjectViewSpec:
+    """Use the recorded settings for analysis without changing global defaults."""
+    return replace(
+        spec,
+        layout=target.layout,
+        filter=target.filter,
+        columns=tuple(field.name for field in target.columns),
+        group_by=tuple(field.name for field in (*target.group_by, *target.manual_group_by)),
+        vertical_group_by=tuple(
+            field.name for field in (*target.vertical_group_by, *target.manual_vertical_group_by)
+        ),
+        sort_by=tuple(
+            ViewSortSpec(field.name, direction) for field, direction in (*target.sort_by, *target.manual_sort)
+        ),
+    )
+
+
+def _target_setting_values(target: ViewTarget) -> dict[str, object]:
+    return {
+        "layout": target.layout,
+        "filter": target.filter,
+        "columns": tuple(field.name for field in target.columns) + target.skipped_columns,
+        "grouping": tuple(field.name for field in (*target.group_by, *target.manual_group_by))
+        + target.skipped_group_by,
+        "board columns": tuple(field.name for field in (*target.vertical_group_by, *target.manual_vertical_group_by))
+        + target.skipped_vertical_group_by,
+        "sort": tuple((field.name, direction) for field, direction in (*target.sort_by, *target.manual_sort))
+        + target.skipped_sort,
+    }
+
+
+def _report_resumed_spec_differences(
+    resumed_targets: dict[str, ViewTarget],
+    fields: tuple[ProjectField, ...],
+    views: tuple[ProjectView, ...],
+    config: ProjectConfig,
+) -> bool:
+    differs = False
+    current_specs = {spec.name: spec for spec in STANDARD_VIEW_SPECS}
+    by_name = {view.name: view for view in views}
+    for name, recorded in resumed_targets.items():
+        spec = current_specs.get(name)
+        if spec is None:
+            print(f"{name} recovered to its journaled spec; current spec differs: view is no longer standard.")
+            print(f"  view: recorded={name!r}; current=None. Review the view before a later --write run.")
+            differs = True
+            continue
+        current = _target_for(spec, fields, config, by_name.get(name))
+        recorded_values = _target_setting_values(recorded)
+        current_values = _target_setting_values(current)
+        differences = [setting for setting, value in recorded_values.items() if value != current_values[setting]]
+        if not differences:
+            continue
+        differs = True
+        print(f"{name} recovered to its journaled spec; current spec differs:")
+        for setting in differences:
+            print(f"  {setting}: recorded={recorded_values[setting]!r}; current={current_values[setting]!r}")
+        if any(setting in {"layout", "filter", "columns"} for setting in differences):
+            print("  Follow up with --write to reconcile layout, filter or columns to the current spec.")
+        if any(setting in {"grouping", "board columns", "sort"} for setting in differences):
+            print("  Follow up with --write --recreate --journal <path> to reconcile grouping, board columns or sort.")
+    return differs
+
+
 # The coordinator keeps preflight, journal, writes, and readback in the issue's required order.
 # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-branches,too-many-statements
 def write_project_views(
@@ -1019,11 +1090,32 @@ def write_project_views(
     elif args.recreate:
         _check_reserved_collisions(views, None)
 
-    issue_field_ids = _preflight_issue_field_adds(owner, fields, config, ops)
-    before_analysis = analyze_project_views(fields, views, config)
+    # Only entries pending when this invocation starts pin their targets. A
+    # completed journal belongs to an ordinary run against the current defaults.
+    resumed_captures = tuple(
+        entry.capture for entry in journal.entries().values() if entry.state != "complete"
+    ) if journal is not None else ()
+    resumed_targets: dict[str, ViewTarget] = {}
+    for capture in resumed_captures:
+        target = _target_from_capture(capture, fields)
+        resumed_targets[target.name] = target
+    specs = tuple(
+        _spec_for_recorded_target(resumed_targets[spec.name], spec)
+        if spec.name in resumed_targets else spec
+        for spec in STANDARD_VIEW_SPECS
+    )
+    current_names = {spec.name for spec in specs}
+    specs += tuple(
+        _spec_for_recorded_target(target, ProjectViewSpec(name, target.layout, target.filter, ()))
+        for name, target in resumed_targets.items() if name not in current_names
+    )
+
+    required_issue_fields = _required_issue_fields(config, specs)
+    issue_field_ids = _preflight_issue_field_adds(owner, fields, required_issue_fields, ops)
+    before_analysis = analyze_project_views(fields, views, config, specs=specs)
     unresolved_required = {
         name
-        for spec in STANDARD_VIEW_SPECS
+        for spec in specs
         for name in _resolve_view_spec(spec, fields, config).unresolved_required_columns
     }
     if unresolved_required - set(issue_field_ids):
@@ -1034,7 +1126,7 @@ def write_project_views(
 
     planned_issue_adds = frozenset(issue_field_ids)
     if args.recreate and journal_path is not None:
-        current_targets = _all_deferred_targets(fields, views, config, planned_issue_adds)
+        current_targets = _all_deferred_targets(fields, views, config, planned_issue_adds, frozenset(resumed_targets))
         journal_entries = journal.entries() if journal is not None else {}
         new_targets = [pair for _name, pair in current_targets.items()
                        if pair[0].view_id not in journal_entries]
@@ -1043,11 +1135,11 @@ def write_project_views(
         if journal is not None:
             for view, target in new_targets:
                 _append_capture(journal, view, target)
-            if current_targets and not new_targets:
+            if resumed_targets:
                 print(f"Resuming recreation journal: {journal.path}")
 
-    fields = _ensure_issue_fields(project, fields, owner, config, ops)
-    analysis = analyze_project_views(fields, views, config)
+    fields = _ensure_issue_fields(project, fields, owner, required_issue_fields, ops)
+    analysis = analyze_project_views(fields, views, config, specs=specs)
     if analysis.has_unresolved_required_columns:
         print("ERROR: required Project view fields remain unresolved after issue-field readback.")
         return base_cli.ExitCode.FAILURE, fields, views, analysis
@@ -1069,16 +1161,18 @@ def write_project_views(
     # Refresh after journal work before ordinary create/update handling.
     if args.recreate and journal is not None:
         views = ops.fetch_project_views(project.project_id)
-    analysis = analyze_project_views(fields, views, config)
+    analysis = analyze_project_views(fields, views, config, specs=specs)
 
     # Add missing issue fields before calculating the final field IDs. These were
     # prevalidated as a set before the first field mutation.
     targets_by_name: dict[str, ViewTarget] = {}
-    for spec in STANDARD_VIEW_SPECS:
+    for spec in specs:
         original = next((view for view in views if view.name == spec.name), None)
-        targets_by_name[spec.name] = _target_for(spec, fields, config, original)
+        targets_by_name[spec.name] = (
+            resumed_targets[spec.name] if spec.name in resumed_targets else _target_for(spec, fields, config, original)
+        )
 
-    missing_specs = [spec for spec in STANDARD_VIEW_SPECS if not any(view.name == spec.name for view in views)]
+    missing_specs = [spec for spec in specs if not any(view.name == spec.name for view in views)]
     create_targets = tuple(targets_by_name[spec.name] for spec in missing_specs)
     rest_ids = _rest_field_id_map(project, create_targets, ops) if create_targets else {}
     created_names: set[str] = set()
@@ -1094,7 +1188,7 @@ def write_project_views(
         _set_created_view_columns(ops, str(response["node_id"]), target)
         created_names.add(target.name)
 
-    for spec in STANDARD_VIEW_SPECS:
+    for spec in specs:
         view = next((item for item in views if item.name == spec.name), None)
         if view is None:
             continue
@@ -1109,14 +1203,14 @@ def write_project_views(
 
     if created_names or any(
         _visible_view_drift(spec, view, _resolve_view_spec(spec, fields, config))
-        for spec in STANDARD_VIEW_SPECS
+        for spec in specs
         for view in views
         if view.name == spec.name
     ) or (args.recreate and journal is not None) or issue_field_ids:
         fields = ops.fetch_project_fields(project.project_id)
         views = ops.fetch_project_views(project.project_id)
 
-    final_analysis = analyze_project_views(fields, views, config)
+    final_analysis = analyze_project_views(fields, views, config, specs=specs)
     _show_view_readback(views)
     if final_analysis.has_unresolved_required_columns:
         print("ERROR: required Project view fields remain unresolved after write readback.")
@@ -1128,6 +1222,12 @@ def write_project_views(
         print("ERROR: one or more standard view writes did not match readback.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     final_by_name = {view.name: view for view in views}
+    for capture in resumed_captures:
+        target = _target_from_capture(capture, fields)
+        view = final_by_name.get(target.name)
+        if view is None or not _target_view_matches(view, target):
+            print(f"ERROR: recovered view {target.name} did not match its journaled spec on final readback.")
+            return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     for name in sorted(created_names):
         view = final_by_name.get(name)
         target = targets_by_name[name]
@@ -1145,5 +1245,7 @@ def write_project_views(
             print(f"{finding.status.upper()}: {finding.name}: {finding.message}")
     if args.recreate and any(finding.status == "view-deferred" for finding in final_analysis.findings):
         print("ERROR: view recreation did not converge grouping, board columns or sort.")
+        return base_cli.ExitCode.FAILURE, fields, views, final_analysis
+    if _report_resumed_spec_differences(resumed_targets, fields, views, config):
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     return base_cli.ExitCode.SUCCESS, fields, views, final_analysis
