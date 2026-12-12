@@ -38,5 +38,13 @@ below when precise detail matters:
 - `docs/release-process.md` - release ceremony and Homebrew tap handoff.
 - `CHANGELOG.md` - current release and unreleased changes.
 - `AGENTS.md` - repo-specific instructions for AI coding agents.
+- `CLAUDE.md` - Claude Code's adapter importing `AGENTS.md`. Start at the
+  repository or issue-worktree root: both files load at launch and appear
+  under **Memory files** in `/context all`. A parent-directory session loads
+  neither at launch; they load on demand only after it reads, writes or edits
+  a checkout file and never appear under **Memory files**, so `/context all`
+  cannot confirm them. Until then, the session has none of Base's agent rules;
+  restart at the repository or issue-worktree root before starting work. See
+  CONTRIBUTING.md's AI-Assisted Development section for details.
 - `.ai-context/prompts/` - repo-owned prompt templates rendered by
   `basectl prompt`.

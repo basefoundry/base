@@ -18,6 +18,18 @@ Coding agents should follow [AGENTS.md](AGENTS.md). It points to the same
 workflow and standards in this guide while capturing Base-specific instructions
 for issue-backed work, validation, and design-only sessions.
 
+Claude Code uses [CLAUDE.md](CLAUDE.md) to import the same canonical
+`AGENTS.md` guidance. Start Claude Code from the repository or issue-worktree
+root: the adapter and `AGENTS.md` then load at launch, and `/context all` lists
+both under **Memory files**. A session started in a parent directory loads
+neither at launch. Claude Code loads them on demand only after the session
+reads, writes or edits a file in this checkout, and on-demand files are not
+listed under **Memory files**, so `/context all` cannot confirm them. Until
+then, the session works without Base's agent rules, so restart it from the
+repository or issue-worktree root before beginning work. See [Claude Code's
+instruction-loading documentation](https://code.claude.com/docs/en/memory) for
+loading and import behavior.
+
 ## Workflow
 
 Use the [GitHub Workflow](docs/github-workflow.md) for the complete
