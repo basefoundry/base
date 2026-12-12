@@ -66,6 +66,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Resolve detached-review metadata and the default peer root correctly from
+  repository subdirectories, including linked and review worktrees. Refuse
+  unresolved metadata paths before fetching or changing review artifacts.
+  Breaking / action required: no.
 - Preserve post-merge, reused/fork-name and post-close branch tips during branch
   and worktree prune unless coverage is verified. Compare local refs and remote
   leases against the inspected OID; preserve candidates when verification is
