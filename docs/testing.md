@@ -114,11 +114,9 @@ python -m tests.coverage_gate coverage.json
 
 The shared [coverage configuration](../.coveragerc) excludes Python test
 modules, package initializers, and `__main__.py` entrypoints from the measured
-source set with patterns that also match from child working directories, and
-enables branch measurement. Its `subprocess` patch collects
-coverage from Python child processes, including the release-train checker's
-existing end-to-end tests, alongside its in-process tests. The pinned
-`pytest-cov` dependency requires a coverage.py version that supports this patch.
+source set and enables branch measurement. The release-train checker's existing
+CLI scenarios also execute in-process, asserting matching exit status and JSON
+against their end-to-end subprocess runs. Its remote checks run in-process too.
 The ratchet checks the JSON report
 separately at 85% statements, 76% branches, and 84% combined coverage. These
 whole-point floors preserve the existing statement gate and leave a small
@@ -126,7 +124,7 @@ cross-version margin below the original measured 87.51%, 76.99%, and 84.94%
 baseline. It also requires `tools/release_train_check.py` in the JSON report and
 checks it separately at 72% statements, 57% branches, and 67% combined coverage.
 Those floors reflect the existing tests' measured 72.12%, 57.63%, and 67.70%,
-including subprocess execution; a checker regression cannot hide in suite totals.
+from those same scenarios; a checker regression cannot hide in suite totals.
 The terminal report keeps per-file missing lines and partial branches visible,
 while the ratchet prints every metric and names any failed threshold.
 

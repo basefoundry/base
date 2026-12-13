@@ -10,8 +10,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
-- Measure checkout-only release tooling and Python subprocesses in the coverage
-  report, and enforce a separate release-train checker floor. Document `tools/`
+- Measure checkout-only release tooling, execute existing release-train CLI
+  scenarios in-process alongside subprocess checks, and enforce a separate
+  checker coverage floor. Document `tools/`
   as the home for checkout-only release and repository-policy scripts.
   Breaking / action required: no.
 - Correct branch-name enforcement documentation: configuring an active ruleset
