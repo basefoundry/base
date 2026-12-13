@@ -70,6 +70,16 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   in readback, or the refreshed population or source values drift. Preserve
   original write expectations and report original/readback item counts,
   unverifiable writes and distinct drift items. Breaking / action required: no.
+- Resolve detached-review metadata and the default peer root correctly from
+  repository subdirectories, including linked and review worktrees. Refuse
+  unresolved metadata paths before fetching or changing review artifacts.
+  Breaking / action required: no.
+- Prevent source-release upgrades from overwriting ignored local files,
+  including ancestor and descendant collisions and filenames with non-ASCII,
+  whitespace or glob characters. Preserve unrelated local content and refuse
+  before checkout or setup when path inspection fails. Breaking / action
+  required: no.
+
 - Preserve post-merge, reused/fork-name and post-close branch tips during branch
   and worktree prune unless coverage is verified. Compare local refs and remote
   leases against the inspected OID; preserve candidates when verification is

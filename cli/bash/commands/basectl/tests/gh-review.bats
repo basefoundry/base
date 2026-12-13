@@ -182,6 +182,245 @@ EOF
     jq -e '.pull_request == 2621 and .slug == "stale-worktree" and .head_sha == env.BASE_REVIEW_TEST_HEAD_SHA' "$metadata" >/dev/null
 }
 
+review_locations() (
+    cd "$1" || return 1
+    source "$BASE_REPO_ROOT/cli/bash/commands/basectl/subcommands/gh_review.sh"
+    base_gh_review_common_dir || return 1
+    base_gh_review_metadata_dir || return 1
+    base_gh_review_default_root
+)
+
+@test "review fetch works from a repository subdirectory" {
+    local repo nested review_root expected_locations mode metadata_dir
+    local -a root_args=()
+
+    create_review_repo
+    repo="$(cd "$BASE_REVIEW_TEST_REPO" && pwd -P)"
+    nested="$repo/src/nested"
+    mkdir -p "$nested"
+    write_review_gh_mock
+    expected_locations="$(review_locations "$repo")"
+    [ "$expected_locations" = "$(printf '%s\n' "$repo/.git" "$repo/.git/base-review/worktrees" "$(dirname "$repo")/review-repo-review-worktrees")" ]
+
+    for mode in explicit default; do
+        root_args=()
+        review_root="$(dirname "$repo")/review-repo-review-worktrees"
+        if [[ "$mode" == explicit ]]; then
+            review_root="$(dirname "$repo")/custom-review-worktrees"
+            root_args=(--root "$review_root")
+        fi
+        run_review "$repo" fetch 2621 --name "$mode-root" "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        run_review "$nested" fetch 2621 --name "$mode-nested" "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        [ "$(review_locations "$nested")" = "$expected_locations" ]
+        metadata_dir="$repo/.git/base-review/worktrees"
+        jq -e --arg path "$review_root/pr-2621-$mode-nested" \
+            '.worktree_path == $path and .head_sha == env.BASE_REVIEW_TEST_HEAD_SHA' \
+            "$metadata_dir/pr-2621-$mode-nested.json" >/dev/null
+        [ -d "$review_root/pr-2621-$mode-root" ]
+        [ "$(git -C "$review_root/pr-2621-$mode-nested" rev-parse HEAD)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+    done
+    [ -z "$(find "$nested" -mindepth 1 -print)" ]
+}
+
+@test "review fetch resolves metadata from a linked worktree" {
+    local repo linked review_root
+
+    create_review_repo
+    repo="$(cd "$BASE_REVIEW_TEST_REPO" && pwd -P)"
+    linked="$TEST_TMPDIR/linked-checkout"
+    git -C "$repo" worktree add -b linked-checkout "$linked" master >/dev/null 2>&1
+    mkdir -p "$linked/src/nested"
+    write_review_gh_mock
+
+    run_review "$linked/src/nested" fetch 2621 --name stale-worktree
+    [ "$status" -eq 0 ]
+    [ "$(review_locations "$linked/src/nested")" = "$(review_locations "$repo")" ]
+    review_root="$(dirname "$repo")/review-repo-review-worktrees"
+    jq -e --arg path "$review_root/pr-2621-stale-worktree" '.worktree_path == $path' \
+        "$(review_metadata_path "$repo")" >/dev/null
+    [ -d "$review_root/pr-2621-stale-worktree" ]
+    [ ! -e "$TEST_TMPDIR/linked-checkout-review-worktrees" ]
+}
+
+@test "review fetch resolves metadata from an existing review worktree" {
+    local repo review_root worktree
+
+    create_review_repo
+    repo="$(cd "$BASE_REVIEW_TEST_REPO" && pwd -P)"
+    write_review_gh_mock
+    run_review "$repo" fetch 2621 --name first-review
+    [ "$status" -eq 0 ]
+    review_root="$(dirname "$repo")/review-repo-review-worktrees"
+    worktree="$review_root/pr-2621-first-review"
+    mkdir -p "$worktree/src/nested"
+
+    run_review "$worktree/src/nested" fetch 2621 --name stale-worktree
+    [ "$status" -eq 0 ]
+    [ "$(review_locations "$worktree/src/nested")" = "$(review_locations "$repo")" ]
+    jq -e --arg path "$review_root/pr-2621-stale-worktree" '.worktree_path == $path' \
+        "$(review_metadata_path "$repo")" >/dev/null
+    [ -d "$review_root/pr-2621-stale-worktree" ]
+    [ ! -e "$review_root/pr-2621-first-review-review-worktrees" ]
+    [ "$(find "$repo/.git/base-review/worktrees" -type f | wc -l | tr -d ' ')" -eq 2 ]
+}
+
+write_review_common_dir_failure_mock() {
+    export BASE_REVIEW_TEST_REAL_GIT="$(command -v git)"
+    export BASE_REVIEW_TEST_OPERATION_LOG="$TEST_TMPDIR/path-operations.log"
+    cat > "$TEST_MOCKBIN/git" <<'EOF'
+#!/usr/bin/env bash
+args=("$@")
+if [[ "$1" == -C ]]; then
+    shift 2
+fi
+if [[ "$1 $2" == 'rev-parse --git-common-dir' ]]; then
+    case "$BASE_REVIEW_TEST_COMMON_DIR_FAILURE" in
+        error) exit 73 ;;
+        missing) printf '%s\n' "$BASE_GH_TEST_STATE_DIR/missing-common-dir" ;;
+        empty) printf '\n' ;;
+    esac
+    exit 0
+fi
+case "$1 $2" in
+    fetch\ *|update-ref\ *|worktree\ add|worktree\ remove)
+        printf '%s\n' "${args[*]}" >> "$BASE_REVIEW_TEST_OPERATION_LOG"
+        ;;
+esac
+exec "$BASE_REVIEW_TEST_REAL_GIT" "${args[@]}"
+EOF
+    chmod +x "$TEST_MOCKBIN/git"
+}
+
+@test "review refuses an unresolvable common directory before mutation" {
+    local repo nested review_root metadata old_head worktree failure command mode
+    local -a root_args=() command_args=()
+
+    prepare_review_refresh
+    nested="$repo/src/nested"
+    mkdir -p "$nested"
+    snapshot_review_refusal before-path-failure
+    write_review_common_dir_failure_mock
+
+    for failure in error missing empty; do
+        export BASE_REVIEW_TEST_COMMON_DIR_FAILURE="$failure"
+        for mode in explicit default; do
+            root_args=()
+            if [[ "$mode" == explicit ]]; then
+                root_args=(--root "$review_root")
+            fi
+            for command in fetch refresh prune; do
+                command_args=(fetch 2621 --name new-review)
+                case "$command" in
+                    refresh) command_args=(fetch 2621 --name stale-worktree --refresh) ;;
+                    prune) command_args=(prune --yes) ;;
+                esac
+                run_review "$nested" "${command_args[@]}" "${root_args[@]}"
+                [ "$status" -eq 1 ]
+                [[ "$output" == *"Unable to resolve review metadata"* ]]
+                [ ! -e "$BASE_REVIEW_TEST_OPERATION_LOG" ]
+                [ -z "$(find "$nested" -mindepth 1 -print)" ]
+                snapshot_review_refusal after-path-failure
+                cmp "$TEST_TMPDIR/before-path-failure.json" "$TEST_TMPDIR/after-path-failure.json"
+                [ ! -e "$(dirname "$repo")/review-repo-review-worktrees" ]
+            done
+        done
+    done
+}
+
+@test "review path resolution failure does not create a requested root" {
+    local repo nested review_root command
+
+    create_review_repo
+    repo="$BASE_REVIEW_TEST_REPO"
+    nested="$repo/src/nested"
+    mkdir -p "$nested"
+    write_review_common_dir_failure_mock
+    export BASE_REVIEW_TEST_COMMON_DIR_FAILURE=error
+    review_root="$TEST_TMPDIR/not-created"
+
+    for command in fetch prune; do
+        if [[ "$command" == fetch ]]; then
+            run_review "$nested" fetch 2621 --name new-review --root "$review_root"
+        else
+            run_review "$nested" prune --yes --root "$review_root"
+        fi
+        [ "$status" -eq 1 ]
+        [ ! -e "$review_root" ]
+        [ ! -e "$BASE_REVIEW_TEST_OPERATION_LOG" ]
+        [ ! -e "$repo/.git/base-review" ]
+        [ -z "$(find "$nested" -mindepth 1 -print)" ]
+    done
+}
+
+@test "review refresh works from a repository subdirectory" {
+    local repo nested review_root worktree metadata mode old_head
+    local -a root_args=()
+
+    create_review_repo
+    repo="$(cd "$BASE_REVIEW_TEST_REPO" && pwd -P)"
+    nested="$repo/src/nested"
+    mkdir -p "$nested"
+    write_review_gh_mock
+    for mode in explicit default; do
+        root_args=()
+        review_root="$(dirname "$repo")/review-repo-review-worktrees"
+        if [[ "$mode" == explicit ]]; then
+            review_root="$(dirname "$repo")/custom-review-worktrees"
+            root_args=(--root "$review_root")
+        fi
+        run_review "$repo" fetch 2621 --name stale-worktree "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        old_head="$BASE_REVIEW_TEST_HEAD_SHA"
+        advance_review_head
+        run_review "$nested" fetch 2621 --name stale-worktree --refresh "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        worktree="$review_root/pr-2621-stale-worktree"
+        metadata="$(review_metadata_path "$repo")"
+        [ "$(git -C "$worktree" rev-parse HEAD)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+        [ "$BASE_REVIEW_TEST_HEAD_SHA" != "$old_head" ]
+        jq -e '.head_sha == env.BASE_REVIEW_TEST_HEAD_SHA' "$metadata" >/dev/null
+        [ -z "$(find "$nested" -mindepth 1 -print)" ]
+        BASE_REVIEW_TEST_STATE=merged run_review "$repo" prune --yes "${root_args[@]}"
+        [ "$status" -eq 0 ]
+    done
+}
+
+@test "review prune works from a repository subdirectory" {
+    local repo nested review_root worktree metadata mode
+    local -a root_args=()
+
+    create_review_repo
+    repo="$(cd "$BASE_REVIEW_TEST_REPO" && pwd -P)"
+    nested="$repo/src/nested"
+    mkdir -p "$nested"
+    write_review_gh_mock
+    for mode in explicit default; do
+        root_args=()
+        review_root="$(dirname "$repo")/review-repo-review-worktrees"
+        if [[ "$mode" == explicit ]]; then
+            review_root="$(dirname "$repo")/custom-review-worktrees"
+            root_args=(--root "$review_root")
+        fi
+        run_review "$repo" fetch 2621 --name stale-worktree "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        worktree="$review_root/pr-2621-stale-worktree"
+        metadata="$(review_metadata_path "$repo")"
+        BASE_REVIEW_TEST_STATE=merged run_review "$nested" prune --dry-run "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"[DRY-RUN] REMOVE $worktree"* ]]
+        [ -f "$metadata" ]
+        [ -d "$worktree" ]
+        BASE_REVIEW_TEST_STATE=merged run_review "$nested" prune --yes "${root_args[@]}"
+        [ "$status" -eq 0 ]
+        [ ! -e "$worktree" ]
+        [ ! -e "$metadata" ]
+        ! git -C "$repo" show-ref --verify --quiet refs/base-review/pr/2621/stale-worktree
+        [ -z "$(find "$nested" -mindepth 1 -print)" ]
+    done
+}
+
 @test "review fetch rejects a nested worktree root before GitHub or Git mutation" {
     local repo nested_root
 
