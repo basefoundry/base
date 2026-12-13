@@ -194,8 +194,8 @@ def test_copy_uses_target_identity_for_readback(direction, tmp_path, capsys):
     assert "Unverifiable writes: 2" in output
     assert "Drift items: 2" in output
     joined_item_id = "item-2" if direction == "issue-to-project" else "item-1"
-    assert "basefoundry/base#42 drift [Project item item-1]: left population" in output.splitlines()
-    assert f"basefoundry/base#42 drift [Project item {joined_item_id}]: joined population" in output.splitlines()
+    assert "  basefoundry/base#42 drift [Project item item-1]: left population" in output.splitlines()
+    assert f"  basefoundry/base#42 drift [Project item {joined_item_id}]: joined population" in output.splitlines()
     assert "Readback verified" not in output
 
 
@@ -214,8 +214,8 @@ def test_copy_checks_population_separately_from_write_target_identity(direction,
     assert "Readback mismatches: 0" in output
     assert "Drift items: 2" in output
     joined_item_id = "item-2" if direction == "project-to-issue" else "item-1"
-    assert "basefoundry/base#42 drift [Project item item-1]: left population" in output.splitlines()
-    assert f"basefoundry/base#42 drift [Project item {joined_item_id}]: joined population" in output.splitlines()
+    assert "  basefoundry/base#42 drift [Project item item-1]: left population" in output.splitlines()
+    assert f"  basefoundry/base#42 drift [Project item {joined_item_id}]: joined population" in output.splitlines()
     assert "Readback verified" not in output
 
 
