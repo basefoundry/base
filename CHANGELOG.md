@@ -66,6 +66,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Resolve detached-review metadata and the default peer root correctly from
+  repository subdirectories, including linked and review worktrees. Refuse
+  unresolved metadata paths before fetching or changing review artifacts.
+  Breaking / action required: no.
 - Prevent source-release upgrades from overwriting ignored local files,
   including ancestor and descendant collisions and filenames with non-ASCII,
   whitespace or glob characters. Preserve unrelated local content and refuse
