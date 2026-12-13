@@ -66,6 +66,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Fail field-copy verification when an attempted write is missing or mismatched
+  in readback, or the refreshed population or source values drift. Preserve
+  original write expectations and report original/readback item counts,
+  unverifiable writes and distinct drift items. Breaking / action required: no.
 - Resolve detached-review metadata and the default peer root correctly from
   repository subdirectories, including linked and review worktrees. Refuse
   unresolved metadata paths before fetching or changing review artifacts.
