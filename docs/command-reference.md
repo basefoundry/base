@@ -297,10 +297,14 @@ mode, `Items read back` counts the refreshed population, and `Per-value counts`
 reports its actual target values. In dry run, per-value counts show the planned
 target values. `Readback mismatches` counts attempted field writes with known
 values that differ from their original expectations; `Unverifiable writes`
-counts attempted field writes whose target item or field is missing from
-readback. `Drift items` counts distinct items that joined or left the Project
-population, changed source values, or still need changes under the refreshed
-plan. An item with several drift reasons counts once. Both copy directions
+counts attempted field writes whose target item is missing or whose target
+value is unset or not returned in readback. An unset or cleared target value
+counts under `Unverifiable writes`, not `Readback mismatches`: absent values
+may also result from omitted or truncated readback data. `Drift items` counts
+Project items that joined or left the population, changed source values, or
+still need changes under the refreshed plan. A Project item with several drift
+reasons counts once. An issue removed and re-added counts as two drift items
+(left and joined); each drift line names its Project item ID. Both copy directions
 exit 1 for any mismatch, unverifiable write, or drift, without verified-success
 wording or compensating writes. Keep the export and investigate before cutover;
 after resolving the cause, resume with a new export path. A rerun writes only

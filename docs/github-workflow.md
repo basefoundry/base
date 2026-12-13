@@ -270,9 +270,10 @@ no Start date backfill.
 in either direction. Applying it requires `--write --export <new-path>` to
 preserve the before-state without overwriting an existing export. Readback
 checks every attempted write against its original target identity and expected
-value, then re-plans the refreshed population. Missing items or target fields,
-known value mismatches, joined/departed items, changed source values and pending
-changes cause exit 1. Verification makes no compensating writes. Keep the
+value, then re-plans the refreshed population. Missing items, target values
+that are unset or not returned, known value mismatches, joined/departed items,
+changed source values and pending changes cause exit 1. Verification makes no
+compensating writes. Keep the
 export and investigate any incomplete verification or drift before cutover or
 rollback; after resolving the cause, rerun with a new export path to copy only
 remaining differences. See the [command reference](command-reference.md#repository-and-github-workflow)

@@ -171,6 +171,8 @@ def test_copy_rejects_mismatched_readback_on_present_item(direction, missing, tm
     assert f"basefoundry/base#42 {field}: expected" in output
     assert f"Unverifiable writes: {int(missing)}" in output
     assert f"Readback mismatches: {int(not missing)}" in output
+    if missing:
+        assert "field unset or not returned in readback" in output
     assert "Drift items: 1" in output
     assert "pending changes" in output
     assert "Readback verified" not in output
@@ -191,8 +193,9 @@ def test_copy_uses_target_identity_for_readback(direction, tmp_path, capsys):
     assert status == base_cli.ExitCode.FAILURE
     assert "Unverifiable writes: 2" in output
     assert "Drift items: 2" in output
-    assert "joined population" in output
-    assert "left population" in output
+    joined_item_id = "item-2" if direction == "issue-to-project" else "item-1"
+    assert "basefoundry/base#42 drift [Project item item-1]: left population" in output.splitlines()
+    assert f"basefoundry/base#42 drift [Project item {joined_item_id}]: joined population" in output.splitlines()
     assert "Readback verified" not in output
 
 
@@ -210,8 +213,9 @@ def test_copy_checks_population_separately_from_write_target_identity(direction,
     assert "Unverifiable writes: 0" in output
     assert "Readback mismatches: 0" in output
     assert "Drift items: 2" in output
-    assert "joined population" in output
-    assert "left population" in output
+    joined_item_id = "item-2" if direction == "project-to-issue" else "item-1"
+    assert "basefoundry/base#42 drift [Project item item-1]: left population" in output.splitlines()
+    assert f"basefoundry/base#42 drift [Project item {joined_item_id}]: joined population" in output.splitlines()
     assert "Readback verified" not in output
 
 
@@ -487,7 +491,11 @@ def test_project_to_issue_write_exports_before_state_and_reads_back(tmp_path: Pa
     ]
     assert "Priority: High=1" in output
     assert "Effort: Small=1" in output
-    assert "Readback mismatches: 0" in output
+    for line in (
+        "Items scanned: 1", "Items read back: 1", "Unverifiable writes: 0",
+        "Drift items: 0", "Readback mismatches: 0", "Readback verified with zero mismatches.",
+    ):
+        assert line in output.splitlines()
 
 
 def test_project_to_issue_write_refuses_to_overwrite_export(tmp_path: Path):
@@ -533,7 +541,11 @@ def test_issue_to_project_copy_writes_only_differences_and_verifies(tmp_path: Pa
     assert json.loads(export_path.read_text(encoding="utf-8"))["items"][0]["project_values"] == {}
     assert "Legacy priority: P0=1" in output
     assert "Legacy size: T=1" in output
-    assert "Readback mismatches: 0" in output
+    for line in (
+        "Items scanned: 1", "Items read back: 1", "Unverifiable writes: 0",
+        "Drift items: 0", "Readback mismatches: 0", "Readback verified with zero mismatches.",
+    ):
+        assert line in output.splitlines()
     assert "Values written: 2" in output
 
 

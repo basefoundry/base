@@ -185,7 +185,10 @@ def verify_attempted_writes(
         for name in written_fields:
             expected = row["expected"][name]
             if current is None or name not in actual:
-                reason = "item missing from readback" if current is None else "field missing from readback"
+                reason = (
+                    "item missing from readback" if current is None
+                    else "field unset or not returned in readback"
+                )
                 readback.unverifiable.append((item, name, expected, reason))
             elif actual[name] != expected:
                 readback.mismatches.append((item, name, expected, actual[name]))
@@ -260,11 +263,6 @@ def make_copy_plan(
             }
             actual = dict(item.issue_values)
             actual.update(changes if direction == "project-to-issue" else {})
-            mismatches = [
-                {"field": name, "expected": value, "actual": item.issue_values.get(name, "")}
-                for name, value in expected.items()
-                if item.issue_values.get(name) != value
-            ]
         else:
             target_names = {
                 "Priority": priority_field,
@@ -278,7 +276,6 @@ def make_copy_plan(
                 if value
             }
             changes: list[FieldUpdate] = []
-            mismatches = []
             for name, value in expected.items():
                 field = resolve_project_field(fields, name)
                 option = next((option for option in field.options if option.name == value), None)
@@ -287,7 +284,6 @@ def make_copy_plan(
                 actual_value = item.project_values.get(name, "")
                 if actual_value != value:
                     changes.append(FieldUpdate(field.field_id, option.option_id, name, value))
-                    mismatches.append({"field": name, "expected": value, "actual": actual_value})
             actual = dict(item.project_values)
             for update in changes:
                 actual[update.field_name] = update.option_name
@@ -298,7 +294,6 @@ def make_copy_plan(
                 "expected": expected,
                 "actual": actual,
                 "changes": changes,
-                "mismatches": mismatches,
             }
         )
     return rows
@@ -386,7 +381,10 @@ def report(
         for item, name, expected, reason in readback.unverifiable:
             print(f"  {item.repository}#{item.number} {name}: expected {expected!r}, unverifiable ({reason})")
         for item, reasons in readback.drift:
-            print(f"  {item.repository}#{item.number} drift: {', '.join(reasons)}")
+            print(
+                f"  {item.repository}#{item.number} drift [Project item {item.item_id}]: "
+                f"{', '.join(reasons)}"
+            )
         if not readback.failed:
             print("Readback verified with zero mismatches.")
         else:

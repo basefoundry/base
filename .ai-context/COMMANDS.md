@@ -307,9 +307,10 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     reverse Priority/Effort copy between legacy Project fields and issue
     fields. A write requires `--export <path>`, creates the before-state file
     without replacing an existing file, changes only differences, and reads
-    values back against the original write expectations. Missing target items
-    or fields, known mismatches, population/source drift and remaining changes
-    cause exit 1. Counts distinguish the original and refreshed populations,
+    values back against the original write expectations. Missing target items,
+    target values that are unset or not returned, known mismatches,
+    population/source drift and remaining changes cause exit 1. Counts
+    distinguish the original and refreshed populations,
     unverifiable field writes, known mismatches and distinct drift items.
     Verification makes no compensating writes; investigate before cutover and
     resume with a new export path after resolving the cause.
