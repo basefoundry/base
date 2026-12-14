@@ -524,11 +524,46 @@ def test_resume_reconciles_non_resumed_views_to_current_spec(tmp_path, monkeypat
     capsys.readouterr()
 
 
+def test_resume_reports_spec_difference_before_other_view_readback_failure(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, recorded = interrupted_recreation(tmp_path)
+    upgraded = (replace(STANDARD_VIEW_SPECS[0], filter="label:upgraded"),
+                replace(STANDARD_VIEW_SPECS[1], filter="is:issue"), *STANDARD_VIEW_SPECS[2:])
+    monkeypatch.setattr(project_views, "STANDARD_VIEW_SPECS", upgraded)
+    monkeypatch.setattr(project_views_write, "STANDARD_VIEW_SPECS", upgraded)
+    update = ops.update_project_view
+
+    def ignore_other_view_update(view_id, updates):
+        ops.ignore_update = view_id == "view-2"
+        try:
+            update(view_id, updates)
+        finally:
+            ops.ignore_update = False
+
+    monkeypatch.setattr(ops, "update_project_view", ignore_other_view_update)
+    capsys.readouterr()
+
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+
+    output = capsys.readouterr().out
+    assert status == 1
+    assert next(view for view in views if view.name == "Backlog") == recorded
+    assert json.loads(journal.read_text().splitlines()[-1])["type"] == "complete"
+    report = "Backlog recovered to its journaled spec; current spec differs"
+    failure = "ERROR: one or more standard view writes did not match readback."
+    assert report in output, output
+    assert "recorded=" in output and "current='label:upgraded'" in output
+    assert "Follow up with --write to" in output
+    assert output.index(report) < output.index(failure)
+
+
 @pytest.mark.parametrize("field_change", ["missing", "replaced", "incompatible"])
 def test_resume_refuses_unresolvable_recorded_field(tmp_path, capsys, field_change) -> None:
     config, ops, journal, _recorded = interrupted_recreation(tmp_path)
     original_bytes = journal.read_bytes()
     before = len(ops.mutations)
+    # This non-captured issue field would need an add if the recorded-ID
+    # validation were delayed until after _ensure_issue_fields.
+    ops.fields = [field for field in ops.fields if not (field.is_issue_field and field.name == "Start date")]
     if field_change == "missing":
         ops.fields = [field for field in ops.fields if field.name != "Area"]
     else:

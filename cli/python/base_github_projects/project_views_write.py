@@ -1268,6 +1268,21 @@ def write_project_views(
 
     final_analysis = analyze_project_views(fields, views, config, specs=specs)
     _show_view_readback(views)
+    final_by_name = {view.name: view for view in views}
+    final_resumed_targets = {
+        target.name: target
+        for capture in resumed_captures
+        for target in (_target_from_capture(capture, fields),)
+    }
+    recovered_targets = {
+        name: target for name, target in final_resumed_targets.items()
+        if name in final_by_name and _target_view_matches(final_by_name[name], target)
+    }
+    # Preserve successful recovery outcomes even when another view fails its
+    # final readback. Never claim recovery for a target that failed readback.
+    resumed_spec_differs = _report_resumed_spec_differences(
+        recovered_targets, fields, config, recorded_originals
+    )
     if final_analysis.has_unresolved_required_columns:
         print("ERROR: required Project view fields remain unresolved after write readback.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
@@ -1277,9 +1292,7 @@ def write_project_views(
     if any(finding.status == "view-drift" for finding in final_analysis.findings):
         print("ERROR: one or more standard view writes did not match readback.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
-    final_by_name = {view.name: view for view in views}
-    for capture in resumed_captures:
-        target = _target_from_capture(capture, fields)
+    for target in final_resumed_targets.values():
         view = final_by_name.get(target.name)
         if view is None or not _target_view_matches(view, target):
             print(f"ERROR: recovered view {target.name} did not match its journaled spec on final readback.")
@@ -1302,6 +1315,6 @@ def write_project_views(
     if args.recreate and any(finding.status == "view-deferred" for finding in final_analysis.findings):
         print("ERROR: view recreation did not converge grouping, board columns or sort.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
-    if _report_resumed_spec_differences(resumed_targets, fields, config, recorded_originals):
+    if resumed_spec_differs:
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     return base_cli.ExitCode.SUCCESS, fields, views, final_analysis
