@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import io
 import json
+import runpy
 import subprocess
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -114,12 +118,21 @@ def run_checker(
         command.append("--release-prep")
     command.append("--format")
     command.append("json")
-    return subprocess.run(
+    result = subprocess.run(
         command,
         check=False,
         capture_output=True,
         text=True,
     )
+    # Measure these same CLI scenarios in-process and retain the subprocess
+    # assertions, including agreement on the exit status and structured output.
+    output = io.StringIO()
+    with redirect_stdout(output), patch.object(sys, "argv", command[1:]):
+        with pytest.raises(SystemExit) as exit_info:
+            runpy.run_path(str(SCRIPT), run_name="__main__")
+    assert exit_info.value.code == result.returncode
+    assert json.loads(output.getvalue()) == json.loads(result.stdout)
+    return result
 
 
 def test_planning_manifest_passes_local_preflight(tmp_path: Path) -> None:

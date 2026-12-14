@@ -514,6 +514,15 @@ Base Python command packages and shared Base integration helpers live under
 `cli/python`. Keep helpers in the owning package; reusable CLI framework
 behavior belongs in the standalone `base-cli` repository.
 
+Checkout-only maintainer tooling for releases, repository policy, and machine
+preparation may live under `tools/`. These scripts are not installed Base commands
+or shared runtime helpers. `release_train_check.py` and
+`version_consistency_check.py` are Python scripts measured by coverage;
+`macos_matrix_admin.sh` is a maintainer-run Bash script for macOS install-matrix
+machine preparation and is outside the Python coverage report. Keep Python tool
+tests under `tests/`, and include Python sources in `tools/` in the coverage report.
+The release-train checker also has its own coverage floor.
+
 Keep package tests next to the package:
 
 ```text
