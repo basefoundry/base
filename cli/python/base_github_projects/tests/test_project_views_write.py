@@ -134,6 +134,7 @@ class StubOperations:
         self.next_view = 20
         self.fail_delete_once = False
         self.fail_create_once = False
+        self.fail_issue_field_create_once = False
         self.fail_rename_once = False
         self.lose_create_response_once = False
         self.corrupt_created_view_once = False
@@ -153,6 +154,9 @@ class StubOperations:
         if self.journal_to_check is not None:
             records = [json.loads(line) for line in self.journal_to_check.read_text(encoding="utf-8").splitlines()]
             assert any(record["type"] == "capture" for record in records)
+        if self.fail_issue_field_create_once:
+            self.fail_issue_field_create_once = False
+            raise ProjectError("injected issue-field create failure")
         self.mutations.append(("create-issue-field", name))
         if not any(field.name == name and field.is_issue_field for field in self.fields):
             index = ISSUE_FIELDS.index(name) + 1
@@ -433,6 +437,37 @@ def test_resume_returns_zero_when_recorded_and_current_specs_match(tmp_path, cap
     assert status == 0
     assert next(view for view in views if view.name == "Backlog") == recorded
     assert "current spec differs" not in capsys.readouterr().out
+
+
+def test_resume_planned_issue_field_adds_after_capture_failure(tmp_path, capsys) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = tuple(field for field in all_fields() if not field.is_issue_field)
+    views = list(standard_views(fields, config))
+    views[0] = replace(views[0], group_by_fields=())
+    ops = ops_for(fields, tuple(views))
+    ops.fail_issue_field_create_once = True
+    journal = tmp_path / "planned-fields.jsonl"
+    ops.journal_to_check = journal
+    with pytest.raises(ProjectError, match="injected issue-field create failure"):
+        resume_recreation(config, ops, journal)
+    original_bytes = journal.read_bytes()
+    records = [json.loads(line) for line in original_bytes.decode().splitlines()]
+    assert records[0]["type"] == "header"
+    assert all(record["type"] == "capture" for record in records[1:])
+    capture = next(record for record in records[1:] if record["original_name"] == "Backlog")
+    assert any(field["is_issue_field"] and not field["field_id"]
+               for field in capture["target"]["columns"])
+    assert not ops.mutations
+
+    status, final_fields, views, _analysis = resume_recreation(config, ops, journal)
+
+    assert status == 0
+    assert {field.name for field in final_fields if field.is_issue_field} == set(ISSUE_FIELDS)
+    assert journal.read_bytes().startswith(original_bytes)
+    assert json.loads(journal.read_text().splitlines()[-1])["type"] == "complete"
+    target = project_views_write._target_from_capture(capture, final_fields)
+    assert project_views_write._target_view_matches(next(view for view in views if view.name == "Backlog"), target)
+    capsys.readouterr()
 
 
 def test_resume_reconciles_non_resumed_views_to_current_spec(tmp_path, monkeypatch, capsys) -> None:

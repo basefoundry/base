@@ -6,6 +6,7 @@ import json
 import os
 import stat
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -254,7 +255,9 @@ def _target_json(target: ViewTarget) -> dict[str, Any]:
     }
 
 
-def _resolve_field_ref(raw: dict[str, Any], fields: tuple[ProjectField, ...]) -> ProjectViewField:
+def _resolve_field_ref(
+    raw: dict[str, Any], fields: tuple[ProjectField, ...], *, allow_planned_issue_adds: bool = False,
+) -> ProjectViewField:
     field_id = str(raw.get("field_id", ""))
     name = str(raw.get("name", ""))
     is_issue_field = bool(raw.get("is_issue_field", False))
@@ -262,6 +265,8 @@ def _resolve_field_ref(raw: dict[str, Any], fields: tuple[ProjectField, ...]) ->
              and field.is_issue_field == is_issue_field] if field_id else []
     if not field_id:
         exact = [field for field in fields if field.name == name and field.is_issue_field == is_issue_field]
+        if not exact and is_issue_field and allow_planned_issue_adds:
+            return ProjectViewField("", name, True, str(raw.get("data_type", "")))
     if len(exact) != 1:
         raise ProjectError(f"Journal field '{name}' cannot be resolved uniquely in the Project.")
     field = exact[0]
@@ -270,24 +275,27 @@ def _resolve_field_ref(raw: dict[str, Any], fields: tuple[ProjectField, ...]) ->
     return ProjectViewField(field.field_id, field.name, field.is_issue_field, field.data_type)
 
 
-def _target_from_json(raw: dict[str, Any], fields: tuple[ProjectField, ...]) -> ViewTarget:
-    group_fields = tuple(_resolve_field_ref(item, fields) for item in raw.get("group_by", []))
-    vertical_fields = tuple(_resolve_field_ref(item, fields) for item in raw.get("vertical_group_by", []))
+def _target_from_json(
+    raw: dict[str, Any], fields: tuple[ProjectField, ...], *, allow_planned_issue_adds: bool = False,
+) -> ViewTarget:
+    resolve = partial(_resolve_field_ref, fields=fields, allow_planned_issue_adds=allow_planned_issue_adds)
+    group_fields = tuple(resolve(item) for item in raw.get("group_by", []))
+    vertical_fields = tuple(resolve(item) for item in raw.get("vertical_group_by", []))
     sort_fields = tuple(
-        (_resolve_field_ref(item["field"], fields), str(item["direction"]))
+        (resolve(item["field"]), str(item["direction"]))
         for item in raw.get("sort_by", [])
     )
     manual_group = _merge_fields(
-        tuple(_resolve_field_ref(item, fields) for item in raw.get("manual_group_by", [])),
+        tuple(resolve(item) for item in raw.get("manual_group_by", [])),
         tuple(field for field in group_fields if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES),
     )
     manual_vertical = _merge_fields(
-        tuple(_resolve_field_ref(item, fields) for item in raw.get("manual_vertical_group_by", [])),
+        tuple(resolve(item) for item in raw.get("manual_vertical_group_by", [])),
         tuple(field for field in vertical_fields if field.data_type in REST_UNSUPPORTED_VIEW_DATA_TYPES),
     )
     manual_sort = _merge_sorts(
         tuple(
-            (_resolve_field_ref(item["field"], fields), str(item["direction"]))
+            (resolve(item["field"]), str(item["direction"]))
             for item in raw.get("manual_sort", [])
         ),
         tuple(
@@ -299,7 +307,7 @@ def _target_from_json(raw: dict[str, Any], fields: tuple[ProjectField, ...]) -> 
         name=str(raw["name"]),
         layout=str(raw["layout"]),
         filter=raw.get("filter"),
-        columns=tuple(_resolve_field_ref(item, fields) for item in raw.get("columns", [])),
+        columns=tuple(resolve(item) for item in raw.get("columns", [])),
         group_by=tuple(field for field in group_fields if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES),
         vertical_group_by=tuple(
             field for field in vertical_fields if field.data_type not in REST_UNSUPPORTED_VIEW_DATA_TYPES
@@ -509,8 +517,10 @@ def _original_config(view: ProjectView) -> dict[str, Any]:
     }
 
 
-def _target_from_capture(capture: dict[str, Any], fields: tuple[ProjectField, ...]) -> ViewTarget:
-    return _target_from_json(capture["target"], fields)
+def _target_from_capture(
+    capture: dict[str, Any], fields: tuple[ProjectField, ...], *, allow_planned_issue_adds: bool = False,
+) -> ViewTarget:
+    return _target_from_json(capture["target"], fields, allow_planned_issue_adds=allow_planned_issue_adds)
 
 
 def _target_view_matches(view: ProjectView, target: ViewTarget) -> bool:
@@ -1010,6 +1020,19 @@ def _spec_for_recorded_target(target: ViewTarget, spec: ProjectViewSpec) -> Proj
     )
 
 
+def _planned_recorded_issue_fields(targets: dict[str, ViewTarget]) -> set[str]:
+    return {
+        field.name
+        for target in targets.values()
+        for field in (
+            *target.columns, *target.group_by, *target.vertical_group_by,
+            *target.manual_group_by, *target.manual_vertical_group_by,
+            *(field for field, _direction in (*target.sort_by, *target.manual_sort)),
+        )
+        if field.is_issue_field and not field.field_id
+    }
+
+
 def _target_setting_values(target: ViewTarget) -> dict[str, object]:
     return {
         "layout": target.layout,
@@ -1097,7 +1120,7 @@ def write_project_views(
     ) if journal is not None else ()
     resumed_targets: dict[str, ViewTarget] = {}
     for capture in resumed_captures:
-        target = _target_from_capture(capture, fields)
+        target = _target_from_capture(capture, fields, allow_planned_issue_adds=True)
         resumed_targets[target.name] = target
     specs = tuple(
         _spec_for_recorded_target(resumed_targets[spec.name], spec)
@@ -1110,7 +1133,9 @@ def write_project_views(
         for name, target in resumed_targets.items() if name not in current_names
     )
 
-    required_issue_fields = _required_issue_fields(config, specs)
+    required_issue_fields = tuple(sorted(
+        set(_required_issue_fields(config, specs)) | _planned_recorded_issue_fields(resumed_targets)
+    ))
     issue_field_ids = _preflight_issue_field_adds(owner, fields, required_issue_fields, ops)
     before_analysis = analyze_project_views(fields, views, config, specs=specs)
     unresolved_required = {
@@ -1139,6 +1164,11 @@ def write_project_views(
                 print(f"Resuming recreation journal: {journal.path}")
 
     fields = _ensure_issue_fields(project, fields, owner, required_issue_fields, ops)
+    # Preflight allowed only recorded empty-ID issue-field placeholders. All
+    # references must now resolve to real fields before the first view write.
+    for capture in resumed_captures:
+        target = _target_from_capture(capture, fields)
+        resumed_targets[target.name] = target
     analysis = analyze_project_views(fields, views, config, specs=specs)
     if analysis.has_unresolved_required_columns:
         print("ERROR: required Project view fields remain unresolved after issue-field readback.")
