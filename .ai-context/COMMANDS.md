@@ -36,7 +36,10 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
 - `basectl update [project]` - update Base by default, or the named consumer
   project. Current Homebrew updates always reconcile setup; ordinary Git
   updates do so only when the revision changes. Stable Base source checkouts
-  can use `--release <tag>`. Consult `docs/upgrading.md` for version availability,
+  can use `--release <tag>`. Release updates refuse ignored/untracked local-path
+  collisions before checkout or setup, including ancestor obstacles and local
+  descendants under a directory the release replaces. Consult
+  `docs/upgrading.md` for version availability,
   older-version fallback, explicit setup, trust, and recovery.
 - `basectl uninstall <project>|--all` - preview or remove selected
   Base-managed state; see `docs/uninstall.md` for the removal and retention
@@ -304,7 +307,13 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     reverse Priority/Effort copy between legacy Project fields and issue
     fields. A write requires `--export <path>`, creates the before-state file
     without replacing an existing file, changes only differences, and reads
-    values back to report per-value counts and mismatches.
+    values back against the original write expectations. Missing target items,
+    target values that are unset or not returned, known mismatches,
+    population/source drift and remaining changes cause exit 1. Counts
+    distinguish the original and refreshed populations,
+    unverifiable field writes, known mismatches and distinct drift items.
+    Verification makes no compensating writes; investigate before cutover and
+    resume with a new export path after resolving the cause.
 
 Stable read-only inspection JSON uses one schema-versioned envelope across
 `repo check`, `release check`, `gh issue readiness`, and `gh branch stale`.
