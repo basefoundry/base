@@ -439,6 +439,40 @@ def test_resume_returns_zero_when_recorded_and_current_specs_match(tmp_path, cap
     assert "current spec differs" not in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("view_name", ["Backlog", "By Status"])
+def test_resume_observed_manual_settings_match_uninterrupted_run(tmp_path, capsys, view_name) -> None:
+    config = ProjectConfig(field_source="issue_fields")
+    fields = all_fields()
+    views = list(standard_views(fields, config))
+    index = next(index for index, view in enumerate(views) if view.name == view_name)
+    view = views[index]
+    if view_name == "Backlog":
+        created, _reason = resolve_view_field("Created", fields, config)
+        views[index] = replace(view, group_by_fields=(*view.group_by_fields, created), sort_by_fields=())
+    else:
+        updated, _reason = resolve_view_field("Updated", fields, config)
+        views[index] = replace(
+            view, group_by_fields=(),
+            sort_by_fields=(*view.sort_by_fields, ProjectViewSort(updated, "DESC")),
+        )
+    uninterrupted_ops = ops_for(fields, tuple(views))
+    assert resume_recreation(config, uninterrupted_ops, tmp_path / "uninterrupted.jsonl")[0] == 0
+    uninterrupted_manual = [line for line in capsys.readouterr().out.splitlines() if line.startswith("VIEW-MANUAL:")]
+    ops = ops_for(fields, tuple(views))
+    ops.fail_delete_once = True
+    journal = tmp_path / "manual-resume.jsonl"
+    with pytest.raises(ProjectError, match="injected delete failure"):
+        resume_recreation(config, ops, journal)
+    capsys.readouterr()
+
+    status, _fields, _views, _analysis = resume_recreation(config, ops, journal)
+
+    output = capsys.readouterr().out
+    assert status == 0, output
+    assert "current spec differs" not in output
+    assert [line for line in output.splitlines() if line.startswith("VIEW-MANUAL:")] == uninterrupted_manual
+
+
 def test_resume_planned_issue_field_adds_after_capture_failure(tmp_path, capsys) -> None:
     config = ProjectConfig(field_source="issue_fields")
     fields = tuple(field for field in all_fields() if not field.is_issue_field)
@@ -465,8 +499,14 @@ def test_resume_planned_issue_field_adds_after_capture_failure(tmp_path, capsys)
     assert {field.name for field in final_fields if field.is_issue_field} == set(ISSUE_FIELDS)
     assert journal.read_bytes().startswith(original_bytes)
     assert json.loads(journal.read_text().splitlines()[-1])["type"] == "complete"
-    target = project_views_write._target_from_capture(capture, final_fields)
-    assert project_views_write._target_view_matches(next(view for view in views if view.name == "Backlog"), target)
+    backlog = next(view for view in views if view.name == "Backlog")
+    target = capture["target"]
+    assert (backlog.layout, backlog.filter) == (target["layout"], target["filter"])
+    assert [field.name for field in backlog.visible_fields] == [field["name"] for field in target["columns"]]
+    assert [field.name for field in backlog.group_by_fields] == [field["name"] for field in target["group_by"]]
+    assert [(sort.field.name, sort.direction) for sort in backlog.sort_by_fields] == [
+        (item["field"]["name"], item["direction"]) for item in target["sort_by"]
+    ]
     capsys.readouterr()
 
 

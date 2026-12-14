@@ -14,7 +14,7 @@ import base_cli
 
 from .project_config import ProjectConfig
 from .project_errors import ProjectError
-from .project_model import ProjectArguments, ProjectField, ProjectInfo, ProjectView, ProjectViewField
+from .project_model import ProjectArguments, ProjectField, ProjectInfo, ProjectView, ProjectViewField, ProjectViewSort
 from .project_operations import ProjectOperations
 from .project_views import (
     REST_UNSUPPORTED_VIEW_DATA_TYPES,
@@ -517,6 +517,20 @@ def _original_config(view: ProjectView) -> dict[str, Any]:
     }
 
 
+def _original_view_from_capture(capture: dict[str, Any]) -> ProjectView:
+    raw = capture["original_configuration"]
+    return ProjectView(
+        name=raw["name"], layout=raw["layout"], filter=raw.get("filter"),
+        visible_fields=tuple(ProjectViewField(**field) for field in raw.get("visible_fields", [])),
+        group_by_fields=tuple(ProjectViewField(**field) for field in raw.get("group_by", [])),
+        vertical_group_by_fields=tuple(ProjectViewField(**field) for field in raw.get("vertical_group_by", [])),
+        sort_by_fields=tuple(
+            ProjectViewSort(ProjectViewField(**item["field"]), item["direction"])
+            for item in raw.get("sort_by", [])
+        ),
+    )
+
+
 def _target_from_capture(
     capture: dict[str, Any], fields: tuple[ProjectField, ...], *, allow_planned_issue_adds: bool = False,
 ) -> ViewTarget:
@@ -1005,17 +1019,26 @@ def _show_view_readback(views: tuple[ProjectView, ...]) -> None:
 
 def _spec_for_recorded_target(target: ViewTarget, spec: ProjectViewSpec) -> ProjectViewSpec:
     """Use the recorded settings for analysis without changing global defaults."""
+    # Observed manual extras guard API validation; only declared manual settings
+    # belong in the analysis spec and its UI instructions.
     return replace(
         spec,
         layout=target.layout,
         filter=target.filter,
         columns=tuple(field.name for field in target.columns),
-        group_by=tuple(field.name for field in (*target.group_by, *target.manual_group_by)),
+        group_by=tuple(field.name for field in target.group_by) + tuple(
+            field.name for field in target.manual_group_by if field.name in spec.group_by
+        ),
         vertical_group_by=tuple(
-            field.name for field in (*target.vertical_group_by, *target.manual_vertical_group_by)
+            field.name for field in target.vertical_group_by
+        ) + tuple(
+            field.name for field in target.manual_vertical_group_by if field.name in spec.vertical_group_by
         ),
         sort_by=tuple(
-            ViewSortSpec(field.name, direction) for field, direction in (*target.sort_by, *target.manual_sort)
+            ViewSortSpec(field.name, direction) for field, direction in target.sort_by
+        ) + tuple(
+            ViewSortSpec(field.name, direction) for field, direction in target.manual_sort
+            if ViewSortSpec(field.name, direction) in spec.sort_by
         ),
     )
 
@@ -1050,12 +1073,11 @@ def _target_setting_values(target: ViewTarget) -> dict[str, object]:
 def _report_resumed_spec_differences(
     resumed_targets: dict[str, ViewTarget],
     fields: tuple[ProjectField, ...],
-    views: tuple[ProjectView, ...],
     config: ProjectConfig,
+    recorded_originals: dict[str, ProjectView],
 ) -> bool:
     differs = False
     current_specs = {spec.name: spec for spec in STANDARD_VIEW_SPECS}
-    by_name = {view.name: view for view in views}
     for name, recorded in resumed_targets.items():
         spec = current_specs.get(name)
         if spec is None:
@@ -1063,7 +1085,9 @@ def _report_resumed_spec_differences(
             print(f"  view: recorded={name!r}; current=None. Review the view before a later --write run.")
             differs = True
             continue
-        current = _target_for(spec, fields, config, by_name.get(name))
+        # Both targets include the same captured observations. REST cannot
+        # reproduce manual extras, so replacement observations are not a spec.
+        current = _target_for(spec, fields, config, recorded_originals[name])
         recorded_values = _target_setting_values(recorded)
         current_values = _target_setting_values(current)
         differences = [setting for setting, value in recorded_values.items() if value != current_values[setting]]
@@ -1119,9 +1143,11 @@ def write_project_views(
         entry.capture for entry in journal.entries().values() if entry.state != "complete"
     ) if journal is not None else ()
     resumed_targets: dict[str, ViewTarget] = {}
+    recorded_originals: dict[str, ProjectView] = {}
     for capture in resumed_captures:
         target = _target_from_capture(capture, fields, allow_planned_issue_adds=True)
         resumed_targets[target.name] = target
+        recorded_originals[target.name] = _original_view_from_capture(capture)
     specs = tuple(
         _spec_for_recorded_target(resumed_targets[spec.name], spec)
         if spec.name in resumed_targets else spec
@@ -1276,6 +1302,6 @@ def write_project_views(
     if args.recreate and any(finding.status == "view-deferred" for finding in final_analysis.findings):
         print("ERROR: view recreation did not converge grouping, board columns or sort.")
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
-    if _report_resumed_spec_differences(resumed_targets, fields, views, config):
+    if _report_resumed_spec_differences(resumed_targets, fields, config, recorded_originals):
         return base_cli.ExitCode.FAILURE, fields, views, final_analysis
     return base_cli.ExitCode.SUCCESS, fields, views, final_analysis
