@@ -2,6 +2,7 @@
 branch = True
 source =
     cli/python
+    tools
 omit =
     cli/python/**/tests/*
     cli/python/**/__main__.py

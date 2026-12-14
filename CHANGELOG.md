@@ -10,6 +10,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Measure checkout-only release tooling, execute existing release-train CLI
+  scenarios in-process alongside subprocess checks, and enforce a separate
+  checker coverage floor. Document `tools/` as the home for checkout-only
+  maintainer scripts for releases, repository policy, and machine preparation;
+  Python tools are measured by coverage, while the Bash macOS install-matrix
+  preparation script is outside the Python coverage report.
+  Breaking / action required: no.
 - Correct branch-name enforcement documentation: configuring an active ruleset
   does not prove push-time rejection; the required Issue Branch Policy status
   gates nonconforming PRs merging into the default branch. No runtime behavior
@@ -69,6 +76,20 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 - Preserve recorded Project-view targets throughout journal recovery. Report
   successful recovery with current-spec differences and exit 1, naming the
   follow-up reconciliation command. Breaking / action required: no.
+
+- Fail field-copy verification when an attempted write is missing or mismatched
+  in readback, or the refreshed population or source values drift. Preserve
+  original write expectations and report original/readback item counts,
+  unverifiable writes and distinct drift items. Breaking / action required: no.
+- Resolve detached-review metadata and the default peer root correctly from
+  repository subdirectories, including linked and review worktrees. Refuse
+  unresolved metadata paths before fetching or changing review artifacts.
+  Breaking / action required: no.
+- Prevent source-release upgrades from overwriting ignored local files,
+  including ancestor and descendant collisions and filenames with non-ASCII,
+  whitespace or glob characters. Preserve unrelated local content and refuse
+  before checkout or setup when path inspection fails. Breaking / action
+  required: no.
 
 - Preserve post-merge, reused/fork-name and post-close branch tips during branch
   and worktree prune unless coverage is verified. Compare local refs and remote
