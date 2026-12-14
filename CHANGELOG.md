@@ -12,8 +12,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 - Measure checkout-only release tooling, execute existing release-train CLI
   scenarios in-process alongside subprocess checks, and enforce a separate
-  checker coverage floor. Document `tools/`
-  as the home for checkout-only release and repository-policy scripts.
+  checker coverage floor. Document `tools/` as the home for checkout-only
+  maintainer scripts for releases, repository policy, and machine preparation;
+  Python tools are measured by coverage, while the Bash macOS install-matrix
+  preparation script is outside the Python coverage report.
   Breaking / action required: no.
 - Correct branch-name enforcement documentation: configuring an active ruleset
   does not prove push-time rejection; the required Issue Branch Policy status

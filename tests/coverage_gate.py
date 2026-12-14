@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -53,7 +54,7 @@ def load_percentages(report_path: Path) -> dict[str, dict[str, float]]:
         missing: list[str] = []
         for metric, _label, json_key, _floor in metrics:
             value = summary.get(json_key)
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                 missing.append(json_key)
                 continue
             percentages[source][metric] = float(value)
@@ -81,9 +82,10 @@ def main(argv: list[str] | None = None) -> int:
         prefix = "" if source == "total" else f"{source} "
         for metric, label, _json_key, floor in metrics:
             percentage = percentages[source][metric]
-            result = "PASS" if percentage >= floor else "FAIL"
+            passed = percentage >= floor
+            result = "PASS" if passed else "FAIL"
             print(f"{prefix}{label}: {percentage:.2f}% (minimum {floor:.2f}%) {result}")
-            if percentage < floor:
+            if not passed:
                 failed.append(f"{prefix}{metric}")
 
     if failed:

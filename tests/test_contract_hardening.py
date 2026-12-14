@@ -1,6 +1,8 @@
 from configparser import ConfigParser
 from pathlib import Path
 
+from tests import coverage_gate
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS_DOC = REPO_ROOT / "docs" / "contracts.md"
@@ -105,10 +107,12 @@ def test_python_coverage_policy_is_wired_and_documented() -> None:
     workflow = TESTS_WORKFLOW.read_text(encoding="utf-8")
     coverage_config = COVERAGE_CONFIG.read_text(encoding="utf-8")
     testing_doc = TESTING_DOC.read_text(encoding="utf-8")
+    workflow_guidance = (REPO_ROOT / ".ai-context" / "WORKFLOWS.md").read_text(encoding="utf-8")
 
     assert "pytest-cov==7.1.0" in requirements
     assert "--cov=cli/python" in workflow
     assert "--cov=tools" in workflow
+    assert "--cov=tools" in testing_doc
     assert "--cov-report=term-missing" in workflow
     assert "--cov-report=json:coverage.json" in workflow
     assert "python -m tests.coverage_gate coverage.json" in workflow
@@ -119,6 +123,9 @@ def test_python_coverage_policy_is_wired_and_documented() -> None:
     assert f"{PYTHON_COVERAGE_FLOOR}% statements" in testing_doc
     assert f"{PYTHON_BRANCH_COVERAGE_FLOOR}% branches" in testing_doc
     assert f"{PYTHON_COMBINED_COVERAGE_FLOOR}% combined" in testing_doc
+    for _, label, _, floor in coverage_gate.CHECKER_METRICS:
+        assert f"{floor:g}% {label.lower()}" in testing_doc
+        assert f"{floor:g}% {label.lower()}" in workflow_guidance
     assert "python -m tests.coverage_gate coverage.json" in testing_doc
     assert "command-focused BATS regression coverage" in testing_doc
 

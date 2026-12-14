@@ -109,3 +109,17 @@ def test_checker_measurement_is_required(tmp_path, capsys, checker) -> None:
     assert coverage_gate.main([str(report_path)]) == 2
 
     assert "tools/release_train_check.py" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("source", ["total", "tools/release_train_check.py"])
+def test_coverage_gate_rejects_non_finite_metrics(tmp_path, capsys, source, value) -> None:
+    report_path = write_report(tmp_path, statements=100, branches=100, combined=100)
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    summary = payload["totals"] if source == "total" else payload["files"][source]["summary"]
+    summary["percent_statements_covered"] = value
+    report_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    assert coverage_gate.main([str(report_path)]) == 2
+
+    assert f"missing numeric {source} metrics: percent_statements_covered" in capsys.readouterr().err
