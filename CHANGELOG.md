@@ -73,6 +73,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Restore stable source-release updates for tags absent locally. Verify exact
+  origin tag identity, refuse unsafe local tags with recovery guidance, and
+  make same-tag dry runs preview local reconciliation without origin access.
+  Breaking / action required: no.
 - Fail field-copy verification when an attempted write is missing or mismatched
   in readback, or the refreshed population or source values drift. Preserve
   original write expectations and report original/readback item counts,

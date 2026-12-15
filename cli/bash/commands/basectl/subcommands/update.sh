@@ -520,68 +520,201 @@ base_update_release_current_tag() {
 }
 
 base_update_release_remote_commit() {
-    local repo="$1"
-    local tag="$2"
-    local remote_output remote_line remote_status
+    local repo="$1" tag="$2"
+    local error_file remote_output remote_status diagnostics line oid ref
+    local tag_oid="" peeled_oid="" malformed=0
+    local oid_pattern='^([0-9a-f]{40}|[0-9a-f]{64})$'
 
-    remote_output="$(git -C "$repo" ls-remote --exit-code origin "refs/tags/$tag^{}" 2>&1)"
-    remote_status=$?
-    if ((remote_status == 0)); then
-        :
-    elif ((remote_status == 2)); then
-        remote_output="$(git -C "$repo" ls-remote --exit-code origin "refs/tags/$tag" 2>&1)"
-        remote_status=$?
-        if ((remote_status != 0)); then
-            if ((remote_status == 2)); then
-                return 2
-            fi
-            base_std_log_error "Unable to reach 'origin' while verifying published Base release tag '$tag': $remote_output"
-            return 1
-        fi
-    else
-        base_std_log_error "Unable to reach 'origin' while verifying published Base release tag '$tag': $remote_output"
+    if ! base_std_make_temp_file --keep error_file base-update-release-identity; then
+        base_std_log_error "Unable to capture published tag identity. Check temporary-directory access and retry."
         return 1
     fi
+    # Query both forms together: a peeled decoy must not hide a lightweight exact tag.
+    remote_output="$(git -C "$repo" ls-remote --exit-code origin \
+        "refs/tags/$tag" "refs/tags/$tag^{}" 2>"$error_file")"
+    remote_status=$?
+    diagnostics="$(<"$error_file")"
+    rm -f -- "$error_file"
+    if ((remote_status != 0 && remote_status != 2)); then
+        base_std_log_error "Unable to query 'origin' for published Base release tag '$tag' (Git exit $remote_status): $diagnostics. Check origin access and retry."
+        return 1
+    fi
+    if ((remote_status == 0)); then
+        while IFS= read -r line; do
+            if [[ "$line" != *$'\t'* ]]; then
+                malformed=1
+                break
+            fi
+            oid="${line%%$'\t'*}"
+            ref="${line#*$'\t'}"
+            if [[ ! "$oid" =~ $oid_pattern || "$ref" != refs/* || "$ref" == *$'\t'* ]]; then
+                malformed=1
+                break
+            fi
+            case "$ref" in
+                "refs/tags/$tag")
+                    [[ -z "$tag_oid" ]] || malformed=1
+                    tag_oid="$oid"
+                    ;;
+                "refs/tags/$tag^{}")
+                    [[ -z "$peeled_oid" ]] || malformed=1
+                    peeled_oid="$oid"
+                    ;;
+            esac
+        done <<< "$remote_output"
+    fi
+    if ((malformed)) || [[ -n "$peeled_oid" && -z "$tag_oid" ]]; then
+        base_std_log_error "Malformed tag identity stdout returned by 'origin' for '$tag'. Inspect the published tag advertisement and retry."
+        return 1
+    fi
+    if [[ -z "$tag_oid" ]]; then
+        base_std_log_error "Published Base release tag '$tag' was not found on the 'origin' remote. Check the exact published tag before retrying."
+        return 2
+    fi
+    # The advertised target can be a non-commit object; apply verifies its type locally.
+    printf '%s\n' "${peeled_oid:-$tag_oid}"
+}
 
-    remote_line="${remote_output%%$'\n'*}"
-    [[ "$remote_line" == *$'\t'* ]] || return 1
-    printf '%s\n' "${remote_line%%$'\t'*}"
+# Output: exact tag object OID, terminal object type and terminal OID.
+# Return 1 only for Git-reported absence; explicit probe errors return 2.
+base_update_release_tag_state() {
+    local repo="$1" tag="$2" context="${3:-local}"
+    local ref="refs/tags/$tag" error_file probe_status diagnostics operation=existence
+    local tag_oid="" terminal_oid="" terminal_type="" commit_oid=""
+    local oid_pattern='^([0-9a-f]{40}|[0-9a-f]{64})$'
+
+    if ! base_std_make_temp_file --keep error_file base-update-release-local-tag; then
+        base_std_log_error "Unable to inspect $context tag '$ref'. Check temporary-directory access and retry."
+        return 2
+    fi
+    git -C "$repo" show-ref --verify --quiet "$ref" 2>"$error_file"
+    probe_status=$?
+    if ((probe_status == 1)); then
+        rm -f -- "$error_file"
+        return 1
+    fi
+    if ((probe_status == 0)); then
+        operation=object-id
+        tag_oid="$(git -C "$repo" show-ref --verify --hash "$ref" 2>"$error_file")"
+        probe_status=$?
+        if ((probe_status == 0)) && [[ ! "$tag_oid" =~ $oid_pattern ]]; then
+            probe_status=1
+        fi
+    fi
+    if ((probe_status == 0)); then
+        operation=object-type
+        terminal_type="$(git -C "$repo" cat-file -t "$tag_oid" 2>"$error_file")"
+        probe_status=$?
+        terminal_oid="$tag_oid"
+    fi
+    if ((probe_status == 0)) && [[ "$terminal_type" == tag ]]; then
+        operation="tag-peel"
+        terminal_oid="$(git -C "$repo" rev-parse --verify "$tag_oid^{}" 2>"$error_file")"
+        probe_status=$?
+        if ((probe_status == 0)) && [[ ! "$terminal_oid" =~ $oid_pattern ]]; then
+            probe_status=1
+        fi
+        if ((probe_status == 0)); then
+            operation=terminal-type
+            terminal_type="$(git -C "$repo" cat-file -t "$terminal_oid" 2>"$error_file")"
+            probe_status=$?
+        fi
+    fi
+    if ((probe_status == 0)) && [[ "$terminal_type" == commit ]]; then
+        operation=commit-peel
+        commit_oid="$(git -C "$repo" rev-parse --verify --quiet "$tag_oid^{commit}" 2>"$error_file")"
+        probe_status=$?
+        if ((probe_status == 0)) && [[ "$commit_oid" != "$terminal_oid" || ! "$commit_oid" =~ $oid_pattern ]]; then
+            probe_status=1
+        fi
+    fi
+    case "$terminal_type" in
+        commit|tree|blob) ;;
+        *) ((probe_status != 0)) || probe_status=1 ;;
+    esac
+    diagnostics="$(<"$error_file")"
+    rm -f -- "$error_file"
+    if ((probe_status != 0)); then
+        base_std_log_error "Unable to inspect $context tag '$ref' during $operation (status $probe_status): $diagnostics. Check the repository and retry; no checkout or setup was performed."
+        return 2
+    fi
+    printf '%s %s %s\n' "$tag_oid" "$terminal_type" "$terminal_oid"
+}
+
+base_update_release_tag_guidance() {
+    local repo="$1" tag="$2" state="$3" state_status="$4"
+    local ref="refs/tags/$tag" repo_argument tag_oid terminal_type terminal_oid terminal_guidance=""
+    printf -v repo_argument '%q' "$repo"
+    if ((state_status == 0)); then
+        read -r tag_oid terminal_type terminal_oid <<< "$state"
+        if [[ "$tag_oid" != "$terminal_oid" ]]; then
+            terminal_guidance=" Inspect its terminal target with 'git -C $repo_argument cat-file -t $terminal_oid'."
+        fi
+        base_std_log_error "Exact ref '$ref' is retained at object '$tag_oid' (terminal $terminal_type '$terminal_oid'). No checkout or setup was performed. Inspect with 'git -C $repo_argument show-ref --verify $ref' and 'git -C $repo_argument cat-file -t $tag_oid'.$terminal_guidance Save and reconcile it only if it still conflicts with the current exact origin tag or is not a commit; retry re-verifies origin."
+    elif ((state_status == 1)); then
+        base_std_log_error "Git found no resolvable exact ref '$ref'; this does not prove a corrupt ref file is absent. No checkout or setup was performed. Inspect with 'git -C $repo_argument show-ref --verify $ref', resolve the reported Git/ref issue, check the published origin tag and retry."
+    else
+        base_std_log_error "Readback of exact ref '$ref' is unknown. No checkout or setup was performed. Inspect with 'git -C $repo_argument show-ref --verify $ref', repair the reported repository issue and retry."
+    fi
 }
 
 base_update_release_fetch_tag() {
-    local repo="$1"
-    local tag="$2"
-    local remote_commit local_commit resolved_commit remote_status
+    local repo="$1" tag="$2"
+    local remote_target state state_status tag_oid terminal_type terminal_oid context=Local
 
-    remote_commit="$(base_update_release_remote_commit "$repo" "$tag")"
-    remote_status=$?
-    if ((remote_status != 0)); then
-        if ((remote_status == 2)); then
-            base_std_log_error "Published Base release tag '$tag' was not found on the 'origin' remote."
-        fi
+    remote_target="$(base_update_release_remote_commit "$repo" "$tag")" || return 1
+    state="$(base_update_release_tag_state "$repo" "$tag")"
+    state_status=$?
+    if ((state_status == 2)); then
         return 1
     fi
-
-    local_commit="$(git -C "$repo" rev-parse "refs/tags/$tag^{commit}" 2>/dev/null || true)"
-    if [[ -n "$local_commit" && "$local_commit" != "$remote_commit" ]]; then
-        base_std_log_error "Local tag '$tag' resolves to '$local_commit', but 'origin' resolves it to '$remote_commit'. Refusing to replace a conflicting local tag."
-        return 1
-    fi
-
-    if [[ "$local_commit" != "$remote_commit" ]]; then
-        git -C "$repo" fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag" || {
-            base_std_log_error "Unable to fetch verified published tag '$tag' from 'origin'."
+    if ((state_status == 0)); then
+        read -r tag_oid terminal_type terminal_oid <<< "$state"
+        if [[ "$terminal_type" != commit ]]; then
+            base_std_log_error "Local tag 'refs/tags/$tag' points to a $terminal_type object '$terminal_oid', not a commit."
+            base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
             return 1
-        }
+        fi
+        if [[ "$terminal_oid" != "$remote_target" ]]; then
+            base_std_log_error "Local tag '$tag' resolves to commit '$terminal_oid', but 'origin' advertises target '$remote_target'. Refusing to replace a conflicting local tag."
+            base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
+            return 1
+        fi
+    else
+        # Git may report a broken loose ref as absent. Non-force fetch still refuses it.
+        if ! git -C "$repo" fetch --no-tags --refmap= origin "refs/tags/$tag:refs/tags/$tag" >&2; then
+            base_std_log_error "Unable to fetch published tag '$tag' from 'origin'. Check origin access and the reported Git/ref error."
+            state="$(base_update_release_tag_state "$repo" "$tag" fetched)"
+            state_status=$?
+            base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
+            return 1
+        fi
+        context=Fetched
     fi
 
-    resolved_commit="$(git -C "$repo" rev-parse "refs/tags/$tag^{commit}" 2>/dev/null || true)"
-    if [[ "$resolved_commit" != "$remote_commit" ]]; then
-        base_std_log_error "Fetched tag '$tag' did not resolve to the verified remote commit '$remote_commit'."
+    state="$(base_update_release_tag_state "$repo" "$tag" "${context,,}")"
+    state_status=$?
+    if ((state_status != 0)); then
+        if ((state_status == 1)); then
+            base_std_log_error "$context tag 'refs/tags/$tag' has no resolvable exact ref after verification."
+        fi
+        base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
         return 1
     fi
-    printf '%s\n' "$resolved_commit"
+    read -r tag_oid terminal_type terminal_oid <<< "$state"
+    if [[ "$terminal_type" != commit ]]; then
+        base_std_log_error "$context tag 'refs/tags/$tag' points to a $terminal_type object '$terminal_oid', not a commit."
+        base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
+        return 1
+    fi
+    if [[ "$terminal_oid" != "$remote_target" ]]; then
+        base_std_log_error "$context tag 'refs/tags/$tag' commit '$terminal_oid' does not match advertised target '$remote_target'."
+        base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
+        return 1
+    fi
+    printf '%s\n' "$terminal_oid"
 }
+
 
 base_update_release_tracked_worktree_clean() {
     local repo="$1"
@@ -733,7 +866,7 @@ base_update_release_dry_run() {
     local target_tag="$2"
     local current_tag
     local remote_commit
-    local remote_status
+    local current_commit
 
     current_tag="$(base_update_release_current_tag "$repo" || true)"
     if [[ -z "$current_tag" ]]; then
@@ -748,22 +881,19 @@ base_update_release_dry_run() {
         base_std_log_error "Target release '$target_tag' must be later than the current stable release '$current_tag'; no changes would be made."
         return 1
     fi
-    remote_commit="$(base_update_release_remote_commit "$repo" "$target_tag")"
-    remote_status=$?
-    if ((remote_status != 0)); then
-        if ((remote_status == 2)); then
-            base_std_log_error "Published Base release tag '$target_tag' was not found on the 'origin' remote."
-        fi
-        return 1
-    fi
     if [[ "$target_tag" == "$current_tag" ]]; then
-        base_std_log_info "[DRY-RUN] Base source checkout is already at verified stable release '$current_tag' ('$remote_commit')."
+        current_commit="$(git -C "$repo" rev-parse HEAD)" || {
+            base_std_log_error "Unable to read the current Base release revision. Check the repository and retry; no changes would be made."
+            return 1
+        }
+        base_std_log_info "[DRY-RUN] Current local release '$current_tag' at HEAD '$current_commit'."
         base_std_log_info "[DRY-RUN] Would run 'basectl setup' to reconcile the current release environment."
-    else
-        base_std_log_info "[DRY-RUN] Verified published tag '$target_tag' at commit '$remote_commit'."
-        base_std_log_info "[DRY-RUN] Would move the clean detached Base checkout from '$current_tag' to '$target_tag', then run 'basectl setup'."
-        base_std_log_info "[DRY-RUN] The real upgrade will also refuse an untracked or ignored local path that overlaps files changed by '$target_tag'."
+        return 0
     fi
+    remote_commit="$(base_update_release_remote_commit "$repo" "$target_tag")" || return 1
+    base_std_log_info "[DRY-RUN] Exact published tag '$target_tag' advertises target object '$remote_commit'."
+    base_std_log_info "[DRY-RUN] Would verify the local tag and commit, move the clean detached Base checkout from '$current_tag' to '$target_tag', then run 'basectl setup'."
+    base_std_log_info "[DRY-RUN] The real upgrade will also refuse an untracked or ignored local path that overlaps files changed by '$target_tag'."
 }
 
 base_update_release_source_install() {
