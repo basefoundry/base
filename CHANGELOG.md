@@ -77,6 +77,14 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   origin tag identity, refuse unsafe local tags with recovery guidance, and
   make same-tag dry runs preview local reconciliation without origin access.
   Breaking / action required: no.
+- Return option-specific usage errors (exit 2) instead of an internal error
+  when `basectl history` or `history --report` receives a `--last` window
+  reaching before year 0001 or a `--since`/`--until` date that overflows UTC
+  conversion. `basectl logs last-failed --lines` above `sys.maxsize - 1`
+  is now a usage error before history is read, even when no failure is
+  recorded; the no-failure case previously exited 0. Previously accepted
+  windows such as `--last 739000d` and `--since 0002-01-01` still work.
+  Breaking / action required: no.
 - Fail field-copy verification when an attempted write is missing or mismatched
   in readback, or the refreshed population or source values drift. Preserve
   original write expectations and report original/readback item counts,

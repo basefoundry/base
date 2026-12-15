@@ -1261,6 +1261,11 @@ recent runs. `--report` prints a privacy-conscious local activity
 summary with recent commands, failure counts, common failing command families,
 and log file locations. Use `--oldest-first` for chronological display,
 `--last 2h` for a relative window, or `--since`/`--until` for explicit bounds.
+Time windows must fit within UTC years 0001 through 9999. A duration extending
+before year 0001 or a date that overflows during UTC conversion returns an
+option-specific usage error (exit 2). `basectl logs last-failed --lines` accepts
+positive counts up to the platform's `sys.maxsize - 1` (9223372036854775806 on
+64-bit Python); larger counts also return a usage error before reading logs.
 Text and Markdown timestamps use UTC by default;
 `--local-time` renders those views in the host's local timezone. JSON retains
 canonical UTC timestamps. Reports do not include raw log contents, compact home

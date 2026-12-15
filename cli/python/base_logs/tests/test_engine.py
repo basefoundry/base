@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -622,3 +623,39 @@ class BaseLogsTests(unittest.TestCase):  # pylint: disable=too-many-public-metho
         self.assertEqual(line_status, 2)
         self.assertEqual(line_stdout, "")
         self.assertIn("Option '--lines' must be a positive integer", line_stderr)
+
+    def test_last_failed_rejects_unrepresentable_line_counts_before_reading_history(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_root = Path(tmpdir)
+            log_path = write_log(cache_root, "base_setup", "20260601T010000_aaaaaaaa", "failed\n")
+            write_history_line(cache_root, history_record("failed", log_path=str(log_path)))
+            for value in (str(sys.maxsize), str(sys.maxsize + 1), "99999999999999999999"):
+                with self.subTest(lines=value):
+                    with mock.patch.object(
+                        engine, "latest_failed_history_record", wraps=engine.latest_failed_history_record
+                    ) as read_history:
+                        status, stdout, stderr = invoke(["last-failed", "--lines", value], cache_root)
+                    self.assertEqual(status, 2, stderr)
+                    self.assertEqual(stdout, "")
+                    self.assertIn("Option '--lines'", stderr)
+                    self.assertNotIn("Unexpected internal error", stderr)
+                    read_history.assert_not_called()
+
+    def test_last_failed_accepts_largest_representable_tail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_root = Path(tmpdir)
+            log_path = write_log(cache_root, "base_setup", "20260601T010000_aaaaaaaa", "first\nlast\n")
+            write_history_line(cache_root, history_record("failed", log_path=str(log_path)))
+            status, stdout, stderr = invoke(
+                ["last-failed", "--lines", str(sys.maxsize - 1), "--format", "json"], cache_root
+            )
+        self.assertEqual((status, stderr), (0, ""))
+        tail = json.loads(stdout)["tail"]
+        self.assertEqual(tail["lines"], ["first", "last"])
+        self.assertEqual(tail["requested_lines"], sys.maxsize - 1)
+        self.assertFalse(tail["truncated"])
+
+    def test_recent_logs_still_accepts_large_unused_line_count(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            status, _stdout, stderr = invoke(["--lines", "99999999999999999999"], Path(tmpdir))
+        self.assertEqual((status, stderr), (0, ""))
