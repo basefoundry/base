@@ -367,9 +367,9 @@ run_release_identity_update() {
         "$(awk '/ fetch / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" \
         "$(awk '/ checkout / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" \
         "$setup_count" >&3
-    printf '# FETCH_HEAD before=%s after=%s\n' \
-        "$(cat "$IDENTITY_ROOT/before.fetch-state")" \
-        "$(cat "$IDENTITY_ROOT/after.fetch-state")" >&3
+    printf '# FETCH_HEAD before=%s:%s after=%s:%s\n' \
+        "$(cat "$IDENTITY_ROOT/before.fetch-state")" "$(cksum < "$IDENTITY_ROOT/before.fetch-head")" \
+        "$(cat "$IDENTITY_ROOT/after.fetch-state")" "$(cksum < "$IDENTITY_ROOT/after.fetch-head")" >&3
 }
 
 assert_release_identity_result() {
@@ -1717,9 +1717,10 @@ EOF
     done
     create_release_identity_fixture lightweight broken-ref
     printf 'garbage\n' > "$IDENTITY_REPO/.git/refs/tags/v1.11.0"
+    cp "$IDENTITY_REPO/.git/refs/tags/v1.11.0" "$IDENTITY_ROOT/broken-ref.before"
     run_release_identity_update normal v1.11.0
     assert_release_identity_result 1 1 0 0 "Unable to fetch published tag" "$IDENTITY_OLD" &&
-        [[ "$(cat "$IDENTITY_REPO/.git/refs/tags/v1.11.0")" == garbage ]] || failures=$((failures+1))
+        cmp "$IDENTITY_ROOT/broken-ref.before" "$IDENTITY_REPO/.git/refs/tags/v1.11.0" || failures=$((failures+1))
     [[ "$failures" == 0 ]]
 }
 
