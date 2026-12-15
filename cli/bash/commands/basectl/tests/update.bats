@@ -226,6 +226,186 @@ assert_release_guard_clean() {
     [ "${#remaining[@]}" -eq 0 ]
 }
 
+# Issue #2826: real-Git release identity and refusal fixtures.
+create_release_identity_fixture() {
+    local kind="${1:-lightweight}"
+    IDENTITY_CASE="${2:-$kind}"
+    IDENTITY_SEQUENCE=$(("${IDENTITY_SEQUENCE:-0}" + 1))
+    IDENTITY_ROOT="$TEST_TMPDIR/identity-$IDENTITY_SEQUENCE"
+    IDENTITY_REPO="$IDENTITY_ROOT/repo"
+    IDENTITY_ORIGIN="$IDENTITY_ROOT/origin.git"
+    mkdir -p "$IDENTITY_ROOT"
+    init_git_repo "$IDENTITY_REPO"
+    git -C "$IDENTITY_REPO" config commit.gpgsign false
+    git -C "$IDENTITY_REPO" config tag.gpgSign false
+    printf '1.10.5\n' > "$IDENTITY_REPO/VERSION"
+    printf 'ignored.txt\n' > "$IDENTITY_REPO/.gitignore"
+    commit_all "$IDENTITY_REPO" old
+    IDENTITY_OLD="$(git -C "$IDENTITY_REPO" rev-parse HEAD)"
+    git -C "$IDENTITY_REPO" tag v1.10.5
+    printf '1.11.0\n' > "$IDENTITY_REPO/VERSION"
+    printf 'released\n' > "$IDENTITY_REPO/released.txt"
+    commit_all "$IDENTITY_REPO" new
+    IDENTITY_TARGET="$(git -C "$IDENTITY_REPO" rev-parse HEAD)"
+    if [[ "$kind" == annotated ]]; then
+        git -C "$IDENTITY_REPO" tag -a v1.11.0 -m release
+    else
+        git -C "$IDENTITY_REPO" tag v1.11.0
+    fi
+    git init --bare "$IDENTITY_ORIGIN" >/dev/null 2>&1
+    git -C "$IDENTITY_REPO" remote add origin "$IDENTITY_ORIGIN"
+    git -C "$IDENTITY_REPO" push origin master --tags >/dev/null 2>&1
+    git -C "$IDENTITY_REPO" checkout --detach v1.10.5 >/dev/null 2>&1
+    printf 'ignored bytes\000kept\n' > "$IDENTITY_REPO/ignored.txt"
+    printf 'untracked bytes\000kept\n' > "$IDENTITY_REPO/untracked.txt"
+}
+
+release_identity_remove_local_target() {
+    git -C "$IDENTITY_REPO" tag -d v1.11.0 >/dev/null
+    git -C "$IDENTITY_REPO" branch -D master >/dev/null
+    git -C "$IDENTITY_REPO" update-ref -d refs/remotes/origin/master
+}
+
+release_identity_snapshot() {
+    local name="$1" snapshot_status
+    git -C "$IDENTITY_REPO" rev-parse HEAD > "$IDENTITY_ROOT/$name.head"
+    if git -C "$IDENTITY_REPO" for-each-ref --format='%(refname) %(objectname)' \
+        > "$IDENTITY_ROOT/$name.refs" 2> "$IDENTITY_ROOT/$name.refs.stderr"; then
+        snapshot_status=0
+    else
+        snapshot_status=$?
+    fi
+    printf '%s\n' "$snapshot_status" > "$IDENTITY_ROOT/$name.refs.status"
+    cp "$IDENTITY_REPO/ignored.txt" "$IDENTITY_ROOT/$name.ignored"
+    cp "$IDENTITY_REPO/untracked.txt" "$IDENTITY_ROOT/$name.untracked"
+    if [[ -f "$IDENTITY_REPO/.git/FETCH_HEAD" ]]; then
+        cp "$IDENTITY_REPO/.git/FETCH_HEAD" "$IDENTITY_ROOT/$name.fetch-head"
+        printf 'present\n' > "$IDENTITY_ROOT/$name.fetch-state"
+    else
+        : > "$IDENTITY_ROOT/$name.fetch-head"
+        printf 'absent\n' > "$IDENTITY_ROOT/$name.fetch-state"
+    fi
+}
+
+run_release_identity_update() {
+    local fault="$1" setup_count=0
+    shift
+    release_identity_snapshot before
+    : > "$IDENTITY_ROOT/git.log"
+    rm -f "$IDENTITY_ROOT/setup.log" "$IDENTITY_ROOT/fetch.once"
+    run env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" \
+        GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+        GIT_TRACE="${IDENTITY_TRACE:-0}" \
+        BASE_TEST_IDENTITY_REPO="$IDENTITY_REPO" \
+        BASE_TEST_IDENTITY_ORIGIN="$IDENTITY_ORIGIN" \
+        BASE_TEST_IDENTITY_ROOT="$IDENTITY_ROOT" \
+        BASE_TEST_IDENTITY_OLD="$IDENTITY_OLD" \
+        BASE_TEST_IDENTITY_FAULT="$fault" \
+        bash -c '
+            source "$BASE_HOME/base_init.sh" || exit 90
+            source "$BASE_HOME/cli/bash/commands/basectl/subcommands/update.sh" || exit 91
+            base_update_resolve_project() {
+                printf -v "$3" "%s" base
+                printf -v "$4" "%s" "$BASE_TEST_IDENTITY_REPO"
+                printf -v "$5" "%s" "$BASE_TEST_IDENTITY_REPO/base_manifest.yaml"
+            }
+            base_update_run_setup() { printf "setup\n" >> "$BASE_TEST_IDENTITY_ROOT/setup.log"; }
+            git() {
+                local operation="${3:-}" result
+                printf "%q " "$@" >> "$BASE_TEST_IDENTITY_ROOT/git.log"
+                printf "\n" >> "$BASE_TEST_IDENTITY_ROOT/git.log"
+                case "$BASE_TEST_IDENTITY_FAULT:$operation" in
+                    exists:show-ref|type:cat-file) return 73 ;;
+                    peel:rev-parse)
+                        [[ "$*" != *"^{commit}"* ]] || return 73
+                        ;;
+                    head:rev-parse)
+                        [[ "${4:-}" != HEAD ]] || return 73
+                        ;;
+                    warning:ls-remote)
+                        printf "warning: redirecting to fixture origin\n" >&2
+                        ;;
+                    malformed:ls-remote)
+                        command git "$@" >/dev/null || return $?
+                        printf "malformed identity stdout\n"
+                        return 0
+                        ;;
+                esac
+                if [[ "$operation" == fetch && ! -f "$BASE_TEST_IDENTITY_ROOT/fetch.once" ]]; then
+                    : > "$BASE_TEST_IDENTITY_ROOT/fetch.once"
+                    case "$BASE_TEST_IDENTITY_FAULT" in
+                        fetch-missing)
+                            command git -C "$BASE_TEST_IDENTITY_ORIGIN" update-ref -d refs/tags/v1.11.0
+                            ;;
+                        moved)
+                            command git -C "$BASE_TEST_IDENTITY_ORIGIN" update-ref refs/tags/v1.11.0 "$BASE_TEST_IDENTITY_OLD"
+                            ;;
+                        fallback)
+                            command git -C "$BASE_TEST_IDENTITY_ORIGIN" update-ref -d refs/tags/v1.11.0
+                            # Create in the bare origin: a push would pre-create the tracking ref.
+                            command git -C "$BASE_TEST_IDENTITY_ORIGIN" update-ref refs/heads/refs/tags/v1.11.0 "$BASE_TEST_IDENTITY_OLD"
+                            ;;
+                    esac
+                fi
+                command git "$@"
+                result=$?
+                if [[ "$operation" == fetch && "$result" == 0 &&
+                      "$BASE_TEST_IDENTITY_FAULT" == fetched-missing ]]; then
+                    # Explicit synthetic post-fetch interference, not natural Git behavior.
+                    command git -C "$BASE_TEST_IDENTITY_REPO" update-ref -d refs/tags/v1.11.0
+                fi
+                return "$result"
+            }
+            base_update_subcommand_main --release "$@"
+        ' bash "$@"
+    release_identity_snapshot after
+    if [[ -f "$IDENTITY_ROOT/setup.log" ]]; then
+        setup_count="$(wc -l < "$IDENTITY_ROOT/setup.log" | tr -d ' ')"
+    fi
+    printf '# identity case=%s rc=%s fetch=%s checkout=%s setup=%s\n' \
+        "$IDENTITY_CASE" "$status" \
+        "$(awk '/ fetch / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" \
+        "$(awk '/ checkout / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" \
+        "$setup_count" >&3
+    printf '# FETCH_HEAD before=%s after=%s\n' \
+        "$(cat "$IDENTITY_ROOT/before.fetch-state")" \
+        "$(cat "$IDENTITY_ROOT/after.fetch-state")" >&3
+}
+
+assert_release_identity_result() {
+    local expected_status="$1" fetches="$2" checkouts="$3" setups="$4"
+    local message="$5" head="$6" added_oid="${7:-}" actual_setups=0
+    assert_status "$expected_status" || return 1
+    [[ "$output" == *"$message"* ]] || {
+        printf 'missing diagnostic: %s\n%s\n' "$message" "$output" >&3
+        return 1
+    }
+    [[ "$(awk '/ fetch / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" == "$fetches" ]] || return 1
+    [[ "$(awk '/ checkout / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" == "$checkouts" ]] || return 1
+    if [[ -f "$IDENTITY_ROOT/setup.log" ]]; then
+        actual_setups="$(wc -l < "$IDENTITY_ROOT/setup.log" | tr -d ' ')"
+    fi
+    [[ "$actual_setups" == "$setups" ]] || return 1
+    [[ "$(cat "$IDENTITY_ROOT/after.head")" == "$head" ]] || return 1
+    cmp "$IDENTITY_ROOT/before.ignored" "$IDENTITY_ROOT/after.ignored" || return 1
+    cmp "$IDENTITY_ROOT/before.untracked" "$IDENTITY_ROOT/after.untracked" || return 1
+    cp "$IDENTITY_ROOT/before.refs" "$IDENTITY_ROOT/expected.refs"
+    if [[ -n "$added_oid" ]]; then
+        printf 'refs/tags/v1.11.0 %s\n' "$added_oid" >> "$IDENTITY_ROOT/expected.refs"
+    fi
+    LC_ALL=C sort "$IDENTITY_ROOT/expected.refs" > "$IDENTITY_ROOT/expected.sorted"
+    LC_ALL=C sort "$IDENTITY_ROOT/after.refs" > "$IDENTITY_ROOT/after.sorted"
+    cmp "$IDENTITY_ROOT/expected.sorted" "$IDENTITY_ROOT/after.sorted" || return 1
+    cmp "$IDENTITY_ROOT/before.refs.status" "$IDENTITY_ROOT/after.refs.status" || return 1
+    # Production must never delete or explicitly rewrite a tag; fetch owns the absent tag.
+    [[ "$(awk '/ update-ref | tag / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" == 0 ]] || return 1
+    if [[ "$fetches" == 0 ]]; then
+        cmp "$IDENTITY_ROOT/before.fetch-state" "$IDENTITY_ROOT/after.fetch-state" || return 1
+        cmp "$IDENTITY_ROOT/before.fetch-head" "$IDENTITY_ROOT/after.fetch-head" || return 1
+    fi
+}
+
+
 @test "release update preserves an ignored ancestor file" {
     create_release_collision_fixture ancestor
     run_release_collision_update
@@ -1458,4 +1638,275 @@ EOF
     [[ "$output" == *"Running basectl setup demo after update."* ]]
     [[ "$output" == *"setup project=demo"* ]]
     [[ "$output" == *"Project 'demo' update is complete."* ]]
+}
+
+@test "release update fetches a target tag present only on origin" {
+    local kind trace oid failures=0
+    for kind in lightweight annotated; do
+        for trace in 0 1; do
+            create_release_identity_fixture "$kind" "origin-only/$kind/trace=$trace"
+            oid="$(git -C "$IDENTITY_REPO" show-ref --hash refs/tags/v1.11.0)"
+            release_identity_remove_local_target
+            IDENTITY_TRACE="$trace" run_release_identity_update normal v1.11.0
+            assert_release_identity_result 0 1 1 1 "Base source upgrade completed" "$IDENTITY_TARGET" "$oid" || failures=$((failures+1))
+        done
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update does not mistake a local branch for the exact target tag" {
+    create_release_identity_fixture lightweight local-branch
+    release_identity_remove_local_target
+    git -C "$IDENTITY_REPO" update-ref refs/heads/refs/tags/v1.11.0 "$IDENTITY_TARGET"
+    run_release_identity_update normal v1.11.0
+    assert_release_identity_result 0 1 1 1 "Base source upgrade completed" "$IDENTITY_TARGET" "$IDENTITY_TARGET"
+}
+
+@test "release update reuses a matching exact local target tag without fetching" {
+    local kind failures=0
+    for kind in lightweight annotated; do
+        create_release_identity_fixture "$kind" "matching/$kind"
+        run_release_identity_update normal v1.11.0
+        assert_release_identity_result 0 0 1 1 "Base source upgrade completed" "$IDENTITY_TARGET" || failures=$((failures+1))
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update refuses a genuinely conflicting exact local tag before fetching" {
+    create_release_identity_fixture lightweight conflict
+    git -C "$IDENTITY_REPO" update-ref refs/tags/v1.11.0 "$IDENTITY_OLD"
+    run_release_identity_update normal v1.11.0
+    assert_release_identity_result 1 0 0 0 "Refusing to replace a conflicting local tag" "$IDENTITY_OLD"
+}
+
+@test "release update refuses a pre-existing non-commit tag before fetching" {
+    local kind object_type oid failures=0
+    for kind in lightweight annotated; do
+        for object_type in tree blob; do
+            create_release_identity_fixture "$kind" "local-$kind/$object_type"
+            if [[ "$object_type" == tree ]]; then
+                oid="$(git -C "$IDENTITY_REPO" rev-parse 'HEAD^{tree}')"
+            else
+                oid="$(git -C "$IDENTITY_REPO" hash-object -w VERSION)"
+            fi
+            git -C "$IDENTITY_REPO" tag -d v1.11.0 >/dev/null
+            if [[ "$kind" == annotated ]]; then
+                git -C "$IDENTITY_REPO" tag -a v1.11.0 "$oid" -m noncommit
+            else
+                git -C "$IDENTITY_REPO" tag v1.11.0 "$oid"
+            fi
+            run_release_identity_update normal v1.11.0
+            assert_release_identity_result 1 0 0 0 "not a commit" "$IDENTITY_OLD" &&
+                [[ "$output" == *"$object_type"* ]] || failures=$((failures+1))
+        done
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update refuses local tag lookup command failures before fetching" {
+    local fault failures=0
+    for fault in exists type peel dangling; do
+        create_release_identity_fixture lightweight "lookup/$fault"
+        if [[ "$fault" == dangling ]]; then
+            printf '%040d\n' 1 > "$IDENTITY_REPO/.git/refs/tags/v1.11.0"
+            fault=normal
+        fi
+        run_release_identity_update "$fault" v1.11.0
+        assert_release_identity_result 1 0 0 0 "Unable to inspect local tag" "$IDENTITY_OLD" &&
+            [[ "$output" == *"retry"* ]] || failures=$((failures+1))
+    done
+    create_release_identity_fixture lightweight broken-ref
+    printf 'garbage\n' > "$IDENTITY_REPO/.git/refs/tags/v1.11.0"
+    run_release_identity_update normal v1.11.0
+    assert_release_identity_result 1 1 0 0 "Unable to fetch published tag" "$IDENTITY_OLD" &&
+        [[ "$(cat "$IDENTITY_REPO/.git/refs/tags/v1.11.0")" == garbage ]] || failures=$((failures+1))
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update reports a real fetch failure without checkout or setup" {
+    create_release_identity_fixture lightweight fetch-failure
+    release_identity_remove_local_target
+    run_release_identity_update fetch-missing v1.11.0
+    assert_release_identity_result 1 1 0 0 "Unable to fetch published tag" "$IDENTITY_OLD"
+    [[ "$output" == *"show-ref --verify refs/tags/v1.11.0"* ]]
+    [[ "$output" == *"retry"* ]]
+}
+
+@test "release update reports an absent or non-commit fetched tag with recovery guidance" {
+    local object_type kind oid failures=0
+    for object_type in tree blob missing; do
+        create_release_identity_fixture annotated "fetched/$object_type"
+        release_identity_remove_local_target
+        if [[ "$object_type" == missing ]]; then
+            run_release_identity_update fetched-missing v1.11.0
+            assert_release_identity_result 1 1 0 0 "no resolvable exact ref" "$IDENTITY_OLD" || failures=$((failures+1))
+        else
+            if [[ "$object_type" == tree ]]; then
+                oid="$(git -C "$IDENTITY_ORIGIN" rev-parse 'refs/heads/master^{tree}')"
+                kind=tag
+            else
+                oid="$(git -C "$IDENTITY_REPO" hash-object -w VERSION)"
+                kind=blob
+            fi
+            git -C "$IDENTITY_ORIGIN" update-ref -d refs/tags/v1.11.0
+            if [[ "$kind" == tag ]]; then
+                # Real annotated tag object pointing at the existing remote tree.
+                printf 'object %s\ntype tree\ntag v1.11.0\ntagger Bats <bats@example.com> 0 +0000\n\ntree release\n' "$oid" > "$IDENTITY_ROOT/tag-object"
+                oid="$(git -C "$IDENTITY_ORIGIN" hash-object -t tag -w --stdin < "$IDENTITY_ROOT/tag-object")"
+            fi
+            git -C "$IDENTITY_ORIGIN" update-ref refs/tags/v1.11.0 "$oid"
+            run_release_identity_update normal v1.11.0
+            assert_release_identity_result 1 1 0 0 "not a commit" "$IDENTITY_OLD" "$oid" &&
+                [[ "$output" == *"$object_type"* && "$output" == *"cat-file -t $oid"* ]] || failures=$((failures+1))
+        fi
+        [[ "$output" == *"show-ref --verify refs/tags/v1.11.0"* && "$output" == *"retry"* ]] || failures=$((failures+1))
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update retains and reports a fetched commit mismatch" {
+    local fault failures=0
+    for fault in moved fallback; do
+        create_release_identity_fixture annotated "mismatch/$fault"
+        release_identity_remove_local_target
+        # Neither fixture pushes nor pre-creates the branch-fallback tracking ref.
+        ! git -C "$IDENTITY_REPO" show-ref --verify --quiet refs/remotes/origin/refs/tags/v1.11.0
+        run_release_identity_update "$fault" v1.11.0
+        assert_release_identity_result 1 1 0 0 "does not match advertised target" "$IDENTITY_OLD" "$IDENTITY_OLD" &&
+            [[ "$output" == *"cat-file -t $IDENTITY_OLD"* && "$output" == *"retry"* ]] || failures=$((failures+1))
+        if [[ "$fault" == moved ]]; then
+            run_release_identity_update normal v1.11.0
+            assert_release_identity_result 0 0 1 1 "Base source upgrade completed" "$IDENTITY_OLD" || failures=$((failures+1))
+        fi
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update rejects a branch-only origin target in apply and dry-run" {
+    local mode failures=0
+    for mode in apply dry-run; do
+        create_release_identity_fixture lightweight "branch-only/$mode"
+        git -C "$IDENTITY_ORIGIN" update-ref -d refs/tags/v1.11.0
+        git -C "$IDENTITY_ORIGIN" update-ref refs/heads/refs/tags/v1.11.0 "$IDENTITY_TARGET"
+        release_identity_remove_local_target
+        if [[ "$mode" == dry-run ]]; then
+            run_release_identity_update normal v1.11.0 --dry-run
+        else
+            run_release_identity_update normal v1.11.0
+        fi
+        assert_release_identity_result 1 0 0 0 "was not found" "$IDENTITY_OLD" &&
+            [[ "$output" != *"conflicting local tag"* ]] || failures=$((failures+1))
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update selects the exact origin tag ahead of look-alike tags" {
+    local exact decoy mode presence oid failures=0
+    for exact in annotated lightweight; do
+        for decoy in annotated lightweight; do
+            for mode in apply dry-run; do
+                for presence in matching absent; do
+                    create_release_identity_fixture "$exact" "lookalike/$exact/$decoy/$mode/$presence"
+                    oid="$(git -C "$IDENTITY_REPO" show-ref --hash refs/tags/v1.11.0)"
+                    if [[ "$decoy" == annotated ]]; then
+                        git -C "$IDENTITY_REPO" tag -a a/refs/tags/v1.11.0 "$IDENTITY_OLD" -m decoy
+                    else
+                        git -C "$IDENTITY_REPO" tag a/refs/tags/v1.11.0 "$IDENTITY_OLD"
+                    fi
+                    git -C "$IDENTITY_REPO" push origin refs/tags/a/refs/tags/v1.11.0 >/dev/null 2>&1
+                    if [[ "$presence" == absent ]]; then
+                        release_identity_remove_local_target
+                    fi
+                    if [[ "$mode" == dry-run ]]; then
+                        run_release_identity_update normal v1.11.0 --dry-run
+                        assert_release_identity_result 0 0 0 0 "$IDENTITY_TARGET" "$IDENTITY_OLD" || failures=$((failures+1))
+                    elif [[ "$presence" == absent ]]; then
+                        run_release_identity_update normal v1.11.0
+                        assert_release_identity_result 0 1 1 1 "$IDENTITY_TARGET" "$IDENTITY_TARGET" "$oid" || failures=$((failures+1))
+                    else
+                        run_release_identity_update normal v1.11.0
+                        assert_release_identity_result 0 0 1 1 "$IDENTITY_TARGET" "$IDENTITY_TARGET" || failures=$((failures+1))
+                    fi
+                done
+            done
+        done
+    done
+    create_release_identity_fixture annotated matching-stderr
+    run_release_identity_update warning v1.11.0
+    assert_release_identity_result 0 0 1 1 "$IDENTITY_TARGET" "$IDENTITY_TARGET" || failures=$((failures+1))
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update dry-run reports an exact advertised target without mutation" {
+    local fault failures=0
+    for fault in normal warning malformed unreachable missing; do
+        create_release_identity_fixture annotated "dry-run/$fault"
+        case "$fault" in
+            unreachable) git -C "$IDENTITY_REPO" remote set-url origin "$IDENTITY_ROOT/missing.git" ;;
+            missing) git -C "$IDENTITY_ORIGIN" update-ref -d refs/tags/v1.11.0 ;;
+        esac
+        if [[ "$fault" == normal || "$fault" == warning || "$fault" == malformed ]]; then
+            run_release_identity_update "$fault" v1.11.0 --dry-run
+        else
+            run_release_identity_update normal v1.11.0 --dry-run
+        fi
+        case "$fault" in
+            normal|warning) assert_release_identity_result 0 0 0 0 "$IDENTITY_TARGET" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
+            malformed) assert_release_identity_result 1 0 0 0 "Malformed tag identity" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
+            unreachable) assert_release_identity_result 1 0 0 0 "Unable to query 'origin'" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
+            missing) assert_release_identity_result 1 0 0 0 "was not found" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
+        esac
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update same-tag dry-run previews local reconciliation without origin" {
+    local scenario failures=0
+    for scenario in match moved absent branch-only head-error; do
+        create_release_identity_fixture lightweight "same-tag/$scenario"
+        case "$scenario" in
+            moved) git -C "$IDENTITY_ORIGIN" update-ref refs/tags/v1.10.5 "$IDENTITY_TARGET" ;;
+            absent|branch-only)
+                git -C "$IDENTITY_ORIGIN" update-ref -d refs/tags/v1.10.5
+                if [[ "$scenario" == branch-only ]]; then
+                    git -C "$IDENTITY_ORIGIN" update-ref refs/heads/refs/tags/v1.10.5 "$IDENTITY_TARGET"
+                fi
+                ;;
+        esac
+        if [[ "$scenario" == head-error ]]; then
+            run_release_identity_update head v1.10.5 --dry-run
+            assert_release_identity_result 1 0 0 0 "Unable to read the current Base release revision" "$IDENTITY_OLD" || failures=$((failures+1))
+        else
+            run_release_identity_update normal v1.10.5 --dry-run
+            assert_release_identity_result 0 0 0 0 "$IDENTITY_OLD" "$IDENTITY_OLD" &&
+                [[ "$output" == *"v1.10.5"* && "$output" == *"setup"* && "$output" != *"verified"* ]] || failures=$((failures+1))
+        fi
+        [[ "$(awk '/ ls-remote / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" == 0 ]] || failures=$((failures+1))
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update refuses a target older than the current stable release" {
+    local mode failures=0
+    for mode in apply dry-run; do
+        create_release_identity_fixture lightweight "ordering/$mode"
+        git -C "$IDENTITY_REPO" tag v1.9.0 "$IDENTITY_OLD"
+        if [[ "$mode" == dry-run ]]; then
+            run_release_identity_update normal v1.9.0 --dry-run
+        else
+            run_release_identity_update normal v1.9.0
+        fi
+        assert_release_identity_result 1 0 0 0 "must be later" "$IDENTITY_OLD" || failures=$((failures+1))
+    done
+    [[ "$failures" == 0 ]]
+}
+
+@test "release update rejects non-stable release tags as usage errors" {
+    local tag failures=0
+    for tag in v1.11.0-rc.1 latest; do
+        create_release_identity_fixture lightweight "usage/$tag"
+        run_release_identity_update normal "$tag"
+        assert_release_identity_result 2 0 0 0 "requires a stable vMAJOR.MINOR.PATCH tag" "$IDENTITY_OLD" || failures=$((failures+1))
+    done
+    [[ "$failures" == 0 ]]
 }
