@@ -337,6 +337,10 @@ run_release_identity_update() {
                         fetch-missing)
                             command git -C "$BASE_TEST_IDENTITY_ORIGIN" update-ref -d refs/tags/v1.11.0
                             ;;
+                        fetch-conflict)
+                            # Simulate a tag appearing after the absence probe, before real fetch.
+                            command git -C "$BASE_TEST_IDENTITY_REPO" update-ref refs/tags/v1.11.0 "$BASE_TEST_IDENTITY_OLD"
+                            ;;
                         moved)
                             command git -C "$BASE_TEST_IDENTITY_ORIGIN" update-ref refs/tags/v1.11.0 "$BASE_TEST_IDENTITY_OLD"
                             ;;
@@ -1725,12 +1729,23 @@ EOF
 }
 
 @test "release update reports a real fetch failure without checkout or setup" {
-    create_release_identity_fixture lightweight fetch-failure
-    release_identity_remove_local_target
-    run_release_identity_update fetch-missing v1.11.0
-    assert_release_identity_result 1 1 0 0 "Unable to fetch published tag" "$IDENTITY_OLD"
-    [[ "$output" == *"show-ref --verify refs/tags/v1.11.0"* ]]
-    [[ "$output" == *"retry"* ]]
+    local fault expected_oid failures=0
+    for fault in fetch-missing fetch-conflict; do
+        create_release_identity_fixture lightweight "fetch-failure/$fault"
+        release_identity_remove_local_target
+        expected_oid=""
+        if [[ "$fault" == fetch-conflict ]]; then
+            expected_oid="$IDENTITY_OLD"
+        fi
+        run_release_identity_update "$fault" v1.11.0
+        # The injected conflicting tag is the only permitted refs/* delta.
+        assert_release_identity_result 1 1 0 0 "Unable to fetch published tag" "$IDENTITY_OLD" "$expected_oid" &&
+            [[ "$output" == *"show-ref --verify refs/tags/v1.11.0"* && "$output" == *"retry"* ]] || failures=$((failures+1))
+        if [[ "$fault" == fetch-conflict ]]; then
+            [[ "$(git -C "$IDENTITY_REPO" show-ref --verify --hash refs/tags/v1.11.0)" == "$IDENTITY_OLD" ]] || failures=$((failures+1))
+        fi
+    done
+    [[ "$failures" == 0 ]]
 }
 
 @test "release update reports an absent or non-commit fetched tag with recovery guidance" {
@@ -1771,7 +1786,10 @@ EOF
         create_release_identity_fixture annotated "mismatch/$fault"
         release_identity_remove_local_target
         # Neither fixture pushes nor pre-creates the branch-fallback tracking ref.
-        ! git -C "$IDENTITY_REPO" show-ref --verify --quiet refs/remotes/origin/refs/tags/v1.11.0
+        if git -C "$IDENTITY_REPO" show-ref --verify --quiet refs/remotes/origin/refs/tags/v1.11.0; then
+            printf '# unexpected tracking ref in fixture case=%s\n' "$IDENTITY_CASE" >&3
+            return 1
+        fi
         run_release_identity_update "$fault" v1.11.0
         assert_release_identity_result 1 1 0 0 "does not match advertised target" "$IDENTITY_OLD" "$IDENTITY_OLD" &&
             [[ "$output" == *"cat-file -t $IDENTITY_OLD"* && "$output" == *"retry"* ]] || failures=$((failures+1))
