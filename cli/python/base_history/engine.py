@@ -235,7 +235,8 @@ def resolve_time_window(
 
     if last_window:
         now = utc_now()
-        return now - parse_duration("--last", last_window), now
+        maximum = now - datetime(1, 1, 1, tzinfo=timezone.utc)
+        return now - parse_duration("--last", last_window, maximum=maximum), now
 
     since = parse_history_bound("--since", since_value) if since_value else None
     until = parse_history_bound("--until", until_value) if until_value else None
@@ -244,12 +245,15 @@ def resolve_time_window(
     return since, until
 
 
-def parse_duration(option: str, value: str) -> timedelta:
+def parse_duration(option: str, value: str, *, maximum: timedelta = timedelta.max) -> timedelta:
     units = {"d": 24 * 60 * 60, "h": 60 * 60, "m": 60, "s": 1}
     normalized = value.strip()
     if not re.fullmatch(r"[0-9]+[dhmsDHMS]", normalized) or int(normalized[:-1]) <= 0:
         raise ValueError(f"Option '{option}' must be a positive duration such as 30m, 2h, or 7d.")
-    return timedelta(seconds=int(normalized[:-1]) * units[normalized[-1].lower()])
+    seconds = int(normalized[:-1]) * units[normalized[-1].lower()]
+    if seconds > maximum // timedelta(seconds=1):
+        raise ValueError(f"Option '{option}' is too large; choose a shorter duration.")
+    return timedelta(seconds=seconds)
 
 
 def parse_history_bound(option: str, value: str) -> datetime:
@@ -270,7 +274,12 @@ def parse_history_bound(option: str, value: str) -> datetime:
             ) from exc
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=datetime.now().astimezone().tzinfo or timezone.utc)
-    return parsed.astimezone(timezone.utc)
+    try:
+        return parsed.astimezone(timezone.utc)
+    except OverflowError as exc:
+        raise ValueError(
+            f"Option '{option}' must be a date representable in UTC between years 0001 and 9999."
+        ) from exc
 
 
 def recent_history(
