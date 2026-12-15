@@ -1204,6 +1204,18 @@ recorded view IDs. Recreation changes the view URL; keep the journal for
 recovery. Roadmap date fields and column widths still need manual changes. Views
 outside the four standard names are left alone.
 
+When resuming an interrupted recreation, each resumed view keeps its journaled
+target throughout that run, even if Base's current view definition has changed.
+Other views still use the current definition. If recovery succeeds but the
+current spec differs, the command reports that the view was recovered to its
+journaled spec, lists every difference with recorded and current values, and
+exits `1`. Follow up with `--write` for layout, filter or columns, or
+`--write --recreate --journal <path>` for grouping, board columns or sort.
+That later run uses the current spec and may reuse the completed journal or
+use a new one. With unchanged defaults, repeating recreation with a completed
+journal makes no changes. Journal targets are never rewritten to new defaults;
+missing or incompatible recorded fields stop recovery safely.
+
 If a repo Project exists with nonstandard views such as GitHub's default
 `View 1`, repair it with `basectl repo configure --replace-project`. Base
 archives the old Project by renaming and closing it, creates a fresh Project

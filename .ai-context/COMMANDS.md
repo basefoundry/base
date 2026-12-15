@@ -273,8 +273,12 @@ the v1.x compatibility window; new automation should use `--debug-wrapper`.
     it matches the spec or needs a UI change. Other grouping, board-column and
     sort drift stays deferred
     unless recreation is requested with a journal; recreation changes the view
-    URL and can resume from recorded IDs. Reports skipped columns and manual
-    Roadmap settings.
+    URL and can resume from recorded IDs. Resumed views keep their journaled
+    targets throughout that run. Recovery with current-spec differences lists
+    recorded/current values and exits 1; follow up with `--write` for
+    layout/filter/columns or `--write --recreate --journal <path>` for
+    grouping/sort. Later runs use the current spec and can reuse a completed
+    journal. Reports skipped columns and manual Roadmap settings.
   - `basectl gh project configure --project <title>` - create or repair the
     standard Project metadata schema; pass `--replace-project` with `--repo`
     to archive and recreate a repo Project whose views are nonstandard; Projects
