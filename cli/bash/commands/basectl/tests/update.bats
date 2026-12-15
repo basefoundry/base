@@ -1821,6 +1821,10 @@ EOF
                     if [[ "$mode" == dry-run ]]; then
                         run_release_identity_update normal v1.11.0 --dry-run
                         assert_release_identity_result 0 0 0 0 "$IDENTITY_TARGET" "$IDENTITY_OLD" || failures=$((failures+1))
+                        [[ "$output" == *"advertises target object '$IDENTITY_TARGET'"* && "${output,,}" != *verified* ]] || {
+                            printf '# inaccurate dry-run wording case=%s\n' "$IDENTITY_CASE" >&3
+                            failures=$((failures+1))
+                        }
                     elif [[ "$presence" == absent ]]; then
                         run_release_identity_update normal v1.11.0
                         assert_release_identity_result 0 1 1 1 "$IDENTITY_TARGET" "$IDENTITY_TARGET" "$oid" || failures=$((failures+1))
@@ -1852,7 +1856,13 @@ EOF
             run_release_identity_update normal v1.11.0 --dry-run
         fi
         case "$fault" in
-            normal|warning) assert_release_identity_result 0 0 0 0 "$IDENTITY_TARGET" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
+            normal|warning)
+                assert_release_identity_result 0 0 0 0 "$IDENTITY_TARGET" "$IDENTITY_OLD" || failures=$((failures+1))
+                [[ "$output" == *"advertises target object '$IDENTITY_TARGET'"* && "${output,,}" != *verified* ]] || {
+                    printf '# inaccurate dry-run wording case=%s\n' "$IDENTITY_CASE" >&3
+                    failures=$((failures+1))
+                }
+                ;;
             malformed) assert_release_identity_result 1 0 0 0 "Malformed tag identity" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
             unreachable) assert_release_identity_result 1 0 0 0 "Unable to query 'origin'" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
             missing) assert_release_identity_result 1 0 0 0 "was not found" "$IDENTITY_OLD" || failures=$((failures+1)) ;;
@@ -1880,7 +1890,7 @@ EOF
         else
             run_release_identity_update normal v1.10.5 --dry-run
             assert_release_identity_result 0 0 0 0 "$IDENTITY_OLD" "$IDENTITY_OLD" &&
-                [[ "$output" == *"v1.10.5"* && "$output" == *"setup"* && "$output" != *"verified"* ]] || failures=$((failures+1))
+                [[ "$output" == *"v1.10.5"* && "$output" == *"setup"* && "${output,,}" != *verified* ]] || failures=$((failures+1))
         fi
         [[ "$(awk '/ ls-remote / {n++} END {print n+0}' "$IDENTITY_ROOT/git.log")" == 0 ]] || failures=$((failures+1))
     done
