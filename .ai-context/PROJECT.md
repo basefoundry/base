@@ -9,7 +9,7 @@
 - Linux posture: Ubuntu/Debian runtime support, source-checkout validation, and
   apt-backed setup are implemented and tested; broader Linux distribution
   support remains tracked in `docs/linux-support.md`.
-- Native Windows is a staged future capability targeted for 1.12.0. The current
+- Native Windows is deferred with no scheduled release. The current
   Phase 0 contract and CI are documented in `docs/windows-support.md`, but the
   current release does not support native Windows. Ubuntu/Debian under WSL2
   follows the supported Linux contract; Git Bash and WSL2 are not substitutes
