@@ -290,6 +290,61 @@ class BaseHistoryTests(unittest.TestCase):  # pylint: disable=too-many-public-me
         self.assertEqual(reversed_status, 2)
         self.assertIn("must be earlier", reversed_stderr)
 
+    def test_out_of_range_time_filters_report_option_specific_usage_errors(self) -> None:
+        real_datetime = engine.datetime
+        host_clock = mock.Mock()
+        host_clock.astimezone.return_value = real_datetime(
+            2026, 6, 10, tzinfo=engine.timezone(engine.timedelta(hours=5, minutes=30))
+        )
+        cases = (
+            ("--last", "999999d"),
+            ("--last", "99999999h"),
+            ("--last", "999999999999m"),
+            ("--last", "99999999999999999999d"),
+            ("--since", "0001-01-01"),
+            ("--until", "0001-01-01"),
+            ("--since", "0001-01-01T00:00:00+05:30"),
+            ("--until", "9999-12-31T23:59:59-05:00"),
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for report_args in ([], ["--report"]):
+                for option, value in cases:
+                    with self.subTest(report=bool(report_args), option=option, value=value):
+                        with mock.patch.object(engine, "datetime", wraps=real_datetime) as clock:
+                            clock.now.return_value = host_clock
+                            status, stdout, stderr = invoke([*report_args, option, value], Path(tmpdir))
+                        self.assertEqual(status, 2, stderr)
+                        self.assertEqual(stdout, "")
+                        self.assertIn(f"Option '{option}'", stderr)
+                        self.assertNotIn("Unexpected internal error", stderr)
+
+    def test_representable_time_filters_still_succeed(self) -> None:
+        now = engine.datetime(2026, 6, 10, 10, 15, tzinfo=engine.timezone.utc)
+        cases = (
+            ("--last", "739000d"),
+            ("--last", "100000d"),
+            ("--since", "0002-01-01"),
+            ("--since", "0001-01-02"),
+            ("--since", "0001-01-01T00:00:00Z"),
+            ("--until", "9999-12-31T23:59:59Z"),
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for report_args in ([], ["--report"]):
+                for option, value in cases:
+                    with self.subTest(report=bool(report_args), option=option, value=value):
+                        with mock.patch.object(engine, "utc_now", return_value=now):
+                            status, _stdout, stderr = invoke([*report_args, option, value], Path(tmpdir))
+                        self.assertEqual((status, stderr), (0, ""))
+
+    def test_last_duration_accepts_exact_datetime_boundary(self) -> None:
+        now = engine.datetime(2026, 6, 10, tzinfo=engine.timezone.utc)
+        minimum = engine.datetime(1, 1, 1, tzinfo=engine.timezone.utc)
+        seconds = (now - minimum) // engine.timedelta(seconds=1)
+        with mock.patch.object(engine, "utc_now", return_value=now):
+            self.assertEqual(engine.resolve_time_window(f"{seconds}s", None, None), (minimum, now))
+            with self.assertRaisesRegex(ValueError, "Option '--last'"):
+                engine.resolve_time_window(f"{seconds + 1}s", None, None)
+
     def test_json_output_filters_history_records(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             cache_root = Path(tmpdir)
