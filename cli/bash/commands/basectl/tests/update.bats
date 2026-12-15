@@ -1718,6 +1718,9 @@ EOF
         run_release_identity_update "$fault" v1.11.0
         assert_release_identity_result 1 0 0 0 "Unable to inspect local tag" "$IDENTITY_OLD" &&
             [[ "$output" == *"retry"* ]] || failures=$((failures+1))
+        if [[ "$fault" != normal ]]; then
+            [[ "$output" == *"(status 73). Check"* ]] || failures=$((failures+1))
+        fi
     done
     create_release_identity_fixture lightweight broken-ref
     printf 'garbage\n' > "$IDENTITY_REPO/.git/refs/tags/v1.11.0"
@@ -1756,6 +1759,7 @@ EOF
         if [[ "$object_type" == missing ]]; then
             run_release_identity_update fetched-missing v1.11.0
             assert_release_identity_result 1 1 0 0 "no resolvable exact ref" "$IDENTITY_OLD" || failures=$((failures+1))
+            [[ "$output" == *"after a successful fetch"* ]] || failures=$((failures+1))
         else
             if [[ "$object_type" == tree ]]; then
                 oid="$(git -C "$IDENTITY_ORIGIN" rev-parse 'refs/heads/master^{tree}')"

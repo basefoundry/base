@@ -635,7 +635,10 @@ base_update_release_tag_state() {
     diagnostics="$(<"$error_file")"
     rm -f -- "$error_file"
     if ((probe_status != 0)); then
-        base_std_log_error "Unable to inspect $context tag '$ref' during $operation (status $probe_status): $diagnostics. Check the repository and retry; no checkout or setup was performed."
+        if [[ -n "$diagnostics" ]]; then
+            diagnostics=": $diagnostics"
+        fi
+        base_std_log_error "Unable to inspect $context tag '$ref' during $operation (status $probe_status)$diagnostics. Check the repository and retry; no checkout or setup was performed."
         return 2
     fi
     printf '%s %s %s\n' "$tag_oid" "$terminal_type" "$terminal_oid"
@@ -661,6 +664,7 @@ base_update_release_tag_guidance() {
 base_update_release_fetch_tag() {
     local repo="$1" tag="$2"
     local remote_target state state_status tag_oid terminal_type terminal_oid context=Local
+    local readback_stage="after verification"
 
     remote_target="$(base_update_release_remote_commit "$repo" "$tag")" || return 1
     state="$(base_update_release_tag_state "$repo" "$tag")"
@@ -690,13 +694,14 @@ base_update_release_fetch_tag() {
             return 1
         fi
         context=Fetched
+        readback_stage="after a successful fetch"
     fi
 
     state="$(base_update_release_tag_state "$repo" "$tag" "${context,,}")"
     state_status=$?
     if ((state_status != 0)); then
         if ((state_status == 1)); then
-            base_std_log_error "$context tag 'refs/tags/$tag' has no resolvable exact ref after verification."
+            base_std_log_error "$context tag 'refs/tags/$tag' has no resolvable exact ref $readback_stage."
         fi
         base_update_release_tag_guidance "$repo" "$tag" "$state" "$state_status"
         return 1
