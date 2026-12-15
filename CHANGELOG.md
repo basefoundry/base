@@ -73,6 +73,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Preserve recorded Project-view targets throughout journal recovery. Report
+  successful recovery with current-spec differences and exit 1, naming the
+  follow-up reconciliation command. Breaking / action required: no.
+
 - Return option-specific usage errors (exit 2) instead of an internal error
   when `basectl history` or `history --report` receives a `--last` window
   reaching before year 0001 or a `--since`/`--until` date that overflows UTC

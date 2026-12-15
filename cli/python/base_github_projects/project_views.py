@@ -111,8 +111,11 @@ def analyze_project_views(
     fields: Iterable[ProjectField],
     views: Iterable[ProjectView],
     config: ProjectConfig,
+    *,
+    specs: tuple[ProjectViewSpec, ...] | None = None,
 ) -> ViewAnalysis:
     """Compare observed views with the declarative spec without making writes."""
+    specs = STANDARD_VIEW_SPECS if specs is None else specs
     fields = tuple(fields)
     views = tuple(views)
     views_by_name: dict[str, list[ProjectView]] = {}
@@ -124,7 +127,7 @@ def analyze_project_views(
     manual_steps: list[str] = []
     skipped: list[str] = []
     unresolved_required_columns = False
-    expected_names = {spec.name for spec in STANDARD_VIEW_SPECS}
+    expected_names = {spec.name for spec in specs}
 
     for view in views:
         if view.name not in expected_names:
@@ -133,7 +136,7 @@ def analyze_project_views(
             )
             actions.append(f"Leave unmanaged view '{view.name}' unchanged.")
 
-    for spec in STANDARD_VIEW_SPECS:
+    for spec in specs:
         view_findings, view_actions, view_manual, view_skipped, view_unresolved = _analyze_standard_view(
             spec, views_by_name.get(spec.name, []), fields, config
         )
