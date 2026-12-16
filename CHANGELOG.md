@@ -73,6 +73,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Restore stable source-release updates for tags absent locally. Verify exact
+  origin tag identity, refuse unsafe local tags with recovery guidance, and
+  make same-tag dry runs preview local reconciliation without origin access.
+  Breaking / action required: no.
 - Preserve recorded Project-view targets throughout journal recovery. Report
   successful recovery with current-spec differences and exit 1, naming the
   follow-up reconciliation command. Breaking / action required: no.

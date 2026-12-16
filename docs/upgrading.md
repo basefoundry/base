@@ -118,10 +118,21 @@ save the reported local content before retrying; the refusal leaves HEAD and
 local content unchanged and does not run setup. Unrelated local files are
 preserved.
 
-The dry run queries the remote tag without fetching, changing refs, or running
-setup. The real upgrade performs the additional local-path collision check.
-A remote-tag match establishes the checkout target; it is not a replacement
-for reviewing the published release and its immutable BOM evidence.
+For a different target, the dry run queries the exact tag on `origin` and
+reports its advertised target object ID without fetching, changing refs, or
+running setup. Apply additionally verifies the local tag and commit and checks
+for local-path collisions. A same-tag dry run instead reports the current local
+tag, HEAD commit and setup plan without contacting `origin` or claiming remote
+verification. Reviewing the published release and its immutable BOM evidence
+remains a separate step.
+
+A fetch or tag-verification failure leaves HEAD and local content unchanged
+and does not run setup. A fetched tag that could not be verified may remain
+locally; the error identifies the observed ref/object and gives inspection
+commands. Save and reconcile that ref only while it conflicts with the current
+exact origin tag or does not point to a commit. A retry verifies origin again
+and can reuse a retained tag that now matches; it does not silently remove or
+force-overwrite local tags.
 
 After a ref change, setup failure leaves the checkout at the target release.
 Correct the error and run `basectl setup base`, or repeat the same-tag command
