@@ -1,8 +1,8 @@
 # Base Governance Design
 
-**Version:** 1.11, 9 December 2026
+**Version:** 1.12, 17 December 2026
 **Owner:** Ramesh (codeforester)
-**Status:** v1.11 combines the 6 December scope/dependency reconciliation and the 9 December IR1-D1–D4 review/priority amendment in #2780; historical decisions and unrelated safety rules remain; implementation follows reviewed issue/PR trains
+**Status:** v1.12 retains v1.11's reconciliation and review/priority amendment in #2780 and applies #2803 S2's bounded wording-only corrections; historical decisions and unrelated safety rules remain; implementation follows reviewed issue/PR trains
 **Intended home:** `docs/governance/DESIGN.md` in `basefoundry/base`
 **Companion:** `docs/governance/IMPLEMENTATION-PLAN.md`, v4.11, which sequences the proposed work
 
@@ -124,7 +124,7 @@ The normal path applies to behavior, public contracts, architecture, security, r
 1. **Conversation (free).** Ideas form in conversation. No form is imposed here.
 2. **Issue.** Record the problem, expected behavior, scope, approach, rejected alternative, risks, document impacts, decisions and named delivery slices.
 3. **Triage.** When the author agent starts the issue plan, it records Triage. A genuinely separate reviewer checks the contract against relevant code, docs and standards. The maintainer resolves disputes and sets Ready only after the reviewer verdict is current.
-4. **Implementation.** Only after the maintainer sets Ready and directs the work does the author agent run `basectl gh issue start <N>` without `--no-project` to record In Progress. Each PR declares one issue and one slice. When every planned slice has a non-draft PR or reviewable non-PR evidence, the author agent records In Review. A slice may omit a PR only if it changes no repository content; its evidence is attached to the issue, accepted by the maintainer, and the maintainer closes the issue as Done.
+4. **Implementation.** Only after the maintainer sets Ready and directs the work does the author agent run `basectl gh issue start <N>` without `--no-project` to record In Progress. Each PR declares one issue and one slice. When every planned slice has a non-draft PR or reviewable non-PR evidence, the author agent records In Review. A slice may omit a PR only if it changes no repository content; its evidence is attached to the issue and accepted by the maintainer. The maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions.
 5. **Review.** A separate reviewer examines the diff and relevant rules, tests, docs and decisions. The author responds to every finding. Review cycles repeat within the configured limit; under §6.2 step 6, the maintainer may grant up to two extra rounds per loop when the eligibility test is met. The maintainer handles disputes and findings still open at the final limit.
 6. **Merge and release.** A human maintainer merges. The release process assembles reviewed PR release-note entries and checks completeness.
 
@@ -222,7 +222,7 @@ At Ready, the checker evaluates the issue's current native Type. Changing Type a
 
 The planner writes the plan in the issue body during Triage, not in a comment. It contains the approach and rejected alternative, scope, confirmed documentation impact, acceptance-to-validation mapping, decision impact, risk, and maintainer questions.
 
-The plan names delivery slices `S1`, `S2`, … and the outcome of each. A slice is the unit of completion; it does not name a permanent PR number. Each PR declares its slice. One PR per issue is the default. A slice may omit a PR only if it changes no repository content; the plan names its reviewable completion evidence and the maintainer who will accept it. The author attaches evidence and records In Review; the maintainer accepts it and closes the issue as Done. A replacement PR may deliver the same slice after the earlier PR is explicitly marked superseded; changing a slice's identifier, outcome or acceptance criteria is a material plan change and returns the issue to Triage.
+The plan names delivery slices `S1`, `S2`, … and the outcome of each. A slice is the unit of completion; it does not name a permanent PR number. Each PR declares its slice. One PR per issue is the default. A slice may omit a PR only if it changes no repository content; the plan names its reviewable completion evidence and the maintainer who will accept it. The author attaches the slice's evidence, and the maintainer accepts that evidence separately. The author records In Review only when every planned slice meets §5.2's review conditions; the maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions. Appendix E decision 21 retains its historical short form; §5.2 governs the issue-wide transitions. A replacement PR may deliver the same slice after the earlier PR is explicitly marked superseded; changing a slice's identifier, outcome or acceptance criteria is a material plan change and returns the issue to Triage.
 
 ### 4.4 Readiness and issue approval — PROPOSED
 
@@ -408,9 +408,9 @@ The current .github/pull_request_template.md already asks for issue linkage, val
 
 ### 8.5 Review comments, responses and approval freshness — DECIDED
 
-The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale. Once the reviewer verifies a fix, the reviewer replies exactly: Fixed at <full-head-SHA>. Only after that confirmation may the author agent resolve the thread. The author must not resolve an unconfirmed finding. If the reviewer withdraws a finding, the reviewer replies: Withdrawn at <full-head-SHA>: <reason>. The author may resolve it after that explicit withdrawal. The maintainer resolves directly only when overriding a finding and records the rationale. Unresolved disputes go to the maintainer. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
+The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale. Once the reviewer verifies a fix, the reviewer replies exactly: Fixed at <full-head-SHA>. Only after that confirmation may the author agent resolve the thread; the author agent then resolves it. The author must not resolve an unconfirmed finding. If the reviewer withdraws a finding, the reviewer replies: Withdrawn at <full-head-SHA>: <reason>. The author may resolve it after that explicit withdrawal. The maintainer resolves directly only when overriding a finding and records the rationale. Resolution is not a substitute for evidence. Unresolved disputes go to the maintainer, as do findings still unresolved at the final round limit. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
 
-Until the reviewer App is configured and its operation read back, author and reviewer declare provenance through shared `codeforester`; GitHub cannot distinguish their actions. After verified configuration, the reviewer uses the App identity; author and maintainer still use `codeforester`. GitHub can therefore attribute reviewer confirmations to the App, but it cannot distinguish an author resolution from a maintainer override. The maintainer audits that each author resolution follows the App's `Fixed at` or `Withdrawn at` confirmation. The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` plus author/reviewer tool, model and session. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) `git show --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
+Until the reviewer App is configured and its operation read back, author and reviewer declare provenance through shared `codeforester`; GitHub cannot distinguish their actions. After verified configuration, the reviewer uses the App identity; author and maintainer still use `codeforester`. GitHub can therefore attribute reviewer confirmations to the App, but it cannot distinguish an author resolution from a maintainer override. The maintainer audits that each author resolution follows the App's `Fixed at` or `Withdrawn at` confirmation. The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` plus author/reviewer tool, model and session. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) the patch emitted by `git show --format= --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
 
 ### 8.6 Merge gate — DECIDED
 
@@ -436,7 +436,7 @@ The PR reviewer checks the issue and slice, changed code and tests, documentatio
 
 ### 9.3 Review discipline — DECIDED
 
-Findings state the observed condition, evidence, consequence and requested outcome. The author replies in each thread. The reviewer verifies; when fixed, it posts Fixed at <full-head-SHA>, after which the author resolves. When the reviewer withdraws a finding, it posts Withdrawn at <full-head-SHA>: <reason>, after which the author may resolve. The author never resolves an unconfirmed finding. Only the maintainer resolves directly when overriding, with a recorded rationale. Resolution is not a substitute for evidence. Disputes and exhausted rounds go to the maintainer.
+Findings state the observed condition, evidence, consequence and requested outcome. Follow §8.5 for the complete thread-response, verification, withdrawal, resolution, override and escalation procedure, including its evidence requirements and round limits.
 
 ### 9.4 Coding and architecture standards — DECIDED
 
@@ -475,7 +475,20 @@ Existing language-specific and architectural rules remain in their canonical sta
 
 **Migration and source of truth (Appendix E, decisions 23–24 and 33).** Package 8 migrates Base Project #10 and its template, Project #7. First export the before-state, then write issue-field values for every Project #10 item (open and closed), read them back and compare counts; test the procedure on `basefoundry/app-scratch` first. The issue field is the source of truth from each repository's migration onward. The unused Project `Target date` fields are deleted during migration. Stage 4 repositories keep the legacy Project Priority and Size fields for one release as rollback fields, renamed `Legacy priority` and `Legacy size` and hidden from views; a follow-up deletes them after that release using §10.3's export-first rule. Base Project #10 instead deletes both Legacy fields before the first release that ships its cutover (v1.11.0), after a final export, under Ramesh's 29 November 2026 decision (Appendix E, decision 33).
 
-**Base rollback after deletion.** Re-create `Legacy priority` with options P0, P1, P2 and P3, and `Legacy size` with options T, S, M and L. Reverse-copy every Project #10 item's current issue-field Priority and Effort into the re-created fields with `copy-fields --direction issue-to-project`. The reverse copy writes one Project-field value per request, with eight seconds between requests: allow about six hours of pacing for both fields at the migration's item count, plus field creation, API and verification time. Read back and verify all copied values against the mapped issue-field values, with zero mismatches; only then switch Base's config to `project_fields`. Risk tier and dates remain in issue fields under the source-setting rules below.
+**Base rollback after deletion.** Re-create `Legacy priority` with options P0, P1, P2 and P3, and `Legacy size` with options T, S, M and L. Reverse-copy every Project #10 item's current issue-field Priority and Effort into the re-created fields. Preview the copy without writing:
+
+```bash
+basectl gh project issue copy-fields --project base --owner basefoundry --direction issue-to-project
+```
+
+Only for the maintainer-authorized apply step, add `--write --export` with a new before-state export path (replace the example path as needed):
+
+```bash
+basectl gh project issue copy-fields --project base --owner basefoundry --direction issue-to-project \
+  --write --export ./base-project-10-rollback-before.json
+```
+
+Keep the before-state export. The reverse copy writes one Project-field value per request, with eight seconds between requests: allow about six hours of pacing for both fields at the migration's item count, plus field creation, API and verification time. Read back and verify all copied values against the mapped issue-field values, with zero mismatches; only then switch `.github/base-project.yml` to `project.field_source: project_fields`. Risk tier and dates remain in issue fields under the source-setting rules below. These commands document the existing rollback procedure; they do not authorize running it.
 
 Each repository's `.github/base-project.yml` field-source setting tells `basectl` and Project Intake which fields to use:
 - **Not set (default):** preserve current behavior. Priority and Size come from Project fields; no Risk tier or dates are read. Other `basefoundry` repositories remain here until their own migration.
@@ -642,7 +655,7 @@ Living documents: they describe **how an area works today**, only what is implem
 
 Command, option, manifest, configuration and JSON reference should be generated from authoritative help, schemas or code where practical. Until a generator exists, each PR verifies reference changes against shipped implementation.
 
-The existing basectl release notes --version <version> command is read-only: it prints/extracts the existing changelog section for that version. It does not assemble or write CHANGELOG.md. Package #2670 adds a separate assembly mode using reviewed PR release-note entries. Keep PR-entry validation (#2572), release completeness (#2670) and decision-link checking (#2679) distinct. Release preparation may improve wording but cannot invent unrecorded changes. Every implementation PR supplies a user-facing release-note line or a reasoned none.
+The existing basectl release notes --version <version> command is read-only: it prints/extracts the existing changelog section for that version. It does not assemble or write CHANGELOG.md. Issue #2670 (package 5) adds a separate assembly mode using reviewed PR release-note entries. Keep PR-entry validation (#2572), release completeness (#2670) and decision-link checking (#2679) distinct. Release preparation may improve wording but cannot invent unrecorded changes. Every implementation PR supplies a user-facing release-note line or a reasoned none.
 
 ### 12.9 AI context — DECIDED
 
@@ -783,7 +796,7 @@ Reviewer credentials are not authorized to push code, change branch protection, 
 
 Any future automated-fix agent is also prohibited from approving its PR, resolving its own review threads, merging or releasing. Its patch must be reviewed independently at the exact patched head SHA; every new push invalidates the prior verdict and requires fresh review.
 
-The App must not resolve findings. After it replies `Fixed at <full-head-SHA>`, the author agent resolves. After it replies `Withdrawn at <full-head-SHA>: <reason>`, the author may resolve. The author never resolves an unconfirmed finding. The maintainer resolves directly only when overriding a finding and records the rationale (§8.5). This is the maintainer-approved thread-resolution rule; it replaces the accepted-design sentence that gave the reviewer a pull-request permission to resolve threads.
+The App must not resolve findings. Follow §8.5 for the complete maintainer-approved thread-resolution procedure. That policy replaces the accepted-design sentence that gave the reviewer a pull-request permission to resolve threads; the observed App permissions above remain separate from the policy.
 
 **Proposed action broker.** The permission grants also technically permit editing issue/PR bodies, other users' comments, arbitrary labels, and opening/closing items. These are policy prohibitions, not GitHub permission boundaries. A narrow broker would expose only approved actions (comments, COMMENT review threads and `needs decision` add/remove), reject all other mutations, and emit an audit record for maintainer review. Baseline tests refused merge and push; merge with broader permissions was not tested.
 
