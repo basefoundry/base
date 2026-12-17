@@ -274,12 +274,6 @@ This is the approved target contract. The shipped readiness command still
 accepts the legacy headings until #2667/#2571 deliver the replacement. A passing
 presence check is not independent review or maintainer Ready.
 
-When preparing an open legacy-form issue for Ready, preserve its original body
-in a comment before conversion. Closed issue bodies remain unchanged; issues
-already Ready or later retain their approved contract under §6's transition.
-Appendix E decisions 29/38 retain these preservation rules while retiring the
-former before-1.13 whole-backlog conversion/closure gate.
-
 <a id="43-the-plan-and-delivery-slices--decided"></a>
 ### 4.3 The plan and delivery slices
 
