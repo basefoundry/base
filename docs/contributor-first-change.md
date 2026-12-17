@@ -35,15 +35,18 @@ environment, or a dedicated Git worktree for local editing.
    cd base
    ```
 
-2. Create a branch using the repository's public naming convention. For an
-   issue-backed change, use the issue number and a real calendar date:
+2. Choose an issue-backed branch. The standardized name below is recommended
+   for fork contributions; it is required for internal Base branches. Current
+   branch-policy compatibility is tracked in #2840, so the shipped
+   check may still require the standardized name until that change lands:
 
    ```bash
    git switch -c documentation/2278-20260914-troubleshooting-decision-tree
    ```
 
-   A repository-local issue branch policy remains authoritative. The example
-   uses starter issue [#2278](https://github.com/basefoundry/base/issues/2278);
+   Current required checks remain in force until #2840's reviewed fork
+   compatibility implementation ships; report a failure to the maintainer.
+   The example uses starter issue [#2278](https://github.com/basefoundry/base/issues/2278);
    choose an open issue that matches the work instead of claiming this one.
 
 3. Make the smallest edit, then run the focused check:
@@ -128,15 +131,23 @@ component contribution.
 
 Use the public pull-request template. Include:
 
-- the issue or a concise explanation for a repository-permitted small fix;
+- exactly one owning issue and its planned slice; use Fixes for single-PR
+  acceptance available before merge, otherwise Part of (including every
+  multi-slice PR); Refs is non-owning traceability;
 - the user-visible outcome;
 - focused validation and any unavailable checks;
 - documentation, demo, security, and compatibility impact; and
 - a note when the change is intentionally limited to one component.
 
-The upstream repository's issue-backed branch policy and review checks still
-apply. No contributor needs internal `basectl`, a private Project token, or a
-pre-existing worktree. Do not open a duplicate PR: search the issue and branch
+The applicable validation, security and human-merge gates still apply. Include
+one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only
+work; Base supplies the independent reviewer. A human contributor remains
+accountable. External forks need no internal `basectl`, private Project token,
+local worktree, particular AI vendor or ownership of two AI tools. #2840/#2570
+retain validator/activation work and the unresolved §19.5 request/isolation
+integration. Forks receive no secrets or auto-fix agents; privileged workflows
+must not execute untrusted fork code. Review validity/fresh merge evidence follow
+the [workflow review policy](github-workflow.md#review-policy). Do not open a duplicate PR: search the issue and branch
 before starting, and comment with your intended scope.
 
 ## Common recovery
@@ -146,8 +157,9 @@ before starting, and comment with your intended scope.
 - If a command reports a missing optional dependency, install only the extra
   named by that repository's documentation; do not copy the entire ecosystem
   setup.
-- If the branch policy rejects a branch, compare its category, issue number,
-  date, and slug with the repository's documented convention.
+- If current branch policy rejects a fork branch, report the #2840 compatibility
+  gap to the maintainer or use the recommended standardized spelling while that
+  implementation is pending; all issue/validation/security gates still apply.
 - If checks fail after a rebase, read the first failing job and update the PR
   with the new validation evidence rather than retrying blindly.
 
