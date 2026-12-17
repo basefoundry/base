@@ -22,9 +22,20 @@ them.
 
 ## GitHub Workflow
 
+Use one owning issue per PR and name its planned slice. Follow
+[DESIGN §§8.1–8.3](docs/governance/DESIGN.md#81-issue-to-pr-relationship) for
+Fixes/Part of/Refs and every-slice lifecycle; a first or draft PR alone does not
+put the issue In Review. Use the [Base profile](docs/governance/BASE-PROFILE.md)
+for configured tools/accounts rather than historical appendix rows. Review
+validity versus fresh merge-result/check evidence follows the
+[workflow review policy](docs/github-workflow.md#review-policy); do not invent
+change records when no applicable change occurred. Independent issue/PR review,
+provenance and maintainer Ready/Done/merge authority remain required.
+
 Before implementation, complete the [pre-edit workflow
-gate](docs/github-workflow.md#pre-edit-workflow-gate) and work from the
-issue-backed worktree. Use the [GitHub Workflow](docs/github-workflow.md) for
+gate](docs/github-workflow.md#pre-edit-workflow-gate) and use the
+issue-backed worktree for internal implementation; the linked guide defines
+the external fork path. Use the [GitHub Workflow](docs/github-workflow.md) for
 the canonical issue, repo-named Project, branch, worktree, pull request, and
 cleanup policy, including [superseded pull
 requests](docs/github-workflow.md#superseded-pull-requests). This file adds

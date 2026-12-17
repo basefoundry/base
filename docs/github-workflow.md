@@ -8,10 +8,15 @@ humans and AI-assisted development agents follow the same rules.
 
 Before modifying Base files, classify the request.
 
-For implementation work in `basefoundry/base`, do not edit on `main`. Create
+For internal implementation work in `basefoundry/base`, do not edit on `main`. Create
 or choose the GitHub issue, set the required Project metadata, move Project
 `Status` to `In Progress`, create the issue branch and dedicated worktree, and
 verify the active branch is not `main` before editing files.
+
+External fork contributors may use the ordinary issue-backed fork/branch path
+in [First External Change](contributor-first-change.md); they do not need Base
+tooling or a local worktree. #2840 implements the required-check compatibility
+for that approved policy; current validation/security gates remain in force.
 
 This gate does not apply to read-only investigation, design-only discussion, or
 requests explicitly scoped to local-only/no-PR work. If the scope changes into
@@ -23,9 +28,17 @@ continue.
 
 New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A fingerprint-equivalent contract/Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
 
-Every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. By default (DESIGN Appendix A, A28), Codex authors and implements; the reviewer is a fresh independent session under the configured tool policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
+Every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
 
-Governance is the priority without a feature freeze. Lower-priority work is permitted by Ramesh, but neither gates governance releases nor supplies stage exit evidence. The explicitly designated urgent path retains failing-test-first and both loops before merge; release-class waivers/shortened bake never waive those loops. Essential governance work supplies stage samples. See [plan §1.1](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and [DESIGN §§5.4/6](governance/DESIGN.md#54-returning-to-triage--decided) for the transition/legacy-input mapping, bounded closeout, private-advisory mechanics and separate scope pass.
+Governance is the priority without a feature freeze. Lower-priority work is permitted by Ramesh, but neither gates governance releases nor supplies stage exit evidence. The explicitly designated urgent path retains failing-test-first and both loops before merge; release-class waivers/shortened bake never waive those loops. Essential governance work supplies stage samples. See [plan §1.1](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and [DESIGN §§5.4/6](governance/DESIGN.md#54-returning-to-triage) for the transition/legacy-input mapping, bounded closeout, private-advisory mechanics and separate scope pass.
+
+Review validity and merge readiness are separate. Unrelated target-branch changes
+alone do not invalidate unchanged approved content. Verify the actual current
+head under [DESIGN §8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness);
+material changes require re-review. Current integration, actual merge result,
+check freshness and applicable validation still gate merge; an unchanged approved
+head alone is insufficient. Do not manufacture change records when nothing
+applicable changed; retain all mandatory truthful evidence/provenance.
 
 ## Labels
 
@@ -55,7 +68,7 @@ Use one primary category label on each issue:
   broad or specialized to be a first contribution.
 
 Use the category labels above. The one-time historical cleanup and encoded-label
-exception are recorded in [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views--decided).
+exception are recorded in [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views).
 
 ## Starter Issues
 
@@ -112,7 +125,7 @@ mode, it checks Project `Status`, `Area`, and `Initiative`, plus issue-field
 `Legacy size` only when a genuine standard Project field is absent. The same
 Legacy fallback applies with the source unset. Issue fields displayed in a
 Project are excluded from Project-field resolution. In either configured mode,
-Risk tier is required once the organization has that issue field; S2 repositories can use the setting before S3 creates the field. Only a tier assessed for the Ready contract supplies review-intensity evidence; record-only values and reapproval follow [DESIGN §7.1](governance/DESIGN.md#71-risk-tiers--proposed). The current presence check is not a substitute for that manual assessment.
+Risk tier is required once the organization has that issue field; S2 repositories can use the setting before S3 creates the field. Only a tier assessed for the Ready contract supplies review-intensity evidence; record-only values and reapproval follow [DESIGN §7.1](governance/DESIGN.md#71-risk-tiers). The current presence check is not a substitute for that manual assessment.
 Omitting Project coordinates reports a partial result so maintainers do not
 mistake body-only validation for full assignment readiness.
 JSON output follows the stable shared v1 envelope in
@@ -177,7 +190,11 @@ Keep the issue's `Status` field aligned with the implementation train:
 
 - Set `Status` to `In Progress` before creating the implementation branch or
   starting work in a worktree.
-- Set `Status` to `In Review` when the pull request opens.
+- Set `Status` to `In Review` only when every planned slice has a non-draft PR,
+  reviewable non-PR evidence, or accepted merged evidence. Individual PR reviews
+  may start earlier; opening a first or draft PR alone is insufficient. A return
+  to draft or other evidence regression requires In Progress while the approved
+  authorization remains current (DESIGN §5.2).
 - After the pull request merges and the issue closes, verify `Status` is
   `Done`; update it explicitly if automation did not. Where field_source is set,
   the maintainer assesses missing Risk under DESIGN §7.1 and records the tier,
@@ -263,7 +280,7 @@ Risk at Ready is a review-intensity assessment; the other values classified in
 DESIGN §7.1 are record-only and are excluded from readiness/report/metric/pilot
 evidence. Start date is optional; start work with `basectl gh issue start` before
 any PR so an empty date is filled. The one-time closed-issue fallback and its
-Not planned/Duplicate metric exclusion are in DESIGN §10.2; later closures get
+Not planned/Duplicate metric exclusion are in the [Base profile](governance/BASE-PROFILE.md#metadata-and-current-sources); later closures get
 no Start date backfill.
 
 `basectl gh project issue copy-fields` previews the Priority/Effort migration
@@ -334,6 +351,50 @@ basectl repo configure ~/work/base --repo basefoundry/base --copy-project-fields
 basectl gh project issue set-fields 604 --repo basefoundry/base --project base --owner basefoundry --status Backlog --priority Medium --area CLI --initiative "v1.0 Readiness" --effort Medium
 ```
 
+### Rollback after issue-field migration
+
+This is a maintainer-authorized operational rollback, not an instruction to run
+it during documentation work. Keep issue fields intact and retain before-state
+exports. Base Project #10's field cutover is completed; rollback is distinct from
+rerunning that migration or the abandoned #2802 allocation.
+
+Re-create `Legacy priority` with P0/P1/P2/P3 and `Legacy size` with T/S/M/L.
+Reverse-copy every current Project #10 item's issue-field Priority/Effort:
+Urgent→P0, High→P1, Medium→P2, Low→P3; Tiny→T, Small→S, Medium→M, Large→L.
+The copy command prefers genuine standard Priority/Size fields if they exist,
+otherwise genuine Legacy fields; displayed issue fields do not count as Project
+fields. Verify the intended destinations and resolve schema clashes first.
+
+Preview without writing:
+
+```bash
+basectl gh project issue copy-fields --project base --owner basefoundry --direction issue-to-project
+```
+
+Only after maintainer authorization, apply with a fresh before-state export path:
+
+```bash
+basectl gh project issue copy-fields --project base --owner basefoundry --direction issue-to-project \
+  --write --export ./base-project-10-rollback-before.json
+```
+
+Retain that export. The reverse copy writes one Project-field value per request
+with eight seconds between requests: allow about six hours at the original
+migration population for both fields, plus creation/API/verification time.
+Recalculate pacing from the actual population; do not parallelize those writes.
+Read back every copied value against the mapped issue-field source with zero
+mismatches, no unmapped source option, no unverified/truncated reads and no
+unexplained membership/source drift. Verification makes no compensating writes;
+investigate failure and use a fresh export on any reviewed retry.
+
+Only after complete successful readback switch `.github/base-project.yml` to
+`project.field_source: project_fields` through a reviewed repository change.
+Risk tier and dates remain in issue fields; Risk is required at Ready in rollback
+mode too. Never delete source issue fields or write both homes as active sources.
+Other repositories use their own approved snapshots and rollback maps.
+See [the Base profile](governance/BASE-PROFILE.md#metadata-and-current-sources)
+for the Base-only Legacy deletion condition and retained migration evidence.
+
 ## Preferred GitHub Interface
 
 Use the Base auth wrapper when diagnosing or repairing local GitHub CLI access:
@@ -369,9 +430,10 @@ tooling is authenticated.
 default for one issue. `basectl gh pr create` requires the current branch to
 follow the Base `<category>/<issue>-<YYYYMMDD>-<slug>` convention and
 auto-injects `Fixes #<issue>`; pass `--no-fixes` when the PR should not close
-the issue automatically. A one-PR issue whose acceptance needs the merged
-change uses `Part of #<issue>` in the description and is created with
-`basectl gh pr create --no-fixes`. An invalid branch fails before
+the issue automatically. Every multi-slice PR, including the last, and a single-PR issue whose acceptance
+needs the merged change use `Part of #<issue>` and
+`basectl gh pr create --no-fixes`. `Refs #<issue>` is non-owning traceability;
+it supplies no delivery, closure or Status evidence. An invalid branch fails before
 `gh pr create` runs.
 `basectl gh issue start` updates the linked repo Project to `In Progress` and
 verifies the transition before printing the worktree handoff. If the target
@@ -929,14 +991,17 @@ PR bodies should include:
 
 - a short summary of the change
 - the validation commands that were run
-- `Fixes #<issue>` or `Closes #<issue>` when the merge should close the issue
+- Exactly one owning `Fixes #<issue>` when a single PR has all acceptance
+  evidence before merge
 - `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
   and one-PR issues whose acceptance needs the merged change (see
   [Projects](#projects))
 - `Demo Impact` when the issue or PR carries `needs-demo`
 
 Prefer small PR trains over large mixed PRs. A train may contain several
-worktrees and PRs, but each PR should still close one issue cleanly.
+worktrees and PRs; each PR has exactly one owning issue and planned slice.
+Multi-slice PRs use Part of even for the last slice, and maintainer acceptance
+completes the issue after all evidence is accounted for.
 
 Projects can declare their PR body policy in `base_manifest.yaml`:
 
@@ -974,10 +1039,10 @@ When a PR is opened for an issue, inherit metadata selectively:
 - Copy special workflow labels such as `needs-demo` to the PR.
 - Assign the PR to the implementer when assignment is useful for review
   queues.
-- Link the PR to the issue with `Closes #<issue>` when the merge should close
-  the issue.
-- Use `Refs #<issue>` when the PR is related to an issue but should not close
-  it.
+- Declare the sole owner with `Fixes #<issue>` for single-PR acceptance available
+  before merge, otherwise `Part of #<issue>` for the owning issue.
+- Use `Refs #<issue>` only for other, non-owning traceability; it never counts
+  toward delivery, closure or Status.
 
 Do not copy milestone or GitHub Project fields to the PR by default. Keep those
 on the issue so release planning and Project views do not double count the same
@@ -1005,44 +1070,25 @@ when feedback would:
 Fix one review item or related group at a time, then rerun the narrowest
 verification that proves the change.
 
-### Multi-Issue PRs
+<a id="multi-issue-prs"></a>
+### One owning issue per PR
 
-One PR may close multiple issues only when the work is atomic and splitting it
-would create artificial churn. Acceptable examples include:
-
-- one small implementation that naturally fixes two related bugs
-- a mechanical documentation or test cleanup across several tiny issues
-- a parent issue plus tightly scoped sub-issues
-- one refactor that unlocks several tightly related follow-ups
-
-Split the PR instead when:
-
-- the issues have different milestones or release intent
-- the issues have different primary categories
-- one issue is user-facing and another is internal cleanup
-- one issue requires demo, migration, security, or release-note handling and
-  the other does not
-- review would be harder because the concerns are unrelated
-
-For a multi-issue PR, choose one primary issue:
-
-- The branch name uses the primary issue number.
-- The PR title is based on the primary issue.
-- Inherited labels come from the primary issue plus any special labels needed
-  for the full PR scope.
-- The PR body lists every closed or referenced issue.
-
-Example:
+Every PR has exactly one owning issue and one planned slice. One issue may
+have several planned PRs; there is no multi-issue ownership exception. Other
+resolved/duplicate issues receive non-owning references and explanatory
+cross-links and close only after verified resolution.
 
 ```markdown
 ## Issue
 
-Closes #123
-Closes #124
-Refs #130
+Part of #123 — S3
+Refs #130 — related evidence only
 ```
 
-Use `Refs` for related or partial issues that should remain open.
+For a single PR with acceptance evidence available before merge, use `Fixes #123`.
+Every multi-slice PR, including the last, and a single PR requiring merged-change
+acceptance use `Part of`. `Refs` never supplies partial delivery of the owner.
+See [DESIGN §§8.1–8.3](governance/DESIGN.md#81-issue-to-pr-relationship).
 
 ### PR Body Sections
 
@@ -1135,7 +1181,7 @@ match the repository name, and new repo Projects should be copied from
 
 Every Base Project keeps the built-in **Pull request linked to issue** workflow
 and **Sync with issue status** off. Status records the decisions in
-[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership--decided).
+[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership).
 On GraphQL, `project doctor` reports an enabled linked-PR workflow as a
 `WORKFLOW` finding and exits 1. The REST fallback prints an INFO line that the
 workflow check was skipped and preserves the exit code from its schema checks.
@@ -1151,12 +1197,12 @@ or `addCloseIssueReferences` and confirms that the issue is still open. Never
 link an open PR for this step: merging a linked PR into the default branch
 closes the issue before the maintainer can accept the evidence. The maintainer
 accepts the evidence and closes the issue under
-[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership--decided);
+[DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership);
 linking does not authorize a Status change or closure. The link then fills the
 Development section and the column. The persistent column gap remains accepted
 for multi-PR issues; see
-[DESIGN §8.2](governance/DESIGN.md#82-linking--decided) and
-[§8.7](governance/DESIGN.md#87-project-fields-and-linked-prs--decided).
+[DESIGN §8.2](governance/DESIGN.md#82-linking) and
+[§8.7](governance/DESIGN.md#87-project-fields-and-linked-prs).
 
 Recommended metadata depends on `project.field_source`:
 

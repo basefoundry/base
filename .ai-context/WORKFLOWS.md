@@ -21,7 +21,7 @@ The [review policy](../docs/github-workflow.md#review-policy) requires the issue
 
 Governance has priority, not a feature freeze; lower-priority work is permitted but is neither a governance gate nor exit evidence. The narrow explicitly designated urgent path retains both loops and private-advisory safeguards. Release-class waivers/bake timing never waive issue/PR review. See [plan §1.1](../docs/governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and DESIGN decision 38 for scope, closeout and the separate trimming pass.
 
-The settled [#2745 conventions](../docs/governance/DESIGN.md#71-risk-tiers--proposed)
+The settled [#2745 conventions](../docs/governance/DESIGN.md#71-risk-tiers)
 distinguish Ready-contract Risk assessments from record-only values and assign
 missing closure-time Risk to the maintainer. Start date remains optional, with
 no backfill after the one-time sweep. Follow the bounded historical label/title
@@ -58,6 +58,17 @@ acceptance gates; a guidance PR merge alone does not complete S1.
 
 ## Pull Requests
 
+Use [DESIGN §§8.1–8.3](../docs/governance/DESIGN.md#81-issue-to-pr-relationship):
+exactly one owning issue and slice; Fixes for single-PR acceptance before merge,
+Part of for every multi-slice PR (including the last) or merged-change acceptance,
+and Refs only for non-owning traceability. In Review requires every slice's
+reviewable evidence; a draft/first PR alone is insufficient. The
+[Base profile](../docs/governance/BASE-PROFILE.md) owns configured role bindings.
+Unrelated target-branch changes alone do not invalidate unchanged approved
+content; exact-head/base-only verification, material-change re-review and fresh
+integration/merge-result/check evidence follow DESIGN §§8.5–8.6. Do not manufacture
+change records; keep required evidence/provenance truthful.
+
 Pull requests are issue-backed by default and scoped to one issue. Follow the
 canonical [GitHub Workflow](../docs/github-workflow.md) for PR creation,
 required body sections, metadata, and issue/Project tracking. Keep this file's
@@ -80,7 +91,8 @@ Every `base-bash-libs` checkout in that workflow uses one immutable GA revision.
 The workflow contract test guards against an RC or mixed dependency pin
 returning across the platform and source-checkout jobs.
 
-The `Security scanners` job is a required merge check. In addition to Bandit,
+The `Security scanners` lane is mandatory within the required
+`Core product validation` aggregate. In addition to Bandit,
 pip-audit, and ShellCheck, it runs the checksum-pinned Gitleaks release through
 `tests/scan-secrets.sh`; findings are fully redacted. GitHub secret scanning and
 provider push protection are the repository-native first layer, while Gitleaks

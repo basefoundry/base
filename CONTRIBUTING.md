@@ -35,13 +35,19 @@ loading and import behavior.
 Use the [GitHub Workflow](docs/github-workflow.md) for the complete
 issue-backed workflow, including labels, repo-named Project status, branch and
 worktree rules, PR linking, review, supersession, and cleanup. In brief, start
-from an issue, implement off `main` in a dedicated worktree, keep the PR scoped
-to that issue, and clean up after merge.
+from an issue, implement off `main` in a dedicated worktree for internal work
+or an ordinary fork branch for external contributions, keep the PR scoped to
+its sole owning issue, and clean up after merge.
 
 New contributors should start with the [First External
 Change](docs/contributor-first-change.md) guide. It uses ordinary fork, clone,
 branch, focused-test, and pull-request commands; the internal `basectl` and
 dedicated-worktree workflow remains available for deeper maintainer work.
+
+Review uses the current-head rules in the [workflow review policy](docs/github-workflow.md#review-policy).
+Unrelated target-branch movement alone does not invalidate unchanged approved
+content; material changes need re-review, and fresh integration/check evidence
+still gates merge. Keep all required validation and provenance truthful.
 
 ## Contributor Setup
 
@@ -84,7 +90,9 @@ Before opening the PR:
 
 1. Read the issue acceptance notes and ask for clarification on the issue when
    the expected result is not explicit.
-2. Create an issue branch and worktree using the workflow above.
+2. Use the issue branch and worktree workflow for internal Base implementation.
+   External fork contributors may follow the ordinary fork/branch path in the
+   First External Change guide; Base supplies the independent reviewer.
 3. Make the smallest change that satisfies the issue.
 4. Run the narrowest validation command that proves the change.
 
@@ -175,15 +183,19 @@ When adding or changing a built-in tool artifact:
 
 Before opening a PR:
 
-- The branch name follows `<category>/<issue>-<YYYYMMDD>-<slug>`, and its
-  category prefix matches the issue's single standard category label.
-- The PR is scoped to one issue, unless a documented multi-issue exception
-  applies.
+- Internal branch names follow `<category>/<issue>-<YYYYMMDD>-<slug>`, with
+  the category matching the issue. This is recommended for external forks;
+  the first-change guide describes current check compatibility pending #2840.
+- The PR has exactly one owning issue and one planned slice. Other issue
+  references are non-owning traceability; verify their resolution separately.
 - The PR body explains what changed and how it was validated.
 - Relevant BATS and Python tests pass.
 - Documentation is updated when behavior or user-facing commands change.
 - `.ai-context/` is updated when the change affects Base's product shape,
   architecture, command surface, manifest model, workflows, or release status.
-- The PR includes `Fixes #<issue>` when it should close the issue.
+- Use `Fixes #<issue>` only for a single PR with acceptance evidence before
+  merge. Every multi-slice PR (including the last), and a single PR requiring
+  merged-change evidence, uses `Part of #<issue>` plus `--no-fixes` when using
+  `basectl gh pr create`. `Refs` is non-owning traceability only.
 - `Demo Impact` is meaningful for `needs-demo` work, or explicitly says
   `None.` when no demo update is needed.

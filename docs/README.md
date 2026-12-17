@@ -92,10 +92,11 @@ reference. The filename should answer "what is this about?"
 - [Team Review Governance](review-governance.md) defines the opt-in repository
   review policy boundary and its GitHub enforcement authority.
 - [Base Ecosystem Governance Design](governance/DESIGN.md) and its
-  [implementation plan](governance/IMPLEMENTATION-PLAN.md) describe the proposed
-  issue/PR lifecycle, review loops, documentation impact, decisions, and rollout.
-  The proposal is under independent review and is not current operating policy
-  until adopted.
+  [implementation plan](governance/IMPLEMENTATION-PLAN.md) separate approved
+  governance requirements from implementation status, release gates and open
+  proposals. The single [Base profile](governance/BASE-PROFILE.md) records actual
+  tool/account defaults and Base exceptions; S3 delivery still requires review
+  and explicit maintainer acceptance.
 - [Engineering Self-Critique](engineering-self-critique.md) explains how the
   Base ecosystem separates product judgment, threat-model evidence, release
   provenance, and adoption claims in public writing.
