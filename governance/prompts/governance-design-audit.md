@@ -70,3 +70,4 @@ RULES
 - If the issue volume is too large for one pass, process one area at a time, state which areas are complete, and stop with a clear list of remaining areas.
 ```
 
+Transfer authority: [#2803 AR1-D8/D10](https://github.com/basefoundry/base/issues/2803#issuecomment-7807855611).
