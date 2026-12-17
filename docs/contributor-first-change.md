@@ -37,16 +37,16 @@ environment, or a dedicated Git worktree for local editing.
 
 2. Choose an issue-backed branch. The standardized name below is recommended
    for fork contributions; it is required for internal Base branches. Current
-   branch-policy compatibility is being implemented in #2840, so the shipped
+   branch-policy compatibility is tracked in #2840, so the shipped
    check may still require the standardized name until that change lands:
 
    ```bash
    git switch -c documentation/2278-20260914-troubleshooting-decision-tree
    ```
 
-   Current required checks remain in force while #2840 implements the fork
-   distinction; report a compatibility failure to the maintainer. The example
-   uses starter issue [#2278](https://github.com/basefoundry/base/issues/2278);
+   Current required checks remain in force until #2840's reviewed fork
+   compatibility implementation ships; report a failure to the maintainer.
+   The example uses starter issue [#2278](https://github.com/basefoundry/base/issues/2278);
    choose an open issue that matches the work instead of claiming this one.
 
 3. Make the smallest edit, then run the focused check:

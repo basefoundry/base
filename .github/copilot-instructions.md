@@ -16,7 +16,9 @@ For implementation work, use Base's issue-backed workflow:
 - choose or create the GitHub issue before editing;
 - use the branch shape `<category>/<issue>-<YYYYMMDD>-<slug>`;
 - do not replace the category with a Copilot-specific or generic agent prefix;
-- link pull requests with `Fixes #<issue>` or `Closes #<issue>`;
+- name exactly one owning issue and planned slice; follow the
+  `Fixes` / `Part of` / `Refs` rules in
+  [DESIGN §8.2](../docs/governance/DESIGN.md#82-linking);
 - keep Project metadata updated as described in `AGENTS.md`;
 - update `.ai-context/` when a change affects Base's product shape,
   architecture, command surface, manifest model, release status, or durable

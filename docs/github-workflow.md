@@ -15,8 +15,8 @@ verify the active branch is not `main` before editing files.
 
 External fork contributors may use the ordinary issue-backed fork/branch path
 in [First External Change](contributor-first-change.md); they do not need Base
-tooling or a local worktree. #2840 implements the required-check compatibility
-for that approved policy; current validation/security gates remain in force.
+tooling or a local worktree. Required-check compatibility for that approved
+policy is tracked in #2840; current validation/security gates remain in force.
 
 This gate does not apply to read-only investigation, design-only discussion, or
 requests explicitly scoped to local-only/no-PR work. If the scope changes into
@@ -1101,7 +1101,10 @@ Base uses a minimal standard PR body:
 
 ## Issue
 
-Closes #
+<!-- Name exactly one owning issue and planned slice. Use Fixes #N only for a
+single PR with all acceptance evidence before merge. Use Part of #N for every
+multi-slice PR (including the last) or merged-change acceptance. Refs is only
+non-owning traceability. See docs/github-workflow.md in this repository. -->
 
 ## Validation
 

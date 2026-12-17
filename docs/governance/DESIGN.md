@@ -274,6 +274,12 @@ This is the approved target contract. The shipped readiness command still
 accepts the legacy headings until #2667/#2571 deliver the replacement. A passing
 presence check is not independent review or maintainer Ready.
 
+When preparing an open legacy-form issue for Ready, preserve its original body
+in a comment before conversion. Closed issue bodies remain unchanged; issues
+already Ready or later retain their approved contract under §6's transition.
+Appendix E decisions 29/38 retain these preservation rules while retiring the
+former before-1.13 whole-backlog conversion/closure gate.
+
 <a id="43-the-plan-and-delivery-slices--decided"></a>
 ### 4.3 The plan and delivery slices
 
@@ -379,7 +385,7 @@ An issue is closed as completed only after every slice meets §5.2. New work dis
 <a id="54-returning-to-triage--decided"></a>
 ### 5.4 Returning to Triage
 
-Changing Problem, Expected behavior, Scope and non-goals, Approach, Rejected alternative, Risks, a delivery-slice identifier/outcome or current Type invalidates Ready and returns the issue to Triage. This includes the existing set in §6. For legacy-form issues its fingerprint-equivalent inputs are Goal, Scope, Acceptance Criteria, Non-Goals, any plan or slice sections, and current Type. Background and Validation are evidence/validation outside the fingerprint (§§4.4/6.3); §5.3 still returns material corrections to Triage. Governance-driven trimming, re-scoping or form conversion can change these inputs. Milestone/field/dependency moves alone and freshness expiry alone do not trigger a fresh loop for the existing set; The maintainer may return an issue to Triage explicitly. If implementation started, associated PRs return to draft during review and resume after maintainer Ready. New affected areas/document destinations go in the PR impact matrix without themselves staling the fingerprint. Comments and machine-owned metadata do not change it; the maintainer assesses whether new evidence materially changes the contract.
+Changing Problem, Expected behavior, Scope and non-goals, Approach, Rejected alternative, Risks, a delivery-slice identifier/outcome or current Type invalidates Ready and returns the issue to Triage. This includes the existing set in §6. For legacy-form issues its fingerprint-equivalent inputs are Goal, Scope, Acceptance Criteria, Non-Goals, any plan or slice sections, and current Type. Background and Validation are evidence/validation outside the fingerprint (§§4.4/6.3); §5.3 still returns material corrections to Triage. Governance-driven trimming, re-scoping or form conversion can change these inputs. Milestone/field/dependency moves alone and freshness expiry alone do not trigger a fresh loop for the existing set; the maintainer may return an issue to Triage explicitly. If implementation started, associated PRs return to draft during review and resume after maintainer Ready. New affected areas/document destinations go in the PR impact matrix without themselves staling the fingerprint. Comments and machine-owned metadata do not change it; the maintainer assesses whether new evidence materially changes the contract.
 
 ## 6. Issue review loop
 
@@ -521,16 +527,19 @@ multi-PR dashboard gap and one-PR after-merge-link requirements.
 <a id="91-issue-reviewer--proposed"></a>
 ### 9.1 Issue reviewer
 
-The issue reviewer checks the current Type and contract, testability, delivery slices, documentation dispositions, security/privacy, risk, current docs and decisions, and consistency with the repository's product principles. It cites evidence and assigns each finding an identifier and severity.
+The issue reviewer checks the current Type and contract, testability, delivery slices, documentation dispositions, security/privacy, risk, current docs and decisions, and consistency with the repository's product principles. It cites evidence.
 
 These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
 implementation remains **PROPOSED** under #2680; this text activates no hosted
 reviewer or additional agent.
 
+Assigning each finding an identifier and severity remains part of #2680's
+**PROPOSED** rule set.
+
 <a id="92-pr-reviewer--proposed"></a>
 ### 9.2 PR reviewer
 
-The PR reviewer checks the issue and slice, changed code and tests, documentation and decision fold-back, release-note line, security, and validation evidence. Changed paths may trigger specialist passes, but they produce one consolidated review and share one round count. The verdict must include the reviewed head SHA and provenance. A fresh-session reviewer is mandatory; `different-tool` applies when configured.
+The PR reviewer checks the issue and slice, changed code and tests, documentation and decision fold-back, release-note line, security, and validation evidence. Changed paths may trigger specialist passes, but they produce one consolidated review and share one round count. There is no separate AI-context reviewer pass (Appendix F B11). The verdict must include the reviewed head SHA and provenance. A fresh-session reviewer is mandatory; `different-tool` applies when configured.
 
 These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
 implementation remains **PROPOSED** under #2680; this text activates no hosted
@@ -1150,24 +1159,15 @@ constraints remain in §15; this pointer does not activate consumer product work
 
 ### 19.2 Configuration and inheritance
 
-**DEFERRED.** The full Phase-2 scope is retained in
-[PLAN §9](IMPLEMENTATION-PLAN.md#9-deferred-scope-and-non-goals). Current separately
-approved optional-directory, explicit versioned-inheritance and compatibility
-constraints remain in §15; this pointer does not activate consumer product work.
+**DEFERRED.** See [PLAN §9, Consumer configuration and inheritance](IMPLEMENTATION-PLAN.md#consumer-configuration-and-inheritance).
 
 ### 19.3 Ownership and upgrades
 
-**DEFERRED.** The full Phase-2 scope is retained in
-[PLAN §9](IMPLEMENTATION-PLAN.md#9-deferred-scope-and-non-goals). Current separately
-approved optional-directory, explicit versioned-inheritance and compatibility
-constraints remain in §15; this pointer does not activate consumer product work.
+**DEFERRED.** See [PLAN §9, Consumer ownership and upgrades](IMPLEMENTATION-PLAN.md#consumer-ownership-and-upgrades).
 
 ### 19.4 Per-project choices
 
-**DEFERRED.** The full Phase-2 scope is retained in
-[PLAN §9](IMPLEMENTATION-PLAN.md#9-deferred-scope-and-non-goals). Current separately
-approved optional-directory, explicit versioned-inheritance and compatibility
-constraints remain in §15; this pointer does not activate consumer product work.
+**DEFERRED.** See [PLAN §9, Consumer project choices](IMPLEMENTATION-PLAN.md#consumer-project-choices).
 
 ### 19.5 External contributors
 
@@ -1260,7 +1260,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
-| 1.13, 17 December 2026 | #2803 S3 consolidates the accepted AR1-D1–D17 documentation baseline, approved homes, role/ownership/lifecycle/D5 and risk-authority rules. Actual S3 delivery still needs independent current-head review, maintainer merge and explicit acceptance. |
+| 1.13, 17 December 2026 | #2803 S3 consolidates the accepted AR1-D1–D17 documentation baseline, approved homes, role/ownership/lifecycle/D5 and risk-authority rules. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 1.12, 17 December 2026 | S2 #2845, final head `9d35d996b16f37e013c72861701449547b8c544b`, merged as `cfdd744c1133a4ad02a3acf89d2cc4b9aefb70d4`; bounded DR-8/11/12/26/29 wording and F1/N1 qualifications. |
 | Through 1.11 | Immutable baseline preserves original appendices, formation rationale, partial supersession and #2780's restored loops/priority/transition decisions. |
 

@@ -46,8 +46,8 @@ The profile does not claim the production App has passed that switch gate.
 
 ## Status writers and audit
 
-Current-writer inventory and historical observations from the accepted baseline:
- During the Stage 1 pilot, account for every existing writer and record unexpected transitions:
+During the Stage 1 pilot, account for every existing writer and record unexpected
+transitions. The accepted baseline records these writers and observations:
 
 | Current writer | Observed behavior |
 |---|---|

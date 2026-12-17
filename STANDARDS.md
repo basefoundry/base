@@ -684,7 +684,8 @@ git diff --check
    - what changed
    - why it changed
    - validation commands
-   - `Closes #<issue>` or `Fixes #<issue>` when appropriate
+   - exactly one owning issue and planned slice, using `Fixes` / `Part of` /
+     `Refs` under [DESIGN §8.2](docs/governance/DESIGN.md#82-linking)
    - demo impact when relevant
 
 ### 11.1 Public Positioning Standard

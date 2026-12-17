@@ -95,8 +95,8 @@ reference. The filename should answer "what is this about?"
   [implementation plan](governance/IMPLEMENTATION-PLAN.md) separate approved
   governance requirements from implementation status, release gates and open
   proposals. The single [Base profile](governance/BASE-PROFILE.md) records actual
-  tool/account defaults and Base exceptions; S3 delivery still requires review
-  and explicit maintainer acceptance.
+  tool/account defaults and Base exceptions. #2803 closes only after Ramesh
+  explicitly accepts the merged DESIGN and PLAN.
 - [Engineering Self-Critique](engineering-self-critique.md) explains how the
   Base ecosystem separates product judgment, threat-model evidence, release
   provenance, and adoption claims in public writing.

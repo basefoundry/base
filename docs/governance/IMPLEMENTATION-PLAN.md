@@ -16,8 +16,8 @@ Current delivery truth (read back 17 December 2026):
 - #2802 is closed Not planned; its proposed bulk allocation is abandoned. No
   release/field/milestone sweep is performed or implicitly restarted here.
 - #2803 S1 is complete and S2 #2845 merged as `cfdd744c`; S3 is the one actual
-  mature DESIGN/PLAN delivery, still subject to independent current-head approval,
-  required checks, maintainer merge and explicit acceptance. #2837 is closed
+  mature DESIGN/PLAN delivery. #2803 closes only after Ramesh explicitly accepts
+  the merged DESIGN and PLAN. #2837 is closed
   Not planned/superseded, not delivered; its v1.11.0 milestone was Ramesh's assignment.
 - #2838 CodeQL, #2564 nightly reporting and #2842 standalone fingerprinting
   retain confirmed v1.12.0 commitments. #2571 readiness integration remains v1.13.0.
@@ -349,7 +349,7 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 21 | Read-only reviewer pilot and threat model | #2599 and #2580 for read-only review; authoring security is #2785, and L2 controller work is #2782 (Future) | 1.14 |
 | 22 | Redefine Base areas | #2832; existing shared vocabulary remains source until approved remap | 1.11 |
 | 23 | Reorganize Base documents | #2834 after #2675/#2832 and accepted #2803; core/new S3 homes are link-only. README last; separate base-demo train; identify ADR candidates for #2666 without migrating them | 1.11 |
-| 24 | Renumber Base milestones | New issue in Step 2; count and verify every migration | 1.11 |
+| 24 | Renumber Base milestones | Completed through #2697 (Step 2) | 1.11 |
 | 25 | Public community-support and Triage guidance | #2671; complete before #2672's Status-order slice; the #2704 field cutover is already completed (DESIGN §§10.2, 18.2) | 1.11 |
 | 26 | Loop reviewer App | Ramesh files or identifies the dedicated implementation issue before starting it. Its issue/PR loops run manually before the App exists; switch identity after configuration/readback. | 1.12 tooling |
 | 27 | One-time Base issue metadata, encoded labels and closed titles | #2745 safety, S1 evidence/docs and separately authorized S2/S3/D7 trains remain; cleanup no longer gates 1.11 or Stage 4. No milestone move here. | Lower-priority scheduling in separate scope pass |
@@ -375,9 +375,9 @@ For remaining repository-local Stage-4 migrations, map Priority P0→Urgent, P1�
 
 The approved future machine-readable governance settings target the existing `base_manifest.yaml` under #2668; the old illustrative `governance:` keys remain unimplemented proposal detail. There are separate issue/PR loop limits, each initially three; extensions follow DESIGN §6.2 step 6. Issue #2668 must add repository-scoped `basectl config` behavior without changing machine-local config behavior; exact command syntax and numeric bounds are resolved in #2668. Existing GitHub PR requirements remain under `github.pr`. The `.github/base-review-policy.yml` reader remains during a documented compatibility period and is removed only after replacement config and docs ship.
 
-Labels are flat routing tags and do not encode fields or sub-fields through namespace prefixes or separators such as `type:`, `area:`, or `kind/`; plain-language names such as `needs decision`, `needs design`, and `good first issue` remain valid. Retire legacy labels by removing them from active assignment and open issues while preserving their associations on closed issues; do not delete a GitHub label that still records closed-issue history, except the explicit one-time #2745 exception in DESIGN §10.3/Appendix E decision 34: its named Base labels and D7 repository-local sets may be removed from closed issues and their definitions deleted only after export and zero-use/PR-impact readback. All other retirements preserve closed history. Reconcile the existing `type:feat`, `type:fix`, `type:chore`, `type:docs`, `area: docs`, `area: runtime`, `area: release`, and `area: community` labels through the reviewed migration. Dependabot's generated `python:uv` label in `base-cli` is overridden with the existing `dependencies` label in its migration (DESIGN §10.3, Appendix E, decision 21).
+Labels are flat routing tags and do not encode fields or sub-fields through namespace prefixes or separators such as `type:`, `area:`, or `kind/`; plain-language names such as `needs decision`, `needs design`, and `good first issue` remain valid. Retire legacy labels by removing them from active assignment and open issues while preserving their associations on closed issues; do not delete a GitHub label that still records closed-issue history, except the explicit one-time #2745 exception in the [Base profile](BASE-PROFILE.md#historical-metadata-exceptions) (Appendix E decision 34): its named Base labels and D7 repository-local sets may be removed from closed issues and their definitions deleted only after export and zero-use/PR-impact readback. All other retirements preserve closed history. Reconcile the existing `type:feat`, `type:fix`, `type:chore`, `type:docs`, `area: docs`, `area: runtime`, `area: release`, and `area: community` labels through the reviewed migration. Dependabot's generated `python:uv` label in `base-cli` is overridden with the existing `dependencies` label in its migration ([Base profile](BASE-PROFILE.md#historical-metadata-exceptions); Appendix E decision 21).
 
-**Risk and Start date conventions (#2745 RD3/RD4, R3-D1).** Wherever field_source is set, only a Ready-contract Risk is a review-intensity assessment, including a reapproved in-flight issue and one later closed as Not planned/Duplicate. The four classes in DESIGN §7.1 identify other record-only values; readiness, reports, metrics and pilot/area-floor analysis do not use them. The maintainer supplies missing Risk at or after close under the unchanged rubric, with tier/rubric/evidence in a comment. The field write itself changes no other metadata or Project membership: no-defaults/direct-field writes and a batch dry run are required. Start date stays optional and issue start precedes PR work; #2745's one-time UTC authored-commit/referencing-PR/creation or close-date backfill is in DESIGN §10.2. Start-date metrics exclude Not planned/Duplicate conventions; later closures get no Start date backfill. These are manual conventions, not new automation.
+**Risk and Start date conventions (#2745 RD3/RD4, R3-D1).** Wherever field_source is set, only a Ready-contract Risk is a review-intensity assessment, including a reapproved in-flight issue and one later closed as Not planned/Duplicate. The four classes in DESIGN §7.1 identify other record-only values; readiness, reports, metrics and pilot/area-floor analysis do not use them. The maintainer supplies missing Risk at or after close under the unchanged rubric, with tier/rubric/evidence in a comment. The field write itself changes no other metadata or Project membership: no-defaults/direct-field writes and a batch dry run are required. Start date stays optional and issue start precedes PR work; #2745's one-time UTC authored-commit/referencing-PR/creation or close-date backfill is in the [Base profile](BASE-PROFILE.md#metadata-and-current-sources). Start-date metrics exclude Not planned/Duplicate conventions; later closures get no Start date backfill. These are manual conventions, not new automation.
 
 Base-supported projects do not need a new `governance/` folder and do not inherit live settings. Explicit configure/upgrade writes a reviewed PR. `banyanlabs` uses the consumer profile. The homebrew-base adoption train supplies a minimal manifest if its live inventory still finds none. `basefoundry/.github` is an organization-template repository with Issues disabled; treat its defaults as part of the eleven-repository rollout without inventing a local Project.
 
@@ -394,7 +394,7 @@ Apply §1.1's issue rule: new and Backlog/Triage-to-Ready issues use this full l
 
 ### 7.2 PR loop
 
-Every PR uses this independent current-head loop. For amended #2787, IR1-D4 starts a new loop at round 1 with default limit three and extensions only under DESIGN §6.2 step 6. Earlier PR rounds 1 and 2 are historical for the previous contract.
+Every PR uses this independent current-head loop. Historical application: for amended #2787 (merged 9 December 2026), IR1-D4 started a new loop at round 1 with default limit three and extensions only under DESIGN §6.2 step 6. Earlier PR rounds 1 and 2 are historical for the previous contract.
 
 1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change and multi-PR slices use `Part of #N`. Draft PRs keep the issue In Progress.
 2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules in a new session. It records the full head SHA, author/reviewer tool, model and session, rules version, findings and round.
@@ -472,7 +472,11 @@ does not claim those template/tool migrations are complete:
 | README and current docs guides/reference | Revise during inventory | Preserve user orientation, tested quick start and existing command behavior; move content only through the inventory/reorganization train. |
 
 Per-kind drift implementation remains **PROPOSED** under #2676–#2679:
-The first drift-check design is per document kind: intent is reviewed against the PRD; README quick-start commands are tested; design/contracts are compared with changed code/tests; ADR status/index is validated; reference is checked against schemas/help; guide examples execute; FAQ links are checked; release-note completeness is compared with merged PRs; and context exports use allowlisted sources. Findings cite evidence and become issues; checks never rewrite policy silently. Until automation exists, the PR reviewer performs the same checks manually.
+The first drift-check design is per document kind: intent is reviewed against the PRD; README quick-start commands are tested; design/contracts are compared with changed code/tests; ADR status/index is validated; reference is checked against schemas/help; guide examples execute; FAQ links are checked; release-note completeness is compared with merged PRs; and context exports use allowlisted sources.
+
+Findings cite evidence and become issues; checks never rewrite policy silently.
+Until automation exists, the PR reviewer performs the same checks manually.
+
 Manual-before-generated is per artifact. #2839 implements markers/comparison
 and fixtures; #2678 reuses existing documentation tests, and hosted enforcement
 waits for #2683. No generator is implied by this map.
@@ -495,7 +499,7 @@ reject incoherent combinations clearly and keep Stage 1–3 components separable
 They are not the original manifest `agent:` path/size/autonomy policy (#2786).
 ### Consumer purpose
 
-After the first-party pilot, decide which defaults are stable enough to offer to Base-supported projects. This design does not require a consumer to create a `governance/` directory or adopt GitHub Project fields they do not use.
+After the first-party pilot, decide which defaults are stable enough to offer to Base-supported projects. The deferred consumer proposal does not require a consumer to create a `governance/` directory or adopt GitHub Project fields they do not use.
 
 
 
@@ -552,7 +556,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
-| 4.12, 17 December 2026 | #2803 S3: one core writer, approved receiving homes, completed-cutover/closed-allocation correction, maintained v1.12/v1.13 commitments, D5 and full source/owner boundaries. Delivery still needs current-head independent review and explicit acceptance. |
+| 4.12, 17 December 2026 | #2803 S3: one core writer, approved receiving homes, completed-cutover/closed-allocation correction, maintained v1.12/v1.13 commitments, D5 and full source/owner boundaries. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 4.11 | #2780's 6 December scope reconciliation and 9 December IR1-D1–D4 restore loops/priority/transition; only specified older gates are superseded. |
 | 4.1–4.10 | Initial adoption #2691/#2692; amendments #2695/#2696, #2700/#2701, #2702/#2705, #2703/#2707, #2706, #2719/#2725, #2727/#2731, #2732/#2739 and #2745. Full chronology and earlier procedures remain in immutable pre-S3 sources. |
 
