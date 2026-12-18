@@ -473,6 +473,106 @@ def test_resume_observed_manual_settings_match_uninterrupted_run(tmp_path, capsy
     assert [line for line in output.splitlines() if line.startswith("VIEW-MANUAL:")] == uninterrupted_manual
 
 
+def recaptured_recreation(
+    tmp_path, monkeypatch, *, setting="grouping", failure="delete", multiple=False,
+) -> tuple[ProjectConfig, StubOperations, Path, StubOperations]:
+    config = ProjectConfig(field_source=None if setting == "columns" else "issue_fields")
+    fields = all_fields()
+    if setting != "columns":
+        fields = tuple(field for field in fields if not field.is_issue_field)
+    views = list(standard_views(fields, config))
+    views[0] = replace(views[0], sort_by_fields=()) if setting == "columns" else replace(
+        views[0], group_by_fields=(),
+    )
+    created = ProjectViewField("project-Created", "Created")
+    if multiple:
+        views[2] = replace(views[2], group_by_fields=(created,), vertical_group_by_fields=())
+    ops = ops_for(fields, tuple(views))
+    journal = tmp_path / "recapture.jsonl"
+
+    def fail_rest_map(*_args):
+        raise ProjectError("injected field-map failure")
+
+    with monkeypatch.context() as patch:
+        if setting == "columns":
+            patch.setattr(project_views_write, "_rest_field_id_map", fail_rest_map)
+        else:
+            ops.fail_issue_field_create_once = True
+        with pytest.raises(ProjectError, match="injected .* failure"):
+            resume_recreation(config, ops, journal)
+    first_bytes = journal.read_bytes()
+    assert not ops.mutations
+    updated = ProjectViewField("project-Updated", "Updated")
+    if setting == "grouping":
+        ops.views[0] = replace(ops.views[0], group_by_fields=(created,))
+    elif setting == "sort":
+        ops.views[0] = replace(
+            ops.views[0], sort_by_fields=(*ops.views[0].sort_by_fields, ProjectViewSort(updated, "DESC")),
+        )
+    else:
+        risk = ProjectViewField("issue-Risk tier", "Risk tier", True)
+        ops.views[0] = replace(ops.views[0], visible_fields=(*ops.views[0].visible_fields, risk))
+    if multiple:
+        ops.views[2] = replace(ops.views[2], group_by_fields=(updated,))
+    control_ops = ops_for(tuple(ops.fields), tuple(ops.views))
+    setattr(ops, f"fail_{failure}_once", True)
+    with pytest.raises(ProjectError, match=f"injected {failure} failure"):
+        resume_recreation(config, ops, journal)
+    assert journal.read_bytes().startswith(first_bytes)
+    records = [json.loads(line) for line in journal.read_text().splitlines()]
+    captures = [record for record in records if record["type"] == "capture"]
+    assert sum(capture["original_view_id"] == "view-1" for capture in captures) == 2
+    if multiple:
+        assert any(capture["original_view_id"] == "view-3" for capture in captures)
+    return config, ops, journal, control_ops
+
+
+@pytest.mark.parametrize("scenario", [
+    (setting, failure) for failure in ("delete", "create") for setting in ("grouping", "sort", "columns")
+], ids=["delete-grouping", "delete-sort", "delete-columns", "create-grouping", "create-sort", "create-columns"])
+@pytest.mark.parametrize("multiple", [False, True], ids=["single", "multiple"])
+def test_resume_after_recapture_with_manual_extra_matches_uninterrupted_run(
+    tmp_path, monkeypatch, capsys, scenario, multiple,
+) -> None:
+    setting, failure = scenario
+    config, ops, journal, control_ops = recaptured_recreation(
+        tmp_path, monkeypatch, setting=setting, failure=failure, multiple=multiple,
+    )
+    capsys.readouterr()
+    assert resume_recreation(config, control_ops, tmp_path / "control.jsonl")[0] == 0
+    control_manual = [line for line in capsys.readouterr().out.splitlines() if line.startswith("VIEW-MANUAL:")]
+    before = journal.read_bytes()
+
+    status, _fields, _views, _analysis = resume_recreation(config, ops, journal)
+
+    output = capsys.readouterr().out
+    assert status == 0, output
+    assert "current spec differs" not in output
+    assert [line for line in output.splitlines() if line.startswith("VIEW-MANUAL:")] == control_manual
+    assert journal.read_bytes().startswith(before)
+    assert journal.read_bytes() != before
+    assert json.loads(journal.read_text().splitlines()[-1])["type"] == "complete"
+
+
+def test_resume_after_recapture_reports_real_spec_difference(tmp_path, monkeypatch, capsys) -> None:
+    config, ops, journal, _control_ops = recaptured_recreation(tmp_path, monkeypatch, multiple=True)
+    before = journal.read_bytes()
+    recorded_filter = STANDARD_VIEW_SPECS[0].filter
+    upgrade_view_specs(monkeypatch, filter="is:issue label:upgraded")
+    capsys.readouterr()
+
+    status, _fields, views, _analysis = resume_recreation(config, ops, journal)
+
+    output = capsys.readouterr().out
+    assert status == 1
+    assert f"filter: recorded={recorded_filter!r}; current='is:issue label:upgraded'" in output
+    assert "Follow up with --write to reconcile layout, filter or columns" in output
+    assert "grouping: recorded=" not in output
+    assert "Board recovered to its journaled spec; current spec differs" not in output
+    assert next(view for view in views if view.name == "Backlog").filter == recorded_filter
+    assert journal.read_bytes().startswith(before)
+
+
 def test_resume_planned_issue_field_adds_after_capture_failure(tmp_path, capsys) -> None:
     config = ProjectConfig(field_source="issue_fields")
     fields = tuple(field for field in all_fields() if not field.is_issue_field)

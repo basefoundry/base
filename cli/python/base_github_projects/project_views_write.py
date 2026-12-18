@@ -1085,8 +1085,10 @@ def _report_resumed_spec_differences(
             print(f"  view: recorded={name!r}; current=None. Review the view before a later --write run.")
             differs = True
             continue
-        # Both targets include the same captured observations. REST cannot
-        # reproduce manual extras, so replacement observations are not a spec.
+        # Both targets use the original's first captured observation, from
+        # which the pinned target was derived, even after a re-capture.
+        # REST cannot reproduce manual extras, so replacement observations
+        # are not a spec.
         current = _target_for(spec, fields, config, recorded_originals[name])
         recorded_values = _target_setting_values(recorded)
         current_values = _target_setting_values(current)
@@ -1142,12 +1144,19 @@ def write_project_views(
     resumed_captures = tuple(
         entry.capture for entry in journal.entries().values() if entry.state != "complete"
     ) if journal is not None else ()
+    first_captures: dict[str, dict[str, Any]] = {}
+    if journal is not None:
+        for record in journal.records:
+            if record["type"] == "capture":
+                first_captures.setdefault(str(record["original_view_id"]), record)
     resumed_targets: dict[str, ViewTarget] = {}
     recorded_originals: dict[str, ProjectView] = {}
     for capture in resumed_captures:
         target = _target_from_capture(capture, fields, allow_planned_issue_adds=True)
         resumed_targets[target.name] = target
-        recorded_originals[target.name] = _original_view_from_capture(capture)
+        recorded_originals[target.name] = _original_view_from_capture(
+            first_captures[str(capture["original_view_id"])]
+        )
     specs = tuple(
         _spec_for_recorded_target(resumed_targets[spec.name], spec)
         if spec.name in resumed_targets else spec
