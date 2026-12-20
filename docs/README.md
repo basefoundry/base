@@ -77,6 +77,10 @@ reference. The filename should answer "what is this about?"
 
 ## Core Documents
 
+- [Documentation Inventory](documentation-inventory.md) is the **20 December 2026**
+  capture of 11 public Base Foundry repositories plus restricted coverage. S1 is
+  in progress; Project-copy history and private review/acceptance remain limited.
+  It records sources and ownership, and does not establish policy or live sync.
 - [Why Base](why-base.md) is the concise evaluator page for why Base exists,
   what it gives a multi-repo workspace, and how it compares with adjacent
   developer-environment tools.
