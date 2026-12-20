@@ -241,11 +241,12 @@ inputs.
 
 ## AI Context Maintenance
 
-The [Documentation Inventory](../docs/documentation-inventory.md) records a
-**20 December 2026** capture of 11 public Base Foundry repositories plus
-restricted coverage. S1 remains in progress, with unverified historical Project
-copy provenance and private review/acceptance pending. It is a dated source and
-ownership register; canonical policy stays in its owning documents.
+The [Documentation Inventory](../docs/documentation-inventory.md) records the
+**20 December 2026** capture of 11 public repositories plus opaque restricted
+coverage. Its revised source/ownership graph retains explicit evidence limits;
+the separate origin-contract amendment/review and acceptance remain pending.
+This dated inventory does not establish policy or imply live synchronization.
+Canonical policy remains in the owning documents.
 
 Every meaningful PR should evaluate whether `.ai-context/` needs an update.
 Expected updates include command changes, architecture changes, workflow
