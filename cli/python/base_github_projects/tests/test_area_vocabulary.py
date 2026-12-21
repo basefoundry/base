@@ -70,8 +70,8 @@ def test_base_effective_areas_and_all_default_producers_are_active_shared_areas(
 
 def test_existing_area_descriptions_and_extra_options_do_not_trigger_configuration():
     field = consumer_field()
-    assert project_schema.configuration_plan(project_exists=True, fields=(field,), schema=area_schema()) == ()
-    assert project_schema.compare_schema((field,), area_schema()) == ()
+    assert not project_schema.configuration_plan(project_exists=True, fields=(field,), schema=area_schema())
+    assert not project_schema.compare_schema((field,), area_schema())
     ops = SimpleNamespace(
         missing_option_names=project_schema.missing_option_names,
         create_single_select_field=lambda *_: pytest.fail("existing field must remain"),
@@ -116,7 +116,11 @@ def test_repository_template_copy_preserves_definitions_and_adds_only_missing_ar
         return engine.OwnerInfo("owner-id", owner, project)
 
     monkeypatch.setattr(engine, "find_owner_and_project", find)
-    monkeypatch.setattr(engine, "copy_project", lambda source, owner, title: copied.append(source) or engine.ProjectInfo("copy", title))
+    def copy_project(source, _owner, title):
+        copied.append(source)
+        return engine.ProjectInfo("copy", title)
+
+    monkeypatch.setattr(engine, "copy_project", copy_project)
     monkeypatch.setattr(engine, "fetch_project_fields", lambda _: fields)
     monkeypatch.setattr(engine, "fetch_project_views", lambda _: project_model.STANDARD_TEMPLATE_VIEWS)
     monkeypatch.setattr(engine, "run_graphql", lambda query, variables: writes.append(variables))
