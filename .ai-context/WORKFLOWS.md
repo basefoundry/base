@@ -34,6 +34,12 @@ Projects API when GraphQL quota exhaustion or owner resolution makes that path
 unavailable. Both transports preserve existing non-empty planning fields and
 must verify Status, Priority, Size, Area, and Initiative before success.
 
+The shared Area purposes and Base effective vocabulary follow the
+[Area boundaries/path map](../docs/architecture.md#area-path-map). Classify by
+responsibility and record secondary impacts; implementation language, tests and
+topical documentation do not determine Area. #2832 S1 changes repository
+choices; live Project retirement/remapping remains separately authorized S2.
+
 ## Branch And Worktree Flow
 
 Use the canonical [branch and worktree

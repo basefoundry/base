@@ -178,18 +178,62 @@ BASE_PROJECT_SCHEMA = ProjectSchema(
         SelectFieldSpec(
             "Area",
             (
-                SelectOption("CLI", "GRAY", "Command surface and user-facing CLI behavior."),
-                SelectOption("Setup", "GRAY", "Installation, setup, check, and doctor behavior."),
-                SelectOption("Workspace", "GRAY", "Workspace discovery and workspace-level commands."),
-                SelectOption("Manifest", "GRAY", "Manifest schema and project contract handling."),
-                SelectOption("Runtime", "GRAY", "Activation, shell runtime, and environment behavior."),
-                SelectOption("Shell", "GRAY", "Shell libraries, completions, and startup files."),
-                SelectOption("Python", "GRAY", "Python command packages and shared Python helpers."),
-                SelectOption("Docs", "GRAY", "Documentation and AI context."),
-                SelectOption("CI", "GRAY", "Continuous integration and validation automation."),
-                SelectOption("Packaging", "GRAY", "Release, Homebrew, installer, and distribution work."),
-                SelectOption("Security", "GRAY", "Permission, secret-handling, and hardening work."),
-                SelectOption("Product", "GRAY", "Product direction, roadmap, and adoption work."),
+                SelectOption(
+                    "Workspace", "GRAY",
+                    "Workspace discovery and workspace-level commands.",
+                ),
+                SelectOption(
+                    "Project Contract", "GRAY",
+                    "Project models, manifest declarations and configuration schema contracts.",
+                ),
+                SelectOption(
+                    "Provisioning", "GRAY",
+                    "Prepare and verify declared host, dependency and project environments.",
+                ),
+                SelectOption(
+                    "Execution Runtime", "GRAY",
+                    "Activation, command execution, shell startup and product-owned runtime integration.",
+                ),
+                SelectOption(
+                    "CLI Experience", "GRAY",
+                    "Common command discovery, dispatch interface, help, completion and output conventions.",
+                ),
+                SelectOption(
+                    "Diagnostics & Observability", "GRAY",
+                    "Shared finding contracts, inspection evidence, logs, history and operational records.",
+                ),
+                SelectOption(
+                    "Onboarding & Handoff", "GRAY",
+                    "Guided first use, context delivery and evidence-rich human or agent handoff.",
+                ),
+                SelectOption(
+                    "Repository Management", "GRAY",
+                    "Create, clone, configure and maintain individual repository baselines.",
+                ),
+                SelectOption(
+                    "Development Governance", "GRAY",
+                    "Issue and PR lifecycles, independent review, delivery policies and tracking.",
+                ),
+                SelectOption(
+                    "Security & Trust", "GRAY",
+                    "Explicit trust, consent, permissions, secrets and shared security policy.",
+                ),
+                SelectOption(
+                    "Release & Distribution", "GRAY",
+                    "Package, publish, install, update and remove product distributions and release contents.",
+                ),
+                SelectOption(
+                    "Quality Engineering", "GRAY",
+                    "Shared test infrastructure, CI validation strategy and support evidence.",
+                ),
+                SelectOption(
+                    "Documentation", "GRAY",
+                    "Documentation structure, publishing, retrieval, ownership and drift control.",
+                ),
+                SelectOption(
+                    "Product", "GRAY",
+                    "Product direction, roadmap, and adoption work.",
+                ),
             ),
         ),
         SelectFieldSpec(

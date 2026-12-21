@@ -88,17 +88,19 @@ body:
       label: Area
       description: Select the intended Base Project Area field value.
       options:
-        - CLI
-        - Setup
         - Workspace
-        - Manifest
-        - Runtime
-        - Shell
-        - Python
-        - Docs
-        - CI
-        - Packaging
-        - Security
+        - Project Contract
+        - Provisioning
+        - Execution Runtime
+        - CLI Experience
+        - Diagnostics & Observability
+        - Onboarding & Handoff
+        - Repository Management
+        - Development Governance
+        - Security & Trust
+        - Release & Distribution
+        - Quality Engineering
+        - Documentation
         - Product
     validations:
       required: true

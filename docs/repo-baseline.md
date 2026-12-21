@@ -220,6 +220,38 @@ and continue through normal metadata repair.
 `basectl gh project` is the lower-level direct surface for Project inspection,
 schema repair, and issue field updates.
 
+### Area definitions and propagation
+
+The active shared Area names and their one-line purposes are the `Area` option
+names/descriptions in
+[`project_model.py`](../cli/python/base_github_projects/project_model.py).
+Repository configuration adds options; it does not select a smaller shared set.
+Base's effective set, responsibility boundaries, historical options and longest
+prefix rules are in the [Area path map](architecture.md#area-path-map).
+
+| Creation/configuration path | Area definitions received |
+| --- | --- |
+| New Project created directly with `basectl gh project configure` without `--repo` | Active shared options from the model, plus explicit repository configuration when supplied. |
+| New repository Project, including explicit replacement | Copy the owner's `base-project-template`, then add only missing shared/configured options. Template descriptions, IDs and historical options survive the additive step. |
+| Later configure of an existing Project | Add missing options only. Preserve existing option IDs, names, colors, descriptions and assignments, including owner-defined and historical options. Description drift alone causes no update. |
+
+`doctor` reports missing options, not differing descriptions or historical
+options absent from the active model. Configure is not the Area migration
+operator. Base Projects #7 and #10 receive their explicit schema/assignment
+migration only in separately authorized #2832 S2; S1 changes repository artifacts.
+After S2, copies of the template include its marked historical options. Other
+existing Projects retain their definitions until their own reviewed migration.
+
+`repo configure` installs `templates/project-intake.yml` and writes
+`.github/base-project.yml` only when the respective destination is missing.
+Already-installed copies retain their defaults. Product remains the active
+shared default in Base's configuration, both Intake fallbacks, the generated
+repository configuration and both examples in this guide. Changing the shared
+vocabulary neither rewrites existing consumer files nor changes Initiative
+defaults. A repository-specific Area receives the generic description
+`Repository-specific area.`; its actual purpose belongs in that repository's
+Area guidance.
+
 Repo Project taxonomy config uses this shape:
 
 ```yaml
@@ -607,8 +639,7 @@ on the repo Project:
 
 - `Status`: `Triage`, `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`
 - `Priority`: `P0`, `P1`, `P2`, `P3`
-- `Area`: `CLI`, `Setup`, `Workspace`, `Manifest`, `Runtime`, `Shell`,
-  `Python`, `Docs`, `CI`, `Packaging`, `Security`, `Product`
+- `Area`: `Workspace`, `Project Contract`, `Provisioning`, `Execution Runtime`, `CLI Experience`, `Diagnostics & Observability`, `Onboarding & Handoff`, `Repository Management`, `Development Governance`, `Security & Trust`, `Release & Distribution`, `Quality Engineering`, `Documentation`, `Product`
 - `Size`: `T`, `S`, `M`, `L`
 - `Initiative`: `BanyanLabs Dogfood`,
   `Workspace Handling`, `pyproject/uv`, `v1.0 Readiness`, `Adoption Polish`,

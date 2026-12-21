@@ -140,8 +140,11 @@ Project metadata. Priority and effort locations depend on the repository's
 `.github/base-project.yml` `project.field_source` setting:
 
 - `Status`: `Triage`, `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`
-- `Area`: repo-specific options declared in
-  [`.github/base-project.yml`](../.github/base-project.yml)
+- `Area`: the active shared options and any repository-specific extras in
+  [`.github/base-project.yml`](../.github/base-project.yml). Use the
+  [shared purposes](../cli/python/base_github_projects/project_model.py) and
+  [Area boundaries/path map](architecture.md#area-path-map) to classify the
+  responsibility served; record secondary impacts separately.
 - `Initiative`: repo-specific options declared in
   [`.github/base-project.yml`](../.github/base-project.yml)
 - **Unset:** preserve Project `Priority` (`P0`–`P3`) and `Size` (`T`, `S`, `M`,
@@ -1210,8 +1213,11 @@ for multi-PR issues; see
 Recommended metadata depends on `project.field_source`:
 
 - `Status`: Triage, Backlog, Ready, In Progress, In Review, Done
-- `Area` and `Initiative`: repo-specific options declared in
-  [`.github/base-project.yml`](../.github/base-project.yml)
+- `Area`: shared options plus repository-specific extras, listed in full in
+  [`.github/base-project.yml`](../.github/base-project.yml). See the
+  [shared purposes](../cli/python/base_github_projects/project_model.py) and
+  [Area boundaries/path map](architecture.md#area-path-map).
+- `Initiative`: repository-specific options declared in the same configuration.
 - Unset: Project `Priority` P0–P3 and `Size` T/S/M/L.
 - `issue_fields`: issue-field `Priority` Urgent/High/Medium/Low and `Effort`
   Tiny/Small/Medium/Large; Status, Area, and Initiative remain Project fields.
@@ -1219,10 +1225,13 @@ Recommended metadata depends on `project.field_source`:
   fields, with a legacy-name fallback only if a standard field is absent;
   Risk tier and dates remain issue fields.
 
-Keep Status standardized across repos. Keep Area and Initiative repo-specific,
-and let `basectl repo configure` add missing options from the repo config file.
-The metadata vocabulary above and the repository configuration are the source
-of truth; do not maintain a second option list in this workflow guide.
+Keep Status standardized across repos. Shared Area purposes belong in
+`project_model.py`; repository-specific Area and Initiative extras/defaults belong
+in the repository configuration. Configure adds missing options while preserving
+existing definitions and assignments; it does not perform the explicit Area
+migration. See [definition propagation](repo-baseline.md#area-definitions-and-propagation)
+for template copies, existing Projects and installed Intake/configuration files.
+Do not maintain a second option list in this workflow guide.
 
 Useful views:
 
