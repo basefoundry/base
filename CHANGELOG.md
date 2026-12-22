@@ -10,6 +10,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Update the default Project Area options and descriptions; existing Projects
+  keep their options and values. Breaking / action required: no.
+
 - Measure checkout-only release tooling, execute existing release-train CLI
   scenarios in-process alongside subprocess checks, and enforce a separate
   checker coverage floor. Document `tools/` as the home for checkout-only
