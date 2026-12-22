@@ -241,14 +241,13 @@ inputs.
 
 ## AI Context Maintenance
 
-The [Documentation Inventory](../docs/documentation-inventory.md) records the
-**20 December 2026** capture, reverified **21 December 2026**, of 11 public
-repositories plus opaque restricted coverage. Its source/ownership graph and
-producer/configuration evidence retain explicit per-Project origin limits.
-Scope/AC7/V7 remain unchanged under the governing clarification; independent
-current-head review, Ramesh’s intent review and after-merge acceptance remain.
-The inventory does not establish policy or live synchronization. Canonical
-policy remains in the owning documents.
+The [Documentation Inventory](../docs/documentation-inventory.md) retains the
+**20 December 2026** capture and **21 December 2026** re-verification, with
+bounded corrections on **22 December 2026**. Its source/ownership graph, class
+triggers and producer evidence retain explicit pins and origin limits. The
+post-capture Area-source change on main is recorded in the inventory; no corpus
+repin or policy adoption is implied. Independent review, Ramesh’s intent review
+and after-merge acceptance remain. Canonical policy stays in its owning docs.
 
 Every meaningful PR should evaluate whether `.ai-context/` needs an update.
 Expected updates include command changes, architecture changes, workflow
