@@ -191,9 +191,12 @@ changes no repository content.
 
 S2 creates twelve new GRAY options, preserves the two kept options, and retains
 the ten historical options: fourteen active and twenty-four physical options per
-Project. It orders active options as above, then historical options in their
-original relative order. Option IDs and translation/rollback keys are always
-scoped by Project and field, even where original option IDs coincide.
+Project. On Projects #7 and #10, S2 preserves the original options in their
+relative order and appends new active options in the approved vocabulary order.
+Ramesh accepted this ordering in the
+[A2 disposition](https://github.com/basefoundry/base/issues/2832#issuecomment-7950980541).
+Option IDs and translation/rollback keys are always scoped by Project and field,
+even where original option IDs coincide.
 
 #### Prefix rules
 
