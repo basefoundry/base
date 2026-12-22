@@ -166,3 +166,6 @@ validation exceptions proposed for review. The current exporter remains working;
 #2875 owns compatibility-reviewed retirement and #2688 later cleanup after
 released/verified retirement and migration of needed assets. General ADR policy
 and #2666's approved migration remain. See [DESIGN §12.9](../docs/governance/DESIGN.md#129-ai-context--decided).
+
+Evidence: [independent issue Round 2](https://github.com/basefoundry/base/issues/2860#issuecomment-7954396995)
+and [S1 implementation PR](https://github.com/basefoundry/base/pull/2879).

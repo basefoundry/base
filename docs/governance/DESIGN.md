@@ -1274,7 +1274,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
-| 1.14, 22 December 2026 | #2860 implements the [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108): Base freezes duplicate summaries, keeps live navigation/decisions/prompts and the exporter, removes routine context/version-sync duties, and preserves canonical/direct-change checks. #2875/#2688 retain later compatibility-reviewed retirement and cleanup. |
+| 1.14, 22 December 2026 | [#2860 S1 PR](https://github.com/basefoundry/base/pull/2879) implements the [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108): Base freezes duplicate summaries, keeps live navigation/decisions/prompts and the exporter, removes routine context/version-sync duties, and preserves canonical/direct-change checks. #2875/#2688 retain later compatibility-reviewed retirement and cleanup. |
 | 1.13, 17 December 2026 | #2803 S3 consolidates the accepted AR1-D1–D17 documentation baseline, approved homes, role/ownership/lifecycle/D5 and risk-authority rules. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 1.12, 17 December 2026 | S2 #2845, final head `9d35d996b16f37e013c72861701449547b8c544b`, merged as `cfdd744c1133a4ad02a3acf89d2cc4b9aefb70d4`; bounded DR-8/11/12/26/29 wording and F1/N1 qualifications. |
 | Through 1.11 | Immutable baseline preserves original appendices, formation rationale, partial supersession and #2780's restored loops/priority/transition decisions. |
