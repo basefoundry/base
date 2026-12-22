@@ -9,7 +9,6 @@ CONTRACTS_DOC = REPO_ROOT / "docs" / "contracts.md"
 CONTRACT_RUNNER = REPO_ROOT / "tests" / "contracts" / "run.sh"
 PYTEST_CONFIG = REPO_ROOT / "pytest.ini"
 ACTIVE_WORKFLOW_GUIDANCE_FILES = (
-    REPO_ROOT / ".ai-context" / "WORKFLOWS.md",
     REPO_ROOT / "AGENTS.md",
     REPO_ROOT / "CONTRIBUTING.md",
 )
@@ -107,7 +106,6 @@ def test_python_coverage_policy_is_wired_and_documented() -> None:
     workflow = TESTS_WORKFLOW.read_text(encoding="utf-8")
     coverage_config = COVERAGE_CONFIG.read_text(encoding="utf-8")
     testing_doc = TESTING_DOC.read_text(encoding="utf-8")
-    workflow_guidance = (REPO_ROOT / ".ai-context" / "WORKFLOWS.md").read_text(encoding="utf-8")
 
     assert "pytest-cov==7.1.0" in requirements
     assert "--cov=cli/python" in workflow
@@ -125,7 +123,6 @@ def test_python_coverage_policy_is_wired_and_documented() -> None:
     assert f"{PYTHON_COMBINED_COVERAGE_FLOOR}% combined" in testing_doc
     for _, label, _, floor in coverage_gate.CHECKER_METRICS:
         assert f"{floor:g}% {label.lower()}" in testing_doc
-        assert f"{floor:g}% {label.lower()}" in workflow_guidance
     assert "python -m tests.coverage_gate coverage.json" in testing_doc
     assert "command-focused BATS regression coverage" in testing_doc
 
@@ -134,9 +131,6 @@ def test_python_test_docs_and_ci_use_the_standalone_base_cli_source_contract() -
     workflow = TESTS_WORKFLOW.read_text(encoding="utf-8")
     testing_doc = TESTING_DOC.read_text(encoding="utf-8")
     contributor_doc = (REPO_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
-    workflow_guidance = (REPO_ROOT / ".ai-context" / "WORKFLOWS.md").read_text(
-        encoding="utf-8"
-    )
     copilot_guidance = (REPO_ROOT / ".github" / "copilot-instructions.md").read_text(
         encoding="utf-8"
     )
@@ -159,7 +153,6 @@ def test_python_test_docs_and_ci_use_the_standalone_base_cli_source_contract() -
     for text in (
         testing_doc,
         contributor_doc,
-        workflow_guidance,
         copilot_guidance,
         skills_doc,
         supply_chain_doc,
@@ -171,7 +164,6 @@ def test_python_test_docs_and_ci_use_the_standalone_base_cli_source_contract() -
     for text in (
         testing_doc,
         contributor_doc,
-        workflow_guidance,
         copilot_guidance,
         skills_doc,
         supply_chain_doc,
@@ -222,16 +214,14 @@ def test_superseded_pr_cleanup_guidance_is_shared_across_ai_tools() -> None:
     agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     skills = (REPO_ROOT / "skills.md").read_text(encoding="utf-8")
     workflow = GITHUB_WORKFLOW_DOC.read_text(encoding="utf-8")
-    ai_context = (REPO_ROOT / ".ai-context" / "WORKFLOWS.md").read_text(encoding="utf-8")
     copilot = (REPO_ROOT / ".github" / "copilot-instructions.md").read_text(encoding="utf-8")
 
     normalized = {
         "agents": " ".join(agents.split()),
         "skills": " ".join(skills.split()),
         "workflow": " ".join(workflow.split()),
-        "ai_context": " ".join(ai_context.split()),
     }
-    for name in ("agents", "skills", "ai_context"):
+    for name in ("agents", "skills"):
         assert "docs/github-workflow.md" in normalized[name]
         assert "superseded-pull-requests" in normalized[name]
         assert "cleanup" in normalized[name]

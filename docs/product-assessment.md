@@ -265,8 +265,9 @@ Other shipped improvements reduce earlier product objections:
   first-mile install and update behavior easier to explain than the earlier
   source-checkout-only story.
 - `.ai-context/` plus `basectl export-context` gives Base a repo-visible AI
-  context surface without assuming provider-specific upload APIs; provider
-  upload adapters remain a separate follow-up in #570.
+  context surface with dated historical summaries and live navigation, decisions
+  and prompts. Current authority stays in canonical docs. Provider upload APIs
+  remain a separate follow-up in #570.
 - Standalone `base-bash-libs` is now a reusable primitive rather than hidden
   Base internals. That strengthens the "Base is a control plane, not a pile of
   private shell snippets" story, while Homebrew/core packaging remains tracked

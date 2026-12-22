@@ -1,10 +1,17 @@
 # Base Project Context
 
+> **Legacy AI-context transition — 22 December 2026.** This file is a **frozen historical snapshot**, not current product or workflow authority.
+> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+
+<!-- frozen-summary:start -->
 ## Identity
 
 - Name: Base
 - Repository: `github.com/basefoundry/base`
-- Current release: `1.10.5`
+- Historical release: `1.10.5`
 - Primary platform: macOS
 - Linux posture: Ubuntu/Debian runtime support, source-checkout validation, and
   apt-backed setup are implemented and tested; broader Linux distribution
@@ -99,3 +106,4 @@ one artifact.
 - `base-demo` - reference demo project for proving Base-managed workflows.
 - `base-platform-tools` - optional sibling utilities repository. Base can add
   its `bin/` directory to PATH when present, but it is not required.
+<!-- frozen-summary:end -->

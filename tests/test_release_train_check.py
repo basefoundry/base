@@ -75,16 +75,6 @@ def create_fixture(tmp_path: Path) -> Path:
                         "path": "README.md",
                         "must_contain": ["version-{version}-blue", "Base `{version}` is the current release."],
                     },
-                    {
-                        "name": "project",
-                        "path": ".ai-context/PROJECT.md",
-                        "must_contain": ["Current release: `{version}`"],
-                    },
-                    {
-                        "name": "status",
-                        "path": ".ai-context/STATUS.md",
-                        "must_contain": ["Base `{version}` is the current release."],
-                    },
                     {"name": "changelog", "path": "CHANGELOG.md", "must_contain": ["## [{version}]"]},
                 ],
                 "exceptions": [],
@@ -187,19 +177,29 @@ def test_missing_candidate_milestone_returns_structured_json_error(tmp_path: Pat
 
 def test_release_prep_requires_target_version_surfaces(tmp_path: Path) -> None:
     manifest = create_fixture(tmp_path)
-    for path in (
-        tmp_path / "VERSION",
-        tmp_path / "README.md",
-        tmp_path / ".ai-context" / "PROJECT.md",
-        tmp_path / ".ai-context" / "STATUS.md",
-        tmp_path / "CHANGELOG.md",
-    ):
+    snapshots = {path: path.read_bytes() for path in (tmp_path / ".ai-context").iterdir()}
+    for path in (tmp_path / "VERSION", tmp_path / "README.md", tmp_path / "CHANGELOG.md"):
         path.write_text(path.read_text(encoding="utf-8").replace("1.10.0", "1.10.1"), encoding="utf-8")
 
     result = run_checker(tmp_path, manifest, release_prep=True)
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(result.stdout)["status"] == "ok"
+    assert all(path.read_bytes() == content for path, content in snapshots.items())
+
+
+@pytest.mark.parametrize("relative_path", ["VERSION", "README.md", "CHANGELOG.md"])
+def test_release_prep_still_rejects_stale_canonical_surfaces(tmp_path: Path, relative_path: str) -> None:
+    manifest = create_fixture(tmp_path)
+    for name in ("VERSION", "README.md", "CHANGELOG.md"):
+        path = tmp_path / name
+        if name != relative_path:
+            path.write_text(path.read_text(encoding="utf-8").replace("1.10.0", "1.10.1"), encoding="utf-8")
+
+    result = run_checker(tmp_path, manifest, release_prep=True)
+
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["status"] == "error"
 
 
 def test_release_train_rejects_base_cli_requirement_drift(tmp_path: Path) -> None:

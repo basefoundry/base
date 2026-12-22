@@ -1,5 +1,12 @@
 # Base Command Context
 
+> **Legacy AI-context transition — 22 December 2026.** This file is a **frozen historical snapshot**, not current product or workflow authority.
+> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+
+<!-- frozen-summary:start -->
 `basectl` is the public Base control-plane command. Run `basectl --help` for
 the journey-oriented command map. Run `basectl help <nested path>` or append
 `--help` to that path for the same leaf-specific usage.
@@ -405,3 +412,4 @@ manifest approval grants runtime verification consent. `test` requires manifest
 approval before its requirements preflight. Base-owned Python engines use an
 isolated entry point and the Base interpreter, including from an active project
 checkout. See `docs/manifest-command-trust.md#runtime-verification-consent`.
+<!-- frozen-summary:end -->

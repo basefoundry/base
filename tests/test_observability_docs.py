@@ -26,12 +26,11 @@ def test_cleanup_docs_define_the_symlink_containment_boundary() -> None:
     cache_layout = (REPO_ROOT / "docs" / "cache-ownership-and-layout.md").read_text(
         encoding="utf-8"
     )
-    commands = (REPO_ROOT / ".ai-context" / "COMMANDS.md").read_text(encoding="utf-8")
 
     assert "rejects symlinked" in observability
     assert "relative to trusted directory descriptors" in observability
     assert "Cleanup rejects symlinks below the resolved" in cache_layout
-    assert "never follows them during deletion" in " ".join(commands.split())
+    assert "Unsafe or unverifiable paths are left untouched with a warning rather than followed." in " ".join(observability.split())
 
 
 def test_cleanup_docs_define_consent_and_active_run_retention() -> None:
@@ -39,13 +38,12 @@ def test_cleanup_docs_define_consent_and_active_run_retention() -> None:
     cache_layout = (REPO_ROOT / "docs" / "cache-ownership-and-layout.md").read_text(
         encoding="utf-8"
     )
-    commands = (REPO_ROOT / ".ai-context" / "COMMANDS.md").read_text(encoding="utf-8")
 
     assert "dry-run preview by default" in observability
     assert "`--yes` is required" in observability
     assert "reported explicitly as retained active runs" in observability
     assert "requires `--yes` for deletion" in cache_layout
-    assert "reports and retains active runs" in commands
+    assert "active runs are reported" in cache_layout
 
 
 def test_run_bundle_docs_define_inherited_context_validation() -> None:
@@ -56,11 +54,9 @@ def test_run_bundle_docs_define_inherited_context_validation() -> None:
     runtime_environment = (REPO_ROOT / "docs" / "runtime-environment.md").read_text(
         encoding="utf-8"
     )
-    architecture = (REPO_ROOT / ".ai-context" / "ARCHITECTURE.md").read_text(
-        encoding="utf-8"
-    )
 
     assert "The same boundary is checked again before finalization" in observability
     assert "Arbitrary, symlinked," in cache_layout
     assert "Invalid inherited state is scrubbed" in runtime_environment
-    assert "Run-bundle propagation is an internal capability" in architecture
+    assert "Base-internal child" in runtime_environment
+    assert "direct child" in runtime_environment

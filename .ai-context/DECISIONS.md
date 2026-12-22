@@ -1,5 +1,11 @@
 # Base Decisions Context
 
+> **Legacy AI-context transition — 22 December 2026.** This decision register remains **live** until its accepted migration; sibling duplicate summaries are frozen.
+> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+
 This file records durable decisions that should shape future product and
 architecture discussion.
 
@@ -146,3 +152,17 @@ architecture discussion.
 - Provider upload is separate from context maintenance. Base should not promise
   Claude, ChatGPT, or Gemini upload support until official supported write APIs
   are confirmed.
+
+### Legacy context maintenance transition — 22 December 2026
+
+[Maintainer decisions M1–M6](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108)
+retire routine context update/separate-impact/checkbox/no-impact duties for Base
+issues and PRs. Canonical documentation remains current; duplicate summaries are
+frozen. README/INDEX/WORKFLOWS retain only live navigation outside historical
+portions; this decision list and operational prompts remain maintained.
+
+Existing historical links stay unchanged, with only individually evidenced
+validation exceptions proposed for review. The current exporter remains working;
+#2875 owns compatibility-reviewed retirement and #2688 later cleanup after
+released/verified retirement and migration of needed assets. General ADR policy
+and #2666's approved migration remain. See [DESIGN §12.9](../docs/governance/DESIGN.md#129-ai-context--decided).

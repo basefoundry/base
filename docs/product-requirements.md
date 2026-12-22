@@ -206,10 +206,13 @@ Base should help a target user answer one question at each step:
   agent execution.
 - Base may maintain repo-visible `.ai-context/` files and repo-owned prompt
   templates as curated orientation and review surfaces for AI assistants.
-- Canonical docs remain the source of truth. `.ai-context/` must summarize
-  current repository state and must be updated when product shape,
-  architecture, workflows, command surface, manifest model, or durable
-  decisions change.
+- Canonical sources maintain current product, architecture, command, workflow
+  and release information. Base's duplicate `.ai-context/` summaries may remain
+  dated historical snapshots without synchronized release-version copies.
+  Routine issues/PRs need no context refresh, separate context-impact assessment,
+  checkbox or no-impact explanation. Live navigation, decisions and operational
+  prompts remain maintained; directly changed context assets retain their
+  existing impact requirements.
 - Repo-owned prompts must stay inspectable, provider-neutral, and tied to
   current repository evidence. Private prompt libraries remain outside Base's
   public product contract.

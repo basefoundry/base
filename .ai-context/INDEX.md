@@ -1,50 +1,39 @@
 # Base AI Context Index
 
-Recommended read order for an AI assistant:
+> **Legacy AI-context transition — 22 December 2026.** Frozen summaries are
+> historical, not current authority. Navigation, decisions and prompts remain
+> live. Snapshot source: 12e556c0694a3598052aa71da719a0525771331c. Canonical sources win;
+> frozen snapshots are not refreshed. Correct live assets only.
+> Current authority: VERSION, docs/README.md and the live GitHub records below.
 
-1. `PROJECT.md` - start here for a compact understanding of Base.
-2. `STATUS.md` - read next for current version and active development areas.
-3. `ARCHITECTURE.md` - read when discussing design, boundaries, or runtime.
-4. `COMMANDS.md` - read when discussing `basectl` behavior or command changes.
-5. `WORKFLOWS.md` - read when doing repo work, PRs, validation, or releases.
-6. `DECISIONS.md` - read when evaluating proposals against durable choices.
-7. `README.md` - read when maintaining this context pack.
-8. `prompts/product-self-review.md` - read when revising the maintained product
-   assessment prompt.
+## Export read order
 
-## Canonical Sources
+1. `PROJECT.md` — historical product snapshot.
+2. `STATUS.md` — historical release/work snapshot.
+3. `ARCHITECTURE.md` — historical architecture snapshot.
+4. `COMMANDS.md` — historical command snapshot.
+5. `WORKFLOWS.md` — live pointers and frozen workflow prose.
+6. `DECISIONS.md` — maintained decision register until accepted migration.
+7. `README.md` — live directory classification and safety guidance.
+8. `prompts/product-self-review.md` — live operational prompt.
 
-These context files summarize the live repository. Prefer the canonical sources
-below when precise detail matters:
+The exporter appends INDEX.md last. Keep this order; top notices must not add
+parsed code-span/link references to known context files before this list.
 
-- `README.md` - product front door and current command overview.
-- `docs/README.md` - documentation map.
-- `docs/why-base.md` - concise product position and adjacent-tool chooser.
-- `docs/product-assessment.md` - maintained evidence-backed product review.
-- `docs/product-requirements.md` - accepted product intent, target users,
-  durable requirements, non-goals, and PRD maintenance rules.
-- `docs/bootstrap.md` - first-mile bootstrap behavior, including the targeted
-  supported-Bash repair path.
-- `docs/architecture.md` - product direction, command model, environment model,
-  and repository conventions.
-- `docs/execution-model.md` - `basectl` runtime and dispatch contract.
-- `docs/runtime-environment.md` - Base-managed variables and mutability rules.
-- `docs/tool-boundaries.md` - external tool boundary decisions.
-- `docs/setup-common-ownership.md` - `setup_common.sh` responsibility map and
-  safe extraction path.
-- `docs/github-workflow.md` - issues, labels, milestones, Projects, branches,
-  worktrees, PRs, and cleanup.
-- `docs/testing.md` - validation layers and when to broaden tests.
-- `docs/release-process.md` - release ceremony and Homebrew tap handoff.
-- `CHANGELOG.md` - current release and unreleased changes.
-- `AGENTS.md` - repo-specific instructions for AI coding agents.
-- `CLAUDE.md` - Claude Code's adapter importing `AGENTS.md`. Start at the
-  repository or issue-worktree root: both files load at launch and appear
-  under **Memory files** in `/context all`. A parent-directory session loads
-  neither at launch; they load on demand only after it reads, writes or edits
-  a checkout file and never appear under **Memory files**, so `/context all`
-  cannot confirm them. Until then, the session has none of Base's agent rules;
-  restart at the repository or issue-worktree root before starting work. See
-  CONTRIBUTING.md's AI-Assisted Development section for details.
-- `.ai-context/prompts/` - repo-owned prompt templates rendered by
-  `basectl prompt`.
+## Current canonical sources
+
+- [Release identity](../VERSION), [front door](../README.md) and
+  [release notes](../CHANGELOG.md).
+- [Documentation index](../docs/README.md), [product intent](../docs/product-requirements.md),
+  [product assessment](../docs/product-assessment.md) and [product position](../docs/why-base.md).
+- [Architecture](../docs/architecture.md), [execution](../docs/execution-model.md),
+  [runtime environment](../docs/runtime-environment.md) and [tool boundaries](../docs/tool-boundaries.md).
+- [Bootstrap](../docs/bootstrap.md) and [setup ownership](../docs/setup-common-ownership.md).
+- [GitHub workflow](../docs/github-workflow.md), [testing](../docs/testing.md) and
+  [release process](../docs/release-process.md).
+- [Agent rules](../AGENTS.md), [Claude instruction loading](../CONTRIBUTING.md#ai-assisted-development)
+  and [standards](../STANDARDS.md).
+- [Live issues and PRs](https://github.com/basefoundry/base/issues).
+
+Existing links in frozen prose are historical and are not repaired or converted.
+Check current canonical documentation and live navigation normally.

@@ -1,5 +1,30 @@
 # Base Workflow Context
 
+> **Legacy AI-context transition — 22 December 2026.** Only the navigation above the historical markers is maintained; the duplicate workflow summary is frozen.
+> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+
+## Live navigation
+
+- [Issue, branch, PR and review rules](../docs/github-workflow.md), including
+  [superseded-PR cleanup](../docs/github-workflow.md#superseded-pull-requests).
+- [Governance design](../docs/governance/DESIGN.md),
+  [Base profile](../docs/governance/BASE-PROFILE.md) and
+  [delivery plan](../docs/governance/IMPLEMENTATION-PLAN.md).
+- [Validation](../docs/testing.md) and [release process](../docs/release-process.md).
+- [Area boundaries, path map and S1/S2 split](../docs/architecture.md#area-path-map).
+
+- [Inventory capture and coverage](https://github.com/basefoundry/base/issues/2675).
+
+## Historical workflow summary
+
+Everything between the markers below is frozen source text. Its old update,
+release and workflow instructions are historical, including links. Use the live
+canonical pointers above for current work.
+
+<!-- frozen-summary:start -->
 ## Pre-Edit Workflow Gate
 
 Before modifying Base files, follow the canonical [pre-edit workflow
@@ -256,3 +281,4 @@ Base provider validation covers both release-pinned base-cli v0.5.1 and compatib
 moving sources. The pinned release remains authoritative. Base-owned Python
 entrypoints preflight adapter capabilities and identify incompatible selected
 sources; see `docs/testing.md` for the installed, explicit, and sibling matrix.
+<!-- frozen-summary:end -->

@@ -30,6 +30,5 @@ non-owning traceability. See docs/github-workflow.md in this repository. -->
 - [ ] Relevant BATS and Python tests pass.
 - [ ] Bug fixes include regression proof or a documented reproduction when practical.
 - [ ] Documentation is updated when behavior or user-facing commands change.
-- [ ] AI context is updated in `.ai-context/`, or the PR body explains why it is not applicable.
 - [ ] Owning association uses `Fixes` for single-PR acceptance before merge, otherwise `Part of`; every multi-slice PR including the last keeps the issue open for maintainer acceptance.
 - [ ] `Demo Impact` is meaningful for `needs-demo` work, or explicitly says `None.`

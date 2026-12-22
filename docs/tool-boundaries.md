@@ -555,7 +555,9 @@ How Base should coexist:
 - keep `--profile ai` explicit for AI developer tools, with allowlisted
   installers and read-only check/doctor diagnostics
 - use `.ai-context/`, `basectl export-context`, and repo-local `AGENTS.md` as
-  the portable context and guidance surfaces that any harness can consume
+  portable handoff and guidance surfaces that any harness can consume; Base
+  context summaries are historical, while canonical docs, navigation, decisions
+  and operational prompts remain current
 - use `basectl prompt` for maintained, repo-visible prompts without sending them
   to a provider
 - prefer local, redacted handoff/report artifacts over hosted session sharing as

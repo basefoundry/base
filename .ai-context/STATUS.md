@@ -1,8 +1,15 @@
 # Base Status Context
 
-## Current Release
+> **Legacy AI-context transition — 22 December 2026.** This file is a **frozen historical snapshot**, not current product or workflow authority.
+> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
 
-Base `1.10.5` is the current release. The repo-root `VERSION` file is updated
+<!-- frozen-summary:start -->
+## Historical Release
+
+The source recorded Base `1.10.5` as its current release. The repo-root `VERSION` file is updated
 only during release-prep PRs, not on every ordinary PR. `DEVELOPMENT_VERSION`
 records the numeric next development line; an untagged source checkout reports
 that line with a Git revision and `.dirty` when applicable, while tagged and
@@ -184,3 +191,4 @@ Recent commits on `main` include:
 - Testing: `docs/testing.md`
 - Release process: `docs/release-process.md`
 - Changelog: `CHANGELOG.md`
+<!-- frozen-summary:end -->

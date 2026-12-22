@@ -227,11 +227,12 @@ Complete these steps in `basefoundry/base`:
    - `VERSION`
    - README version badge
    - README `Current Status` section current-release prose
-   - `.ai-context/STATUS.md` `Current Release` section
    - `CHANGELOG.md`, moving relevant `Unreleased` entries into the new release
      section
-   - maintained product and context docs: reconcile `Last reviewed`, `Base era
-     reviewed`, and `Current release` claims with `VERSION` and `CHANGELOG.md`
+   - maintained canonical product docs: reconcile `Last reviewed`, `Base era
+     reviewed`, and current-release claims with `VERSION` and `CHANGELOG.md`
+   - leave frozen `.ai-context/` versions, dates and prose unchanged; maintain
+     only directly affected live navigation, decisions or operational prompts
 5. Validate the release-prep PR:
 
    ```bash

@@ -476,7 +476,7 @@ A draft PR is implementation in progress. It does not count toward In Review. Th
 
 Use one PR template with these sections: Summary; linked issue and slice; plan/acceptance trace; the impact-and-evidence matrix using exact §12.10 categories; Risk, rollback and reviewer notes; and a release-note entry or reasoned none with the breaking/action-required marker from §12.10. In Risk, rollback and reviewer notes, say where review should start and what was not verified; `Not verified: nothing` is valid when all relevant behavior was checked. Every PR body also carries one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). Category 6 carries validation commands/results and test exclusions, so it does not create a second validation section. Decision records, demos/examples, docs and the current .ai-context transition are handled in the common matrix. Do not ask authors to copy Project fields from the linked issue.
 
-The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, AI-context disposition, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. Until the context replacement ships and tracked .ai-context is removed in separate trains, retain an explicit impact disposition for it. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
+The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, direct-context-change disposition, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. For Base, routine issues and PRs need no separate AI-context impact assessment, checkbox or no-impact explanation. Preserve the manifest path-specific impact requirement for direct `.ai-context/**` changes; keep normal documentation/governance impact evidence. The retained files follow §12.9 until separately reviewed retirement/cleanup. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
 
 <a id="85-review-comments-responses-and-approval-freshness--decided"></a>
 ### 8.5 Review comments, responses and approval freshness
@@ -675,8 +675,9 @@ Inventory identifies durable-decision candidates; #2666 establishes the general
 ADR template/index and migrates only maintainer-approved decisions with source
 links and status. Until that migration is accepted and merged, maintain
 `.ai-context/DECISIONS.md` as the current decision list. Preserve provenance;
-transient discussion does not become policy. Other tracked context remains
-until released/proven export replacement (§12.9).
+transient discussion does not become policy. Other tracked Base context remains
+as frozen summaries or live navigation/prompts under §12.9; retention does not
+require refreshing duplicate prose. Later removal follows #2875/#2688 gates.
 
 The scoped S3 moves in §12.13 do not authorize a formation-history ADR sweep or
 the broader corpus reorganization. PLAN assigns residual work and dependencies.
@@ -707,7 +708,7 @@ Sorted by **who may change it** and **how it stays true**. Adapted from Diátaxi
 | 3 | **Decision records** | Why a choice was made. Short, numbered, frozen once merged. | Agents draft in the same PR; frozen on merge. | Freeze check; generated index |
 | 4 | **Reference** | Commands, options, manifest fields, config samples. | Authors maintain it manually until that artifact has a verified generator/comparison path. | Verify against shipped help/schema/code; generate where practical (§12.8). |
 | 5 | **User guides** | Getting started and task how-tos, by area. | Agents write. | Examples are tested |
-| 6 | **Derived artifacts** | Release notes in `CHANGELOG.md`; context exports. | Maintain each current artifact through its shipped/manual process until its replacement exists. | Review PR release lines; future context generation uses allowlisted sources (§12.9). |
+| 6 | **Derived artifacts** | Release notes in `CHANGELOG.md`; context exports. | Maintain current release notes through their shipped/manual process. Base context summaries are frozen; only navigation, decisions and prompts stay live. | Review PR release lines; preserve current bundling and the §12.9 transition. |
 
 **Outside the six:**
 
@@ -796,24 +797,42 @@ Release-note assembly must consume reviewed PR entries and preserve the existing
 <a id="129-ai-context--decided"></a>
 ### 12.9 AI context
 
-The [profile](BASE-PROFILE.md#current-command-and-platform-boundaries) documents
-the shipped context-bundling command and output behavior; keep that behavior
-until replacement is implemented, released and proven. Maintain tracked
-`.ai-context/` and its PR impact disposition in the meantime.
+Base retains its tracked directory and current bundler, but duplicate summaries
+are dated historical snapshots. PROJECT, STATUS, ARCHITECTURE and COMMANDS are
+frozen. README and INDEX are live navigation; WORKFLOWS has live canonical
+pointers and marked frozen prose. Keep DECISIONS live until its accepted #2666
+migration and operational prompts tied to current canonical evidence.
 
-The approved replacement constraints are: invoke only a user-selected installed
-AI CLI; summarize allowlisted canonical repository documents; write to an
-explicit location outside the repository; record source commit/date/paths;
-flag contradictions; exclude secrets and unapproved files; fail clearly for an
-unavailable tool or in-repository output. Base does not call provider APIs
-directly or manage provider credentials. Supported tools/flags, consent,
-disclosure, privacy/data transfer, offline/failure behavior and source selection
-remain OPEN for the implementation issue and threat review.
+Routine Base issues and PRs do not update frozen summaries, separately assess
+AI-context impact, tick a context checkbox or explain no impact. Keep ordinary
+documentation, decision, testing and review duties. The manifest's direct
+`.ai-context/**` impact requirement remains, including for the transition PR.
+Canonical sources win; frozen snapshots are not refreshed; correct live assets
+only. Leave existing historical links untouched. A particular validation blocker
+needs evidence and the smallest proposed exception; never exclude the directory.
 
-PLAN packages 13–14 retain release-before-cleanup order. Only after replacement
-is released and proven may separate repository trains remove tracked context
-and update actual references/scheduled exports. Cleanup cannot complete in the
-release that introduces replacement. Export output is disposable.
+Each file and exported Markdown/printed bundle/ZIP member carries a dated notice
+that identifies its historical versus live content, source commit and current
+canonical routes. Preserve unique material and the current export formats,
+options, ordering, output selection and safety; list-files stays paths only.
+Release preparation maintains canonical versions without synchronizing the two
+frozen PROJECT/STATUS copies. No date/version boundary restarts that work.
+
+[The Base profile](BASE-PROFILE.md#current-command-and-platform-boundaries) owns
+this Base-specific interim split; it does not change other repositories' adopted
+contracts. The [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108)
+is recorded in this Version History and the live decision register.
+
+The earlier generated-export proposals #2686/#2687 are closed Not planned.
+Their former installed-CLI, allowlisted-source, external-output and privacy/failure
+constraints remain historical design evidence in those issues and Git history,
+not permission to implement a generator. #2875 owns later dependency/compatibility
+review and command retirement, targeting v1.16.0 only where stability obligations
+permit. Keep the command working through the governance rollout. #2688 and local
+cleanup trains wait for released and verified retirement plus migration of needed
+decisions, prompts and consumers; a deprecation notice or merged/unreleased change
+is insufficient. No retirement/removal is performed by #2860, and later work does
+not delay v1.11 maintenance relief. Each later train retains its own approval gates.
 
 <a id="1210-documentation-impact-and-drift-checks--proposed"></a>
 ### 12.10 Documentation impact and drift checks
@@ -827,7 +846,7 @@ The issue and PR use one ordered list. Each category names canonical destination
 5. **Operations and safety:** security, privacy, trust, release, migration, support and rollback.
 6. **Validation and testing:** tests/fixtures, acceptance-to-test mapping, test/CI policy, commands/results and evidence-based exclusions.
 7. **Examples and downstream use:** demos, samples and Base-supported consumer guidance.
-8. **Governance and contributor process:** issue/PR templates, contribution/review instructions, maintainer procedure and .ai-context while tracked.
+8. **Governance and contributor process:** issue/PR templates, contribution/review instructions and maintainer procedure. Direct changes to Base context assets retain their path-specific impact; routine issues/PRs need no separate AI-context disposition (§12.9).
 9. **Decision records:** new, changed or superseded ADRs and index.
 10. **Release notes:** a user-facing PR line or reasoned none; every entry states `Breaking / action required: yes` or `no`, and a `yes` entry names the user action. Accepted lines are checked and assembled during release preparation.
 
@@ -871,7 +890,7 @@ Until package 10 (#2675) completes the 1.11 inventory and package 23's approved 
 | FAQ | No standalone canonical FAQ file is established today | Inventory decides whether a separate FAQ is needed; until then, answer in the user guide and link to that source. |
 | Decision records | .ai-context/DECISIONS.md until #2666; proposed docs/decisions/ afterward | package 23 identifies durable-decision candidates; #2666 establishes the template/index and migrates approved decisions. |
 | Release notes | CHANGELOG.md and PR release-note entries | PR line is reviewed evidence; #2670 adds assembly without changing the current read-only command. |
-| Generated AI context | Tracked .ai-context/ until the post-1.15 replacement ships | Maintain current files/checklist until replacement is released and proven; exports then stay outside the repository. |
+| Retained AI context | Base tracked .ai-context/ contains frozen snapshots and live navigation/decisions/prompts | No routine summary/version-sync/checklist duty. Preserve bundling; #2875 owns compatibility-reviewed retirement and #2688 cleanup after released/verified retirement and needed migrations. |
 
 ## 13. Identities and attribution
 
@@ -1136,8 +1155,9 @@ evidence and maintainer authorization. Repository-local work keeps local milesto
 The [PLAN stage runbooks](IMPLEMENTATION-PLAN.md#4-governance-stage-runbooks)
 sequence manual loops, deterministic checks, pinned drift/read-only review and
 repository adoption. They distinguish the completed #2704 field cutover from
-remaining #2672 Status work and later repository migrations. AI-context replacement
-follows those stages, with cleanup only after release/proof. Local checks may
+remaining #2672 Status work and later repository migrations. The former generated
+AI-context replacement is superseded by #2875; later cleanup waits for released
+and verified command retirement and asset migration (§12.9). Local checks may
 precede a pin; hosted enforcement waits for its released artifact. Each package
 still needs its own reviewed issue/PR and maintainer direction.
 
@@ -1254,6 +1274,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.14, 22 December 2026 | #2860 implements the [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108): Base freezes duplicate summaries, keeps live navigation/decisions/prompts and the exporter, removes routine context/version-sync duties, and preserves canonical/direct-change checks. #2875/#2688 retain later compatibility-reviewed retirement and cleanup. |
 | 1.13, 17 December 2026 | #2803 S3 consolidates the accepted AR1-D1–D17 documentation baseline, approved homes, role/ownership/lifecycle/D5 and risk-authority rules. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 1.12, 17 December 2026 | S2 #2845, final head `9d35d996b16f37e013c72861701449547b8c544b`, merged as `cfdd744c1133a4ad02a3acf89d2cc4b9aefb70d4`; bounded DR-8/11/12/26/29 wording and F1/N1 qualifications. |
 | Through 1.11 | Immutable baseline preserves original appendices, formation rationale, partial supersession and #2780's restored loops/priority/transition decisions. |
