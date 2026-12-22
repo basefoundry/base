@@ -30,7 +30,10 @@ def test_cleanup_docs_define_the_symlink_containment_boundary() -> None:
     assert "rejects symlinked" in observability
     assert "relative to trusted directory descriptors" in observability
     assert "Cleanup rejects symlinks below the resolved" in cache_layout
-    assert "Unsafe or unverifiable paths are left untouched with a warning rather than followed." in " ".join(observability.split())
+    assert (
+        "Unsafe or unverifiable paths are left untouched with a warning rather than followed."
+        in " ".join(observability.split())
+    )
 
 
 def test_cleanup_docs_define_consent_and_active_run_retention() -> None:
