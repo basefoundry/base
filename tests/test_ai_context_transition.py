@@ -22,6 +22,70 @@ ORDER = (
     "PROJECT.md", "STATUS.md", "ARCHITECTURE.md", "COMMANDS.md", "WORKFLOWS.md",
     "DECISIONS.md", "README.md", "prompts/product-self-review.md", "INDEX.md",
 )
+EXPECTED_NOTICES = {
+    'PROJECT.md': (
+        'frozen historical snapshot',
+        (
+            '../README.md',
+            '../docs/product-requirements.md',
+            '../docs/why-base.md',
+        ),
+    ),
+    'STATUS.md': (
+        'frozen historical snapshot',
+        (
+            '../CHANGELOG.md',
+            '../docs/governance/IMPLEMENTATION-PLAN.md',
+            'https://github.com/basefoundry/base/releases',
+        ),
+    ),
+    'ARCHITECTURE.md': (
+        'frozen historical snapshot',
+        (
+            '../docs/architecture.md',
+            '../docs/execution-model.md',
+            '../docs/runtime-environment.md',
+            '../docs/tool-boundaries.md',
+        ),
+    ),
+    'COMMANDS.md': (
+        'frozen historical snapshot',
+        (
+            'basectl --help',
+            '../docs/command-reference.md',
+            '../docs/execution-model.md',
+            '../STANDARDS.md',
+        ),
+    ),
+    'DECISIONS.md': (
+        'live decision register',
+        (
+            '../docs/governance/DESIGN.md#115-existing-decision-material--decided',
+            '../docs/governance/DESIGN.md#129-ai-context--decided',
+            'https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108',
+        ),
+    ),
+    'README.md': (
+        'live navigation',
+        (
+        ),
+    ),
+    'INDEX.md': (
+        'live navigation',
+        (
+        ),
+    ),
+    'WORKFLOWS.md': (
+        'live navigation with a frozen portion',
+        (
+        ),
+    ),
+    'prompts/product-self-review.md': (
+        'live operational prompt',
+        (
+        ),
+    ),
+}
 # Immutable source-body digests after the two approved historical release labels.
 # These protect unique prose and unchanged historical links without requiring Git
 # objects to be present in source archives or shallow checkouts.
@@ -34,12 +98,15 @@ FROZEN_DIGESTS = {
 }
 
 
-def assert_notice(content: str) -> None:
+def assert_notice(name: str, content: str) -> None:
     notice = content.split("\n\n", maxsplit=2)[1]
     for required in ("Legacy AI-context transition", "22 December 2026", SOURCE,
                      "Canonical sources win", "VERSION", "docs/README.md"):
         assert required in notice, required
-    assert "live" in content[:content.index("\n## ")] or "historical" in notice
+    classification, canonical_routes = EXPECTED_NOTICES[name]
+    assert classification in notice, classification
+    for route in canonical_routes:
+        assert route in notice, route
 
 
 def test_each_asset_has_notice_and_preserves_frozen_source() -> None:
@@ -48,7 +115,7 @@ def test_each_asset_has_notice_and_preserves_frozen_source() -> None:
     assert paths == set(ORDER)
     for name in ORDER:
         content = (ROOT / ".ai-context" / name).read_text(encoding="utf-8")
-        assert_notice(content)
+        assert_notice(name, content)
         if name in FROZEN_DIGESTS:
             frozen = content.split("<!-- frozen-summary:start -->\n", 1)[1].split(
                 "<!-- frozen-summary:end -->", 1)[0]
@@ -56,7 +123,27 @@ def test_each_asset_has_notice_and_preserves_frozen_source() -> None:
     content = (ROOT / ".ai-context" / "PROJECT.md").read_text(encoding="utf-8")
     with pytest.raises(AssertionError, match="Legacy AI-context transition"):
         title, _, body = content.split("\n\n", maxsplit=2)
-        assert_notice(f"{title}\n\n{body}")
+        assert_notice("PROJECT.md", f"{title}\n\n{body}")
+
+
+@pytest.mark.parametrize("name", ["PROJECT.md", "DECISIONS.md"])
+def test_misclassified_notices_fail(name: str) -> None:
+    content = (ROOT / ".ai-context" / name).read_text(encoding="utf-8")
+    classification, _ = EXPECTED_NOTICES[name]
+    wrong = "live decision register" if name == "PROJECT.md" else "frozen historical snapshot"
+    with pytest.raises(AssertionError, match=classification):
+        assert_notice(name, content.replace(classification, wrong, 1))
+
+
+@pytest.mark.parametrize("name", ["PROJECT.md", "STATUS.md", "ARCHITECTURE.md", "COMMANDS.md", "DECISIONS.md"])
+def test_missing_file_specific_route_fails(name: str) -> None:
+    content = (ROOT / ".ai-context" / name).read_text(encoding="utf-8")
+    _, routes = EXPECTED_NOTICES[name]
+    # Remove a required route from the notice only; duplicate frozen links do
+    # not satisfy the notice's independent-reading contract.
+    title, notice, body = content.split("\n\n", maxsplit=2)
+    with pytest.raises(AssertionError):
+        assert_notice(name, "\n\n".join((title, notice.replace(routes[0], "missing-route"), body)))
 
 
 def test_live_workflow_navigation_keeps_canonical_targets() -> None:
@@ -90,7 +177,7 @@ def test_actual_assets_export_in_compatible_order_with_notices(
             for name in ORDER:
                 data = archive.read(name)
                 assert data == (ROOT / ".ai-context" / name).read_bytes()
-                assert_notice(data.decode())
+                assert_notice(name, data.decode())
     else:
         bundle = destination.read_text(encoding="utf-8")
         assert exporter.main([*args, "--print"]) == 0
@@ -118,7 +205,7 @@ def test_live_product_prompt_uses_current_version_and_canonical_evidence(tmp_pat
     shutil.copytree(ROOT / ".ai-context", tmp_path / ".ai-context")
     (tmp_path / "VERSION").write_text("9.9.9\n", encoding="utf-8")
     prompt = prompts.render_prompt(tmp_path, prompts.prompt_definition("product-self-review"))
-    assert_notice(prompt)
+    assert_notice("prompts/product-self-review.md", prompt)
     assert "Version: 9.9.9" in prompt
     evidence = prompt.split("## Evidence To Read", 1)[1].split("## Review Questions", 1)[0]
     for source in ("VERSION", "README.md", "docs/product-requirements.md", "docs/README.md"):

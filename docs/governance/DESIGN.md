@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.13 · 17 December 2026 · Owner: maintainer.
+Version 1.14 · 22 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -476,7 +476,7 @@ A draft PR is implementation in progress. It does not count toward In Review. Th
 
 Use one PR template with these sections: Summary; linked issue and slice; plan/acceptance trace; the impact-and-evidence matrix using exact §12.10 categories; Risk, rollback and reviewer notes; and a release-note entry or reasoned none with the breaking/action-required marker from §12.10. In Risk, rollback and reviewer notes, say where review should start and what was not verified; `Not verified: nothing` is valid when all relevant behavior was checked. Every PR body also carries one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). Category 6 carries validation commands/results and test exclusions, so it does not create a second validation section. Decision records, demos/examples, docs and the current .ai-context transition are handled in the common matrix. Do not ask authors to copy Project fields from the linked issue.
 
-The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, direct-context-change disposition, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. For Base, routine issues and PRs need no separate AI-context impact assessment, checkbox or no-impact explanation. Preserve the manifest path-specific impact requirement for direct `.ai-context/**` changes; keep normal documentation/governance impact evidence. The retained files follow §12.9 until separately reviewed retirement/cleanup. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
+The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. For Base, routine issues and PRs need no separate AI-context impact assessment, checkbox or no-impact explanation. The `base_manifest.yaml` path rule supplies `AI Context Impact` for direct `.ai-context/**` changes; keep normal documentation/governance impact evidence. The retained files follow §12.9 until separately reviewed retirement/cleanup. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
 
 <a id="85-review-comments-responses-and-approval-freshness--decided"></a>
 ### 8.5 Review comments, responses and approval freshness

@@ -1,16 +1,32 @@
 # AI Context Directory
 
-> **Legacy AI-context transition — 22 December 2026.** This directory contains frozen summaries and live navigation, decisions and prompts; it is not a parallel current manual.
+> **Legacy AI-context transition — 22 December 2026.** This directory index is **live navigation**; it points to frozen summaries and maintained decisions and prompts.
 > Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
 
-## Historical use
+## Historical introduction and audience
 
-At source capture, the main use was loading Base context into Claude before
-voice-based product and architecture conversations. The retained pack remains
-inspectable, curated Markdown; current facts come from the canonical routes.
+The following source prose is historical and retained verbatim. Its current-state
+claims describe the source capture, not current authority.
+
+<!-- historical-introduction:start -->
+This directory contains AI-facing project context for Base. It is meant to help
+assistants such as Claude, Codex, ChatGPT, and future AI tools orient quickly
+before product, architecture, maintenance, or workflow conversations.
+
+The files are curated Markdown, not generated truth. They summarize the current
+repo and point back to canonical human documentation when deeper detail is
+needed.
+
+## Audience
+
+Use this directory when an AI assistant needs to understand Base without
+re-reading the whole repository. The most important current use case is loading
+Base context into Claude before voice-based product and architecture
+conversations.
+<!-- historical-introduction:end -->
 
 ## Files and authority
 

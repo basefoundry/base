@@ -573,6 +573,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.13, 22 December 2026 | [#2860 S1](https://github.com/basefoundry/base/pull/2879): freeze duplicate Base AI-context summaries, retain live assets/exports, remove routine maintenance and version-sync duties, preserve direct-change and later retirement/cleanup gates. |
 | 4.12, 17 December 2026 | #2803 S3: one core writer, approved receiving homes, completed-cutover/closed-allocation correction, maintained v1.12/v1.13 commitments, D5 and full source/owner boundaries. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 4.11 | #2780's 6 December scope reconciliation and 9 December IR1-D1–D4 restore loops/priority/transition; only specified older gates are superseded. |
 | 4.1–4.10 | Initial adoption #2691/#2692; amendments #2695/#2696, #2700/#2701, #2702/#2705, #2703/#2707, #2706, #2719/#2725, #2727/#2731, #2732/#2739 and #2745. Full chronology and earlier procedures remain in immutable pre-S3 sources. |

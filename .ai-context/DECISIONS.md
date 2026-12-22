@@ -1,10 +1,11 @@
 # Base Decisions Context
 
-> **Legacy AI-context transition — 22 December 2026.** This decision register remains **live** until its accepted migration; sibling duplicate summaries are frozen.
+> **Legacy AI-context transition — 22 December 2026.** This file is a **live decision register** until its accepted migration; sibling duplicate summaries are frozen.
 > Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: [DESIGN.md#115-existing-decision-material--decided](../docs/governance/DESIGN.md#115-existing-decision-material--decided), [DESIGN.md#129-ai-context--decided](../docs/governance/DESIGN.md#129-ai-context--decided), [2860#issuecomment-7935520108](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108).
 
 This file records durable decisions that should shape future product and
 architecture discussion.

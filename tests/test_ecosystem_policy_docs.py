@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 POLICY = REPO_ROOT / "docs" / "ecosystem-policy.md"
@@ -8,6 +10,7 @@ README = REPO_ROOT / "README.md"
 DOCS_README = REPO_ROOT / "docs" / "README.md"
 RELEASE_PROCESS = REPO_ROOT / "docs" / "release-process.md"
 STABILIZATION_POLICY = REPO_ROOT / "docs" / "release-stabilization-policy.md"
+TESTING_GUIDE = REPO_ROOT / "docs" / "testing.md"
 DECISIONS_CONTEXT = REPO_ROOT / ".ai-context" / "DECISIONS.md"
 BOOTSTRAP = REPO_ROOT / "docs" / "bootstrap.md"
 CONTRIBUTOR_GUIDE = REPO_ROOT / "docs" / "contributor-first-change.md"
@@ -77,6 +80,9 @@ def test_release_and_platform_guidance_matches_current_baselines() -> None:
 
     base_cli = next(item for item in train["participants"] if item["repository"] == "basefoundry/base-cli")
     assert f"base-cli=={base_cli['version']}" in requirements
+    testing = " ".join(TESTING_GUIDE.read_text(encoding="utf-8").split())
+    assert f"release-pinned `base-cli` v{base_cli['version']}" in testing
+    assert "release-pinned `base-cli` v0.4.3" not in testing
     assert "framework is maintained in the standalone `base-cli` repository" in " ".join(ownership.split())
     assert "1.11.0-dev+g<short-sha>" in bootstrap
     assert "1.10.0-dev+g<short-sha>" not in bootstrap
@@ -84,3 +90,15 @@ def test_release_and_platform_guidance_matches_current_baselines() -> None:
         assert "deferred with no scheduled release" in document
     assert "release_tag=v1.10.0" in downstream
     assert "expected_commit=167947add351b8d609b5ab17342425e9a337acbb" in downstream
+
+
+def test_stale_testing_provider_pin_is_rejected(tmp_path: Path, monkeypatch) -> None:
+    train = json.loads((REPO_ROOT / ".release/release-train.json").read_text(encoding="utf-8"))
+    version = next(item["version"] for item in train["participants"]
+                   if item["repository"] == "basefoundry/base-cli")
+    stale = tmp_path / "testing.md"
+    stale.write_text(TESTING_GUIDE.read_text(encoding="utf-8").replace(
+        f"release-pinned `base-cli` v{version}", "release-pinned `base-cli` v0.4.3"), encoding="utf-8")
+    monkeypatch.setitem(globals(), "TESTING_GUIDE", stale)
+    with pytest.raises(AssertionError):
+        test_release_and_platform_guidance_matches_current_baselines()

@@ -1,6 +1,6 @@
 # Base Workflow Context
 
-> **Legacy AI-context transition — 22 December 2026.** Only the navigation above the historical markers is maintained; the duplicate workflow summary is frozen.
+> **Legacy AI-context transition — 22 December 2026.** This file is **live navigation with a frozen portion**; only navigation above the historical markers is maintained.
 > Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),

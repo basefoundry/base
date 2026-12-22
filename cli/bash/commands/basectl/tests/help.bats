@@ -472,7 +472,6 @@ PY
     local trust_text
 
     trust_text="$(tr '\n' ' ' <"$trust_doc" | tr -s ' ')"
-    cli_text="$(tr '\n' ' ' <"$cli_readme" | tr -s ' ')"
     [[ "$trust_text" == *'`Approval stale: manifest`'* ]]
     [[ "$trust_text" == *'`Approval stale: test reqs`'* ]]
     [[ "$trust_text" == *'contract changed since approval'* ]]

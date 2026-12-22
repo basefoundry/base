@@ -5,6 +5,7 @@
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: [CHANGELOG.md](../CHANGELOG.md), [IMPLEMENTATION-PLAN.md](../docs/governance/IMPLEMENTATION-PLAN.md), [releases](https://github.com/basefoundry/base/releases).
 
 <!-- frozen-summary:start -->
 ## Historical Release

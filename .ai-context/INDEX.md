@@ -1,8 +1,7 @@
 # Base AI Context Index
 
-> **Legacy AI-context transition — 22 December 2026.** Frozen summaries are
-> historical, not current authority. Navigation, decisions and prompts remain
-> live. Snapshot source: 12e556c0694a3598052aa71da719a0525771331c. Canonical sources win;
+> **Legacy AI-context transition — 22 December 2026.** This index is **live navigation**. Frozen summaries are historical; decisions
+> and operational prompts remain maintained. Snapshot source: 12e556c0694a3598052aa71da719a0525771331c. Canonical sources win;
 > frozen snapshots are not refreshed. Correct live assets only.
 > Current authority: VERSION, docs/README.md and the live GitHub records below.
 

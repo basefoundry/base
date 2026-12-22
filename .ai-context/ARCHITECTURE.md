@@ -5,6 +5,7 @@
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: [architecture.md](../docs/architecture.md), [execution-model.md](../docs/execution-model.md), [runtime-environment.md](../docs/runtime-environment.md), [tool-boundaries.md](../docs/tool-boundaries.md).
 
 <!-- frozen-summary:start -->
 ## Product Boundaries

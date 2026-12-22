@@ -5,6 +5,7 @@
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: [README.md](../README.md), [product-requirements.md](../docs/product-requirements.md), [why-base.md](../docs/why-base.md).
 
 <!-- frozen-summary:start -->
 ## Identity

@@ -5,6 +5,7 @@
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: `basectl --help`, [command-reference.md](../docs/command-reference.md), [execution-model.md](../docs/execution-model.md), [STANDARDS.md](../STANDARDS.md).
 
 <!-- frozen-summary:start -->
 `basectl` is the public Base control-plane command. Run `basectl --help` for

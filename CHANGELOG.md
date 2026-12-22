@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Stop requiring routine updates or no-impact explanations for Base's legacy
+  AI-context summaries; keep canonical documentation, live decisions/prompts
+  and existing exports. Breaking / action required: no.
+
 - Update the default Project Area options and descriptions; existing Projects
   keep their options and values. Breaking / action required: no.
 
