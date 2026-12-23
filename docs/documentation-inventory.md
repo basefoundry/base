@@ -32,11 +32,11 @@ This is relevant source drift, not an unrelated D5 delta. This bounded correctio
 
 #2675's inventory was accepted on 23 December ([acceptance](https://github.com/basefoundry/base/issues/2675#issuecomment-7975296524)); its S1 merged as #2859. This refresh precedes the Section 8 map. Base sources are now pinned to `c431436f57c8cd3968625b21f1db5d7a30904bf7`, after #2865, #2878, #2859, #2879, #2894 and #2897. The last two add the governance dependency snapshot and Area qualification guidance; neither changes the approved #2834 scope. All 11 public repository heads were read through the organization API, with pagination exhausted. The other ten public pins match Section 2 exactly.
 
-Base's 733 blobs partition into 264 included paths and 469 excluded paths. Section 3 has 308 Base records (264 files plus 44 retained portions/aliases); the complete public register has 865 records. Source pins and blobs for every Base record, and line ranges for selected portions, were refreshed against this tree. Five new documentation/reader paths are added; the ordinary Area-vocabulary test is excluded below. The original capture's comparison results, immutable relationship evidence and line-selection/minting history remain dated evidence, not a fresh semantic certification. The status-marker table above records the original capture; current selected-subject evidence is in the refreshed Section 3 rows.
+Base's 733 blobs partition into 264 included paths and 469 excluded paths. Section 3 has 308 Base records (264 files plus 44 retained portions/aliases); the complete public register has 865 records. 307 Base records retain current evidence at this tree; the removed §12.9 proposal DOC-base-f3e5174971 retains its original immutable evidence as historical. All 44 portion records were rechecked: 41 spans are identical, two version-history spans gained relevant revision rows, and that one deleted proposal selects no current text. There are 39 current active portions, four duplicate aliases and one removed historical portion. Five new documentation/reader paths are added; the ordinary Area-vocabulary test is excluded below. The original capture's comparison results, immutable relationship evidence and line-selection/minting history remain dated evidence, not a fresh semantic certification. The status-marker table above records the original capture; current selected-subject evidence is in the refreshed Section 3 rows.
 
-The frozen context records are historical; README/INDEX are live navigation, WORKFLOWS is mixed, and DECISIONS remains live until #2666. DESIGN 1.15 and PLAN 4.13 are the refreshed authority. No current Project/restricted-surface recapture or copy-origin claim is made: those snapshots, configuration comparisons and private supplement retain their stated 20/21 December dates and access limits. #2832's accepted S2, rather than those older snapshots, supplies the fourteen-Area baseline for Section 8. #2860's accepted policy supersedes the original context refresh profiles only where its Base-only clarification says so.
+The frozen context records are historical; README/INDEX are live navigation, WORKFLOWS is mixed, and DECISIONS remains live until #2666. DESIGN 1.15 and PLAN 4.13 are the authority at the pinned corpus input. The eight public Projects’ Area/Initiative options are refreshed under D1 below; unrelated Project fields/views, restricted surfaces/comparisons and private supplement retain their 20/21 December dates and access limits. No copy-origin claim is made. #2832's accepted S2, rather than those older snapshots, supplies the fourteen-Area baseline for Section 8. #2860's accepted policy supersedes the original context refresh profiles only where its Base-only clarification says so.
 
-Both dated inventory pointers are updated in this same S1 PR. Their coverage text distinguishes the refreshed Base tree/public heads from the older Project/restricted evidence. No move, regrouping, README edit, restricted disclosure or downstream write accompanies this capture.
+Both dated inventory pointers are updated in this same S1 PR. Their coverage text distinguishes the refreshed Base tree/public heads and public option capture from older unrelated Project/restricted evidence. No move, regrouping, README edit, restricted disclosure or downstream write accompanies this capture.
 
 ### Evidence reuse
 
@@ -134,7 +134,7 @@ The following exact UTF-8 labels reproduce each retained portion ID under the Se
 |[DOC-base-ecf59d343d](#doc-base-ecf59d343d)|`§12.11 unadopted mismatch protocol`|active selected portion|
 |[DOC-base-ef303fbe13](#doc-base-ef303fbe13)|`§21 open questions`|active selected portion|
 |[DOC-base-f0fc46fb64](#doc-base-f0fc46fb64)|`15.1 Repository layout / explicit unadopted clause 3da9e358`|active selected portion|
-|[DOC-base-f3e5174971](#doc-base-f3e5174971)|`12.9 AI context / explicit unadopted clause f4fd3f7a`|active selected portion|
+|[DOC-base-f3e5174971](#doc-base-f3e5174971)|`12.9 AI context / explicit unadopted clause f4fd3f7a`|historical removed subject; no active current selection|
 |[DOC-base-fe70ddac39](#doc-base-fe70ddac39)|`1.2 Scope / explicit unadopted clause f61ec8a2`|active selected portion|
 
 ### Owner/maintainer profiles
@@ -440,18 +440,32 @@ Public repository associations below list public references only. Absence of a p
 
 Sources were checked at root, `.github/`, `docs/`, template directories and legacy locations. Seven public consumer repositories have no local issue-template override; homebrew-base also has no local PR template. These are effective GitHub defaults, not copied consumer files or live Project-template synchronization.
 
-### Current public Project configuration and template comparison
+<a id="current-public-project-configuration-and-template-comparison"></a>
+### Public Project options and dated template comparison
 
 These are dated values from each public live field, not a replacement Area/Initiative catalog. Repository configuration and Base shared defaults remain the machine-read sources. Restricted baseline values are not reproduced: comparison rows expose only public target configuration, equality/difference counts and public target names. Exact restricted comparison/chronology evidence stays private; historical origin remains unverified.
 
-|surface_id|Source|Repo/shared configuration sources|Current Area options|Current Initiative options|Public creation time|Comparison against intended restricted source|Origin state|
+Public Area/Initiative options were read at **2026-12-23T15:40:07.874859+00:00** under
+[D1](https://github.com/basefoundry/base/issues/2834#issuecomment-7998589390), after confirming each of these eight Projects is public
+and exhausting its fields connection. Project #10's Area names changed from
+12 to 24 physical options (14 active plus 10 retained historical options under
+#2832 S2); the other seven Area name sets and all eight Initiative name sets
+match the 21 December capture. Options include retained names, not an inferred
+active-purpose catalog. Source evidence on each fields record hashes the selected
+Area/Initiative payload (ordered options with public id/name/description/color;
+canonical sorted-key compact UTF-8 JSON). Unrelated fields/views, creation-time
+and restricted-comparison evidence remain at their original dates. No restricted
+surface/supplement was read and no Project value was mutated.
+
+
+|surface_id|Source|Repo/shared configuration sources|Area option names (23 December)|Initiative option names (23 December)|Public creation time|Comparison against intended restricted source (21 December)|Origin state|
 |---|---|---|---|---|---|---|---|
 |SURFACE-PROJECT-16|[live Project][L-5adc8b73]|[DOC-base-bash-libs-demo-e8118e3d79](#doc-base-bash-libs-demo-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish, Base Bash Demo|2026-09-02T16:35:39Z|public fields differing: Initiative, Priority; public-only fields: Size; matching fields 15; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 |SURFACE-PROJECT-15|[live Project][L-5b71e024]|[DOC-base-cli-demo-e8118e3d79](#doc-base-cli-demo-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish, Base-CLI Demo|2026-08-29T05:39:56Z|public fields differing: Initiative, Priority; public-only fields: Size; matching fields 15; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 |SURFACE-PROJECT-14|[live Project][L-58681607]|[DOC-base-cli-e8118e3d79](#doc-base-cli-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish|2026-07-29T04:05:39Z|public fields differing: Priority; public-only fields: Size; matching fields 16; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 |SURFACE-PROJECT-13|[live Project][L-62fe31b5]|[DOC-banyanlabs-e8118e3d79](#doc-banyanlabs-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish|2026-06-20T17:01:33Z|public fields differing: Priority; public-only fields: Size; matching fields 16; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 |SURFACE-PROJECT-11|[live Project][L-2883da61]|[DOC-base-platform-tools-e8118e3d79](#doc-base-platform-tools-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish|2026-06-20T03:58:04Z|public fields differing: Priority; public-only fields: Size; matching fields 16; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
-|SURFACE-PROJECT-10|[live Project][L-d5690e01]|[DOC-base-e8118e3d79](#doc-base-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish, Contract Hardening, Linux Support, Agentic Coding Platform|2026-06-20T02:16:49Z|public fields differing: Initiative; public-only fields: none; matching fields 19; private-baseline-only count 0; public extra views v1.11.0; changed shared views 0|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
+|SURFACE-PROJECT-10|[live Project][L-d5690e01]|[DOC-base-e8118e3d79](#doc-base-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security, Project Contract, Provisioning, Execution Runtime, CLI Experience, Diagnostics & Observability, Onboarding & Handoff, Repository Management, Development Governance, Security & Trust, Release & Distribution, Quality Engineering, Documentation|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish, Contract Hardening, Linux Support, Agentic Coding Platform|2026-06-20T02:16:49Z|public fields differing: Initiative; public-only fields: none; matching fields 19; private-baseline-only count 0; public extra views v1.11.0; changed shared views 0|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 |SURFACE-PROJECT-9|[live Project][L-5d8941c6]|[DOC-base-demo-e8118e3d79](#doc-base-demo-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish|2026-06-20T02:10:59Z|public fields differing: Priority; public-only fields: Size; matching fields 16; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 |SURFACE-PROJECT-8|[live Project][L-48daacb9]|[DOC-base-bash-libs-e8118e3d79](#doc-base-bash-libs-e8118e3d79); [cli/python/base_github_projects/project_model.py][L-e9ee2433]|Workspace, Manifest, Runtime, Python, Shell, Docs, CI, Packaging, Product, CLI, Setup, Security|BanyanLabs Dogfood, Workspace Handling, pyproject/uv, v1.0 Readiness, Adoption Polish|2026-06-20T01:24:46Z|public fields differing: Priority; public-only fields: Size; matching fields 16; private-baseline-only count 3; public extra views none; changed shared views 3|Unverified; chronology/comparison is bounding evidence, not a copied-from claim|
 
@@ -463,9 +477,10 @@ For a missing `--repo` Project, and for a required `--replace-project` replaceme
 
 This verifies the template's code-defined creation-path role under Ramesh's [governing clarification](https://github.com/basefoundry/base/issues/2675#issuecomment-7901282236), which supersedes the earlier amend-first instruction. Scope, AC7 and V7 remain unchanged. Every particular Project's origin/version stays unverified unless directly evidenced; no Project inherited-from edge is asserted.
 
-### Effective configured options versus live values
+<a id="effective-configured-options-versus-live-values"></a>
+### Effective configured options versus 21 December live values
 
-Reverified 2026-12-21T13:50:34.168798+00:00. Configured sets are the ordered union of pinned BASE_PROJECT_SCHEMA defaults and that repository's `project.areas` / `project.initiatives` additions; duplicate names are retained once. [project_schema.py](https://github.com/basefoundry/base/blob/0c1723b65d1f934a71d4aa6995f9c5454ccf3ead/cli/python/base_github_projects/project_schema.py#L116-L142) defines this merge. The preceding table supplies the live sets and repository config source IDs. “Configured-only” and “live-only” below are dated differences, not a drift-remediation instruction. Restricted equivalents remain in the supplement.
+Reverified 2026-12-21T13:50:34.168798+00:00. Configured sets are the ordered union of pinned BASE_PROJECT_SCHEMA defaults and that repository's `project.areas` / `project.initiatives` additions; duplicate names are retained once. [project_schema.py](https://github.com/basefoundry/base/blob/0c1723b65d1f934a71d4aa6995f9c5454ccf3ead/cli/python/base_github_projects/project_schema.py#L116-L142) defines this merge. The preceding table now supplies 23 December public option names; the comparisons below retain their original 21 December live/configured inputs and repository source IDs, not those newer values. “Configured-only” and “live-only” below are dated differences, not a drift-remediation instruction. Restricted equivalents remain in the supplement.
 
 |surface_id|Configured Area set|Configured Initiative set|Area difference from live|Initiative difference from live|
 |---|---|---|---|---|
@@ -643,7 +658,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |<a id="doc-base-e1ef6279a2"></a>DOC-base-e1ef6279a2|REPO-base|`docs/github-workflow.md`|whole file|process guide|Defines Base’s issue, branch, worktree, PR, review and cleanup workflow.|[U-33b39a]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/github-workflow.md)|current authoritative|self|blob 45120e936379011be8cbf7a7ffe9bbdf51e76e93|
 |<a id="doc-base-59cc5c37ff"></a>DOC-base-59cc5c37ff|REPO-base|`docs/governance.md`|whole file|process guide|Defines Maintainer Continuity and Contributor Governance responsibilities, review procedures and verification boundaries.|[U-5ef94f]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance.md)|current authoritative|self|blob 5975225db121ee9a4ebca1cd6580f0f25ee54bd1|
 |<a id="doc-base-04207a065a"></a>DOC-base-04207a065a|REPO-base|`docs/governance/BASE-PROFILE.md`|whole file|process guide|Records binding Base-specific roles, accounts, repository scope and delivery exceptions.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/BASE-PROFILE.md)|current authoritative|self|blob 54a4fec53c0020685fe04d4a2b6cc141f1285340|
-|<a id="doc-base-9b4ab152b6"></a>DOC-base-9b4ab152b6|REPO-base|`docs/governance/DESIGN.md`|Remainder excluding the active selections of DOC-base-0808daacbc, DOC-base-0c4b02f2a7, DOC-base-1203e60748, DOC-base-17c1773953, DOC-base-1a63c99f43, DOC-base-3311aa8fce, DOC-base-3dcef4f49f, DOC-base-3e8cfd903f, DOC-base-401942717b, DOC-base-50ce05bba4, DOC-base-5fd96d9ff1, DOC-base-602aa9c467, DOC-base-6580180372, DOC-base-786efd734e, DOC-base-7922b41439, DOC-base-7a1b78e889, DOC-base-7ded1dbd93, DOC-base-7fb8acc2ad, DOC-base-8eff652892, DOC-base-9a73c9c3ca, DOC-base-9a9821ce1a, DOC-base-9acd242f4e, DOC-base-9f1ac1e552, DOC-base-ac60f5ea10, DOC-base-acf12a4d84, DOC-base-b7c89b5404, DOC-base-ba9b2fbc7b, DOC-base-c45fa225e8, DOC-base-d3718b4dae, DOC-base-dd0195bc2f, DOC-base-ddceb1ed32, DOC-base-ecf59d343d, DOC-base-ef303fbe13, DOC-base-f0fc46fb64, DOC-base-f3e5174971, DOC-base-fe70ddac39; duplicate aliases add no text exclusion|area design|Defines adopted generic governance requirements; unadopted and historical portions are keyed separately.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md)|current authoritative|self|blob f6e64852d6cb144a0c405d045546799f383b77c5|
+|<a id="doc-base-9b4ab152b6"></a>DOC-base-9b4ab152b6|REPO-base|`docs/governance/DESIGN.md`|Remainder excluding the active selections of DOC-base-0808daacbc, DOC-base-0c4b02f2a7, DOC-base-1203e60748, DOC-base-17c1773953, DOC-base-1a63c99f43, DOC-base-3311aa8fce, DOC-base-3dcef4f49f, DOC-base-3e8cfd903f, DOC-base-401942717b, DOC-base-50ce05bba4, DOC-base-5fd96d9ff1, DOC-base-602aa9c467, DOC-base-6580180372, DOC-base-786efd734e, DOC-base-7922b41439, DOC-base-7a1b78e889, DOC-base-7ded1dbd93, DOC-base-7fb8acc2ad, DOC-base-8eff652892, DOC-base-9a73c9c3ca, DOC-base-9a9821ce1a, DOC-base-9acd242f4e, DOC-base-9f1ac1e552, DOC-base-ac60f5ea10, DOC-base-acf12a4d84, DOC-base-b7c89b5404, DOC-base-ba9b2fbc7b, DOC-base-c45fa225e8, DOC-base-d3718b4dae, DOC-base-dd0195bc2f, DOC-base-ddceb1ed32, DOC-base-ecf59d343d, DOC-base-ef303fbe13, DOC-base-f0fc46fb64, DOC-base-fe70ddac39; duplicate aliases add no text exclusion|area design|Defines adopted generic governance requirements; unadopted and historical portions are keyed separately.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md)|current authoritative|self|blob f6e64852d6cb144a0c405d045546799f383b77c5|
 |<a id="doc-base-f60f5fb56a"></a>DOC-base-f60f5fb56a|REPO-base|`docs/governance/IMPLEMENTATION-PLAN.md`|Remainder excluding the active selections of DOC-base-7a4322ec32, DOC-base-84c53435f9, DOC-base-9ee37b192d, DOC-base-a3ea9fab72, DOC-base-af7b5b664c; duplicate aliases add no text exclusion|process guide|Maps approved Base delivery stages, packages, dependencies and verification; retained proposals are separately keyed.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/IMPLEMENTATION-PLAN.md)|current authoritative|self|blob 927d3bc8e8d82efb8f5a1dd7b04d96fe8708d711|
 |<a id="doc-base-384143029a"></a>DOC-base-384143029a|REPO-base|`docs/governance/reconciliations/2026-12-06.json`|whole file|historical evidence|Preserves 2026 12 06 dated evidence and its limits.|[U-d3401b]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/reconciliations/2026-12-06.json)|historical|self|blob 2db3a4972fd9c94c6e704810747f4820371282e2|
 |<a id="doc-base-30ec11caae"></a>DOC-base-30ec11caae|REPO-base|`docs/governance/reconciliations/2026-12-06.md`|whole file|historical evidence|Preserves Governance scope and dependency reconciliation — 6 December 2026 dated evidence and its limits.|[U-d3401b]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/reconciliations/2026-12-06.md)|historical|self|blob 584594ba7849f0f26bc2355090d478b020e2b3f7|
@@ -773,7 +788,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |<a id="doc-base-786efd734e"></a>DOC-base-786efd734e|REPO-base|`docs/governance/DESIGN.md`|**PROPOSED — #2666/#2680:** the `needs decision` escalation label/view and scratch verification method remain retained proposals, not implemented requirements.|proposal|Separates the unadopted choices in 10.3 Areas, labels, and views from its approved constraints.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L710-L712)|proposal|self|Pinned lines 710–712; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
 |<a id="doc-base-c45fa225e8"></a>DOC-base-c45fa225e8|REPO-base|`docs/governance/DESIGN.md`|The exact directory/index remain OPEN under O7/#2666/#2675;|proposal|Separates the unadopted choices in 11.1 Format and ownership from its approved constraints.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L719-L719)|proposal|self|Pinned lines 719–719; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
 |<a id="doc-base-7922b41439"></a>DOC-base-7922b41439|REPO-base|`docs/governance/DESIGN.md`|- The `docs/design/&lt;area&gt;.md` home and disposition of today's architecture overview remain PROPOSED under O7/#2675/#2834.|proposal|Separates the unadopted choices in 12.6 Area design doc template from its approved constraints.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L843-L846)|proposal|self|Pinned lines 843–846; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
-|<a id="doc-base-f3e5174971"></a>DOC-base-f3e5174971|REPO-base|`docs/governance/DESIGN.md`|Supported tools/flags, consent, disclosure, privacy/data transfer, offline/failure behavior and source selection remain OPEN for the implementation issue and threat review.|proposal|Separates the unadopted choices in 12.9 AI context from its approved constraints.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L878-L884)|proposal|self|Pinned lines 878–884; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
+|<a id="doc-base-f3e5174971"></a>DOC-base-f3e5174971|REPO-base|`docs/governance/DESIGN.md`|Supported tools/flags, consent, disclosure, privacy/data transfer, offline/failure behavior and source selection remain OPEN for the implementation issue and threat review.|historical evidence|Removed proposal; no current selection. #2879 (6f08b4ba) deleted this subject.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/0c1723b65d1f934a71d4aa6995f9c5454ccf3ead/docs/governance/DESIGN.md#L804-L811)|historical|self|Historical selected subject at 0c1723b6 L804–L811; removed by #2879 at 6f08b4ba; absent at c431436f; excludes no current text|
 |<a id="doc-base-9a73c9c3ca"></a>DOC-base-9a73c9c3ca|REPO-base|`docs/governance/DESIGN.md`|Per-kind drift automation is **PROPOSED** under #2676–#2679.|proposal|Separates the unadopted choices in 12.10 Documentation impact and drift checks from its approved constraints.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L926-L929)|proposal|self|Pinned lines 926–929; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
 |<a id="doc-base-d3718b4dae"></a>DOC-base-d3718b4dae|REPO-base|`docs/governance/DESIGN.md`|Duplicate alias of DOC-base-ecf59d343d; no separately counted text span|proposal|Retains the prior portion ID as a duplicate alias; active coverage is owned solely by DOC-base-ecf59d343d.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L934-L939)|duplicate|DOC-base-ecf59d343d|Pinned lines 934–939; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
 |<a id="doc-base-b7c89b5404"></a>DOC-base-b7c89b5404|REPO-base|`docs/governance/DESIGN.md`|Duplicate alias of DOC-base-50ce05bba4; no separately counted text span|proposal|Retains the prior portion ID as a duplicate alias; active coverage is owned solely by DOC-base-50ce05bba4.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/DESIGN.md#L944-L946)|duplicate|DOC-base-50ce05bba4|Pinned lines 944–946; c431436f57c8cd3968625b21f1db5d7a30904bf7; selected subject only, not the entire linked paragraph; original mint label and ID retained|
@@ -801,7 +816,6 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |<a id="doc-base-e45d0d6fe4"></a>DOC-base-e45d0d6fe4|REPO-base|`cli/python/base_github_projects/project_config.py`|whole file|configuration source|Defines and validates the accepted Project YAML keys, field-source modes, repository option additions and issue-default fields.|[U-896c38]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/cli/python/base_github_projects/project_config.py)|current authoritative|self|blob feb5684dfe8be9613b75e410e44f9bb15dd3868a|
 |<a id="doc-base-aa558d2fbd"></a>DOC-base-aa558d2fbd|REPO-base|`cli/python/base_github_projects/project_parser.py`|whole file|reference|Defines GitHub Project command help, accepted CLI options and argument parsing into the typed Project command contract.|[U-896c38]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/cli/python/base_github_projects/project_parser.py)|current authoritative|self|blob 31cb81cc6da9830523cc69e1ef465c998e225a9c|
 |<a id="doc-base-0c27b9c8e3"></a>DOC-base-0c27b9c8e3|REPO-base|`cli/python/base_github_projects/project_views.py`|whole file|configuration source|Defines the standard Project view catalog, field/group/sort configuration and read-only reconciliation against observed view state.|[U-896c38]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/cli/python/base_github_projects/project_views.py)|current authoritative|self|blob 0ec7204c09627c5e958261f2be7d3af7f261d408|
-
 |<a id="doc-base-f98e479468"></a>DOC-base-f98e479468|REPO-base|`docs/documentation-inventory.md`|whole file|reference|Maintains the accepted document authority register and proposed #2834 map.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/documentation-inventory.md)|current authoritative|self|blob cc88e6c026d690488fc18adae09e476f7bcd4e1c|
 |<a id="doc-base-5d79c12e4e"></a>DOC-base-5d79c12e4e|REPO-base|`docs/governance/ISSUE-MAP.md`|whole file|navigation index|Dated governance dependency snapshot; live issues remain authoritative.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/ISSUE-MAP.md)|current authoritative|self|blob 53dcf7b6a95bf8409a90b2e83fcc2f00b1d1cc92|
 |<a id="doc-base-c3c90fbfa7"></a>DOC-base-c3c90fbfa7|REPO-base|`docs/governance/reconciliations/2832-s1.md`|whole file|historical evidence|Preserves the approved Area proposal and immutable remap baseline.|[U-a111a5]|[source](https://github.com/basefoundry/base/blob/c431436f57c8cd3968625b21f1db5d7a30904bf7/docs/governance/reconciliations/2832-s1.md)|historical|self|blob 4eca27399dee92381be254deca349e17fd9ab41a|
@@ -1085,7 +1099,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |DOC-base-786efd734e|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|proposed|[F-1a16e9]|
 |DOC-base-c45fa225e8|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|proposed|[F-1a16e9]|
 |DOC-base-7922b41439|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|proposed|[F-1a16e9]|
-|DOC-base-f3e5174971|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|proposed|[F-1a16e9]|
+|DOC-base-f3e5174971|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-b8cc46]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|historical immutable source only; no current selection|not-applicable|[F-987f38]|
 |DOC-base-9a73c9c3ca|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|proposed|[F-1a16e9]|
 |DOC-base-d3718b4dae|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|DOC-base-ecf59d343d|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|link-only|[R-a53aa2]|reference|same|existing|[F-144bb4]|
 |DOC-base-b7c89b5404|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-4a8187]|DOC-base-50ce05bba4|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|link-only|[R-a53aa2]|reference|same|existing|[F-144bb4]|
@@ -1113,7 +1127,6 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |DOC-base-e45d0d6fe4|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-65a1be]|DOC-base-c68a4da388|manual|[M-a5a692]|[M-a5a692]|[M-a5a692]|[M-a5a692]|keep|[R-690084]|same|same|existing|[F-7c4bb9]|
 |DOC-base-aa558d2fbd|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-93cc54]|DOC-base-9c6eab5702|manual|[M-a5a692]|[M-a5a692]|[M-a5a692]|[M-a5a692]|keep|[R-690084]|same|same|existing|[F-7c4bb9]|
 |DOC-base-0c27b9c8e3|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-6f8c1d]|DOC-base-9c6eab5702|manual|[M-a5a692]|[M-a5a692]|[M-a5a692]|[M-a5a692]|keep|[R-690084]|same|same|existing|[F-7c4bb9]|
-
 |DOC-base-f98e479468|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-09105d]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|existing|[F-4902c1]|
 |DOC-base-5d79c12e4e|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-09105d]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|existing|[F-4902c1]|
 |DOC-base-c3c90fbfa7|[O-484f08]|[O-484f08]|[O-484f08]|[O-484f08]|[T-09105d]|None|manual|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|[M-bec4b9]|keep|[R-690084]|same|same|existing|[F-4902c1]|
@@ -2398,7 +2411,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-16-readme"></a>SURFACE-PROJECT-16-readme|SURFACE-PROJECT-16|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-5adc8b73]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-16-description"></a>SURFACE-PROJECT-16-description|SURFACE-PROJECT-16|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-5adc8b73]|current authoritative|self|API snapshot SHA-256 e5aae020b0ddd877993dce9adc754bf9f9fc3e7779af927e3255376ad6f6b22e; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-16-fields"></a>SURFACE-PROJECT-16-fields|SURFACE-PROJECT-16|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-5adc8b73]|current authoritative|self|API snapshot SHA-256 105ff211982c5a89b2e1e36e52c434eef49c2d26c1443764d43a1d295355c7dc; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-16-fields"></a>SURFACE-PROJECT-16-fields|SURFACE-PROJECT-16|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-5adc8b73]|current authoritative|self|API snapshot SHA-256 105ff211982c5a89b2e1e36e52c434eef49c2d26c1443764d43a1d295355c7dc; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 bcfad68f8d364db3e278bc74cd5cabbaf3c6147b5fa52c3e911fe1f12b001476|
 |<a id="surface-project-16-views"></a>SURFACE-PROJECT-16-views|SURFACE-PROJECT-16|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-5adc8b73]|current authoritative|self|API snapshot SHA-256 b7612f9e87bbcf72eaada3827957f6c2b60d45f4a77308b58c211c4287d8b8be; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2415,7 +2428,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-15-readme"></a>SURFACE-PROJECT-15-readme|SURFACE-PROJECT-15|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-5b71e024]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-15-description"></a>SURFACE-PROJECT-15-description|SURFACE-PROJECT-15|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-5b71e024]|current authoritative|self|API snapshot SHA-256 80bb97fdbeafbd111f11250819d3c3efe33758f9a2109e2e724af68db870ca77; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-15-fields"></a>SURFACE-PROJECT-15-fields|SURFACE-PROJECT-15|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-5b71e024]|current authoritative|self|API snapshot SHA-256 40bbd51c8bc6c7b3fb13dddef1bcd2f80ea504b50d770983f1d8ca79020ac7c4; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-15-fields"></a>SURFACE-PROJECT-15-fields|SURFACE-PROJECT-15|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-5b71e024]|current authoritative|self|API snapshot SHA-256 40bbd51c8bc6c7b3fb13dddef1bcd2f80ea504b50d770983f1d8ca79020ac7c4; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 d7da0610d67c08e6de7b538228ca7fdca061261b74966d5e5c13dca34508d949|
 |<a id="surface-project-15-views"></a>SURFACE-PROJECT-15-views|SURFACE-PROJECT-15|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-5b71e024]|current authoritative|self|API snapshot SHA-256 4d0d06487e1f33cec456892dddd896ffe3899f479f563490937fe3891e2a8d0b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2432,7 +2445,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-14-readme"></a>SURFACE-PROJECT-14-readme|SURFACE-PROJECT-14|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-58681607]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-14-description"></a>SURFACE-PROJECT-14-description|SURFACE-PROJECT-14|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-58681607]|current authoritative|self|API snapshot SHA-256 53ce49be994526acd2898328005d3e67704ab63d543c6eac605a00909e185ea4; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-14-fields"></a>SURFACE-PROJECT-14-fields|SURFACE-PROJECT-14|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-58681607]|current authoritative|self|API snapshot SHA-256 581966463fea454025df920286d441a1a562db8d3b63175fdb944f2ea1b0fd50; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-14-fields"></a>SURFACE-PROJECT-14-fields|SURFACE-PROJECT-14|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-58681607]|current authoritative|self|API snapshot SHA-256 581966463fea454025df920286d441a1a562db8d3b63175fdb944f2ea1b0fd50; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 af23a2fe738752f58ddc8f9a9623c7f2b03fd24840d93088f92086ef29485423|
 |<a id="surface-project-14-views"></a>SURFACE-PROJECT-14-views|SURFACE-PROJECT-14|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-58681607]|current authoritative|self|API snapshot SHA-256 4349cf4f675624bb73a414d972dab7cf7121ea366ee8b49d08c5c83605b43670; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2449,7 +2462,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-13-readme"></a>SURFACE-PROJECT-13-readme|SURFACE-PROJECT-13|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-62fe31b5]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-13-description"></a>SURFACE-PROJECT-13-description|SURFACE-PROJECT-13|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-62fe31b5]|current authoritative|self|API snapshot SHA-256 b7c294c54058ceacd3908e74853e435706011cb1a6bf8bdc4e599399b41aaae6; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-13-fields"></a>SURFACE-PROJECT-13-fields|SURFACE-PROJECT-13|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-62fe31b5]|current authoritative|self|API snapshot SHA-256 8f3a631e7ee07614c615b695b7a8d7427fc3f7ff8650ce8ea3da42085ed773e2; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-13-fields"></a>SURFACE-PROJECT-13-fields|SURFACE-PROJECT-13|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-62fe31b5]|current authoritative|self|API snapshot SHA-256 8f3a631e7ee07614c615b695b7a8d7427fc3f7ff8650ce8ea3da42085ed773e2; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 58999fce18ece5a0124cb8d676914c2223fe956ee59bf7025cb4c1c465e46f64|
 |<a id="surface-project-13-views"></a>SURFACE-PROJECT-13-views|SURFACE-PROJECT-13|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-62fe31b5]|current authoritative|self|API snapshot SHA-256 c7a0720b32d16b67c0bfcb2ad509411be5b3ff4fd8b413e0754c600fdb123179; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2466,7 +2479,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-11-readme"></a>SURFACE-PROJECT-11-readme|SURFACE-PROJECT-11|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-2883da61]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-11-description"></a>SURFACE-PROJECT-11-description|SURFACE-PROJECT-11|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-2883da61]|current authoritative|self|API snapshot SHA-256 e7947d06e5dbf0e0b8f048582e3b4e2d370228c0d474050b765bdf596aa36ccf; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-11-fields"></a>SURFACE-PROJECT-11-fields|SURFACE-PROJECT-11|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-2883da61]|current authoritative|self|API snapshot SHA-256 fd1928057eaa68ba02495562a5fae78242a712bb838d620998494f85cbc97269; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-11-fields"></a>SURFACE-PROJECT-11-fields|SURFACE-PROJECT-11|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-2883da61]|current authoritative|self|API snapshot SHA-256 fd1928057eaa68ba02495562a5fae78242a712bb838d620998494f85cbc97269; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 16048f57908a2aecf616b281e759b78b0eb3c425e84f95eba6a2404cf71c5524|
 |<a id="surface-project-11-views"></a>SURFACE-PROJECT-11-views|SURFACE-PROJECT-11|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-2883da61]|current authoritative|self|API snapshot SHA-256 b00fe7b1c2ac1ca92267ef032013c142a23eef765edae9bb531cff956bd74644; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2483,7 +2496,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-10-readme"></a>SURFACE-PROJECT-10-readme|SURFACE-PROJECT-10|`readme`|whole captured surface|configuration source|Records the current readme configuration surface.|[U-fe9120]|[source][L-d5690e01]|current authoritative|self|API snapshot SHA-256 64fcf90b3e8d77ba7e9782f5b7d7229167506e6d93c94e5ae8074c127826a85d; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-10-description"></a>SURFACE-PROJECT-10-description|SURFACE-PROJECT-10|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-d5690e01]|current authoritative|self|API snapshot SHA-256 c10a1179e77ad90660a7a2deed17fe9b7f952b9b551940081a1dc56f37ae36a9; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-10-fields"></a>SURFACE-PROJECT-10-fields|SURFACE-PROJECT-10|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-d5690e01]|current authoritative|self|API snapshot SHA-256 b32af386ab2646cb8b9d5f03ea04629972a46e1bdcd0d9179843127bcfadb8e6; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-10-fields"></a>SURFACE-PROJECT-10-fields|SURFACE-PROJECT-10|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-d5690e01]|current authoritative|self|API snapshot SHA-256 b32af386ab2646cb8b9d5f03ea04629972a46e1bdcd0d9179843127bcfadb8e6; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 e578b9dac9c6d440741993b88f8cbb5bea516f51cc7aeeeb9a41fb9ef8ebe38f|
 |<a id="surface-project-10-views"></a>SURFACE-PROJECT-10-views|SURFACE-PROJECT-10|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-d5690e01]|current authoritative|self|API snapshot SHA-256 a70c084c35b3b316f7abcd3711af9791eebec9ecd98d85bcb9d5a28877c07411; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2500,7 +2513,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-9-readme"></a>SURFACE-PROJECT-9-readme|SURFACE-PROJECT-9|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-5d8941c6]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-9-description"></a>SURFACE-PROJECT-9-description|SURFACE-PROJECT-9|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-5d8941c6]|current authoritative|self|API snapshot SHA-256 eb82b2b42940394f91ef62c4bbd84000c7211c4d6b8761df7d6ce70d4dce1a2d; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-9-fields"></a>SURFACE-PROJECT-9-fields|SURFACE-PROJECT-9|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-5d8941c6]|current authoritative|self|API snapshot SHA-256 ab80b21c0f59a86977baf961b3bd0a3639ea358ad069b06bbaf2b3f66b9d07bd; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-9-fields"></a>SURFACE-PROJECT-9-fields|SURFACE-PROJECT-9|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-5d8941c6]|current authoritative|self|API snapshot SHA-256 ab80b21c0f59a86977baf961b3bd0a3639ea358ad069b06bbaf2b3f66b9d07bd; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 b0b4d1c7146909c9df4e7e4aeccad70550f1712f1a47a27e7614e985499117c6|
 |<a id="surface-project-9-views"></a>SURFACE-PROJECT-9-views|SURFACE-PROJECT-9|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-5d8941c6]|current authoritative|self|API snapshot SHA-256 3d55a9d31a4df7d1cc46e2e0902d8f221e0bc8f6540b3ac098184b317d389768; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -2517,7 +2530,7 @@ Each record retains all 28 fixed fields through the joined record tables and nam
 |---|---|---|---|---|---|---|---|---|---|---|
 |<a id="surface-project-8-readme"></a>SURFACE-PROJECT-8-readme|SURFACE-PROJECT-8|`readme`|whole captured surface|configuration source|Records the current readme configuration surface (empty at capture).|[U-fe9120]|[source][L-48daacb9]|current authoritative|self|API snapshot SHA-256 74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 |<a id="surface-project-8-description"></a>SURFACE-PROJECT-8-description|SURFACE-PROJECT-8|`description`|whole captured surface|configuration source|Records the current description configuration surface.|[U-fe9120]|[source][L-48daacb9]|current authoritative|self|API snapshot SHA-256 7a3f3104f13d0da386fff6f9a1b675b4e4bdc03a0bbdc82d972e6e42de331cc8; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
-|<a id="surface-project-8-fields"></a>SURFACE-PROJECT-8-fields|SURFACE-PROJECT-8|`fields`|whole captured surface|configuration source|Records the current fields configuration surface.|[U-fe9120]|[source][L-48daacb9]|current authoritative|self|API snapshot SHA-256 bda9ca99b5acb284041e367de1efe5170e818f3cda5d2a365d5fd45b2bc3ae38; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
+|<a id="surface-project-8-fields"></a>SURFACE-PROJECT-8-fields|SURFACE-PROJECT-8|`fields`|whole captured surface|configuration source|Full fields dated 21 December; public Area/Initiative options refreshed 23 December under D1; unrelated fields remain dated.|[U-fe9120]|[source][L-48daacb9]|current authoritative|self|API snapshot SHA-256 bda9ca99b5acb284041e367de1efe5170e818f3cda5d2a365d5fd45b2bc3ae38; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00; selected public Area/Initiative options 2026-12-23T15:40:07.874859+00:00 SHA-256 f607cddbe5bbd6d2d881f0e603b7dfa9feffea81ff1f29c541043b5f418584a9|
 |<a id="surface-project-8-views"></a>SURFACE-PROJECT-8-views|SURFACE-PROJECT-8|`views`|whole captured surface|configuration source|Records the current views configuration surface.|[U-fe9120]|[source][L-48daacb9]|current authoritative|self|API snapshot SHA-256 5aea030dc5d360803da74b7a98159f0d80beb222791d78f50dc0e80808226e21; current default+repository option comparison reverified 2026-12-21T13:50:34.168798+00:00|
 
 |record_id|accountable_owner|approval_role|owner_evidence|maintainer|update_trigger|related_record_ids|maintenance_mode|generator|generator_version|inputs_or_source_revision|comparison_method|proposed_disposition|receiving_issue|future_kind|future_home|future_approval_state|future_prerequisites|
@@ -4547,7 +4560,7 @@ authority without deciding that owner's proposals.
 |D03|keep|—|—|@path|Local module, legal or contributor source remains with its owning module and current readers.|
 |D04|keep|—|—|@path|Machine-read source/help/producer/checker retains its current path and content contract; consumer edits bounded.|
 |D05|keep|—|—|@path|Scope 6 pins this path; PRD text and released CHANGELOG content remain unchanged.|
-|D06|split|retained|S3|`FAQ.md; docs/base-bash-libs.md; docs/base-cli.md; docs/bootstrap.md; docs/execution-model.md; docs/first-run-troubleshooting.md; docs/local-config.md; docs/observability.md; docs/project-demo-workflow.md; docs/project-installers.md; docs/repo-baseline.md; docs/source-control-and-forge-support.md; docs/uninstall.md; docs/upgrading.md; docs/why-base.md; docs/workspace-manifest.md`|Maintainer decision: brief answers at root; full procedures consolidated in named guide sections.|
+|D06|split|retained|S3|`FAQ.md; docs/base-bash-libs.md; docs/base-cli.md; docs/basectl-onboard.md; docs/bootstrap.md; docs/command-reference.md; docs/execution-model.md; docs/first-run-troubleshooting.md; docs/linux-support.md; docs/local-config.md; docs/macos-install-validation.md; docs/observability.md; docs/project-demo-workflow.md; docs/project-installers.md; docs/python-manifest.md; docs/repo-baseline.md; docs/runtime-environment.md; docs/source-control-and-forge-support.md; docs/uninstall.md; docs/upgrading.md; docs/why-base.md; docs/workspace-manifest.md`|Maintainer decision: brief answers at root; full procedures consolidated in named guide sections.|
 |D07|keep|—|—|`self (root front door retained; no content transfer)`|Keep all content and link text; no destination in this map is README. Current README links retain their active paths.|
 |D08|keep|—|—|@path|Stable navigation path; S3 applies the reader-goal grouping below. S1 changes only capture pointer metadata.|
 |D09|keep|—|—|@path|Retain the current stable topic home; area navigation links design and guide without duplicating reference/decision text.|
@@ -4832,7 +4845,7 @@ authority without deciding that owner's proposals.
 |`DOC-base-786efd734e`|D11|
 |`DOC-base-c45fa225e8`|D11|
 |`DOC-base-7922b41439`|D11|
-|`DOC-base-f3e5174971`|D11|
+|`DOC-base-f3e5174971`|D01|
 |`DOC-base-9a73c9c3ca`|D11|
 |`DOC-base-d3718b4dae`|D11|
 |`DOC-base-b7c89b5404`|D11|
@@ -5448,113 +5461,163 @@ The Area path map and its three machine-read marker tables move together, verbat
 
 ### Compatibility and coverage: `docs/architecture.md` (S2, retained split)
 
-This table is both the per-heading compatibility map and the source-section coverage table. Source heading text/anchors come from the input tree with fenced code excluded. A source section includes its prose, examples, lists, tables and unheaded material up to its next heading. Nested rows account for nested sections separately. Every non-stays target is a required retained-path route as well as a destination; the old document keeps its active index entry. New destinations/anchors are proposals until their delivering slice merges. No row authorizes removal.
+Each row covers its heading and unheaded material up to the next heading;
+nested rows cover nested sections separately. Kept targets stay active. A
+departing/renamed heading gets a link-only old-anchor route. No removal is
+approved. The title/status and concise Overview keep the interaction diagram
+and fourteen design links. The tested support-boundary sentences at source
+L13–L15 stay **verbatim**, including all four substrings asserted by
+`tests/test_windows_support_docs.py:95`; they do not move to product.md.
 
-The title, opening status metadata and Overview remain as the concise product/interaction overview, with a diagram and links to all fourteen designs. Implementation sections move verbatim to the destinations below; any heading-depth adjustment retains the mapped anchor. Proposed Project Model Scope material stays explicitly proposed within Known limits and open questions, even when its original anchor is retained. The overview routes contain only a heading/explicit anchor and a destination link.
+Status: **I** = implemented behavior/current constraint or adopted principle;
+**P** = proposed/unimplemented; **I/P** = mixed, split explicitly below;
+**I/D** = implemented decision/rationale retained as a candidate; **I/H** =
+implemented vocabulary with dated rollout instructions, labeled historical,
+not a claim that #2832 S2 is still pending. Project Model Scope is implemented
+flat-model constraints plus rejected extensions, not a proposed model.
 
+Coverage: **C1** = stays, overview may be concise/reworded; **C1v** = C1 with
+source L13–L15 verbatim; **C2** = verbatim current text, heading-depth adjustment
+and bounded document-relative link-target rebasing permitted (24 source-relative links: 21 rebased in moved prose, three kept unchanged;
+no wording/control-flow change); **C3** = stays verbatim as decision candidate,
+design Decisions links it, no alternatives-considered section is created;
+**C4** = current manifest text goes to the design, but the L1209
+“Current and planned structure” example and explicitly future clauses go
+verbatim under Known limits and open questions, labeled proposed rather than
+certified implemented (current keys keep their implemented status in the reference); **C5** = whole future Banyanlabs block goes verbatim to
+Known limits and open questions, labeled proposed; **C6** = current material
+moves verbatim to the first target, while the unshipped #1562 bundle or
+“Potentially” utility/framework clause goes verbatim
+to that document's Known limits and open questions, explicitly proposed;
+**C7** = implemented bootstrap steps move via C2, while the final mutable-
+installer/pinning rationale stays verbatim at the old mac-bootstrap-sequence
+anchor as A9. Its design Decisions section links that kept candidate.
 
-Coverage field values: **C1** = stays; concise overview reworded with interaction diagram and fourteen links; **C2** = verbatim; heading depth may change, anchor retained.
+All C2/C4/C6/C7 moved prose permits only the locator rebasing needed by its new
+directory. Rejected-extension/rationale candidates below remain at their
+original anchors until the separately approved #2666 migration; source text
+and embedded links remain unchanged there. These kept candidate sections are
+explicit historical rationale alongside the concise overview, not newly
+adopted ADRs or duplicated alternatives in Area designs.
 
-|Source heading (line at capture)|Old anchor|New target or stays|Coverage treatment|
-|---|---|---|---|
-|Base Architecture (L1)|`docs/architecture.md#base-architecture`|`docs/architecture.md#base-architecture`|C1|
-|Overview (L6)|`docs/architecture.md#overview`|`docs/architecture.md#overview`|C1|
-|Product Direction (L31)|`docs/architecture.md#product-direction`|`docs/design/product.md#product-direction`|C2|
-|Core Principles (L66)|`docs/architecture.md#core-principles`|`docs/design/product.md#core-principles`|C2|
-|Repository Structure (L85)|`docs/architecture.md#repository-structure`|`docs/design/workspace.md#repository-structure`|C2|
-|Area path map (L103)|`docs/architecture.md#area-path-map`|`docs/design/development-governance.md#area-path-map`|C2|
-|Effective vocabulary and boundaries (L119)|`docs/architecture.md#effective-vocabulary-and-boundaries`|`docs/design/development-governance.md#effective-vocabulary-and-boundaries`|C2|
-|Historical options and replacement (L157)|`docs/architecture.md#historical-options-and-replacement`|`docs/design/development-governance.md#historical-options-and-replacement`|C2|
-|Prefix rules (L202)|`docs/architecture.md#prefix-rules`|`docs/design/development-governance.md#prefix-rules`|C2|
-|Mixed-directory example resolutions (L661)|`docs/architecture.md#mixed-directory-example-resolutions`|`docs/design/development-governance.md#mixed-directory-example-resolutions`|C2|
-|Shell Support (L901)|`docs/architecture.md#shell-support`|`docs/design/product.md#shell-support`|C2|
-|Command Surface — `basectl` as Control Plane (L915)|`docs/architecture.md#command-surface--basectl-as-control-plane`|`docs/design/cli-experience.md#command-surface--basectl-as-control-plane`|C2|
-|Command-Domain Responsibilities (L950)|`docs/architecture.md#command-domain-responsibilities`|`docs/design/cli-experience.md#command-domain-responsibilities`|C2|
-|Project Activation Model — Subshell Design (L968)|`docs/architecture.md#project-activation-model--subshell-design`|`docs/design/execution-runtime.md#project-activation-model--subshell-design`|C2|
-|Why Subshells (L970)|`docs/architecture.md#why-subshells`|`docs/design/execution-runtime.md#why-subshells`|C2|
-|Activation Flow (L985)|`docs/architecture.md#activation-flow`|`docs/design/execution-runtime.md#activation-flow`|C2|
-|`basectl activate` — Intelligence (L1002)|`docs/architecture.md#basectl-activate--intelligence`|`docs/design/execution-runtime.md#basectl-activate--intelligence`|C2|
-|Shell Environment Layers (L1012)|`docs/architecture.md#shell-environment-layers`|`docs/design/execution-runtime.md#shell-environment-layers`|C2|
-|Shell Layer 1 — Dotfile Integration (L1018)|`docs/architecture.md#shell-layer-1--dotfile-integration`|`docs/design/execution-runtime.md#shell-layer-1--dotfile-integration`|C2|
-|Shell Layer 2 — Base Runtime Environment (L1035)|`docs/architecture.md#shell-layer-2--base-runtime-environment`|`docs/design/execution-runtime.md#shell-layer-2--base-runtime-environment`|C2|
-|Shell Layer 3 — Project-Specific Environment (L1058)|`docs/architecture.md#shell-layer-3--project-specific-environment`|`docs/design/execution-runtime.md#shell-layer-3--project-specific-environment`|C2|
-|Dotfile Management (L1074)|`docs/architecture.md#dotfile-management`|`docs/design/execution-runtime.md#dotfile-management`|C2|
-|Directory Change Behavior (L1102)|`docs/architecture.md#directory-change-behavior`|`docs/design/execution-runtime.md#directory-change-behavior`|C2|
-|Prompt Design (L1120)|`docs/architecture.md#prompt-design`|`docs/design/execution-runtime.md#prompt-design`|C2|
-|Project Name in Prompt (L1134)|`docs/architecture.md#project-name-in-prompt`|`docs/design/execution-runtime.md#project-name-in-prompt`|C2|
-|Git Branch in Prompt (L1145)|`docs/architecture.md#git-branch-in-prompt`|`docs/design/execution-runtime.md#git-branch-in-prompt`|C2|
-|Why Not Show Python Venv in Prompt (L1167)|`docs/architecture.md#why-not-show-python-venv-in-prompt`|`docs/design/execution-runtime.md#why-not-show-python-venv-in-prompt`|C2|
-|Python Virtual Environments (L1174)|`docs/architecture.md#python-virtual-environments`|`docs/design/execution-runtime.md#python-virtual-environments`|C2|
-|Base Venv (L1176)|`docs/architecture.md#base-venv`|`docs/design/execution-runtime.md#base-venv`|C2|
-|Project Venv (L1185)|`docs/architecture.md#project-venv`|`docs/design/execution-runtime.md#project-venv`|C2|
-|Key Distinction (L1194)|`docs/architecture.md#key-distinction`|`docs/design/execution-runtime.md#key-distinction`|C2|
-|Project Manifest (L1202)|`docs/architecture.md#project-manifest`|`docs/design/project-contract.md#project-manifest`|C2|
-|Project Model Scope (L1371)|`docs/architecture.md#project-model-scope`|`docs/design/project-contract.md#project-model-scope`|C2|
-|Parent-child manifest inheritance (L1380)|`docs/architecture.md#parent-child-manifest-inheritance`|`docs/design/project-contract.md#parent-child-manifest-inheritance`|C2|
-|Project groups sharing a manifest (L1397)|`docs/architecture.md#project-groups-sharing-a-manifest`|`docs/design/project-contract.md#project-groups-sharing-a-manifest`|C2|
-|Multiple projects within a single repository (L1406)|`docs/architecture.md#multiple-projects-within-a-single-repository`|`docs/design/project-contract.md#multiple-projects-within-a-single-repository`|C2|
-|Workspace manifest (L1424)|`docs/architecture.md#workspace-manifest`|`docs/design/project-contract.md#workspace-manifest`|C2|
-|Caching project definitions (L1437)|`docs/architecture.md#caching-project-definitions`|`docs/design/project-contract.md#caching-project-definitions`|C2|
-|Workspace Operations (L1456)|`docs/architecture.md#workspace-operations`|`docs/design/workspace.md#workspace-operations`|C2|
-|Doctor And Observability (L1534)|`docs/architecture.md#doctor-and-observability`|`docs/design/diagnostics-and-observability.md#doctor-and-observability`|C2|
-|Mac Bootstrap Sequence (L1569)|`docs/architecture.md#mac-bootstrap-sequence`|`docs/design/release-and-distribution.md#mac-bootstrap-sequence`|C2|
-|GitHub and Repository Conventions (L1598)|`docs/architecture.md#github-and-repository-conventions`|`docs/design/development-governance.md#github-and-repository-conventions`|C2|
-|Adoption Signals (L1616)|`docs/architecture.md#adoption-signals`|`docs/design/product.md#adoption-signals`|C2|
-|Utility Scripts and Extras (L1637)|`docs/architecture.md#utility-scripts-and-extras`|`docs/design/cli-experience.md#utility-scripts-and-extras`|C2|
-|What Base Is Not (L1653)|`docs/architecture.md#what-base-is-not`|`docs/design/product.md#what-base-is-not`|C2|
-|Settled Design References (L1660)|`docs/architecture.md#settled-design-references`|`docs/design/product.md#settled-design-references`|C2|
-|Relationship to Banyanlabs (L1680)|`docs/architecture.md#relationship-to-banyanlabs`|`docs/design/product.md#relationship-to-banyanlabs`|C2|
+|Source heading (line at capture)|Old anchor|New target or stays|Coverage treatment|Status|Candidate|
+|---|---|---|---|---|---|
+|Base Architecture (L1)|`docs/architecture.md#base-architecture`|`docs/architecture.md#base-architecture`|C1|I|—|
+|Overview (L6)|`docs/architecture.md#overview`|`docs/architecture.md#overview`|C1v|I|—|
+|Product Direction (L31)|`docs/architecture.md#product-direction`|`docs/design/product.md#product-direction`|C2|I|—|
+|Core Principles (L66)|`docs/architecture.md#core-principles`|`docs/architecture.md#core-principles`|C3|I/D|A1|
+|Repository Structure (L85)|`docs/architecture.md#repository-structure`|`docs/design/workspace.md#repository-structure`|C2|I|—|
+|Area path map (L103)|`docs/architecture.md#area-path-map`|`docs/design/development-governance.md#area-path-map`|C2|I|—|
+|Effective vocabulary and boundaries (L119)|`docs/architecture.md#effective-vocabulary-and-boundaries`|`docs/design/development-governance.md#effective-vocabulary-and-boundaries`|C2|I|—|
+|Historical options and replacement (L157)|`docs/architecture.md#historical-options-and-replacement`|`docs/design/development-governance.md#historical-options-and-replacement`|C2|I/H|—|
+|Prefix rules (L202)|`docs/architecture.md#prefix-rules`|`docs/design/development-governance.md#prefix-rules`|C2|I|—|
+|Mixed-directory example resolutions (L661)|`docs/architecture.md#mixed-directory-example-resolutions`|`docs/design/development-governance.md#mixed-directory-example-resolutions`|C2|I|—|
+|Shell Support (L901)|`docs/architecture.md#shell-support`|`docs/design/product.md#shell-support`|C2|I|—|
+|Command Surface — `basectl` as Control Plane (L915)|`docs/architecture.md#command-surface--basectl-as-control-plane`|`docs/architecture.md#command-surface--basectl-as-control-plane`|C3|I/D|A2|
+|Command-Domain Responsibilities (L950)|`docs/architecture.md#command-domain-responsibilities`|`docs/design/cli-experience.md#command-domain-responsibilities`|C2|I|—|
+|Project Activation Model — Subshell Design (L968)|`docs/architecture.md#project-activation-model--subshell-design`|`docs/design/execution-runtime.md#project-activation-model--subshell-design`|C2|I|—|
+|Why Subshells (L970)|`docs/architecture.md#why-subshells`|`docs/architecture.md#why-subshells`|C3|I/D|A3|
+|Activation Flow (L985)|`docs/architecture.md#activation-flow`|`docs/design/execution-runtime.md#activation-flow`|C2|I|—|
+|`basectl activate` — Intelligence (L1002)|`docs/architecture.md#basectl-activate--intelligence`|`docs/design/execution-runtime.md#basectl-activate--intelligence`|C2|I|—|
+|Shell Environment Layers (L1012)|`docs/architecture.md#shell-environment-layers`|`docs/design/execution-runtime.md#shell-environment-layers`|C2|I|—|
+|Shell Layer 1 — Dotfile Integration (L1018)|`docs/architecture.md#shell-layer-1--dotfile-integration`|`docs/design/execution-runtime.md#shell-layer-1--dotfile-integration`|C2|I|—|
+|Shell Layer 2 — Base Runtime Environment (L1035)|`docs/architecture.md#shell-layer-2--base-runtime-environment`|`docs/design/execution-runtime.md#shell-layer-2--base-runtime-environment`|C2|I|—|
+|Shell Layer 3 — Project-Specific Environment (L1058)|`docs/architecture.md#shell-layer-3--project-specific-environment`|`docs/design/execution-runtime.md#shell-layer-3--project-specific-environment`|C2|I|—|
+|Dotfile Management (L1074)|`docs/architecture.md#dotfile-management`|`docs/design/execution-runtime.md#dotfile-management`|C2|I|—|
+|Directory Change Behavior (L1102)|`docs/architecture.md#directory-change-behavior`|`docs/design/execution-runtime.md#directory-change-behavior`|C2|I|—|
+|Prompt Design (L1120)|`docs/architecture.md#prompt-design`|`docs/design/execution-runtime.md#prompt-design`|C2|I|—|
+|Project Name in Prompt (L1134)|`docs/architecture.md#project-name-in-prompt`|`docs/design/execution-runtime.md#project-name-in-prompt`|C2|I|—|
+|Git Branch in Prompt (L1145)|`docs/architecture.md#git-branch-in-prompt`|`docs/design/execution-runtime.md#git-branch-in-prompt`|C2|I|—|
+|Why Not Show Python Venv in Prompt (L1167)|`docs/architecture.md#why-not-show-python-venv-in-prompt`|`docs/architecture.md#why-not-show-python-venv-in-prompt`|C3|I/D|A4|
+|Python Virtual Environments (L1174)|`docs/architecture.md#python-virtual-environments`|`docs/design/execution-runtime.md#python-virtual-environments`|C2|I|—|
+|Base Venv (L1176)|`docs/architecture.md#base-venv`|`docs/design/execution-runtime.md#base-venv`|C2|I|—|
+|Project Venv (L1185)|`docs/architecture.md#project-venv`|`docs/design/execution-runtime.md#project-venv`|C2|I|—|
+|Key Distinction (L1194)|`docs/architecture.md#key-distinction`|`docs/design/execution-runtime.md#key-distinction`|C2|I|—|
+|Project Manifest (L1202)|`docs/architecture.md#project-manifest`|`docs/design/project-contract.md#project-manifest; docs/design/project-contract.md#known-limits-and-open-questions`|C4|I/P|—|
+|Project Model Scope (L1371)|`docs/architecture.md#project-model-scope`|`docs/design/project-contract.md#project-model-scope`|C2|I|—|
+|Parent-child manifest inheritance (L1380)|`docs/architecture.md#parent-child-manifest-inheritance`|`docs/architecture.md#parent-child-manifest-inheritance`|C3|I/D|A5|
+|Project groups sharing a manifest (L1397)|`docs/architecture.md#project-groups-sharing-a-manifest`|`docs/architecture.md#project-groups-sharing-a-manifest`|C3|I/D|A6|
+|Multiple projects within a single repository (L1406)|`docs/architecture.md#multiple-projects-within-a-single-repository`|`docs/architecture.md#multiple-projects-within-a-single-repository`|C3|I/D|A7|
+|Workspace manifest (L1424)|`docs/architecture.md#workspace-manifest`|`docs/design/project-contract.md#workspace-manifest`|C2|I|—|
+|Caching project definitions (L1437)|`docs/architecture.md#caching-project-definitions`|`docs/architecture.md#caching-project-definitions`|C3|I/D|A8|
+|Workspace Operations (L1456)|`docs/architecture.md#workspace-operations`|`docs/design/workspace.md#workspace-operations`|C2|I|—|
+|Doctor And Observability (L1534)|`docs/architecture.md#doctor-and-observability`|`docs/design/diagnostics-and-observability.md#doctor-and-observability; docs/design/diagnostics-and-observability.md#known-limits-and-open-questions`|C6|I/P|—|
+|Mac Bootstrap Sequence (L1569)|`docs/architecture.md#mac-bootstrap-sequence`|`docs/architecture.md#mac-bootstrap-sequence; docs/design/release-and-distribution.md#mac-bootstrap-sequence`|C7|I|A9|
+|GitHub and Repository Conventions (L1598)|`docs/architecture.md#github-and-repository-conventions`|`docs/design/development-governance.md#github-and-repository-conventions`|C2|I|—|
+|Adoption Signals (L1616)|`docs/architecture.md#adoption-signals`|`docs/design/product.md#adoption-signals`|C2|I|—|
+|Utility Scripts and Extras (L1637)|`docs/architecture.md#utility-scripts-and-extras`|`docs/design/cli-experience.md#utility-scripts-and-extras; docs/design/cli-experience.md#known-limits-and-open-questions`|C6|I/P|—|
+|What Base Is Not (L1653)|`docs/architecture.md#what-base-is-not`|`docs/design/product.md#what-base-is-not`|C2|I|—|
+|Settled Design References (L1660)|`docs/architecture.md#settled-design-references`|`docs/design/product.md#settled-design-references`|C2|I|—|
+|Relationship to Banyanlabs (L1680)|`docs/architecture.md#relationship-to-banyanlabs`|`docs/design/product.md#known-limits-and-open-questions`|C5|P|—|
 
 ### Compatibility and coverage: `FAQ.md` (S3, retained split)
 
-This table is both the per-heading compatibility map and the source-section coverage table. Source heading text/anchors come from the input tree with fenced code excluded. A source section includes its prose, examples, lists, tables and unheaded material up to its next heading. Nested rows account for nested sections separately. Every non-stays target is a required retained-path route as well as a destination; the old document keeps its active index entry. New destinations/anchors are proposals until their delivering slice merges. No row authorizes removal.
+Each of the 40 source-heading rows below gives one treatment. Existing guide
+targets were checked against GitHub heading slugs at `c431436f`; C3 alone marks
+new anchors. A row can name several existing sections when its answer combines
+contracts. All question anchors remain **kept active sections**, with a brief
+answer and direct guide-section link, not link-only routes. Structural headings
+also stay. Only a later heading rename would require a separate old-anchor route.
 
-Every question remains at its original anchor, with one or two sentences and a direct link to the guide section below. Those brief answers are reworded index content, not a second copy of the procedure. Group headings and More Information remain. What Is Base retains the tested “local operating contract” phrase and the complete durable-loop string; its full explanatory text is consolidated into `docs/why-base.md#what-is-base`. All commands/options/caveats from the long answers must be accounted for in the S3 rewording list. Where a guide already covers them, consolidate in that canonical section and record the named duplicate; do not append a second competing procedure.
+What Is Base? is C2 at `docs/why-base.md#why-base`: that existing introduction
+already supplies the definition and complete outcome loop. Its kept FAQ answer
+retains the tested “local operating contract” phrase and the exact
+`inventory -> prepare -> verify -> trust -> onboard -> hand off` string. No new
+what-is-base guide anchor is proposed. The uninstall answer is already brief;
+it stays with its link made direct to the existing preview/apply/verify section.
 
-
-Coverage field values: **C1** = stays; grouping/navigation retained; **C2** = reworded consolidation: full answer/procedure in guide; FAQ keeps brief direct link.
+Coverage values: **C1** = stays (structural heading or already brief linked
+answer); **C2** = duplicate of named canonical copy; **C3** = new guide anchor,
+verbatim transfer of the uncovered procedure/example before shortening the FAQ.
+The C3 brew-link procedure has no existing canonical guide section (the generic
+setup-failure section lacks its overwrite dry-run/recovery steps). The C3
+project-Python-launcher example has no existing project-owned launcher section:
+Public Command Launchers covers Base-owned Bash launchers, while Python Command
+Launches covers internal dispatch. Existing topics are not duplicated under new
+question headings. No removal is approved; every C2 source fact/procedure is
+covered by the named canonical sections and every C3 block transfers verbatim.
 
 |Source heading (line at capture)|Old anchor|New target or stays|Coverage treatment|
 |---|---|---|---|
 |Base FAQ (L1)|`FAQ.md#base-faq`|`FAQ.md#base-faq`|C1|
-|What Is Base? (L3)|`FAQ.md#what-is-base`|`FAQ.md#what-is-base`|C1|
-|Can Base help if my team has only one repository? (L16)|`FAQ.md#can-base-help-if-my-team-has-only-one-repository`|`docs/why-base.md#can-base-help-if-my-team-has-only-one-repository`|C2|
-|Can I use Base without GitHub? (L24)|`FAQ.md#can-i-use-base-without-github`|`docs/source-control-and-forge-support.md#can-i-use-base-without-github`|C2|
+|What Is Base? (L3)|`FAQ.md#what-is-base`|`docs/why-base.md#why-base`|C2|
+|Can Base help if my team has only one repository? (L16)|`FAQ.md#can-base-help-if-my-team-has-only-one-repository`|`docs/why-base.md#why-base`|C2|
+|Can I use Base without GitHub? (L24)|`FAQ.md#can-i-use-base-without-github`|`docs/source-control-and-forge-support.md#support-contract`|C2|
 |First-Time Installation (L39)|`FAQ.md#first-time-installation`|`FAQ.md#first-time-installation`|C1|
-|What should I run on a blank macOS or Ubuntu/Debian machine? (L41)|`FAQ.md#what-should-i-run-on-a-blank-macos-or-ubuntudebian-machine`|`docs/bootstrap.md#what-should-i-run-on-a-blank-macos-or-ubuntudebian-machine`|C2|
-|Why does bootstrap print commands instead of changing my shell automatically? (L74)|`FAQ.md#why-does-bootstrap-print-commands-instead-of-changing-my-shell-automatically`|`docs/bootstrap.md#why-does-bootstrap-print-commands-instead-of-changing-my-shell-automatically`|C2|
-|When should I use bootstrap.sh, install.sh, Homebrew, or a source checkout? (L91)|`FAQ.md#when-should-i-use-bootstrapsh-installsh-homebrew-or-a-source-checkout`|`docs/bootstrap.md#when-should-i-use-bootstrapsh-installsh-homebrew-or-a-source-checkout`|C2|
-|How do I choose source mode or Homebrew mode during bootstrap? (L122)|`FAQ.md#how-do-i-choose-source-mode-or-homebrew-mode-during-bootstrap`|`docs/bootstrap.md#how-do-i-choose-source-mode-or-homebrew-mode-during-bootstrap`|C2|
+|What should I run on a blank macOS or Ubuntu/Debian machine? (L41)|`FAQ.md#what-should-i-run-on-a-blank-macos-or-ubuntudebian-machine`|`docs/bootstrap.md#quick-start; docs/linux-support.md#ubuntu-bootstrap; docs/bootstrap.md#common-options`|C2|
+|Why does bootstrap print commands instead of changing my shell automatically? (L74)|`FAQ.md#why-does-bootstrap-print-commands-instead-of-changing-my-shell-automatically`|`docs/bootstrap.md#quick-start`|C2|
+|When should I use bootstrap.sh, install.sh, Homebrew, or a source checkout? (L91)|`FAQ.md#when-should-i-use-bootstrapsh-installsh-homebrew-or-a-source-checkout`|`docs/bootstrap.md#relationship-to-other-install-paths; docs/bootstrap.md#direct-install-recipes`|C2|
+|How do I choose source mode or Homebrew mode during bootstrap? (L122)|`FAQ.md#how-do-i-choose-source-mode-or-homebrew-mode-during-bootstrap`|`docs/bootstrap.md#install-mode`|C2|
 |Homebrew And Source Coexistence (L134)|`FAQ.md#homebrew-and-source-coexistence`|`FAQ.md#homebrew-and-source-coexistence`|C1|
-|Can Homebrew-installed Base and source-cloned Base coexist? (L136)|`FAQ.md#can-homebrew-installed-base-and-source-cloned-base-coexist`|`docs/bootstrap.md#can-homebrew-installed-base-and-source-cloned-base-coexist`|C2|
-|Why does Homebrew install both basectl and base-wrapper? (L167)|`FAQ.md#why-does-homebrew-install-both-basectl-and-base-wrapper`|`docs/execution-model.md#why-does-homebrew-install-both-basectl-and-base-wrapper`|C2|
-|Why does Base require an external base-bash-libs checkout or package? (L182)|`FAQ.md#why-does-base-require-an-external-base-bash-libs-checkout-or-package`|`docs/base-bash-libs.md#why-does-base-require-an-external-base-bash-libs-checkout-or-package`|C2|
-|How do I know which basectl is active? (L212)|`FAQ.md#how-do-i-know-which-basectl-is-active`|`docs/bootstrap.md#how-do-i-know-which-basectl-is-active`|C2|
-|How do I validate Homebrew Base from a source-managed shell? (L226)|`FAQ.md#how-do-i-validate-homebrew-base-from-a-source-managed-shell`|`docs/bootstrap.md#how-do-i-validate-homebrew-base-from-a-source-managed-shell`|C2|
-|If I have both installs, which one should bootstrap prefer? (L253)|`FAQ.md#if-i-have-both-installs-which-one-should-bootstrap-prefer`|`docs/bootstrap.md#if-i-have-both-installs-which-one-should-bootstrap-prefer`|C2|
+|Can Homebrew-installed Base and source-cloned Base coexist? (L136)|`FAQ.md#can-homebrew-installed-base-and-source-cloned-base-coexist`|`docs/upgrading.md#choose-the-installation-you-intend-to-upgrade; docs/macos-install-validation.md#clean-machine-preconditions`|C2|
+|Why does Homebrew install both basectl and base-wrapper? (L167)|`FAQ.md#why-does-homebrew-install-both-basectl-and-base-wrapper`|`docs/execution-model.md#python-command-launches`|C2|
+|Why does Base require an external base-bash-libs checkout or package? (L182)|`FAQ.md#why-does-base-require-an-external-base-bash-libs-checkout-or-package`|`docs/base-bash-libs.md#current-boundary; docs/base-bash-libs.md#standalone-installation; docs/base-bash-libs.md#how-base-resolves-libraries`|C2|
+|How do I know which basectl is active? (L212)|`FAQ.md#how-do-i-know-which-basectl-is-active`|`docs/upgrading.md#choose-the-installation-you-intend-to-upgrade`|C2|
+|How do I validate Homebrew Base from a source-managed shell? (L226)|`FAQ.md#how-do-i-validate-homebrew-base-from-a-source-managed-shell`|`docs/macos-install-validation.md#install`|C2|
+|If I have both installs, which one should bootstrap prefer? (L253)|`FAQ.md#if-i-have-both-installs-which-one-should-bootstrap-prefer`|`docs/bootstrap.md#install-mode`|C2|
 |Setup, Profile, And Diagnostics (L260)|`FAQ.md#setup-profile-and-diagnostics`|`FAQ.md#setup-profile-and-diagnostics`|C1|
-|How do I upgrade an existing Base installation? (L262)|`FAQ.md#how-do-i-upgrade-an-existing-base-installation`|`docs/upgrading.md#how-do-i-upgrade-an-existing-base-installation`|C2|
-|How do I uninstall Base-managed project state? (L276)|`FAQ.md#how-do-i-uninstall-base-managed-project-state`|`docs/uninstall.md#how-do-i-uninstall-base-managed-project-state`|C2|
-|What is the difference between basectl setup and basectl update-profile? (L282)|`FAQ.md#what-is-the-difference-between-basectl-setup-and-basectl-update-profile`|`docs/first-run-troubleshooting.md#what-is-the-difference-between-basectl-setup-and-basectl-update-profile`|C2|
-|What is the difference between basectl setup, basectl onboard, and basectl doctor? (L291)|`FAQ.md#what-is-the-difference-between-basectl-setup-basectl-onboard-and-basectl-doctor`|`docs/first-run-troubleshooting.md#what-is-the-difference-between-basectl-setup-basectl-onboard-and-basectl-doctor`|C2|
-|What is the difference between basectl check and basectl doctor? (L300)|`FAQ.md#what-is-the-difference-between-basectl-check-and-basectl-doctor`|`docs/first-run-troubleshooting.md#what-is-the-difference-between-basectl-check-and-basectl-doctor`|C2|
-|After Homebrew installation, why do I still need basectl setup? (L314)|`FAQ.md#after-homebrew-installation-why-do-i-still-need-basectl-setup`|`docs/first-run-troubleshooting.md#after-homebrew-installation-why-do-i-still-need-basectl-setup`|C2|
-|Why can setup fail on a Homebrew `brew link` conflict? (L320)|`FAQ.md#why-can-setup-fail-on-a-homebrew-brew-link-conflict`|`docs/first-run-troubleshooting.md#why-can-setup-fail-on-a-homebrew-brew-link-conflict`|C2|
+|How do I upgrade an existing Base installation? (L262)|`FAQ.md#how-do-i-upgrade-an-existing-base-installation`|`docs/upgrading.md#upgrade-matrix; docs/upgrading.md#choose-the-installation-you-intend-to-upgrade; docs/upgrading.md#readiness-trust-and-recovery`|C2|
+|How do I uninstall Base-managed project state? (L276)|`FAQ.md#how-do-i-uninstall-base-managed-project-state`|`FAQ.md#how-do-i-uninstall-base-managed-project-state; docs/uninstall.md#preview-apply-and-verify`|C1|
+|What is the difference between basectl setup and basectl update-profile? (L282)|`FAQ.md#what-is-the-difference-between-basectl-setup-and-basectl-update-profile`|`docs/command-reference.md#install-and-bootstrap`|C2|
+|What is the difference between basectl setup, basectl onboard, and basectl doctor? (L291)|`FAQ.md#what-is-the-difference-between-basectl-setup-basectl-onboard-and-basectl-doctor`|`docs/basectl-onboard.md#relationship-to-existing-commands`|C2|
+|What is the difference between basectl check and basectl doctor? (L300)|`FAQ.md#what-is-the-difference-between-basectl-check-and-basectl-doctor`|`docs/command-reference.md#diagnostics-and-logs`|C2|
+|After Homebrew installation, why do I still need basectl setup? (L314)|`FAQ.md#after-homebrew-installation-why-do-i-still-need-basectl-setup`|`docs/bootstrap.md#homebrew-install-recipe`|C2|
+|Why can setup fail on a Homebrew `brew link` conflict? (L320)|`FAQ.md#why-can-setup-fail-on-a-homebrew-brew-link-conflict`|`docs/first-run-troubleshooting.md#homebrew-link-conflicts`|C3|
 |Workspace Configuration (L351)|`FAQ.md#workspace-configuration`|`FAQ.md#workspace-configuration`|C1|
-|How should I configure my workspace root? (L353)|`FAQ.md#how-should-i-configure-my-workspace-root`|`docs/local-config.md#how-should-i-configure-my-workspace-root`|C2|
-|What belongs in Base versus a project-owned installer? (L372)|`FAQ.md#what-belongs-in-base-versus-a-project-owned-installer`|`docs/project-installers.md#what-belongs-in-base-versus-a-project-owned-installer`|C2|
+|How should I configure my workspace root? (L353)|`FAQ.md#how-should-i-configure-my-workspace-root`|`docs/local-config.md#workspace-root`|C2|
+|What belongs in Base versus a project-owned installer? (L372)|`FAQ.md#what-belongs-in-base-versus-a-project-owned-installer`|`docs/project-installers.md#responsibilities`|C2|
 |Project Commands (L385)|`FAQ.md#project-commands`|`FAQ.md#project-commands`|C1|
-|What is basectl demo? (L387)|`FAQ.md#what-is-basectl-demo`|`docs/project-demo-workflow.md#what-is-basectl-demo`|C2|
-|What does basectl repo init do? (L395)|`FAQ.md#what-does-basectl-repo-init-do`|`docs/repo-baseline.md#what-does-basectl-repo-init-do`|C2|
-|How do I see health across all workspace projects? (L407)|`FAQ.md#how-do-i-see-health-across-all-workspace-projects`|`docs/workspace-manifest.md#how-do-i-see-health-across-all-workspace-projects`|C2|
-|How do I inspect logs from a failed Base command? (L416)|`FAQ.md#how-do-i-inspect-logs-from-a-failed-base-command`|`docs/observability.md#how-do-i-inspect-logs-from-a-failed-base-command`|C2|
+|What is basectl demo? (L387)|`FAQ.md#what-is-basectl-demo`|`docs/project-demo-workflow.md#manifest-contract; docs/project-demo-workflow.md#command-behavior`|C2|
+|What does basectl repo init do? (L395)|`FAQ.md#what-does-basectl-repo-init-do`|`docs/repo-baseline.md#commands; docs/repo-baseline.md#local-baseline`|C2|
+|How do I see health across all workspace projects? (L407)|`FAQ.md#how-do-i-see-health-across-all-workspace-projects`|`docs/workspace-manifest.md#relationship-to-workspace-commands`|C2|
+|How do I inspect logs from a failed Base command? (L416)|`FAQ.md#how-do-i-inspect-logs-from-a-failed-base-command`|`docs/observability.md#current-surface; docs/observability.md#shipped-commands; docs/command-reference.md#diagnostics-and-logs`|C2|
 |Writing Base Scripts (L429)|`FAQ.md#writing-base-scripts`|`FAQ.md#writing-base-scripts`|C1|
-|How should a project expose a Python CLI? (L431)|`FAQ.md#how-should-a-project-expose-a-python-cli`|`docs/execution-model.md#how-should-a-project-expose-a-python-cli`|C2|
-|Should users invoke Python CLI packages directly? (L452)|`FAQ.md#should-users-invoke-python-cli-packages-directly`|`docs/execution-model.md#should-users-invoke-python-cli-packages-directly`|C2|
-|Does base-wrapper work with uv-managed Python projects? (L462)|`FAQ.md#does-base-wrapper-work-with-uv-managed-python-projects`|`docs/execution-model.md#does-base-wrapper-work-with-uv-managed-python-projects`|C2|
-|What is the base_cli Python package for? (L483)|`FAQ.md#what-is-the-base_cli-python-package-for`|`docs/base-cli.md#what-is-the-base_cli-python-package-for`|C2|
-|How do I write a Bash script that uses Base's standard library? (L497)|`FAQ.md#how-do-i-write-a-bash-script-that-uses-bases-standard-library`|`docs/base-bash-libs.md#how-do-i-write-a-bash-script-that-uses-bases-standard-library`|C2|
-|When should I source lib_std.sh directly instead? (L540)|`FAQ.md#when-should-i-source-lib_stdsh-directly-instead`|`docs/base-bash-libs.md#when-should-i-source-lib_stdsh-directly-instead`|C2|
+|How should a project expose a Python CLI? (L431)|`FAQ.md#how-should-a-project-expose-a-python-cli`|`docs/execution-model.md#project-python-launchers`|C3|
+|Should users invoke Python CLI packages directly? (L452)|`FAQ.md#should-users-invoke-python-cli-packages-directly`|`docs/execution-model.md#python-command-launches`|C2|
+|Does base-wrapper work with uv-managed Python projects? (L462)|`FAQ.md#does-base-wrapper-work-with-uv-managed-python-projects`|`docs/python-manifest.md#base-managed-project-adopts-uv; docs/runtime-environment.md#project-runtime-variables; docs/execution-model.md#python-command-launches`|C2|
+|What is the base_cli Python package for? (L483)|`FAQ.md#what-is-the-base_cli-python-package-for`|`docs/base-cli.md#goals; docs/base-cli.md#standalone-package-boundary`|C2|
+|How do I write a Bash script that uses Base's standard library? (L497)|`FAQ.md#how-do-i-write-a-bash-script-that-uses-bases-standard-library`|`docs/execution-model.md#script-arguments`|C2|
+|When should I source lib_std.sh directly instead? (L540)|`FAQ.md#when-should-i-source-lib_stdsh-directly-instead`|`docs/execution-model.md#script-arguments; docs/base-bash-libs.md#standalone-installation`|C2|
 |More Information (L564)|`FAQ.md#more-information`|`FAQ.md#more-information`|C1|
 
 ### Compatibility retention and removal gates
@@ -5565,11 +5628,17 @@ Coverage field values: **C1** = stays; grouping/navigation retained; **C2** = re
 - Both retained documents remain in `docs/README.md`. README keeps every section and needs no routes.
 - All routes stay through #2834. A separate removal issue is required after at least one shipped Base release with the route, plus a recorded search showing no tracked or S1-listed external consumer still uses the old path/anchor. No cleanup is authorized by S1.
 
+The [approved D2](https://github.com/basefoundry/base/issues/2834#issuecomment-7998589390) keeps both Windows test paths at
+`docs/architecture.md`. In S2, append all fourteen explicit paths from the Area
+design-home table to `PUBLIC_WINDOWS_SURFACES`, alongside the existing overview.
+This is an approved bounded path-literal update: no glob, control-flow or
+assertion change, and no narrowed negative guard. S1 changes no test source.
+
 ### Tracked consumer inventory
 
 The following census reads **every tracked file type at the input pin**, including code/configuration/tests and plain-text path literals, not just Markdown links. Each row is one occurrence with its source line, old literal, treatment, target and delivering slice. Basenames inside split Path expressions are included. New map rows are map-managed references to this immutable input and are not recursively counted as newly discovered consumers. Commit/tag-pinned URLs remain immutable evidence. For a retained document a bare file link stays at its active overview/index; explicit moved-section links are updated in the moving slice.
 
-Consumer treatment values: **T1** = historical, unchanged; retained anchor/route serves reference; **T2** = bounded update of path/fragment literal only; **T3** = path kept; retained document/anchor remains active; **T4** = path kept; immutable or released evidence unchanged; **T5** = bounded update of path literal only; parsed structure/assertions unchanged.
+Consumer treatment values: **T1** = historical, unchanged; retained anchor/route serves reference; **T2** = bounded update of path/fragment literal only; **T3** = path kept; retained document/anchor remains active; **T4** = path kept; immutable or released evidence unchanged; **T5** = bounded update of path literal only; parsed structure/assertions unchanged; **T6** = historical, unchanged; pre-existing unresolved source line-range fragment, no route can serve it; listed, not fixed.
 
 |Consumer at input pin|Old literal|Treatment|Target after delivering slice|Slice|
 |---|---|---|---|---|
@@ -5599,7 +5668,7 @@ Consumer treatment values: **T1** = historical, unchanged; retained anchor/route
 |`docs/architecture.md:820`|`docs/architecture.md`|T3|`docs/architecture.md`|S2|
 |`docs/architecture.md:820`|`docs/architecture.md`|T3|`docs/architecture.md`|S2|
 |`docs/documentation-alignment-audit-2026-11.md:24`|`architecture.md#command-surface--basectl-as-control-plane`|T1|`docs/architecture.md#command-surface--basectl-as-control-plane`|S2|
-|`docs/documentation-alignment-audit-2026-11.md:24`|`architecture.md#L500-L505`|T1|`docs/architecture.md#L500-L505`|S2|
+|`docs/documentation-alignment-audit-2026-11.md:24`|`architecture.md#L500-L505`|T6|`docs/architecture.md#L500-L505`|S2|
 |`docs/documentation-alignment-audit-2026-11.md:29`|`../FAQ.md`|T1|`FAQ.md`|S3|
 |`docs/documentation-inventory.md:528`|`FAQ.md`|T4|`FAQ.md`|S3|
 |`docs/documentation-inventory.md:528`|`//github.com/basefoundry/base/blob/0c1723b65d1f934a71d4aa6995f9c5454ccf3ead/FAQ.md`|T4|`FAQ.md`|S3|
@@ -5642,8 +5711,8 @@ Consumer treatment values: **T1** = historical, unchanged; retained anchor/route
 |`tests/test_area_path_map.py:12`|`docs/architecture.md`|T5|`docs/design/development-governance.md`|S2|
 |`tests/test_contract_hardening.py:30`|`FAQ.md`|T3|`FAQ.md`|S3|
 |`tests/test_contract_hardening.py:44`|`FAQ.md`|T3|`FAQ.md`|S3|
-|`tests/test_windows_support_docs.py:15`|`docs/architecture.md`|T5|`docs/design/product.md`|S2|
-|`tests/test_windows_support_docs.py:95`|`architecture.md`|T5|`docs/design/product.md`|S2|
+|`tests/test_windows_support_docs.py:15`|`docs/architecture.md`|T3|`docs/architecture.md`|S2|
+|`tests/test_windows_support_docs.py:95`|`architecture.md`|T3|`docs/architecture.md`|S2|
 |`tests/test_workspace_update_docs.py:8`|`architecture.md`|T5|`docs/design/workspace.md`|S2|
 
 **README reconciliation:** all four matching README links are bare retained-path links (FAQ twice, architecture twice); none targets a moved section. Therefore the proposed map requires **zero README repairs** and leaves README byte-identical in S1/S2/S3 unless a later verified map change identifies an actual moved target. This is not authorization to change path-shaped link text. All 69 repository-relative README links, including seven fragment links, remain validation inputs.
@@ -5675,7 +5744,7 @@ files join group 4; FAQ guide destinations retain their listed topic homes.
 
 |Group value|Reader goal|
 |---|---|
-|G1|7 — planning/audit (frozen context marked historical)|
+|G1|7 — planning/audit and context navigation (only frozen portions marked historical)|
 |G2|5 — contribution/module-local reference|
 |G3|2 — project setup/use and examples|
 |G4|6 — governance/operations|
@@ -5867,9 +5936,31 @@ The unchanged/protected classes below override routine consumer updates exactly 
 |Other path pins|All non-Markdown under `docs/`; `docs/release-process.md`; `docs/product-requirements.md`; all root files listed in Scope 6; `docs/README.md`, `docs/architecture.md`|Keep paths; PRD text unchanged, README link targets only, released CHANGELOG sections unchanged.|
 |Decision candidates|`.ai-context/DECISIONS.md`, `docs/check-parallelism.md`, `docs/setup-parallelism.md`, `docs/setup-hooks.md`, `docs/github-bash-helper-boundary.md`, `docs/governance.md`, `docs/tool-boundaries.md` (Section 6 source IDs)|All candidate source text stays verbatim at its existing path; designs link the source decision anchors. #2666 alone owns approved migration.|
 
+### Architecture rationale candidates for #2666
+
+These additional source-local candidates supplement Section 6's existing list.
+S1 records candidacy, not ADR adoption or migration. Each planned location is
+the original source anchor; S2 keeps its candidate text and links verbatim.
+For A9 only the final Homebrew mutability/pinning rationale stays; the preceding
+implemented sequence moves per C7. The three rejected model extensions (A5–A7) and implemented cache constraint
+(A8) remain current rejections/constraints, never proposed implementations. The Workspace manifest subsection describes the implemented
+repository-set contract and is C2, not a rejected extension.
+
+|Candidate|Source and planned location|Durable decision|Treatment|
+|---|---|---|---|
+|A1|`docs/architecture.md#core-principles`|product principles and their rationale|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A2|`docs/architecture.md#command-surface--basectl-as-control-plane`|product name versus control-plane entrypoint decision|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A3|`docs/architecture.md#why-subshells`|subshell activation versus deactivate/state restoration|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A4|`docs/architecture.md#why-not-show-python-venv-in-prompt`|prompt-state ownership rationale|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A5|`docs/architecture.md#parent-child-manifest-inheritance`|rejected inheritance extension|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A6|`docs/architecture.md#project-groups-sharing-a-manifest`|rejected project-group extension|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A7|`docs/architecture.md#multiple-projects-within-a-single-repository`|rejected recursive enumeration; implemented upward lookup retained|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A8|`docs/architecture.md#caching-project-definitions`|narrow discovery-cache authority and invalidation decision|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+|A9|`docs/architecture.md#mac-bootstrap-sequence`|mutable Homebrew installer versus pinning rationale only|stays verbatim at source; design Decisions links it; #2666 owns later approval/migration|
+
 ### External inbound references — Step 6 / Stage 4 handoff
 
-Public sibling trees were searched at their verified Section 2 pins for both changed basenames, including links and plain-text mentions. This candidate list distinguishes references to Base from unrelated same-name local documentation. Retained paths/routes serve external consumers until their owning repository’s separately authorized adoption. No external source is edited in this issue.
+Only the ten listed public sibling trees were searched at their verified Section 2 pins; the restricted repository/supplements were not searched. These public trees were searched for both changed basenames, including links and plain-text mentions. This candidate list distinguishes references to Base from unrelated same-name local documentation. Retained paths/routes serve external consumers until their owning repository’s separately authorized adoption. No external source is edited in this issue.
 
 |Repository|Source|Classification|Full input pin|Matched evidence (excerpt)|
 |---|---|---|---|---|
@@ -5883,7 +5974,7 @@ Public sibling trees were searched at their verified Section 2 pins for both cha
 
 ### Capture delta and validation contract
 
-The refreshed Base paths/portion records below account for source changes since the original capture. Unchanged public sibling sources reuse their verified identical pins. Restricted/surface comparisons remain explicitly dated and are not re-certified.
+The refreshed Base paths/portion records below account for source changes since the original capture. Unchanged public sibling sources reuse their verified identical pins. Restricted/unrelated-field comparisons remain explicitly dated; the D1 public Area/Initiative refresh is separately timestamped in Section 2.
 
 |record_id|Changed/new source|Refresh|
 |---|---|---|
@@ -5943,7 +6034,7 @@ The refreshed Base paths/portion records below account for source changes since 
 |DOC-base-786efd734e|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
 |DOC-base-c45fa225e8|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
 |DOC-base-7922b41439|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
-|DOC-base-f3e5174971|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
+|DOC-base-f3e5174971|`docs/governance/DESIGN.md`|removed by #2879; original pin retained as historical; current remainder exclusion removed|
 |DOC-base-9a73c9c3ca|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
 |DOC-base-d3718b4dae|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
 |DOC-base-b7c89b5404|`docs/governance/DESIGN.md`|portion range and source pin refreshed|
@@ -5968,6 +6059,18 @@ The refreshed Base paths/portion records below account for source changes since 
 |DOC-base-c3c90fbfa7|`docs/governance/reconciliations/2832-s1.md`|new whole-file record; ID minted by Section 1 rule|
 |DOC-base-6d3bdd3d3a|`tests/test_ai_context_transition.py`|new whole-file record; ID minted by Section 1 rule|
 |DOC-base-8511e2671d|`tests/test_area_path_map.py`|new whole-file record; ID minted by Section 1 rule|
+
+The R1 public-option capture applies [D1/D2](https://github.com/basefoundry/base/issues/2834#issuecomment-7998589390). The
+original source tree stays pinned to c431436f; target main advanced through
+#2898 (`37a80df8`) during author corrections. That community-lifecycle update
+changes no architecture/FAQ source or S1 map rule; it is a separately assessed
+D5 integration delta, not an implicit recapture of the corpus.
+
+Line-range fragments are not heading/HTML anchors under the issue's Validation
+step 1. The audit’s `architecture.md#L500-L505` is pre-existing and no route can
+serve its intended old source lines. It is listed, not fixed. Corrected anchor
+reports list every unresolved source/target and separately identify these
+pre-existing line-range references; they do not add L1…Ln to anchor sets.
 
 S1 validation checks one disposition per public register ID, allowed values, retained/vacated state, routing (architecture or any design destination → S2; other non-keep → S3), exact heading coverage, all tracked-file consumers, no README destination, no unlisted removal, protected/frozen byte preservation, and the three-file diff boundary. Each slice posts its anchor-check script and separate base/head outputs, compares individual source/target references and preserves every previously resolving reference. Existing failures are listed and not repaired here. Also run the documentation-link/doc tests, full `basectl test base`, version consistency and `git diff --check`. Checks do not substitute for independent PR approval or Ramesh’s merge.
 

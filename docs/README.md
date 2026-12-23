@@ -78,12 +78,12 @@ reference. The filename should answer "what is this about?"
 ## Core Documents
 
 - [Documentation Inventory](documentation-inventory.md) retains the **20/21 December 2026**
-  cross-surface capture, refreshed on **23 December 2026** for Base’s source tree
-  and all 11 public repository heads. It contains 865 public records plus opaque
-  restricted coverage. Project/restricted comparisons keep their original dates
-  and access limits; this is dated evidence, not live synchronization or semantic
-  certification. #2675’s inventory is accepted; #2834’s reorganization map awaits
-  independent PR review and Ramesh’s merge approval.
+  cross-surface capture, with Base sources/public heads and eight public Projects’
+  Area/Initiative options refreshed **23 December 2026**. Its 865 public records
+  retain opaque restricted coverage; other Project/restricted evidence keeps its
+  declared dates and limits. Section 8 holds #2834’s S1 reorganization map;
+  merging S1 is Ramesh’s approval of it. Dated evidence, not live synchronization
+  or semantic certification.
 - [Why Base](why-base.md) is the concise evaluator page for why Base exists,
   what it gives a multi-repo workspace, and how it compares with adjacent
   developer-environment tools.
