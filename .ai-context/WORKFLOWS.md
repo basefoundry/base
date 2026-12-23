@@ -1,7 +1,7 @@
 # Base Workflow Context
 
-> **Legacy AI-context transition — 22 December 2026.** This file is **live navigation with a frozen portion**; only navigation above the historical markers is maintained.
-> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> **Legacy AI-context transition — 23 December 2026.** This file is **live navigation with a frozen portion**; only navigation above the historical markers is maintained.
+> Snapshot source: `66d5fc532166f43250a233a1dcb59f6ce817877b`. Canonical sources win; frozen
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
@@ -16,7 +16,12 @@
 - [Validation](../docs/testing.md) and [release process](../docs/release-process.md).
 - [Area boundaries, path map and S1/S2 split](../docs/architecture.md#area-path-map).
 
-- [Inventory capture and coverage](https://github.com/basefoundry/base/issues/2675).
+- [Documentation inventory](../docs/documentation-inventory.md): captured
+  **20 December 2026**, reverified **21 December 2026**, with bounded corrections
+  **22 December 2026**. Coverage is 11 public repositories and one restricted
+  repository; restricted configuration uses opaque surface IDs. Source pins,
+  origin/access limits and exclusions remain explicit. This is dated coverage,
+  not semantic certification or continuously synchronized organization state.
 
 ## Historical workflow summary
 
@@ -271,6 +276,14 @@ uncommitted working-tree changes are not independently verified or invalidating
 inputs.
 
 ## AI Context Maintenance
+
+The [Documentation Inventory](../docs/documentation-inventory.md) retains the
+**20 December 2026** capture and **21 December 2026** re-verification, with
+bounded corrections on **22 December 2026**. Its source/ownership graph, class
+triggers and producer evidence retain explicit pins and origin limits. The
+post-capture Area-source change on main is recorded in the inventory; no corpus
+repin or policy adoption is implied. Independent review, Ramesh’s intent review
+and after-merge acceptance remain. Canonical policy stays in its owning docs.
 
 Every meaningful PR should evaluate whether `.ai-context/` needs an update.
 Expected updates include command changes, architecture changes, workflow

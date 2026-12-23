@@ -17,7 +17,7 @@ from base_prompt import engine as prompts
 from base_setup.manifest import read_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "12e556c0694a3598052aa71da719a0525771331c"
+SOURCE = "66d5fc532166f43250a233a1dcb59f6ce817877b"
 ORDER = (
     "PROJECT.md", "STATUS.md", "ARCHITECTURE.md", "COMMANDS.md", "WORKFLOWS.md",
     "DECISIONS.md", "README.md", "prompts/product-self-review.md", "INDEX.md",
@@ -94,13 +94,15 @@ FROZEN_DIGESTS = {
     "STATUS.md": "dda4e8d0d6dacec570d19707c58192ee1c3766faa85c7e74cf36f40518208461",
     "ARCHITECTURE.md": "4e182042d109a97b712606fb5c2aae9508b12f12d693245688135bd68893f8e7",
     "COMMANDS.md": "744ba96685033f0457f2d6099379a80d6058bc00713489ff57e030d611088aeb",
-    "WORKFLOWS.md": "4ebc1ec6fa5aa847113cb46ae3d8d7153f31f137f543cc7783b4488e078ab77c",
+    "WORKFLOWS.md": "e106f8439cdafea304f11b6093bfe7bba539781e445aca84ab4d423115c5f730",
 }
 
 
+README_HISTORICAL_DIGEST = "218978eeb5213066a01a21de0e515df76e8c68c6c11bc64535b38d01ccfe42f3"
+
 def assert_notice(name: str, content: str) -> None:
     notice = content.split("\n\n", maxsplit=2)[1]
-    for required in ("Legacy AI-context transition", "22 December 2026", SOURCE,
+    for required in ("Legacy AI-context transition", "23 December 2026", SOURCE,
                      "Canonical sources win", "VERSION", "docs/README.md"):
         assert required in notice, required
     classification, canonical_routes = EXPECTED_NOTICES[name]
@@ -154,6 +156,7 @@ def test_live_workflow_navigation_keeps_canonical_targets() -> None:
         "../docs/governance/DESIGN.md", "../docs/governance/BASE-PROFILE.md",
         "../docs/governance/IMPLEMENTATION-PLAN.md", "../docs/testing.md",
         "../docs/release-process.md", "../docs/architecture.md#area-path-map",
+        "../docs/documentation-inventory.md",
     ):
         assert target in live
 
@@ -258,3 +261,22 @@ def test_current_coverage_change_needs_no_frozen_edits(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "--cov=tools" in result.stdout
     assert all(path.read_bytes() == content for path, content in frozen.items())
+
+
+def assert_readme_history(content: str) -> None:
+    historical = content.split("<!-- historical-introduction:start -->\n", 1)[1].split(
+        "<!-- historical-introduction:end -->", 1)[0]
+    assert hashlib.sha256(historical.encode()).hexdigest() == README_HISTORICAL_DIGEST
+
+
+def test_readme_historical_introduction_is_preserved() -> None:
+    assert_readme_history((ROOT / ".ai-context/README.md").read_text(encoding="utf-8"))
+
+
+def test_readme_historical_paraphrase_is_rejected() -> None:
+    content = (ROOT / ".ai-context/README.md").read_text(encoding="utf-8")
+    paraphrased = content.replace("assistants such as Claude, Codex, ChatGPT, and future AI tools",
+                                  "AI assistants from multiple providers", 1)
+    assert paraphrased != content
+    with pytest.raises(AssertionError):
+        assert_readme_history(paraphrased)

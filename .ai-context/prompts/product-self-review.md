@@ -1,7 +1,7 @@
 # Base Product Self-Review
 
-> **Legacy AI-context transition — 22 December 2026.** This file is a **live operational prompt**; its evidence must come from current canonical sources.
-> Snapshot source: `12e556c0694a3598052aa71da719a0525771331c`. Canonical sources win; frozen
+> **Legacy AI-context transition — 23 December 2026.** This file is a **live operational prompt**; its evidence must come from current canonical sources.
+> Snapshot source: `66d5fc532166f43250a233a1dcb59f6ce817877b`. Canonical sources win; frozen
 > summaries are not refreshed. Correct live assets only. Current release and
 > documentation: [VERSION](../../VERSION), [documentation index](../../docs/README.md),
 > and [live issues/PRs](https://github.com/basefoundry/base/issues).
