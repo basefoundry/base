@@ -215,6 +215,7 @@ Do not move another repository’s issue into a Base milestone. Each issue keeps
 ### Step 9: publish a one-page issue map
 
 After issue review and stage assignment, produce a read-only dependency map for packages in 1.12–1.15. Show the first issues that can start, cross-release gates, local versus Base-owned issues, pilot selections, and any remaining gaps. The map is not approval to start an issue.
+[Dated governance issue map](ISSUE-MAP.md) (Step 9 snapshot).
 
 ### Step 9a: one-time Base issue cleanup — package 27, #2745
 
