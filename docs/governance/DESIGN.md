@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.15 · 23 December 2026 · Owner: maintainer.
+Version 1.16 · 23 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -332,7 +332,7 @@ Conversation may produce an issue through the chosen AI tool or `basectl gh issu
 <a id="51-statuses--decided"></a>
 ### 5.1 Statuses
 
-The intended order is **Backlog → Triage → Ready → In Progress → In Review → Done**. Backlog is queued work; Triage is internal analysis and readiness work; Ready is an approved, current issue contract; In Progress means at least one planned slice is being implemented; In Review means each slice has reviewable implementation or other evidence; Done means every slice is merged or has a maintainer-approved terminal disposition. Public community-support intake is distinct from internal Triage; #2671 decides how its public wording and handoff are described (§21). Before migration, inventory existing Project values; the remaining #2672 Status-order slice proceeds only after #2671 settles the support-language dependency. No transition is inferred from silence.
+The intended order is **Backlog → Triage → Ready → In Progress → In Review → Done**. Backlog is queued work; Triage is internal analysis and readiness work; Ready is an approved, current issue contract; In Progress means at least one planned slice is being implemented; In Review means each slice has reviewable implementation or other evidence; Done means every slice is merged or has a maintainer-approved terminal disposition. Public support is an activity; Triage is Base's internal planning stage. [Community Support and Contributions](../community-triage.md) describes entry into this same Base lifecycle with the same readiness/start requirements; other repositories retain their own contribution guidance until adoption. The [#2671 S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959), [accepted by Ramesh](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448), resolves O10's support-language/handoff dependency for #2672. Before its remaining Status-order migration, inventory existing Project values; that migration remains #2672's separate work. No transition is inferred from silence.
 
 <a id="52-status-derivation-and-ownership--decided"></a>
 ### 5.2 Status derivation and ownership
@@ -705,7 +705,9 @@ decomposition. Do not create initiative parent issues as a retirement workaround
 An optional Initiative spans milestones and has a durable initiative document;
 retire its value when that document is marked done. First-party hierarchy limits
 and label mappings are in the profile. Public support is distinct from internal
-Triage; O10/#2671 retains the wording decision.
+Triage. O10 is resolved by the [accepted #2671 S1 record](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448);
+[Community Support and Contributions](../community-triage.md) describes the
+handoff into Base's canonical lifecycle without adopting it in other repositories.
 
 **PROPOSED — #2666/#2680:** the `needs decision` escalation label/view and scratch
 verification method remain retained proposals, not implemented requirements.
@@ -957,7 +959,7 @@ Until package 10 (#2675) completes the 1.11 inventory and package 23's approved 
 | Governance design/plan | docs/governance/DESIGN.md and IMPLEMENTATION-PLAN.md | Maintainer owns governance decisions; each change has its own issue/PR. |
 | Normative contributor rules | STANDARDS.md, CONTRIBUTING.md, AGENTS.md | STANDARDS.md remains normative; the other files link to the canonical rule and workflow. |
 | Contributor/agent map | #2681 and this §0 summary | The delivered map links to this summary rather than adding a separate METHOD.md; implementation remains with #2681. |
-| User guides and public support | README.md, docs/* guides, docs/community-support.md, docs/community-triage.md | Area owner maintains tested guidance; public support terms wait for #2671. |
+| User guides and public support | README.md, docs/* guides, docs/community-support.md, docs/community-triage.md | Area owner maintains tested guidance; [Community Support and Contributions](../community-triage.md) follows the [accepted O10 record](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448) and canonical §5 lifecycle. |
 | Command/config reference | docs/command-reference.md and authoritative CLI/schema | Code/schema is exact behavior; reference is verified/generated as described in §12.8. |
 | FAQ | No standalone canonical FAQ file is established today | Inventory decides whether a separate FAQ is needed; until then, answer in the user guide and link to that source. |
 | Decision records | .ai-context/DECISIONS.md until #2666; proposed docs/decisions/ afterward | package 23 identifies durable-decision candidates; #2666 establishes the template/index and migrates approved decisions. |
@@ -1299,7 +1301,7 @@ constraints remain in §§14.6/19.5.
 | O7 | Confirm broader decision/design/initiative/guide locations against inventory; only the three exact §12.13 S3 homes are excepted. | Documentation migration issue. |
 | O8 | Should the `blocked` label be replaced by native issue dependency relationships? | Metadata migration issue after live-use review. |
 | O9 | Which governance defaults are stable enough for Base-supported projects? | Phase 2 design after first-party evidence. |
-| O10 | Which public wording should distinguish community intake from internal Triage: (1) retain “triage” publicly and explain the difference, (2) call it “community support” and document its handoff to internal Triage (recommended), or (3) choose another plain-language term with the same handoff? | #2671 decides; keep public guidance unchanged until its disposition is approved. |
+| O10 | Resolved: which public wording distinguishes support activity from internal Triage? The alternatives were retain public “triage”, “community support” plus a handoff (recommended), or another plain-language term with that handoff. | [Q1–Q5](https://github.com/basefoundry/base/issues/2671#issuecomment-7935044033) select **Community Support and Contributions**, support as activity, one Base lifecycle, retained paths/anchors and Base-only edits. [R3-F1](https://github.com/basefoundry/base/issues/2671#issuecomment-7952653036) defines fork direction; [S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) was [independently verified](https://github.com/basefoundry/base/issues/2671#issuecomment-7990759494) and [accepted by Ramesh](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448). No community-specific state/approval or early downstream adoption. |
 | O12 | Should native Issue Types replace any current category-label branch routing, and should `Feature` become `Enhancement`? | Dedicated migration decision; no type or branch-policy migration is implied here. |
 | O13 | After the Risk field exists, may an author agent set Ready for a Low-risk issue after a current Ready verdict, or does the maintainer retain every Ready transition? | Decide through the maintained decision record with pilot evidence; the Risk field already exists and the maintainer sets Ready for every issue until O13 is decided. |
 | O14 | How should the original #2555 controller work assign Status ownership, choose one or several ledgers, define controller levels and authoring authority, and stage MCP/retrieval? | Resolve each question in a reviewed issue/design amendment before assigning the affected original work to a release; see implementation plan §10. |
@@ -1346,6 +1348,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.16, 23 December 2026 | #2671 S2 records the [accepted O10 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [maintainer acceptance/direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448): Community Support and Contributions, one Base lifecycle, retained paths/anchors and unchanged fork gates. Bounded resolution only; slice/package completion remains maintainer-owned. |
 | 1.15, 23 December 2026 | [#2857 S1](https://github.com/basefoundry/base/issues/2857) defines Area qualification and vocabulary-change dispositions in §10.3, with §10.2 pointing to that single definition. The rule is prospective outside #2832; current vocabulary, migration safeguards and approval gates remain unchanged. |
 | 1.14, 22 December 2026 | [#2860 S1 PR](https://github.com/basefoundry/base/pull/2879) implements the [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108): Base freezes duplicate summaries, keeps live navigation/decisions/prompts and the exporter, removes routine context/version-sync duties, and preserves canonical/direct-change checks. #2875/#2688 retain later compatibility-reviewed retirement and cleanup. |
 | 1.13, 17 December 2026 | #2803 S3 consolidates the accepted AR1-D1–D17 documentation baseline, approved homes, role/ownership/lifecycle/D5 and risk-authority rules. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |

@@ -47,7 +47,10 @@ environment, or a dedicated Git worktree for local editing.
    Current required checks remain in force until #2840's reviewed fork
    compatibility implementation ships; report a failure to the maintainer.
    The example uses starter issue [#2278](https://github.com/basefoundry/base/issues/2278);
-   choose an open issue that matches the work instead of claiming this one.
+   choose a Ready issue with maintainer direction for your work instead of
+   claiming this historical example. The [contribution start requirements](community-triage.md#claiming-work)
+   explain when a maintainer advertisement, comment or assignment supplies that
+   direction. An open issue or a claim comment alone does not.
 
 3. Make the smallest edit, then run the focused check:
 
@@ -148,7 +151,9 @@ retain validator/activation work and the unresolved §19.5 request/isolation
 integration. Forks receive no secrets or auto-fix agents; privileged workflows
 must not execute untrusted fork code. Review validity/fresh merge evidence follow
 the [workflow review policy](github-workflow.md#review-policy). Do not open a duplicate PR: search the issue and branch
-before starting, and comment with your intended scope.
+before starting, and comment with your intended scope. That is coordination,
+not authorization; a Ready issue plus maintainer direction is still required.
+Do not proceed merely because no acknowledgement arrives.
 
 ## Common recovery
 
@@ -167,5 +172,7 @@ before starting, and comment with your intended scope.
 
 After merge or supersession, remove the disposable clone when its contents are
 no longer needed. Keep any patch or test evidence that is useful for the issue,
-then close or update the issue according to the [community triage
-policy](community-triage.md).
+then link the result from the issue. The maintainer owns issue completion
+under [DESIGN §5.2](governance/DESIGN.md#52-status-derivation-and-ownership);
+[Community Support and Contributions](community-triage.md) points to the same
+Base lifecycle for community and internal work.

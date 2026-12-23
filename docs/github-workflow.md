@@ -73,7 +73,19 @@ exception are recorded in [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-
 ## Starter Issues
 
 Use `good first issue` only when the issue is genuinely ready for a first
-external PR. Starter issues should have:
+external PR. Advertise `help wanted` only at `Ready` too; the additional
+first-contribution criteria below apply to `good first issue`. Maintainers remove
+advertising labels when an issue returns to `Triage`.
+
+A Ready issue the maintainer advertises with either label is standing direction
+for any outside contributor while it remains Ready. For any other Ready issue,
+a maintainer comment or assignment must direct that contributor's stated scope.
+An open, unadvertised or non-Ready issue, or a claim comment alone, is not
+direction; a label on a non-Ready issue does not count. Searching branches/PRs
+and commenting with intended scope is coordination, not authorization. Do not
+proceed merely because no acknowledgement arrives.
+
+Starter issues should have:
 
 - clear acceptance criteria in the issue body
 - one primary category label, usually `documentation`, `ci`, or a very narrow
@@ -94,6 +106,20 @@ Maintainers should keep at least one real starter issue open when the project is
 inviting new contributors. If no open backlog item qualifies, create a small
 documentation, fixture, or test-hygiene issue instead of labeling broad design
 work as a starter task.
+
+Public support is an activity; Triage is Base's internal planning stage.
+[Community Support and Contributions](community-triage.md) explains contribution
+entry and the Discussion/support-issue handoff into the single Base lifecycle;
+[DESIGN §5](governance/DESIGN.md#5-lifecycle) remains canonical. External fork
+mechanics remain under [§19.5](governance/DESIGN.md#195-external-contributors):
+no Base CLI, local worktree or particular AI vendor is required, and the same
+validation, independent-review, security and human-merge gates apply.
+
+The [O10 decision evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) was
+[independently verified](https://github.com/basefoundry/base/issues/2671#issuecomment-7990759494) and
+[separately accepted by Ramesh](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448).
+That accepted S1 record is the support-language/handoff artifact for #2672's
+remaining Status-order/meaning work; the field cutover is not rerun.
 
 ## Issue Assignment
 
