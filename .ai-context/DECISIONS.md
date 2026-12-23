@@ -127,6 +127,18 @@ architecture discussion.
 
 ## Repository Workflow
 
+- [#2857](https://github.com/basefoundry/base/issues/2857) establishes
+  [DESIGN §10.3](../docs/governance/DESIGN.md#103-areas-labels-and-views) as the
+  single Area definition and qualification/proposal rule; the
+  [architecture classification guidance](../docs/architecture.md#area-path-map)
+  links to it. Area describes an enduring responsibility, distinct from an
+  Initiative's objective. Keeping the principles in canonical governance makes
+  future vocabulary proposals reviewable without duplicating the concrete
+  catalog or tying policy to a migration issue. The rule applies outside #2832,
+  with no current-vocabulary requalification or changes to its migration/gates.
+  The [independent issue review](https://github.com/basefoundry/base/issues/2857#issuecomment-7954499691)
+  and this S1 amendment retain the existing issue/PR acceptance path.
+
 - GitHub Issues are the durable product backlog and activity tracker.
 - Work should use issue-backed branches and dedicated worktrees.
 - Every non-default branch name must include an allowed category, issue number,

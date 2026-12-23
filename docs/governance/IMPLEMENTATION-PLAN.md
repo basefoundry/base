@@ -127,6 +127,13 @@ Their whole-issue completion is not a gate on the transferred S3 documentation.
 
 ### Step 4: redefine Base areas — package 22
 
+[#2857](https://github.com/basefoundry/base/issues/2857) follows #2832 with the
+[Area definition, qualification and vocabulary-change amendment](DESIGN.md#103-areas-labels-and-views).
+It governs later proposals outside #2832; it does not gate its proposal approval,
+renewed approvals or S2, or change its vocabulary/remap ownership and sequence.
+After the amendment merges, link it from #2832 and record that evidence in
+[#2665's running-list Step 4](https://github.com/basefoundry/base/issues/2665#issuecomment-6946357380).
+
 Issue #2832 owns the proposal and remap. Propose the area vocabulary from the existing shared defaults in `project_model.py` and Base’s `.github/base-project.yml`; do not invent a second catalog. Provide one-line area purposes and a draft repository-path map. Update shared defaults and Base-specific options through their own issue/PR. Remap open Base issue Area values only after the maintainer approves the map, recording before/after counts and retaining the exported prior values so the migration can be reversed exactly.
 
 ### Step 5: inventory and reorganize Base documentation — packages 10 and 23; package 1 follows in Stage 1

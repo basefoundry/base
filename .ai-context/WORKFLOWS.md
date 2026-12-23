@@ -14,7 +14,10 @@
   [Base profile](../docs/governance/BASE-PROFILE.md) and
   [delivery plan](../docs/governance/IMPLEMENTATION-PLAN.md).
 - [Validation](../docs/testing.md) and [release process](../docs/release-process.md).
-- [Area boundaries, path map and S1/S2 split](../docs/architecture.md#area-path-map).
+- [Area definition, qualification and vocabulary proposals](../docs/governance/DESIGN.md#103-areas-labels-and-views);
+  [shared purposes](../cli/python/base_github_projects/project_model.py) and
+  [Area boundaries, path map and S1/S2 split](../docs/architecture.md#area-path-map).
+  Classify by responsibility and record secondary impacts separately.
 
 - [Documentation inventory](../docs/documentation-inventory.md): captured
   **20 December 2026**, reverified **21 December 2026**, with bounded corrections

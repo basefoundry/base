@@ -144,7 +144,9 @@ Project metadata. Priority and effort locations depend on the repository's
   [`.github/base-project.yml`](../.github/base-project.yml). Use the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
   [Area boundaries/path map](architecture.md#area-path-map) to classify the
-  responsibility served; record secondary impacts separately.
+  responsibility served; record secondary impacts separately. Follow
+  [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views) for the canonical
+  definition, qualification and vocabulary-proposal rules.
 - `Initiative`: repo-specific options declared in
   [`.github/base-project.yml`](../.github/base-project.yml)
 - **Unset:** preserve Project `Priority` (`P0`–`P3`) and `Size` (`T`, `S`, `M`,
@@ -1216,7 +1218,9 @@ Recommended metadata depends on `project.field_source`:
 - `Area`: shared options plus repository-specific extras, listed in full in
   [`.github/base-project.yml`](../.github/base-project.yml). See the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
-  [Area boundaries/path map](architecture.md#area-path-map).
+  [Area boundaries/path map](architecture.md#area-path-map), with
+  [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views) defining Area
+  qualification and vocabulary proposals.
 - `Initiative`: repository-specific options declared in the same configuration.
 - Unset: Project `Priority` P0–P3 and `Size` T/S/M/L.
 - `issue_fields`: issue-field `Priority` Urgent/High/Medium/Low and `Effort`

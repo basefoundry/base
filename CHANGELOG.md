@@ -10,6 +10,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Define Area qualification and vocabulary-change principles for future proposals
+  outside #2832. Breaking / action required: no.
+
 - Stop requiring routine updates or no-impact explanations for Base's legacy
   AI-context summaries; keep canonical documentation, live decisions/prompts
   and existing exports. Breaking / action required: no.
