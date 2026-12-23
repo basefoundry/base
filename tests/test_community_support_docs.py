@@ -29,4 +29,6 @@ def test_proposed_implementation_route_preserves_the_ready_and_direction_gate() 
 
     assert "after Ready and maintainer direction" in row
     assert "community-triage.md#claiming-work" in row
-    assert "Other repositories follow their own contribution guidance" in " ".join(text.split())
+    compact = " ".join(text.split())
+    assert "Other repositories follow their own contribution guidance" in compact
+    assert "Base's author agent records Triage when planning begins" in compact

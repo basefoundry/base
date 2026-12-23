@@ -24,6 +24,7 @@ def test_contribution_entry_uses_canonical_base_lifecycle_instead_of_a_claim_tab
     assert "Lifecycle, readiness and start requirements below apply to Base." in compact
     assert "Other repositories follow their own contribution guidance" in compact
     assert "Backlog → Triage → Ready → In Progress → In Review → Done" in compact
+    assert "Base's author agent records **Triage** when planning begins" in compact
     assert "| State | Entry bar | Exit evidence |" not in text
     assert "A contributor or maintainer claims the next action" not in text
 
@@ -38,6 +39,7 @@ def test_fork_start_direction_is_observable_and_claims_only_coordinate() -> None
     assert "a claim comment alone, is not direction" in compact
     assert "coordination, not authorization" in compact
     assert "Do not proceed merely because no acknowledgement arrives." in compact
+    assert "If no acknowledgement arrives, keep the claim" not in compact
     assert "need no `basectl`, local worktree or particular AI vendor/two-tool ownership" in compact
     assert "same validation, independent-review, security and human-merge gates apply" in compact
 

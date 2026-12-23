@@ -72,8 +72,8 @@ discussion to escalate them.
    and links to the issue, PR, release, or documented workaround. Do not
    auto-close a question without a human-readable explanation.
 
-In Base, the opened issue enters Project Intake Backlog; the author records
-Triage when planning begins. Public support activity is not implementation
+In Base, the opened issue enters Project Intake Backlog; Base's author agent
+records Triage when planning begins. Public support activity is not implementation
 authority: community and internal contributors need a Ready issue plus
 maintainer direction. Other repositories follow their own contribution guidance.
 

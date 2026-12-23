@@ -60,9 +60,9 @@ slice evidence and maintainer authority; this page adds no community state or
 approval step.
 
 Opening a Base issue, including a support-form, blank or API-created issue,
-enters Project Intake **Backlog**. The author records **Triage** when planning
-begins. A support conversation or claim does not grant implementation authority:
-work starts with a **Ready issue plus maintainer direction**.
+enters Project Intake **Backlog**. Base's author agent records **Triage** when
+planning begins. A support conversation or claim does not grant implementation
+authority: work starts with a **Ready issue plus maintainer direction**.
 
 ### Claiming work
 
