@@ -4,6 +4,10 @@ Base Discussions is the canonical public forum for the Base Foundry ecosystem:
 
 <https://github.com/orgs/basefoundry/discussions>
 
+This page routes questions and explains response and escalation. For volunteering
+and the handoff into Base's issue lifecycle, use
+[Community Support and Contributions](community-triage.md).
+
 Start with the [welcome post](https://github.com/orgs/basefoundry/discussions/2276)
 for the short version of these boundaries.
 
@@ -24,7 +28,7 @@ examples.
 | Community priorities | [Polls](https://github.com/orgs/basefoundry/discussions/categories/polls) | The decision, options, and the evidence needed to interpret responses |
 | Announcements or a question that does not fit another category | [General](https://github.com/orgs/basefoundry/discussions/categories/general) | A concise context, the intended audience, and the next action |
 | A reproducible defect | [Base Issues](https://github.com/basefoundry/base/issues/new/choose) | Version or commit, environment, minimal reproduction, expected and actual behavior |
-| A proposed implementation | [Base Issues](https://github.com/basefoundry/base/issues/new/choose), then a PR | Acceptance criteria first; implementation and validation in the PR |
+| A proposed implementation | [Base Issues](https://github.com/basefoundry/base/issues/new/choose), then a PR after Ready and maintainer direction | Acceptance criteria first; use the [contribution start requirements](community-triage.md#claiming-work) before implementation |
 | A vulnerability or private conduct concern | [Private security advisory](https://github.com/basefoundry/base/security/advisories/new) | Affected repository/component, version, impact, and safe contact method |
 
 The five active categories are used with the meanings above. Category names and
@@ -36,7 +40,7 @@ update this table and the welcome discussion in the same change.
 The project is maintained with finite capacity and does not promise a response
 to every post. The working target is:
 
-- acknowledge or triage a clear question within 7 calendar days when capacity
+- acknowledge or assess a clear question within 7 calendar days when capacity
   allows;
 - provide a substantive next step, request for evidence, or honest deferral
   within 14 calendar days; and
@@ -45,7 +49,7 @@ to every post. The working target is:
 If a clear question has no response after 14 days, add one concise follow-up
 with the missing context and link it from a related issue or pull request when
 one exists. If it still needs maintainer attention, reference the discussion in
-the next relevant release or triage pass. Do not repeatedly mention individual
+the next relevant release or support review. Do not repeatedly mention individual
 maintainers or promise a date that has not been accepted.
 
 Security reports bypass this process and must use the private advisory path.
@@ -67,6 +71,11 @@ discussion to escalate them.
 5. After the issue is resolved, return to the discussion with a short summary
    and links to the issue, PR, release, or documented workaround. Do not
    auto-close a question without a human-readable explanation.
+
+In Base, the opened issue enters Project Intake Backlog; Base's author agent
+records Triage when planning begins. Public support activity is not implementation
+authority: community and internal contributors need a Ready issue plus
+maintainer direction. Other repositories follow their own contribution guidance.
 
 ## First-month prompts
 

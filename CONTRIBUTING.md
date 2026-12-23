@@ -79,8 +79,14 @@ shown below.
 
 For the complete public fork path and the distinction between documentation,
 focused component, and full Base contributions, see [First External
-Change](docs/contributor-first-change.md). Start with an open issue labeled
-`good first issue` when the change is issue-backed. A good first contribution
+Change](docs/contributor-first-change.md). Start implementation with a **Ready
+issue plus maintainer direction**. A Ready issue the maintainer advertises with
+`good first issue` or `help wanted` is standing direction for any outside
+contributor while it remains Ready. For any other Ready issue, a maintainer
+comment or assignment must direct that contributor's stated scope. An open,
+unadvertised or non-Ready issue, a claim comment alone, or a label on a non-Ready
+issue does not supply direction. See [Claiming work](docs/community-triage.md#claiming-work)
+for coordination and the unchanged fork mechanics/gates. A good first contribution
 should be real Base work, but it should also be small enough to review without
 private maintainer context: documentation corrections, narrow test coverage,
 small fixture updates, or tightly scoped command-output polish are usually good

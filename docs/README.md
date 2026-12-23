@@ -14,8 +14,9 @@ Homebrew, mutable source, stable tags, and recovery after setup failures.
 For the public support front door, discussion categories, response target, and
 discussion-to-issue workflow, see [Community Support](community-support.md).
 
-For shared labels, starter issues, issue status transitions, and monthly review
-cadence, see [Community Triage](community-triage.md).
+For contribution entry, shared labels, starter issues, the handoff to Base's
+canonical issue lifecycle and monthly support-review cadence, see
+[Community Support and Contributions](community-triage.md).
 
 For the public fork workflow and the three contributor paths, see
 [First External Change](contributor-first-change.md).

@@ -156,6 +156,26 @@ architecture discussion.
   open PRs automatically.
 - Base dogfoods `basectl gh` when it supports the needed workflow.
 
+### Community Support and Contributions — 23 December 2026
+
+- O10's settled public title is **Community Support and Contributions** at the
+  retained `docs/community-triage.md` path. Support is an activity; Base community
+  and internal contributors share the canonical lifecycle and Ready/direction
+  requirements. Other repositories retain their own contribution guidance until
+  adoption; shared support routes, labels and private reporting remain.
+- The fork-direction decision distinguishes maintainer-advertised Ready work from
+  other Ready work directed to a contributor's stated scope; claims coordinate,
+  not authorize. No new state, approval step or fork tooling/vendor requirement.
+- Preserve existing paths/anchors and support safeguards. Base-only S2 guidance
+  follows accepted S1 evidence; package completion and merge remain maintainer-owned.
+
+Sources: [Q1–Q5](https://github.com/basefoundry/base/issues/2671#issuecomment-7935044033), [R3-F1](https://github.com/basefoundry/base/issues/2671#issuecomment-7952653036),
+[S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959),
+[independent verification](https://github.com/basefoundry/base/issues/2671#issuecomment-7990759494) and
+[Ramesh's S1 acceptance/S2 direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448).
+Canonical rules: [DESIGN §5](../docs/governance/DESIGN.md#5-lifecycle) and
+[contribution entry](../docs/community-triage.md).
+
 ## AI Context
 
 - `.ai-context/` is a curated AI orientation layer, not a replacement for
