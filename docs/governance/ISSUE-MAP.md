@@ -1,6 +1,6 @@
 # Governance issue map — 23 December 2026
 
-Base main: `12e556c0694a3598052aa71da719a0525771331c`. Live read: **2026-12-23T00:26:18.902205+00:00 → 2026-12-23T00:27:41.772732+00:00 (UTC)**.
+Base main: `12e556c0694a3598052aa71da719a0525771331c`. Live read: **2026-12-23T02:24:23.625656+00:00 → 2026-12-23T02:24:55.526841+00:00 (UTC)**.
 This is a dated, manual snapshot, not continuously maintained. [Live issues](https://github.com/basefoundry/base/issues) and the [plan](IMPLEMENTATION-PLAN.md) are authoritative.
 **This page authorizes no work. Starting requires Ramesh’s Ready and direction; native unblock, plan gates and Project Status are separate questions.**
 Scope and destination: [#2835](https://github.com/basefoundry/base/issues/2835), [D1](https://github.com/basefoundry/base/issues/2835#issuecomment-7758870295); local identities: [accepted Step 8 map](https://github.com/basefoundry/base/issues/2665#repository-rollout-issues).
@@ -8,7 +8,7 @@ Scope and destination: [#2835](https://github.com/basefoundry/base/issues/2835),
 ## Package coverage
 
 The [§5 crosswalk](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) supplies these 17 packages: 27 Base issues and nine local adoption issues. References to another package are not duplicate ownership.
-Excluded later work: #2781–#2785; prerequisite references (#2671, #2581/#2602/#2577) and PR #2710 are not package rows. Package 8’s adoption part belongs to package 12.
+Excluded later work: #2781–#2785; prerequisite references (#2671, #2581/#2602/#2577) and PR #2710 are not package rows. Package 8’s adoption part belongs to package 12: [§5, package 8](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) sends other repositories to Stage 4; [§4.4](IMPLEMENTATION-PLAN.md#44-base-115--stage-4-repository-adoption) puts their Project-field migration in each adoption train.
 
 | Package | Plan target | Owning row issues / gap |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Excluded later work: #2781–#2785; prerequisite references (#2671, #2581/#2602/
 
 ## Row issues: live state, native blockers, plan gates and authorization
 
-All Project identifiers below belong to `basefoundry`; every returned Project item is shown. Gate IDs refer to the next section; `?` means applicability: **Ramesh decides**. A gate that limits execution/pinning does not bar its preparatory implementation.
+All Project identifiers below belong to `basefoundry`; every returned Project item is shown. Gate IDs refer to the next section; `?` means applicability: **Ramesh decides**. Only G7 has an explicit pre-pin development/local-run allowance for #2677–#2679 ([§4.3](IMPLEMENTATION-PLAN.md#43-base-114--stage-3-pinned-checks-and-read-only-review), [§5](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk)).
 
 | Base issue | State / close evidence | Owning milestone | Project Status | Open native blockers | Plan gates |
 | --- | --- | --- | --- | --- | --- |
@@ -41,23 +41,23 @@ All Project identifiers below belong to `basefoundry`; every returned Project it
 | [#2572](https://github.com/basefoundry/base/issues/2572) | Open | base:v1.13.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2680](https://github.com/basefoundry/base/issues/2680), [#2669](https://github.com/basefoundry/base/issues/2669), [#2573](https://github.com/basefoundry/base/issues/2573), [#2570](https://github.com/basefoundry/base/issues/2570) | G5; G6 for release/pin |
 | [#2573](https://github.com/basefoundry/base/issues/2573) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | [#2674](https://github.com/basefoundry/base/issues/2674), [#2583](https://github.com/basefoundry/base/issues/2583), [#2680](https://github.com/basefoundry/base/issues/2680), [#2669](https://github.com/basefoundry/base/issues/2669) | G1?, G2?, G5, G4 |
 | [#2576](https://github.com/basefoundry/base/issues/2576) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | [#2583](https://github.com/basefoundry/base/issues/2583), [#2680](https://github.com/basefoundry/base/issues/2680), [#2667](https://github.com/basefoundry/base/issues/2667) | G1?, G2?, G5, G4 |
-| [#2580](https://github.com/basefoundry/base/issues/2580) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2683](https://github.com/basefoundry/base/issues/2683), [#2680](https://github.com/basefoundry/base/issues/2680), [#2679](https://github.com/basefoundry/base/issues/2679), [#2678](https://github.com/basefoundry/base/issues/2678), [#2677](https://github.com/basefoundry/base/issues/2677), [#2675](https://github.com/basefoundry/base/issues/2675), [#2599](https://github.com/basefoundry/base/issues/2599), [#2572](https://github.com/basefoundry/base/issues/2572), [#2571](https://github.com/basefoundry/base/issues/2571), [#2570](https://github.com/basefoundry/base/issues/2570) | G5, G6, G7, G8 for runs |
-| [#2583](https://github.com/basefoundry/base/issues/2583) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | none | G1?, G2?, G5 |
+| [#2580](https://github.com/basefoundry/base/issues/2580) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2683](https://github.com/basefoundry/base/issues/2683), [#2680](https://github.com/basefoundry/base/issues/2680), [#2679](https://github.com/basefoundry/base/issues/2679), [#2678](https://github.com/basefoundry/base/issues/2678), [#2677](https://github.com/basefoundry/base/issues/2677), [#2599](https://github.com/basefoundry/base/issues/2599), [#2572](https://github.com/basefoundry/base/issues/2572), [#2571](https://github.com/basefoundry/base/issues/2571), [#2570](https://github.com/basefoundry/base/issues/2570) | G5, G6, G7, G8 for runs |
+| [#2583](https://github.com/basefoundry/base/issues/2583) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | none | G1?, G2?, G5? |
 | [#2599](https://github.com/basefoundry/base/issues/2599) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2680](https://github.com/basefoundry/base/issues/2680), [#2666](https://github.com/basefoundry/base/issues/2666), [#2573](https://github.com/basefoundry/base/issues/2573) | G5, G6, G7 |
-| [#2666](https://github.com/basefoundry/base/issues/2666) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | none | G1?, G2?, G5 |
-| [#2667](https://github.com/basefoundry/base/issues/2667) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2666](https://github.com/basefoundry/base/issues/2666) | G1, G2, G5 |
+| [#2666](https://github.com/basefoundry/base/issues/2666) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | none | G1?, G2?, G5? |
+| [#2667](https://github.com/basefoundry/base/issues/2667) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2666](https://github.com/basefoundry/base/issues/2666) | G1?, G2, G5 |
 | [#2668](https://github.com/basefoundry/base/issues/2668) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | [#1613](https://github.com/basefoundry/base/issues/1613) | G1, G2, G5 |
 | [#2669](https://github.com/basefoundry/base/issues/2669) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2666](https://github.com/basefoundry/base/issues/2666) | G1, G2, G5 |
 | [#2670](https://github.com/basefoundry/base/issues/2670) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2669](https://github.com/basefoundry/base/issues/2669) | G1, G2, G5 |
-| [#2672](https://github.com/basefoundry/base/issues/2672) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2671](https://github.com/basefoundry/base/issues/2671), [#2666](https://github.com/basefoundry/base/issues/2666) | G1, G2, G5, G3 |
+| [#2672](https://github.com/basefoundry/base/issues/2672) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2671](https://github.com/basefoundry/base/issues/2671), [#2666](https://github.com/basefoundry/base/issues/2666) | G1?, G2, G5, G3 |
 | [#2673](https://github.com/basefoundry/base/issues/2673) | Open | base:v1.13.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2672](https://github.com/basefoundry/base/issues/2672), [#2668](https://github.com/basefoundry/base/issues/2668), [#2667](https://github.com/basefoundry/base/issues/2667), [#2576](https://github.com/basefoundry/base/issues/2576), [#2573](https://github.com/basefoundry/base/issues/2573) | G5; G6 for release/pin |
-| [#2674](https://github.com/basefoundry/base/issues/2674) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | none | G1, G2, G5 |
-| [#2676](https://github.com/basefoundry/base/issues/2676) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2675](https://github.com/basefoundry/base/issues/2675) | G5, G6, G7 |
+| [#2674](https://github.com/basefoundry/base/issues/2674) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | none | G1?, G2?, G5? |
+| [#2676](https://github.com/basefoundry/base/issues/2676) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | none | G5, G6, G7 |
 | [#2677](https://github.com/basefoundry/base/issues/2677) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2676](https://github.com/basefoundry/base/issues/2676) | G5, G6, G7, G8 for runs |
 | [#2678](https://github.com/basefoundry/base/issues/2678) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2676](https://github.com/basefoundry/base/issues/2676) | G5, G6, G7, G8 for runs |
-| [#2679](https://github.com/basefoundry/base/issues/2679) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2676](https://github.com/basefoundry/base/issues/2676), [#2675](https://github.com/basefoundry/base/issues/2675), [#2669](https://github.com/basefoundry/base/issues/2669), [#2666](https://github.com/basefoundry/base/issues/2666) | G5, G6, G7, G8 for runs |
+| [#2679](https://github.com/basefoundry/base/issues/2679) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2676](https://github.com/basefoundry/base/issues/2676), [#2669](https://github.com/basefoundry/base/issues/2669), [#2666](https://github.com/basefoundry/base/issues/2666) | G5, G6, G7, G8 for runs |
 | [#2680](https://github.com/basefoundry/base/issues/2680) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Triage | [#2666](https://github.com/basefoundry/base/issues/2666) | G1, G2, G5 |
-| [#2681](https://github.com/basefoundry/base/issues/2681) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2666](https://github.com/basefoundry/base/issues/2666) | G1, G2, G5 |
+| [#2681](https://github.com/basefoundry/base/issues/2681) | Open | base:v1.12.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2666](https://github.com/basefoundry/base/issues/2666) | G1?, G2, G5 |
 | [#2682](https://github.com/basefoundry/base/issues/2682) | Open | base:v1.13.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2674](https://github.com/basefoundry/base/issues/2674), [#2673](https://github.com/basefoundry/base/issues/2673) | G5; G6 for release/pin |
 | [#2683](https://github.com/basefoundry/base/issues/2683) | Open | base:v1.14.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2682](https://github.com/basefoundry/base/issues/2682) | G5, G6, G7 |
 | [#2684](https://github.com/basefoundry/base/issues/2684) | Open | base:v1.15.0 | [P10](https://github.com/orgs/basefoundry/projects/10):Backlog | [#2683](https://github.com/basefoundry/base/issues/2683), [#2682](https://github.com/basefoundry/base/issues/2682), [#2681](https://github.com/basefoundry/base/issues/2681), [#2680](https://github.com/basefoundry/base/issues/2680), [#2674](https://github.com/basefoundry/base/issues/2674), [#2672](https://github.com/basefoundry/base/issues/2672), [#2669](https://github.com/basefoundry/base/issues/2669), [#2668](https://github.com/basefoundry/base/issues/2668), [#2667](https://github.com/basefoundry/base/issues/2667), [#2583](https://github.com/basefoundry/base/issues/2583), [#2573](https://github.com/basefoundry/base/issues/2573) | G9 |
@@ -81,34 +81,33 @@ All nine local adoption issues are **Open**, have **no open native blocker**, an
 ## Plan gates and start readiness
 
 **Start candidates — not approved: none established within this read.**
-**Natively unblocked, gated:** [#2666](https://github.com/basefoundry/base/issues/2666) (P10:Triage), [#2583](https://github.com/basefoundry/base/issues/2583) (P10:Triage), [#2674](https://github.com/basefoundry/base/issues/2674) (P10:Backlog), plus the nine local rows (all Backlog). Their unsatisfied/unclear gates appear above and below. Closed #2704 is in neither list.
+**Natively unblocked, gated:** [#2666](https://github.com/basefoundry/base/issues/2666) (P10:Triage; G1?, G2?, G5?), [#2583](https://github.com/basefoundry/base/issues/2583) (P10:Triage; G1?, G2?, G5?), [#2674](https://github.com/basefoundry/base/issues/2674) (P10:Backlog; G1?, G2?, G5?), [#2676](https://github.com/basefoundry/base/issues/2676) (P10:Backlog; G5, G6, G7), plus the nine local rows (all Backlog; G9). Their unsatisfied/unclear gates appear above and below. Closed #2704 is in neither list.
 
 | Gate | Plan citation / restricted work | Status at read time |
 | --- | --- | --- |
-| G1 | [§3 Step 10](IMPLEMENTATION-PLAN.md#step-10-release-base-111): Stage 1 tooling waits for shipped 1.11 and maintainer direction | **Unmet:** no 1.11 release/tag; latest published release/tag [v1.10.5](https://github.com/basefoundry/base/releases/tag/v1.10.5). Whether manual/document preparation (#2666/#2583/#2573/#2576) is tooling: Ramesh decides. |
-| G2 | [§4.1 items 1–2](IMPLEMENTATION-PLAN.md#41-base-112--stage-1-manual-loops): package 26 first tooling; #2666 first document train, before dependent contracts | **Unmet:** App issue unassigned; #2666 open. #2666 is not its own completion prerequisite; applying the tooling order to manual/document preparation: Ramesh decides. |
+| G1 | [§3 Step 10](IMPLEMENTATION-PLAN.md#step-10-release-base-111): Stage 1 tooling waits for shipped 1.11 and maintainer direction | **Unmet:** no 1.11 release/tag; latest published release/tag [v1.10.5](https://github.com/basefoundry/base/releases/tag/v1.10.5). Whether manual/document/setting work (#2666/#2583/#2573/#2576/#2667/#2672/#2674/#2681) is tooling: Ramesh decides. |
+| G2 | [§4.1 items 1–2](IMPLEMENTATION-PLAN.md#41-base-112--stage-1-manual-loops): package 26 first tooling; #2666 first document train, before dependent contracts | **Unmet:** App issue unassigned; #2666 open. #2666 is not its own completion prerequisite; applying the tooling order to manual/document preparation or #2674’s setting change: Ramesh decides. |
 | G3 | §4.1 item 3: #2671 before #2672’s Status-order slice | **Unmet:** #2671 open; completed #2704 cutover is retained, not rerun. |
 | G4 | §4.1 items 6–7: #2583 baseline before either pilot; #2674 before PR pilot #2573 | **Unmet:** both prerequisites open. |
-| G5 | [§4.1 item 9](IMPLEMENTATION-PLAN.md#41-base-112--stage-1-manual-loops), [§4.2](IMPLEMENTATION-PLAN.md#42-base-113--stage-2-deterministic-checks), [§4.3](IMPLEMENTATION-PLAN.md#43-base-114--stage-3-pinned-checks-and-read-only-review): declare essential Stage 1–3 samples before those stages | **Not declared** in the sources read. If preparatory #2666/#2583 work may precede the Stage 1 declaration, applicability: Ramesh decides. This map supplies no selection. |
-| G6 | [§2 released-artifact rule](IMPLEMENTATION-PLAN.md#2-release-sequence), §4.2: ship #2682 in 1.13 before #2683 pins its checker | **Unmet for pinning:** #2682 open; no 1.13 release/tag. Building Stage 2 checks does not itself require the artifact they will produce. |
+| G5 | [§4.1 item 9](IMPLEMENTATION-PLAN.md#41-base-112--stage-1-manual-loops), [§4.2](IMPLEMENTATION-PLAN.md#42-base-113--stage-2-deterministic-checks), [§4.3](IMPLEMENTATION-PLAN.md#43-base-114--stage-3-pinned-checks-and-read-only-review): declare essential Stage 1–3 samples; §§4.2–4.3 require declaration before their stages | **Not declared** in the sources read. Whether #2666/#2583/#2674 work may precede the Stage 1 declaration, applicability: Ramesh decides. This map supplies no selection. |
+| G6 | [§2 released-artifact rule](IMPLEMENTATION-PLAN.md#2-release-sequence), §4.2: ship #2682 in 1.13 before #2683 pins its checker | **Unmet for pinning:** #2682 open; no 1.13 release/tag. §4.2 orders Stage 2 implementation before #2682 ships; applicability to preparatory Stage 3 work: Ramesh decides. |
 | G7 | §4.3: #2683 pins released 1.13 tag/SHA/BOM before hosted CI uses it | **Unmet for hosted CI:** #2683 open. #2677–#2679 may be developed/run locally and in dry runs before the pin; #2676 maps paths. |
-| G8 | §4.3: per-kind checks and read-only reviewer run only after package 21 threat review, permissions, disclosure and no-execution tests pass | **Unmet for runs:** #2599 open; no passing security evidence recorded in the read sources. The pin exception does not waive this security gate. |
+| G8 | §4.3: per-kind checks and read-only reviewer run only after package 21 threat review, permissions, disclosure and no-execution tests pass | **Unmet for runs:** #2599 open; no passing security evidence recorded in the read sources. Whether implementation may precede package 21’s threat review: Ramesh decides. The pin exception does not waive this security gate. |
 | G9 | [§4.4](IMPLEMENTATION-PLAN.md#44-base-115--stage-4-repository-adoption), §2: released 1.14 checker, Base #2684 first, then .github #2685 and nine local trains | **Unmet:** no 1.14 release/tag; #2683/#2684/#2685 open. Local releases stay separate; native-unblocked local rows cannot start adoption. |
 
 Samples: **Stage 1 not declared; Stage 2 not declared; Stage 3 not declared** in plan, #2665 and the baseline/pilot/checker/security issue records read. Historical “may name #2666” wording is not a declaration.
-**Stage 4 selected sample set:** the eleven repository adoption trains (package 12: Base, .github and nine local rows), as [§4.4](IMPLEMENTATION-PLAN.md#44-base-115--stage-4-repository-adoption) prescribes; local milestones remain unassigned. Historical title/D7 cleanup is not an adoption sample or release gate.
+**Stage 4: not declared.** [§4.4](IMPLEMENTATION-PLAN.md#44-base-115--stage-4-repository-adoption) prescribes essential repository-local adoption/profile/configure/upgrade issues as the local-sample category. The nine local adoption rows fall in that category; their local milestones remain unassigned. Historical title/D7 cleanup is not an adoption sample or release gate.
 
 ## Native graph and cross-release gates
 
-Read both `blockedBy` and `blocking` for all 36 row issues, with complete pagination, and deduplicate directed blocker → blocked edges. Result: **70 nodes, 113 edges; 34 boundary endpoints**. There are 66 row-to-row edges and 47 boundary edges: seven from open boundary blockers into rows; **40 other boundary edges counted**.
+Read both `blockedBy` and `blocking` for all 36 row issues, with complete pagination, and deduplicate directed blocker → blocked edges. Result: **70 nodes, 113 edges; 34 boundary endpoints**. There are 66 row-to-row edges and 47 boundary edges: four from open boundary blockers into rows; **43 other boundary edges counted**.
 **Cycles: none within this graph.** Boundary endpoints are not expanded; cycles through two or more consecutive boundary issues are outside the check.
-**Open-edge classes:** 91 ordered Base-release edges (65 cross-release, 26 same-release); **18 not comparable: another repository’s release system**; unassigned Base milestone: 0; unmapped Base milestone: 0. Local unassigned milestones remain separate systems, not “no inversion”.
-**Inversions: none within the 91 comparable open edges**, ordered v1.11.0 < … < v1.17.0 < Future. The remaining four edges have a closed endpoint and are excluded from release comparison.
+**Open-edge classes:** 88 ordered Base-release edges (62 cross-release, 26 same-release); **18 not comparable: another repository’s release system**; unassigned Base milestone: 0; unmapped Base milestone: 0. Local unassigned milestones remain separate systems, not “no inversion”.
+**Inversions: none within the 88 comparable open edges**, ordered v1.11.0 < … < v1.17.0 < Future. The remaining seven edges have a closed endpoint and are excluded from release comparison.
 
 | Open Base cross-release edge class | Count | Blocker → blocked (Base issue numbers) |
 | --- | ---: | --- |
 | v1.11.0 → v1.12.0 | 1 | #2671 → #2672 |
-| v1.11.0 → v1.14.0 | 3 | #2675 → #2580; #2675 → #2676; #2675 → #2679 |
 | v1.12.0 → v1.13.0 | 16 | #2570,#2573,#2669,#2680 → #2572; #2573,#2576,#2583,#2667,#2668,#2842 → #2571; #2573,#2576,#2667,#2668,#2672 → #2673; #2674 → #2682 |
 | v1.12.0 → v1.14.0 | 8 | #2570,#2680 → #2580; #2573,#2666,#2680 → #2599; #2666,#2669 → #2679; #2666 → #2839 |
 | v1.12.0 → v1.15.0 | 19 | #2573,#2583,#2667,#2668,#2669,#2672,#2674,#2680,#2681 → #2684; #2583,#2667,#2669,#2672,#2674,#2680 → #2685; #2667,#2669 → #2689; #2667,#2669 → #2690 |
@@ -125,7 +124,7 @@ Read both `blockedBy` and `blocking` for all 36 row issues, with complete pagina
 
 ### Boundary endpoints and anomalies
 
-**Open boundary blockers, named:** #2570 PR preflight (base:v1.12.0) → #2572/#2580; #2671 community/Triage guidance (base:v1.11.0) → #2672; #2675 canonical-document inventory (base:v1.11.0) → #2676/#2679/#2580; #2842 shared fingerprint capability (base:v1.12.0) → #2571. All four are Open.
+**Open boundary blockers, named:** #2570 PR preflight (base:v1.12.0) → #2572/#2580; #2671 community/Triage guidance (base:v1.11.0) → #2672; #2842 shared fingerprint capability (base:v1.12.0) → #2571. All three are Open. #2675 canonical-document inventory (base:v1.11.0) closed Completed at 2026-12-23T01:46:02Z; its three outgoing edges remain in the graph but are no longer open blockers.
 
 | Base boundary endpoint | State | Owning milestone |
 | --- | --- | --- |
@@ -134,7 +133,7 @@ Read both `blockedBy` and `blocking` for all 36 row issues, with complete pagina
 | [#2581](https://github.com/basefoundry/base/issues/2581) | Open | base:Future |
 | [#2584](https://github.com/basefoundry/base/issues/2584) | Open | base:Future |
 | [#2671](https://github.com/basefoundry/base/issues/2671) | Open | base:v1.11.0 |
-| [#2675](https://github.com/basefoundry/base/issues/2675) | Open | base:v1.11.0 |
+| [#2675](https://github.com/basefoundry/base/issues/2675) | Closed | base:v1.11.0 |
 | [#2688](https://github.com/basefoundry/base/issues/2688) | Open | base:v1.17.0 |
 | [#2689](https://github.com/basefoundry/base/issues/2689) | Open | base:v1.15.0 |
 | [#2690](https://github.com/basefoundry/base/issues/2690) | Open | base:v1.15.0 |
@@ -170,6 +169,6 @@ Each following pair supplies two **Open boundary endpoints**, each with an **una
 - Open Base issues outside mapped packages, v1.13.0: [#2852](https://github.com/basefoundry/base/issues/2852).
 - Open Base issues outside mapped packages, v1.14.0: [#2839](https://github.com/basefoundry/base/issues/2839).
 - Open Base issues outside mapped packages, v1.15.0: [#2689](https://github.com/basefoundry/base/issues/2689), [#2690](https://github.com/basefoundry/base/issues/2690).
-- Undeclared Stage 1–3 samples, unsatisfied/unclear gates, 18 not-comparable edges and three anomaly edges are recorded above. No cycle or inversion was found within the stated boundary.
+- Undeclared Stage 1–4 samples, unsatisfied/unclear gates, 18 not-comparable edges and three anomaly edges are recorded above. No cycle or inversion was found within the stated boundary.
 
 Read procedure: serialized exact-issue GraphQL queries for metadata, all Project items/Status and both native directions (`first:100`, following every `pageInfo.endCursor` until `hasNextPage:false`); boundary metadata comes from those endpoints, without relationship expansion. REST `--paginate --slurp` reads Base open issues, releases, tags, #2665 comments and #2573/#2576/#2583/#2666/#2682/#2683/#2599/#2580 comments. The S1 PR records the exact commands. No regeneration command or ongoing updater is introduced.
