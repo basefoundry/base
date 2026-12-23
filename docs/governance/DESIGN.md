@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.14 · 22 December 2026 · Owner: maintainer.
+Version 1.15 · 23 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -575,7 +575,7 @@ Existing language-specific and architectural rules remain in their canonical sta
 | **Start date** | Issue field | Optional date; `basectl gh issue start` fills it only when empty, before PR work. One-time historical conventions below. | No. |
 | **Target date** | Issue field | Date for a real commitment only. | No. |
 | **Status** | Project field | Work lifecycle and ownership defined in §5. | Per §5. |
-| **Area** | Project field | Product/ownership surface; redesigned in package 22. Shared defaults are in `cli/python/base_github_projects/project_model.py`; repository-specific additions and issue defaults are in `.github/base-project.yml`. | At Ready. |
+| **Area** | Project field | Responsibility classification defined in [§10.3](#103-areas-labels-and-views). Shared defaults are in `cli/python/base_github_projects/project_model.py`; repository-specific additions and issue defaults are in `.github/base-project.yml`. | At Ready. |
 | **Initiative** | Project field | A multi-milestone effort with a durable initiative document. | No. |
 | **Milestone** | Native issue milestone | Repository-local release or planning window. | No. |
 | **Issue Type** | Native issue Type: Task, Bug, Feature | Classifies work; it is not a category label. | At Ready. |
@@ -605,6 +605,78 @@ Status-order work remains separate from issue-field migration.
 
 <a id="103-areas-labels-and-views--decided"></a>
 ### 10.3 Areas, labels, and views
+
+An **Area** is a cohesive, relatively enduring logical responsibility within the
+product or engineering system. This definition governs the Project Area field
+and the responsibility boundary it represents. Unlike an Initiative (§10.2),
+which groups work toward an objective across milestones, an Area identifies a
+lasting responsibility. It connects issue classification, architectural
+decomposition, design-document ownership (§12), agent context selection and
+impact analysis/review. Before changing work within an Area, read its active
+decisions and current design (§11.4); the Area thus guides context selection.
+Informal or documentation uses of “area” (§§4.2, 7.1 and 12.2) remain descriptive;
+they need not name a configured option or create a new classification field.
+A primary Area never limits impact analysis to that Area.
+
+**Qualification.** An Area must meet all five criteria:
+
+- **Coherence:** its constituent responsibilities serve a recognizable common
+  purpose.
+- **Distinctness:** its primary responsibility does not substantially overlap
+  another Area's primary responsibility.
+- **Appropriate granularity:** do not elevate a subordinate concern into a peer
+  Area when an existing Area adequately covers it. Split only when independently
+  coherent boundaries materially improve understanding, change management or
+  governance.
+- **Clear boundaries:** state scope and exclusions in the current
+  [architecture boundary record](../architecture.md#area-path-map) or its
+  approved successor, following §12.6's Purpose/Boundaries content. O7's proposed
+  document home need not exist; this rule changes neither the template nor
+  #2676's path-map ownership.
+- **Explicit relationships:** identify dependencies and interactions with other
+  Areas.
+
+Conceptual independence does not require operational independence: logical
+parts can depend on each other. Legitimate interaction differs from overlapping
+primary ownership. Connectivity alone does not establish cross-cutting scope;
+a narrow provider may have many consumers. Horizontal responsibilities can
+span several Areas: Security & Trust can qualify when its primary responsibility
+is distinct from neighbouring Areas, even though its requirements and
+interactions reach them. Vertical/horizontal characteristics are a spectrum,
+not an axis, score or additional metadata.
+
+**Vocabulary-change dispositions.** For later proposals, use the qualification
+criteria to justify each affected existing option and proposed target, without
+requiring dispositions for the unaffected catalog:
+
+| Disposition | Required justification and handling |
+| --- | --- |
+| **Keep** | The existing name and purpose still represent a qualified, coherent responsibility. |
+| **Clarify** | Improve wording or exclusions without changing meaning; show that previously classified work still fits. A description clarification alone needs no new option. |
+| **Add** | An enduring responsibility meets all five criteria and is not adequately covered by existing Areas. A new command, language, directory, tool or initiative alone is insufficient. |
+| **Rename/replace** | Use a clearer name when the current name is misleading or ambiguous. A substantial boundary or meaning change is a replacement, not a clarification. Apply add-and-retire, never an in-place rename or semantic repurposing; explicitly map open items and preserve closed history under the approved migration contract and the safeguards below. |
+| **Merge or split** | Merge when distinctness is no longer justified; split only when independently coherent boundaries materially improve understanding, change management or governance. Represent the change using keep/add and retire dispositions with explicit remapping, never silent repurposing. |
+| **Retire** | The responsibility no longer exists as a distinct Area, is redundant or is adequately absorbed elsewhere. Approve and apply open-item mappings before retirement; preserve historical classifications and retain the old option by default. Exceptional physical deletion requires explicit authorization and the export/backup/rollback safeguards below. |
+
+Every later proposal to add, split, merge, replace or retire an Area explains
+purpose, scope/exclusions, why existing Areas are insufficient where applicable,
+overlap/subordination, dependencies or cross-cutting effects, and relevant
+mapping, documentation and migration implications. Independent reviewers
+evaluate that justification against these criteria. Normally, maintainer
+Ready on an independently reviewed issue contract containing the justification
+accepts the proposal (§6.4). If the contract explicitly defers concrete choices,
+those choices require the prior-approval checkpoint defined in that issue's own
+contract and recorded on the issue before implementation. Neither path replaces
+maintainer Ready, independent PR review and maintainer merge, or operational
+authorization gates; no new approval mechanism is introduced.
+
+These prospective rules apply to proposals outside #2832. They do not requalify
+the current vocabulary, alter classifications or add gates to #2832's proposal
+approval, renewed approvals or S2. Its
+[effective vocabulary and boundaries](../architecture.md#effective-vocabulary-and-boundaries),
+[historical options and replacement rules](../architecture.md#historical-options-and-replacement)
+and accepted S2 option ordering remain unchanged, as do shared purposes and
+[definition propagation](../repo-baseline.md#area-definitions-and-propagation).
 
 Keep the existing shared/repository field catalogs until a reviewed migration;
 do not duplicate them in new area/initiative files. The profile names current
@@ -1274,6 +1346,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.15, 23 December 2026 | [#2857 S1](https://github.com/basefoundry/base/issues/2857) defines Area qualification and vocabulary-change dispositions in §10.3, with §10.2 pointing to that single definition. The rule is prospective outside #2832; current vocabulary, migration safeguards and approval gates remain unchanged. |
 | 1.14, 22 December 2026 | [#2860 S1 PR](https://github.com/basefoundry/base/pull/2879) implements the [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108): Base freezes duplicate summaries, keeps live navigation/decisions/prompts and the exporter, removes routine context/version-sync duties, and preserves canonical/direct-change checks. #2875/#2688 retain later compatibility-reviewed retirement and cleanup. |
 | 1.13, 17 December 2026 | #2803 S3 consolidates the accepted AR1-D1–D17 documentation baseline, approved homes, role/ownership/lifecycle/D5 and risk-authority rules. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 1.12, 17 December 2026 | S2 #2845, final head `9d35d996b16f37e013c72861701449547b8c544b`, merged as `cfdd744c1133a4ad02a3acf89d2cc4b9aefb70d4`; bounded DR-8/11/12/26/29 wording and F1/N1 qualifications. |

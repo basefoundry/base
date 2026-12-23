@@ -109,8 +109,9 @@ contract; live Project definitions and assignments remain unchanged until the
 separately authorized S2. #2676 extends this subsection; #2834 owns later
 documentation reorganization. This does not settle broader O6/O7 document homes.
 
-An Area classifies the responsibility a change serves. A command's language,
-namespace, tests or topical documentation do not determine its Area. Record
+Use the [canonical Area definition and qualification rule](governance/DESIGN.md#103-areas-labels-and-views)
+to classify the responsibility a change serves. A command's language, namespace,
+tests or topical documentation do not determine its Area. Record
 secondary impacts separately; this map is a primary responsibility anchor, not
 proof that a change affects only one Area. Mixed singleton files retain their
 primary anchor, with other responsibilities assessed for the actual change.
