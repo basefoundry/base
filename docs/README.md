@@ -77,14 +77,13 @@ reference. The filename should answer "what is this about?"
 
 ## Core Documents
 
-- [Documentation Inventory](documentation-inventory.md) records the **20 December 2026**
-  capture, reverified **21 December 2026**, with bounded corrections on
-  **22 December 2026**. It covers 11 public repositories plus opaque restricted
-  coverage. Sources, class triggers, producer evidence and dated Project
-  comparisons retain their declared pins; the post-capture Area-source advance
-  on main is recorded explicitly. Independent review, Ramesh’s intent review
-  and after-merge acceptance remain pending. The inventory establishes neither
-  new policy nor live synchronization.
+- [Documentation Inventory](documentation-inventory.md) retains the **20/21 December 2026**
+  cross-surface capture, refreshed on **23 December 2026** for Base’s source tree
+  and all 11 public repository heads. It contains 865 public records plus opaque
+  restricted coverage. Project/restricted comparisons keep their original dates
+  and access limits; this is dated evidence, not live synchronization or semantic
+  certification. #2675’s inventory is accepted; #2834’s reorganization map awaits
+  independent PR review and Ramesh’s merge approval.
 - [Why Base](why-base.md) is the concise evaluator page for why Base exists,
   what it gives a multi-repo workspace, and how it compares with adjacent
   developer-environment tools.
