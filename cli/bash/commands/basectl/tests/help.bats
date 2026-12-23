@@ -341,25 +341,36 @@ PY
     [[ "$output" == *"ERROR: Option '--keep-temp' is not supported by basectl. Use command-specific options shown by 'basectl <command> --help'."* ]]
 }
 
-@test "AI command context includes current clone and update surfaces" {
-    local commands_file="$BASE_REPO_ROOT/.ai-context/COMMANDS.md"
-    local commands_text
+@test "canonical docs include current clone, update, and trust surfaces" {
+    local reference="$BASE_REPO_ROOT/docs/command-reference.md"
+    local cli_readme="$BASE_REPO_ROOT/cli/bash/commands/basectl/README.md"
+    local workspace_doc="$BASE_REPO_ROOT/docs/workspace-manifest.md"
+    local trust_doc="$BASE_REPO_ROOT/docs/manifest-command-trust.md"
+    local reference_text workspace_text trust_text cli_text
 
-    commands_text="$(tr '\n' ' ' <"$commands_file" | tr -s ' ')"
+    reference_text="$(tr '\n' ' ' <"$reference" | tr -s ' ')"
+    workspace_text="$(tr '\n' ' ' <"$workspace_doc" | tr -s ' ')"
+    trust_text="$(tr '\n' ' ' <"$trust_doc" | tr -s ' ')"
+    cli_text="$(tr '\n' ' ' <"$cli_readme" | tr -s ' ')"
 
-    grep -Fqx -- "- \`basectl workspace <status|check|doctor|onboarding|agent-brief|clone|pull|update|init|configure|setup|test>\` -" "$commands_file"
-    grep -Fqx -- "  - \`workspace clone\` mutates repository checkouts only when invoked directly;" "$commands_file"
-    grep -Fqx -- "- \`basectl repo <init|clone|check|configure|agent-guidance|installer-template>\` -" "$commands_file"
-    [ "$(grep -Fc -- "- \`basectl update [project]\`" "$commands_file")" -eq 1 ]
-    grep -Fqx -- "- \`basectl update [project]\` - update Base by default, or the named consumer" "$commands_file"
-    [[ "$commands_text" == *'Stable Base source checkouts can use `--release <tag>`.'* ]]
-    grep -Fqx -- "- \`basectl docs\` - open the Base documentation home page on GitHub." "$commands_file"
-    [[ "$commands_text" == *'- `basectl trust status [project]` - read-only inspection of local trust.'* ]]
-    [[ "$commands_text" == *'compact, blocked-first summary of discovered command-bearing projects'* ]]
-    [[ "$commands_text" == *'Workspace selection uses `--workspace`, then `workspace.root`, then the parent of `BASE_HOME`.'* ]]
-    [[ "$commands_text" == *'- `basectl trust <allow|revoke> <project>` - `allow` records local approval for the current manifest command contract on this machine; `revoke` removes local approval'* ]]
-    [[ "$commands_text" == *'covering every approved contract revision while preserving other checkouts.'* ]]
-    [[ "$commands_text" == *'`--workspace` resolves the project using the same default.'* ]]
+    grep -Fq -- '| `basectl workspace clone` |' "$reference"
+    grep -Fq -- '| `basectl repo clone ' "$reference"
+    grep -Fq -- 'by delegating to `basectl repo clone`.' "$cli_readme"
+    [[ "$workspace_text" == *'as an explicit clone plan. It clones missing required GitHub repositories by default'* ]]
+    [[ "$workspace_text" == *'It does not clone repositories, run setup, create virtual'* ]]
+    [ "$(grep -Fc -- '| `basectl update [project]` |' "$reference")" -eq 1 ]
+    [[ "$cli_text" == *'`basectl update [project]` updates Base by default or the named project'* ]]
+    grep -Fq -- '--release <tag>' "$reference"
+    grep -Fq -- '| `basectl docs` |' "$reference"
+    [[ "$reference_text" == *'`basectl trust status [project]` | Read-only inspection'* ]]
+    [[ "$reference_text" == *'compact blocked-first summary for discovered command-bearing projects'* ]]
+    [[ "$reference_text" == *'By default this scans `workspace.root`'* ]]
+    [[ "$reference_text" == *'directory of `BASE_HOME`, which matches the source-checkout sibling-repo layout.'* ]]
+    grep -Fq -- '| `basectl trust allow <project>` | Record local approval' "$reference"
+    grep -Fq -- '| `basectl trust revoke <project>` | Remove local manifest command approval' "$reference"
+    [[ "$trust_text" == *'including earlier manifest and declared test-requirements revisions'* ]]
+    [[ "$trust_text" == *'Same-named projects in other checkouts retain their approvals.'* ]]
+    [[ "$reference_text" == *'Use `--workspace <path>` to inspect a different workspace root'* ]]
 }
 
 @test "public command inventories include demo, run, and release" {

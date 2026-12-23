@@ -3,14 +3,15 @@
 Transferred under #2803 AR1-D8/D10 from the complete Appendix C at
 `cfdd744c1133a4ad02a3acf89d2cc4b9aefb70d4`, DESIGN SHA-256
 `1d42143702bdb2acd45960e2972610a4e202aab15f5458b6df82ab7dd5b8755a`.
-The original provenance and complete prompt follow unchanged. This is the sole
+The provenance and complete prompt were transferred unchanged; #2860 later
+narrows only the active context audit targets. This is the sole
 repository-owned prompt; #2680 later adopts/versions it with compatibility if moved.
 Numbered § references in the transferred material refer to DESIGN.
 This transfer executes no audit and activates no tooling.
 
 ## Appendix C. Issue-history drift audit prompt
 
-Carried from Memo v12 §21, unchanged, so it isn't lost. It finds durable decisions recorded in closed issues and merged PRs that never reached the docs. Run it after the docs-vs-code audit settles, with Codex and Claude Code independently, and compare: findings both report are high confidence. Confirmed findings become documentation issues and, when durable decisions are involved, decision records (§11.5). Keep it as a repo-owned read-only audit prompt. It may inform the drift-check work described in §12.10 after the documentation inventory is complete.
+Carried from Memo v12 §21 without loss; the context-target qualification below follows #2860. It finds durable decisions recorded in closed issues and merged PRs that never reached the docs. Run it after the docs-vs-code audit settles, with Codex and Claude Code independently, and compare: findings both report are high confidence. Confirmed findings become documentation issues and, when durable decisions are involved, decision records (§11.5). Keep it as a repo-owned read-only audit prompt. It may inform the drift-check work described in §12.10 after the documentation inventory is complete.
 
 **Prompt (copy as-is):**
 
@@ -19,7 +20,7 @@ You are auditing the Base repository (basefoundry/base) for drift between GitHub
 
 GOAL
 
-Find durable decisions recorded in GitHub issues and pull requests that are missing from, or contradicted by, the current documentation. Documentation means: docs/ (design and user docs), README.md, CHANGELOG.md, AGENTS.md, CONTRIBUTING.md, and .ai-context/.
+Find durable decisions recorded in GitHub issues and pull requests that are missing from, or contradicted by, the current documentation. Documentation means: docs/ (design and user docs), README.md, CHANGELOG.md, AGENTS.md and CONTRIBUTING.md. Within .ai-context/, audit only the live DECISIONS register and live navigation portions. Frozen snapshots and historical prose are evidence, not current-authority contradiction or refresh targets. Preserve their links unchanged. Operational prompt behavior has its own focused checks; this scope qualification does not change other documentation targets.
 
 A "durable decision" is a choice about product scope, behavior, command semantics, flags, defaults, output formats, safety or trust rules, workflow conventions, naming, platform support, or architecture boundaries that should still guide future work. Bug fixes, refactors, typos, and one-off chores are NOT decisions unless their discussion established a rule (for example, "workspace commands must preflight all projects before executing").
 

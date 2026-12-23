@@ -1,5 +1,17 @@
 # AI Context Directory
 
+> **Legacy AI-context transition — 23 December 2026.** This directory index is **live navigation**; it points to frozen summaries and maintained decisions and prompts.
+> Snapshot source: `66d5fc532166f43250a233a1dcb59f6ce817877b`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+
+## Historical introduction and audience
+
+The following source prose is historical and retained verbatim. Its current-state
+claims describe the source capture, not current authority.
+
+<!-- historical-introduction:start -->
 This directory contains AI-facing project context for Base. It is meant to help
 assistants such as Claude, Codex, ChatGPT, and future AI tools orient quickly
 before product, architecture, maintenance, or workflow conversations.
@@ -14,34 +26,35 @@ Use this directory when an AI assistant needs to understand Base without
 re-reading the whole repository. The most important current use case is loading
 Base context into Claude before voice-based product and architecture
 conversations.
+<!-- historical-introduction:end -->
 
-## Files
+## Files and authority
 
-- `INDEX.md` - recommended read order and file map.
-- `PROJECT.md` - compact project summary and current identity.
-- `ARCHITECTURE.md` - architecture, boundaries, and runtime model.
-- `COMMANDS.md` - `basectl` command surface.
-- `WORKFLOWS.md` - issue, branch, PR, validation, release, and cleanup flow.
-- `DECISIONS.md` - durable product and architecture decisions.
-- `STATUS.md` - current version, active work, and recent changes.
-- `prompts/` - repo-owned prompts that `basectl prompt` can render for
-  AI-assisted Base workflows.
+- PROJECT.md, STATUS.md, ARCHITECTURE.md and COMMANDS.md are frozen snapshots.
+- [INDEX](INDEX.md) is a live read-order and canonical-source map.
+- [WORKFLOWS](WORKFLOWS.md) contains live canonical pointers and a marked frozen
+  workflow summary.
+- [DECISIONS](DECISIONS.md) stays maintained until its accepted migration in #2666.
+- [Product self-review](prompts/product-self-review.md) is a live operational
+  prompt rendered by `basectl prompt`.
 
-## Maintenance
+Use [current documentation](../docs/README.md), [VERSION](../VERSION),
+[agent instructions](../AGENTS.md), [contribution guidance](../CONTRIBUTING.md)
+and live GitHub records for current behavior and work status. `basectl
+export-context` still bundles these files; a successful export does not make
+historical prose current.
 
-Update this directory when a change alters Base's product shape, architecture,
-command surface, workflows, manifest model, release status, or durable design
-decisions.
+## Maintenance and safety
 
-Usually no update is needed for typo-only edits, formatting-only edits,
-test-only changes with no product behavior impact, or internal refactors that
-do not change public behavior or architecture.
+Routine issues and PRs need no context update, separate context-impact
+assessment, checkbox or no-impact explanation. Maintain canonical documentation
+and the normal governance/validation evidence. Direct context changes retain
+the existing AI Context Impact path rule.
 
-## Safety
+Canonical sources win; frozen snapshots are not refreshed; correct live assets
+only. Existing links in frozen prose stay unchanged. Identify a specific
+historical-link validation blocker and propose the smallest scoped exception;
+do not repair/convert old links or exclude the directory from checks.
 
-Do not put secrets, API keys, tokens, private local paths, private customer
-details, or personal notes in this directory. Keep the content suitable for the
-public Base repository.
-
-Canonical docs remain the source of truth. If this directory disagrees with the
-repo docs or code, update this directory.
+Do not put secrets, API keys, tokens, private local paths, customer information
+or personal notes here. Keep every asset suitable for the public repository.

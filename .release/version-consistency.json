@@ -14,16 +14,6 @@
       ]
     },
     {
-      "name": "project_context_release",
-      "path": ".ai-context/PROJECT.md",
-      "must_contain": ["Current release: `{version}`"]
-    },
-    {
-      "name": "status_context_release",
-      "path": ".ai-context/STATUS.md",
-      "must_contain": ["Base `{version}` is the current release."]
-    },
-    {
       "name": "changelog_release",
       "path": "CHANGELOG.md",
       "must_contain": ["## [{version}]"]

@@ -1,5 +1,13 @@
 # Base Architecture Context
 
+> **Legacy AI-context transition — 23 December 2026.** This file is a **frozen historical snapshot**, not current product or workflow authority.
+> Snapshot source: `66d5fc532166f43250a233a1dcb59f6ce817877b`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: [architecture.md](../docs/architecture.md), [execution-model.md](../docs/execution-model.md), [runtime-environment.md](../docs/runtime-environment.md), [tool-boundaries.md](../docs/tool-boundaries.md).
+
+<!-- frozen-summary:start -->
 ## Product Boundaries
 
 Base is strongest when it stays focused on a local operating contract for:
@@ -164,3 +172,4 @@ Adapters should detect relevance, check health, invoke the underlying tool
 without hiding it, report failures in Base-native diagnostics, and avoid taking
 over the tool's full configuration model. An adapter is not shipped until its
 contract is implemented, tested, and documented.
+<!-- frozen-summary:end -->

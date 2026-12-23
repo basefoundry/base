@@ -1556,7 +1556,9 @@ These surfaces also provide today's handoff evidence: onboarding reports explain
 initial repo state, `workspace agent-brief` summarizes repository handoff
 signals and ordered next actions, check/doctor provide current readiness,
 history reports show recent local command outcomes, and `.ai-context` exports
-carry canonical orientation. The issue-oriented handoff bundle planned in
+carry dated historical summaries and live canonical navigation. Current authority
+remains in the canonical sources, not the frozen prose. The issue-oriented
+handoff bundle planned in
 [#1562](https://github.com/basefoundry/base/issues/1562) remains separate; it
 may compose issue, branch, history, diagnostics, and context evidence, but is
 not a shipped command or stable schema.

@@ -188,9 +188,19 @@ controller/test-bed/independent-adopter claims.
 `basectl export-context [project]` bundles tracked `.ai-context/` as Markdown/ZIP,
 supports `--project`, `--workspace`, `--format`, `--output`, `--print` and
 `--list-files`, and defaults to the cache root. Today `--output` may be inside
-the project; it does not invoke an AI CLI. DESIGN §12.9 defines replacement
-constraints, not current behavior. Preserve the bundle until released/proven
-replacement and later cleanup. #2627's tracked-pack seeding is closed Not planned.
+the project; it does not invoke an AI CLI. Base's duplicate summaries are dated
+frozen snapshots; README/INDEX/WORKFLOWS retain live canonical navigation,
+DECISIONS stays maintained pending accepted migration, and operational prompts
+stay live. No routine issue/PR context refresh, separate assessment, checkbox,
+no-impact explanation or snapshot-version synchronization is required. Keep the
+direct context-path impact rule and canonical documentation duties. Existing
+historical links stay untouched; specific validation exceptions require evidence
+and review, never a directory-wide bypass. See DESIGN §12.9.
+
+#2686/#2687 generation and #2627 tracked-pack seeding are closed Not planned.
+Preserve the current bundle through the governance rollout; #2875 owns later
+compatibility-reviewed retirement and #2688 cleanup after released/verified
+retirement and required migrations. These later gates do not delay v1.11 relief.
 
 `basectl release notes --version <version>` is read-only changelog extraction.
 Issue #2670, package 5, adds assembly separately from #2572 PR-entry validation

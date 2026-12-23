@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.12 · 17 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.13 · 22 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -76,7 +76,7 @@ Each governance stage is a release. There is no feature freeze or fixed calendar
 | **1.13.0** | Stage 2: deterministic checks | Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. |
 | **1.14.0** | Stage 3: drift checks and read-only review | Pin the checker from the released 1.13.0 artifact; run drift checks and the least-privilege read-only reviewer only after their security gates. Exit with reviewed evidence and rollback demonstrated. |
 | **1.15.0** | Stage 4: organization adoption | Adopt the released profile repository by repository, including Base-supported `banyanlabs`, organization templates in `basefoundry/.github`. Essential repository-local adoption samples stay in local milestones; open-title cleanup is lower priority and not exit evidence. Each product repository keeps its own issue milestones and release; Base 1.15 coordinates and pins ecosystem releases. |
-| **After 1.15.0** | AI-context replacement | Start packages 13–14 only after all four governance stages complete. Target the new export behavior for 1.16.0. Keep tracked `.ai-context/` until the replacement has shipped and been proven; cleanup cannot complete in the same release that first introduces the replacement. |
+| **After 1.15.0** | AI-context retirement and cleanup | #2686/#2687 generation is superseded. #2875 targets compatibility-reviewed command retirement for 1.16.0 subject to stability/deprecation obligations; #2688 waits for released/verified retirement and needed migrations. #2860 independently removes routine Base maintenance in 1.11; current bundling stays working. |
 
 A work package belongs to one of these releases or is explicitly deferred. A dependency that requires a released artifact must wait for that release to ship; it cannot be declared complete in the same release that first creates the artifact. Base milestones are repository-scoped. Issues in another repository stay in that repository's milestone system and are coordinated through #2665 and the Base GitHub Project, not assigned a Base milestone.
 
@@ -307,9 +307,26 @@ Exit evidence: all eleven repositories have an accurate profile record, Project 
 
 ### 4.5 After Base 1.15 — AI context replacement
 
-The existing `basectl export-context` command bundles checked-in `.ai-context/` files and has `--format`, `--output`, `--print`, and `--list-files` behavior. Preserve that behavior until a replacement is implemented, released and proven. The new generation mode may invoke a user-selected installed AI CLI. Before implementation, decide supported CLIs and non-interactive flags, explicit consent, data sent, privacy disclosure, failure/offline behavior, source selection, and output location. Maintain existing `.ai-context/` files and references until cleanup. Issue #2627, which proposed seeding tracked `.ai-context/` packs during `repo init`, is closed as not planned under this replacement approach.
+The heading is retained for existing links; generated replacement proposals
+#2686/#2687 are closed Not planned. The [22 December M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108)
+chooses separate later retirement and cleanup instead. #2875 owns caller inventory,
+compatibility/deprecation, migration guidance and the safe removal release.
+v1.16.0 is a target subject to stability obligations, not an unconditional date.
+#2688 and repository-local cleanup wait for released/verified command retirement
+plus decision/prompt/consumer migrations and existing PR-contract prerequisites.
+Do not delete files on a deprecation notice, an unreleased merge or a closed
+abandoned generator issue. These later contracts receive their own review/Ready
+and maintainer authorization; no retirement or cleanup is implemented in #2860.
 
-Target package 13 (#2686 specification and #2687 implementation) for 1.16.0 after the five releases. Keep package 14 cleanup (#2688, base-cli#509, base-demo#374) blocked until the replacement is released and verified. Because #2688 cannot be complete in the same release that first ships #2687, assign cleanup to a post-1.16.0 patch/follow-up after the evidence exists. Remove only the obsolete `.ai-context/` check from the successor to #2572; keep its other PR checks. Update the actual in-repository references listed by #2688; do not claim a Base scheduled workflow exists unless one is identified.
+In v1.11, #2860 freezes Base duplicate summaries, keeps live canonical navigation,
+DECISIONS and operational prompts, and preserves the current `export-context`
+Markdown/ZIP/print/list/output behavior. No routine context refresh, separate
+impact/checkbox/no-impact duty or duplicate release-version synchronization
+remains. Direct context changes keep the manifest path rule. Historical links
+stay untouched; specific validation blockers require the smallest evidenced
+exception. #2675 S1 finishes before #2860 lands, and #2860 lands before #2834
+starts reorganization. This order changes no native dependencies and does not
+make later retirement/cleanup a v1.11 gate. #2627's seeding remains Not planned.
 
 ### 4.6 Rollback and stop conditions
 
@@ -338,10 +355,10 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 10 | Evidence-backed document inventory | #2675; reuse the 2026 audits and verify live org facts | 1.11 |
 | 11 | Documentation path map and per-kind drift checks | #2676–#2679; distinct from the Project Area options in package 22; shared runner; CI waits for #2683 | 1.14 |
 | 12 | First-party and consumer repository adoption | #2684, #2685 and nine repo-local adoption issues | 1.15 |
-| 13 | AI context generation outside repository | #2686, #2687; current bundle behavior preserved through replacement | 1.16.0 target |
-| 14 | Remove tracked context after replacement is proven | #2688, base-cli#509, base-demo#374 | After 1.16.0 release/proof |
+| 13 | Later export-command retirement | #2686/#2687 closed Not planned; #2875 owns compatibility-reviewed retirement; keep current bundle working | 1.16.0 target subject to stability |
+| 14 | Remove tracked context after command retirement | #2688, base-cli#509, base-demo#374; first migrate needed decisions/prompts/consumers | After released/verified #2875 retirement |
 | 15 | Consumer governance defaults and upgrades | #2584 retains consumer defaults; original trusted `agent:` policy is #2786 (Future). After 1.15, offer light/standard/full presets plus independent switches, document interactions, reject incoherent combinations clearly, and keep Stage 1–3 modules separable | Deferred pending evidence |
-| 16 | Versioned reviewer rules, prompts and method summary link | #2680, #2681; keep `.ai-context/` pointers until cleanup; link to the one-page DESIGN §0 summary | 1.12 |
+| 16 | Versioned reviewer rules, prompts and method summary link | #2680, #2681; canonical navigation plus optional dated Base snapshots under #2860; link DESIGN §0 | 1.12 |
 | 17 | Pre-pilot baseline | #2583 for the manual baseline; #2781 separately owns ongoing metrics/token reporting and waits on #2581/#2602/#2577 | 1.12 |
 | 18 | Plain-language titles for open issues/PRs | Prospective rule stays; #2689/#2690 and local tracked migrations retain adoption prerequisites. Historical cleanup is lower priority, not an exit gate; this amendment moves no milestone. | Scheduling in separate scope pass |
 | 19 | Warn-only checks and auditable override | #2682; requires #2571 and #2572 | 1.13 |
@@ -359,7 +376,7 @@ The dependency/release sequence is especially important:
 - #2682 (warn-only checker) ships in 1.13; #2683 pins the released artifact in 1.14.
 - #2684 (Base profile adoption) starts after 1.14 ships and is the first 1.15 adoption; the remaining repositories adopt in 1.15.
 - Remove #2666 as a blocker of #2675: under DESIGN §§11.5 and 12.13, package 10 inventories documents and package 23 reorganizes them; neither depends on #2666, which owns the ADR template/index and durable-decision migration in 1.12. Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the manual PR pilot. Retain #2684 as a blocker of #2689; #2690 waits for #2685. Step 7 records and reviews these relationship changes before any link is edited.
-- #2686/#2687 introduce and ship the replacement export after Stage 4; #2688 cleanup waits for that release and proof.
+- #2686/#2687 are superseded, closed generation proposals. #2875 owns later compatibility-reviewed export-command retirement; #2688 cleanup waits for released/verified retirement and needed asset migrations. This does not delay #2860 maintenance relief in 1.11.
 - #2677–#2679 may be developed and run locally before pinning, but hosted CI use waits for #2683. They share the same area map and runner.
 - The separate metrics-report issue retains #2583's original scope and depends on #2581/#2602.
 - #2670 adds release-note assembly without changing the existing documented read-only `basectl release notes` command. Its entries come from reviewed PR text; it must define rate-limit/offline behavior and not invent changes. #2572 checks a PR’s release-note disposition; #2670 checks release completeness; #2679 checks decision-record links.
@@ -426,13 +443,13 @@ These comments are contract findings to resolve during Step 7. They are not PR-r
 | #2676 | Use the existing area vocabulary and state where the path map lives; the destination remains an issue-level decision. |
 | #2677–#2679 | Share one path-map/check framework. Local and dry-run checks may precede the pin, but hosted CI waits for #2683. #2678 reuses existing link and doc-contract tests and names per-kind checks. #2679 does not duplicate #2572's PR release-note check or #2670's release completeness check. |
 | #2680 | Store rules under `governance/rules/` and prompts under `governance/prompts/`; record both author and reviewer tool/model/session; wait or escalate if a required reviewer is unavailable. While the author agent acts through the maintainer's account, overrides are enforced by maintainer audit. Controller-authored PRs follow the same review rules. |
-| #2681 | Keep `AGENTS.md` and workflow pointers to `.ai-context/` until cleanup after the replacement release. Link the contributor/agent map to the one-page plain-language method summary that replaces DESIGN §0 Summary; do not create `METHOD.md`. |
+| #2681 | Point current work to canonical sources and optional dated Base snapshots under #2860, preserving live navigation/decisions/prompts until cleanup. Link DESIGN §0's method summary; do not create `METHOD.md`. |
 | #2682 | Add #2571 and #2572 dependencies. Treat overrides as audit-only while the author agent acts through the maintainer's account. Ship warn-only checker behavior before the pin issue can close. |
 | #2683 | Depend on released #2682; record an immutable tag and full commit SHA, release-BOM provenance, and how CI obtains the artifact. |
 | #2684 | Depend on #2571/#2572 and a released #2683. Correct adoption links to #2672, enumerate applicable packages (3–9, 16–17, 19–20), and link the nine local adoption issues. Remove homebrew-base's contradictory consumer-profile/no-`governance/` wording and migrate its Project items only in Base. |
 | #2685 | Treat this as the source of organization-default issue/PR templates for seven repositories. Slice the template update separately so those repositories can adopt the templates before later enforcement; address category-label assignment consistently with #2667. |
-| #2686–#2687 | State existing `export-context` bundle, format and output behavior. Keep it until replacement; define supported CLI/non-interactive flags, consent, privacy disclosure and external destination before implementation. Link the real cross-repository cleanup prerequisites. |
-| #2688 | Depend on #2572's successor and the released/proven replacement, not #2673. Name actual references (`.github/pull_request_template.md`, manifest PR-path rules, `skills.yml`, `AGENTS.md`, `CONTRIBUTING.md`); do not claim an in-repository scheduled export workflow without evidence. |
+| #2686–#2687 / #2875 | Generation proposals are closed Not planned. #2875 owns separate retirement/compatibility review; preserve working bundling until its approved boundary. No generator, provider integration or premature removal in #2860. |
+| #2688 | Wait for #2875 released/verified retirement, needed asset migrations and existing PR-contract prerequisites. Recheck #2860's shipped relief; remove only residual context requirements and actual references. Identify jobs/schedules by evidence; preserve unrelated checks. |
 | #2689–#2690 | Rename only open records and note that squash-merge subjects will lose category prefixes; no current CI parses title prefixes. Prospective titles remain plain. The open-title migration retains #2684/#2685 adoption/template prerequisites and is a no-op where no matching open records exist. It is lower priority, not a mandatory 1.15 gate or exit evidence; schedule it through §1.1 R7 without changing milestones in this amendment. |
 
 Before Ready, replace repeated generic Impact/Scope text in each issue with its own destinations and no-impact evidence, and replace placeholders such as “the P1 issue” with real issue numbers. A completed pre-Triage review permits normal Triage; it does not by itself approve an issue as Ready.
@@ -441,7 +458,7 @@ Before Ready, replace repeated generic Impact/Scope text in each issue with its 
 
 Package 10 maps the PRD, area designs, canonical command reference, user guides, README/FAQ, operational/security docs, tests, examples, templates, ADRs, release notes and generated/derived artifacts to an owner and source. The README is revised last. Existing audit findings are inputs, including `docs/documentation-alignment-audit-2026-11.md`, #2628, #2650 and #2651.
 
-A process change updates every document that currently describes that process in the same PR. A changed implementation updates its source contract and every affected user/reference/operations/FAQ surface; evidence-based no-impact entries are allowed. Generated references remain derived from code/schema/help. `.ai-context/` remains a maintained derived-orientation layer until the replacement export ships; it is not the home for new durable decisions.
+A process change updates every document that currently describes that process in the same PR. A changed implementation updates its source contract and every affected user/reference/operations/FAQ surface; evidence-based no-impact entries are allowed. Generated references remain derived from code/schema/help. Base duplicate `.ai-context/` summaries are frozen under #2860; current facts stay canonical. Live navigation, decisions pending accepted migration and operational prompts remain maintained. Routine issues/PRs need no separate context disposition; direct context changes retain the path rule. Capture later durable decisions through the issue and maintained register until the approved ADR migration.
 
 Before each release from 1.11 through 1.15, review docs, templates, prompts and `AGENTS.md` for superseded rules. Record gaps as issues and resolve them before the release. Verify package-specific release notes against merged PR entries; a release-preparation edit may improve wording but cannot add unrecorded changes.
 
@@ -465,7 +482,7 @@ does not claim those template/tool migrations are complete:
 | .github/ISSUE_TEMPLATE/implementation.yml | Revise | Map Goal, Background, Scope, Acceptance Criteria, Validation and Non-Goals to the common form and readiness check. |
 | .github/ISSUE_TEMPLATE/documentation.yml | Revise | Retain location, reader problem and proposed correction in Problem, impact and Plan. |
 | .github/ISSUE_TEMPLATE/support.yml, template config.yml, private advisory route | Keep separate | Preserve public support and private vulnerability intake; neither is internal issue Triage. |
-| .github/pull_request_template.md | Revise | Retain issue/slice, validation, tests, regression proof, docs, AI-context disposition while tracked, demo impact and release-note evidence in the common sections. |
+| .github/pull_request_template.md | Revise | Retain issue/slice, validation, tests, regression proof, docs, directly changed context-asset impact, demo impact and release-note evidence in the common sections. |
 | STANDARDS.md | Keep | Remains the normative contributor standard; link it from issue/PR review rules. Do not create governance/standards/. |
 | CONTRIBUTING.md, AGENTS.md, docs/github-workflow.md, docs/contributor-first-change.md | Revise links, preserve useful instructions | Point to one current workflow and canonical standards; do not duplicate mutable policy. The external contributor flow remains accessible and need not use maintainer-only commands. |
 | docs/community-triage.md, docs/community-support.md | Revise after #2671 | Keep public intake distinct; document handoff and public term after the issue decides it. |
@@ -556,6 +573,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.13, 22 December 2026 | [#2860 S1](https://github.com/basefoundry/base/pull/2879): freeze duplicate Base AI-context summaries, retain live assets/exports, remove routine maintenance and version-sync duties, preserve direct-change and later retirement/cleanup gates. |
 | 4.12, 17 December 2026 | #2803 S3: one core writer, approved receiving homes, completed-cutover/closed-allocation correction, maintained v1.12/v1.13 commitments, D5 and full source/owner boundaries. #2803 closes only after Ramesh explicitly accepts the merged DESIGN and PLAN. |
 | 4.11 | #2780's 6 December scope reconciliation and 9 December IR1-D1–D4 restore loops/priority/transition; only specified older gates are superseded. |
 | 4.1–4.10 | Initial adoption #2691/#2692; amendments #2695/#2696, #2700/#2701, #2702/#2705, #2703/#2707, #2706, #2719/#2725, #2727/#2731, #2732/#2739 and #2745. Full chronology and earlier procedures remain in immutable pre-S3 sources. |

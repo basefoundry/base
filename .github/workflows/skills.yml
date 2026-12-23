@@ -101,7 +101,7 @@ jobs:
           # Skills
 
           This file documents repeatable AI-assisted development workflows for Base.
-          General project context lives in `.ai-context/README.md`; coding standards
+          Current project context starts at `docs/README.md` and `docs/product-requirements.md`; coding standards
           live in `STANDARDS.md`.
 
           ## Add a basectl subcommand

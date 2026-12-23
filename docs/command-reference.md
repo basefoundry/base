@@ -1106,6 +1106,10 @@ basectl export-context --print
 basectl export-context --list-files
 ```
 
+For Base, the pack contains dated historical summaries and live navigation,
+decisions and prompts. It is not a second current manual; use canonical docs
+and live GitHub records for current facts. Frozen prose/links remain unchanged.
+
 `basectl export-context` reads `.ai-context/` from the current or named
 Base-managed project. Markdown exports combine context Markdown files with
 stable source headings, using `.ai-context/INDEX.md` order when available and

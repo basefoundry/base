@@ -191,8 +191,11 @@ Before opening a PR:
 - The PR body explains what changed and how it was validated.
 - Relevant BATS and Python tests pass.
 - Documentation is updated when behavior or user-facing commands change.
-- `.ai-context/` is updated when the change affects Base's product shape,
-  architecture, command surface, manifest model, workflows, or release status.
+- Keep canonical docs current. Routine issues/PRs do not update frozen AI-context
+  summaries or supply a separate context-impact checkbox/no-impact explanation.
+  Maintain live decisions/prompts/navigation when directly affected; direct
+  `.ai-context/**` changes retain `AI Context Impact`. See
+  [the context transition](docs/governance/DESIGN.md#129-ai-context--decided).
 - Use `Fixes #<issue>` only for a single PR with acceptance evidence before
   merge. Every multi-slice PR (including the last), and a single PR requiring
   merged-change evidence, uses `Part of #<issue>` plus `--no-fixes` when using

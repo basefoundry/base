@@ -1,5 +1,12 @@
 # Base Decisions Context
 
+> **Legacy AI-context transition — 23 December 2026.** This file is a **live decision register** until its accepted migration; sibling duplicate summaries are frozen.
+> Snapshot source: `66d5fc532166f43250a233a1dcb59f6ce817877b`. Canonical sources win; frozen
+> summaries are not refreshed. Correct live assets only. Current release and
+> documentation: [VERSION](../VERSION), [documentation index](../docs/README.md),
+> and [live issues/PRs](https://github.com/basefoundry/base/issues).
+> File-specific canonical routes: [DESIGN.md#115-existing-decision-material--decided](../docs/governance/DESIGN.md#115-existing-decision-material--decided), [DESIGN.md#129-ai-context--decided](../docs/governance/DESIGN.md#129-ai-context--decided), [2860#issuecomment-7935520108](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108).
+
 This file records durable decisions that should shape future product and
 architecture discussion.
 
@@ -146,3 +153,20 @@ architecture discussion.
 - Provider upload is separate from context maintenance. Base should not promise
   Claude, ChatGPT, or Gemini upload support until official supported write APIs
   are confirmed.
+
+### Legacy context maintenance transition — 22 December 2026
+
+[Maintainer decisions M1–M6](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108)
+retire routine context update/separate-impact/checkbox/no-impact duties for Base
+issues and PRs. Canonical documentation remains current; duplicate summaries are
+frozen. README/INDEX/WORKFLOWS retain only live navigation outside historical
+portions; this decision list and operational prompts remain maintained.
+
+Existing historical links stay unchanged, with only individually evidenced
+validation exceptions proposed for review. The current exporter remains working;
+#2875 owns compatibility-reviewed retirement and #2688 later cleanup after
+released/verified retirement and migration of needed assets. General ADR policy
+and #2666's approved migration remain. See [DESIGN §12.9](../docs/governance/DESIGN.md#129-ai-context--decided).
+
+Evidence: [independent issue Round 2](https://github.com/basefoundry/base/issues/2860#issuecomment-7954396995)
+and [S1 implementation PR](https://github.com/basefoundry/base/pull/2879).

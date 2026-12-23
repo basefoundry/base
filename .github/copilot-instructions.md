@@ -3,7 +3,8 @@
 Use `AGENTS.md` as the canonical workflow guidance for Base. These instructions
 exist to point Copilot at the same repository-owned rules used by other coding
 agents; they do not replace `AGENTS.md`, `CONTRIBUTING.md`, `STANDARDS.md`, or
-the `.ai-context/` orientation files.
+the canonical documentation. `.ai-context/` is an optional legacy handoff with
+dated snapshots and live navigation, decisions and prompts.
 
 Keep Base focused as the local operating contract for deterministic readiness
 and handoff across independent Git repositories. Its durable loop is inventory
@@ -20,9 +21,9 @@ For implementation work, use Base's issue-backed workflow:
   `Fixes` / `Part of` / `Refs` rules in
   [DESIGN §8.2](../docs/governance/DESIGN.md#82-linking);
 - keep Project metadata updated as described in `AGENTS.md`;
-- update `.ai-context/` when a change affects Base's product shape,
-  architecture, command surface, manifest model, release status, or durable
-  workflow guidance.
+- keep canonical documentation current; routine issues/PRs need no frozen
+  context refresh or separate context-impact/no-impact assessment. Maintain
+  directly affected live context assets and retain the direct-path impact rule.
 
 For a pull request superseded by another pull request, follow the
 superseded-PR close-and-cleanup rule in `AGENTS.md` before ending the session.

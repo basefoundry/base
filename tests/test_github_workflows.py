@@ -602,7 +602,6 @@ def test_agentic_coding_platform_initiative_is_documented() -> None:
     project_config = load_yaml_mapping(BASE_PROJECT_CONFIG)["project"]
     implementation_template = load_yaml_mapping(IMPLEMENTATION_ISSUE_TEMPLATE)
     workflow_docs = (REPO_ROOT / "docs" / "github-workflow.md").read_text(encoding="utf-8")
-    workflow_context = (REPO_ROOT / ".ai-context" / "WORKFLOWS.md").read_text(encoding="utf-8")
     initiative_fields = [
         field
         for field in implementation_template["body"]
@@ -614,7 +613,6 @@ def test_agentic_coding_platform_initiative_is_documented() -> None:
     assert "Agentic Coding Platform" in initiative_fields[0]["attributes"]["options"]
     assert "Agentic Coding Platform" in workflow_docs
     assert "agent-ready repo baselines" in workflow_docs
-    assert "agent-ready repo baselines" in workflow_context
 
 
 def test_python_tests_run_on_supported_minor_versions() -> None:
@@ -704,7 +702,8 @@ def test_skills_workflow_generates_current_guidance_without_indent_stripping() -
     run_commands = "\n".join(step.get("run", "") for step in create_steps if isinstance(step, dict))
 
     assert "AI_CONTEXT.md" not in run_commands
-    assert ".ai-context/README.md" in run_commands
+    assert "docs/README.md" in run_commands
+    assert "docs/product-requirements.md" in run_commands
     assert "sed -i 's/^" not in run_commands
 
 

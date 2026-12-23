@@ -95,23 +95,24 @@ generated release guide before preparing a release.
 
 ## AI Context Maintenance
 
-- Treat `.ai-context/` at the repository root as the AI-facing orientation layer
-  for Base.
-- Use `basectl export-context base --print` to view the current context pack, or
-  `ls .ai-context/` to inspect available context files. When
-  `.ai-context/INDEX.md` exists, it controls export ordering.
-- For every meaningful PR, decide whether `.ai-context/` needs an update and
-  state the result in the PR body.
-- Update `.ai-context/` when a change affects Base's product shape,
-  architecture, command surface, workflows, manifest model, release status, or
-  durable design decisions.
-- Usually leave `.ai-context/` unchanged for typo-only edits, formatting-only
-  edits, test-only changes with no product behavior impact, or internal
-  refactors that do not change public behavior or architecture.
-- Keep `.ai-context/` public-repo-safe: no secrets, API keys, tokens, private
-  local paths, customer data, or personal notes.
-- Canonical docs remain the source of truth. If `.ai-context/` disagrees with
-  the repo docs or code, update `.ai-context/`.
+- Canonical docs are current authority. Base's duplicate `.ai-context/`
+  summaries are dated historical snapshots; README/INDEX/WORKFLOWS provide live
+  pointers, with WORKFLOWS duplicate prose explicitly frozen.
+- Routine issues and PRs need no context update, separate context-impact
+  assessment, checkbox or no-impact explanation. Keep normal documentation,
+  decision, validation and review duties. Direct `.ai-context/**` changes still
+  carry the manifest's `AI Context Impact` section.
+- Keep `.ai-context/DECISIONS.md` live until its accepted migration, and keep
+  operational prompts tied to current canonical evidence.
+- `basectl export-context base --print` exports the retained mixed pack;
+  `.ai-context/INDEX.md` controls order. It is an optional legacy handoff, not a
+  current product/work-status source. Use `VERSION`, canonical docs and live
+  GitHub records for current facts.
+- Canonical sources win; frozen snapshots are not refreshed; correct live
+  assets only. Leave existing historical links untouched. Propose the smallest
+  scoped exception for a specific validation blocker; no directory-wide bypass.
+- Keep all context public-repo-safe: no secrets, keys, tokens, private paths,
+  customer data or personal notes. See [DESIGN §12.9](docs/governance/DESIGN.md#129-ai-context--decided).
 
 ## Change Boundaries
 
