@@ -612,10 +612,11 @@ and the responsibility boundary it represents. Unlike an Initiative (§10.2),
 which groups work toward an objective across milestones, an Area identifies a
 lasting responsibility. It connects issue classification, architectural
 decomposition, design-document ownership (§12), agent context selection and
-impact analysis/review. Before changing an Area, read its active decisions and
-current design (§11.4). Informal or documentation uses of “area” (§§4.2, 7.1 and
-12.2) remain descriptive; they need not name a configured option or create a new
-classification field. A primary Area never limits impact analysis to that Area.
+impact analysis/review. Before changing work within an Area, read its active
+decisions and current design (§11.4); the Area thus guides context selection.
+Informal or documentation uses of “area” (§§4.2, 7.1 and 12.2) remain descriptive;
+they need not name a configured option or create a new classification field.
+A primary Area never limits impact analysis to that Area.
 
 **Qualification.** An Area must meet all five criteria:
 
@@ -660,8 +661,8 @@ requiring dispositions for the unaffected catalog:
 Every later proposal to add, split, merge, replace or retire an Area explains
 purpose, scope/exclusions, why existing Areas are insufficient where applicable,
 overlap/subordination, dependencies or cross-cutting effects, and relevant
-mapping, documentation and migration implications. Independent issue reviewers
-evaluate that justification against these criteria (§6.2). Normally, maintainer
+mapping, documentation and migration implications. Independent reviewers
+evaluate that justification against these criteria. Normally, maintainer
 Ready on an independently reviewed issue contract containing the justification
 accepts the proposal (§6.4). If the contract explicitly defers concrete choices,
 those choices require the prior-approval checkpoint defined in that issue's own
