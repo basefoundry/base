@@ -169,7 +169,7 @@ Project metadata. Priority and effort locations depend on the repository's
 - `Area`: the active shared options and any repository-specific extras in
   [`.github/base-project.yml`](../.github/base-project.yml). Use the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
-  [Area boundaries/path map](architecture.md#area-path-map) to classify the
+  [Area boundaries/path map](design/development-governance.md#area-path-map) to classify the
   responsibility served; record secondary impacts separately. Follow
   [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views) for the canonical
   definition, qualification and vocabulary-proposal rules.
@@ -1244,7 +1244,7 @@ Recommended metadata depends on `project.field_source`:
 - `Area`: shared options plus repository-specific extras, listed in full in
   [`.github/base-project.yml`](../.github/base-project.yml). See the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
-  [Area boundaries/path map](architecture.md#area-path-map), with
+  [Area boundaries/path map](design/development-governance.md#area-path-map), with
   [DESIGN §10.3](governance/DESIGN.md#103-areas-labels-and-views) defining Area
   qualification and vocabulary proposals.
 - `Initiative`: repository-specific options declared in the same configuration.

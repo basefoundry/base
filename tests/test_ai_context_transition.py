@@ -155,7 +155,7 @@ def test_live_workflow_navigation_keeps_canonical_targets() -> None:
         "../docs/github-workflow.md#superseded-pull-requests",
         "../docs/governance/DESIGN.md", "../docs/governance/BASE-PROFILE.md",
         "../docs/governance/IMPLEMENTATION-PLAN.md", "../docs/testing.md",
-        "../docs/release-process.md", "../docs/architecture.md#area-path-map",
+        "../docs/release-process.md", "../docs/design/development-governance.md#area-path-map",
         "../docs/documentation-inventory.md",
     ):
         assert target in live

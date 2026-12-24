@@ -629,7 +629,7 @@ A primary Area never limits impact analysis to that Area.
   coherent boundaries materially improve understanding, change management or
   governance.
 - **Clear boundaries:** state scope and exclusions in the current
-  [architecture boundary record](../architecture.md#area-path-map) or its
+  [architecture boundary record](../design/development-governance.md#area-path-map) or its
   approved successor, following §12.6's Purpose/Boundaries content. O7's proposed
   document home need not exist; this rule changes neither the template nor
   #2676's path-map ownership.
@@ -673,8 +673,8 @@ authorization gates; no new approval mechanism is introduced.
 These prospective rules apply to proposals outside #2832. They do not requalify
 the current vocabulary, alter classifications or add gates to #2832's proposal
 approval, renewed approvals or S2. Its
-[effective vocabulary and boundaries](../architecture.md#effective-vocabulary-and-boundaries),
-[historical options and replacement rules](../architecture.md#historical-options-and-replacement)
+[effective vocabulary and boundaries](../design/development-governance.md#effective-vocabulary-and-boundaries),
+[historical options and replacement rules](../design/development-governance.md#historical-options-and-replacement)
 and accepted S2 option ordering remain unchanged, as do shared purposes and
 [definition propagation](../repo-baseline.md#area-definitions-and-propagation).
 

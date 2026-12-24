@@ -227,7 +227,7 @@ names/descriptions in
 [`project_model.py`](../cli/python/base_github_projects/project_model.py).
 Repository configuration adds options; it does not select a smaller shared set.
 Base's effective set, responsibility boundaries, historical options and longest
-prefix rules are in the [Area path map](architecture.md#area-path-map).
+prefix rules are in the [Area path map](design/development-governance.md#area-path-map).
 
 | Creation/configuration path | Area definitions received |
 | --- | --- |

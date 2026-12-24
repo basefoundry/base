@@ -16,7 +16,7 @@
 - [Validation](../docs/testing.md) and [release process](../docs/release-process.md).
 - [Area definition, qualification and vocabulary proposals](../docs/governance/DESIGN.md#103-areas-labels-and-views);
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
-  [Area boundaries, path map and S1/S2 split](../docs/architecture.md#area-path-map).
+  [Area boundaries, path map and S1/S2 split](../docs/design/development-governance.md#area-path-map).
 
 - [Documentation inventory](../docs/documentation-inventory.md): original
   **20/21 December 2026** capture; Base sources/public heads and eight public

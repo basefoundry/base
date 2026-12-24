@@ -130,7 +130,7 @@ architecture discussion.
 - [#2857](https://github.com/basefoundry/base/issues/2857) establishes
   [DESIGN §10.3](../docs/governance/DESIGN.md#103-areas-labels-and-views) as the
   single Area definition and qualification/proposal rule; the
-  [architecture classification guidance](../docs/architecture.md#area-path-map)
+  [architecture classification guidance](../docs/design/development-governance.md#area-path-map)
   links to it. Area describes an enduring responsibility, distinct from an
   Initiative's objective. Keeping the principles in canonical governance makes
   future vocabulary proposals reviewable without duplicating the concrete

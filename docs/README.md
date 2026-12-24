@@ -258,3 +258,20 @@ reference. The filename should answer "what is this about?"
   used by Base and Base-supported project CLIs.
 - [GitHub Workflow](github-workflow.md) documents how Base uses GitHub Issues,
   labels, milestones, Projects, worktrees, and PR trains.
+
+## Area Designs
+
+- [Workspace](design/workspace.md)
+- [Project Contract](design/project-contract.md)
+- [Provisioning](design/provisioning.md)
+- [Execution Runtime](design/execution-runtime.md)
+- [CLI Experience](design/cli-experience.md)
+- [Diagnostics & Observability](design/diagnostics-and-observability.md)
+- [Onboarding & Handoff](design/onboarding-and-handoff.md)
+- [Repository Management](design/repository-management.md)
+- [Development Governance](design/development-governance.md)
+- [Security & Trust](design/security-and-trust.md)
+- [Release & Distribution](design/release-and-distribution.md)
+- [Quality Engineering](design/quality-engineering.md)
+- [Documentation](design/documentation.md)
+- [Product](design/product.md)
