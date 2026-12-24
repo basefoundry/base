@@ -331,6 +331,10 @@ and calls its `main` function.
 The current dispatch and runtime contract is documented in
 [execution-model.md](execution-model.md).
 
+## Historical activation and prompt rationale
+
+These retained candidates come from [Project Activation Model](design/execution-runtime.md#project-activation-model--subshell-design) and [Prompt Design](design/execution-runtime.md#prompt-design).
+
 ### Why Subshells
 
 Activating a project environment means setting shell variables, aliases, functions, and
@@ -352,6 +356,10 @@ The project name in the prompt implies the Python virtual environment — if a p
 active, its venv is active. Showing both would be redundant. The prompt stays clean.
 
 ---
+
+## Historical project-model rationale
+
+These retained candidates come from [Project Model Scope](design/project-contract.md#project-model-scope); parent-child inheritance, shared manifests and sub-repository projects are rejected extensions, while caching is an implemented optimization.
 
 ### Parent-child manifest inheritance
 

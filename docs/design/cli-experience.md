@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Expose the operating contract through a coherent `basectl` command surface, understandable output and delegation to the appropriate command domain.
 
-Requirements: [PRD — Core Outcome](../product-requirements.md#core-outcome) ([S2 input lines 114–127](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L114-L127)).
+Requirements: [PRD — Core Outcome](../product-requirements.md#core-outcome) ([S2 input lines 114–127](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L114-L127)).
 
 ## Boundaries
 
@@ -60,7 +60,7 @@ These extras emerge organically from real needs — they are not designed upfron
 
 ## Decisions
 
-The retained [control-plane rationale](../architecture.md#command-surface--basectl-as-control-plane) explains the single public command and its boundary. Domain references below remain authoritative for behavior.
+The retained [control-plane rationale](../architecture.md#command-surface--basectl-as-control-plane) explains the single public command and its boundary. Domain references above remain authoritative for behavior.
 
 ## Known limits and open questions
 

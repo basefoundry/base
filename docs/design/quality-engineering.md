@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Provide reproducible evidence that Base's declared contracts hold, from focused checks to the full repository and hosted validation suites.
 
-Requirements: [PRD — Success Criteria](../product-requirements.md#success-criteria) ([S2 input lines 230–252](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L230-L252)).
+Requirements: [PRD — Success Criteria](../product-requirements.md#success-criteria) ([S2 input lines 230–252](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L230-L252)).
 
 ## Boundaries
 

@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Make local consent for manifest-declared execution explicit and inspectable, while preserving safe inspection and trust-revocation paths.
 
-Requirements: [PRD — Core Outcome](../product-requirements.md#core-outcome) ([S2 input lines 114–127](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L114-L127)).
+Requirements: [PRD — Core Jobs](../product-requirements.md#core-jobs) ([S2 input lines 96–110](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L96-L110)).
 
 ## Boundaries
 
@@ -18,7 +18,7 @@ Trust records bind approval to the relevant project identity and declared comman
 
 ## How it works
 
-[`base_trust/engine.py`](../../cli/python/base_trust/engine.py) exposes trust operations and [`trust_store.py`](../../cli/python/base_trust/trust_store.py) stores local approval state. [`manifest_trust.py`](../../cli/python/base_setup/manifest_trust.py) integrates the execution gate with project declarations. [Manifest Command Trust](../manifest-command-trust.md) defines the exact hash inputs and command-specific enforcement.
+[`base_trust/engine.py`](../../cli/python/base_trust/engine.py) exposes status, allow, revoke and require resolution. [`manifest_trust.py`](../../cli/python/base_setup/manifest_trust.py) computes trust identity and owns the local allow-record store; [`trust_store.py`](../../cli/python/base_trust/trust_store.py) provides compatibility re-exports. [Manifest Command Trust](../manifest-command-trust.md) defines the exact hash inputs and command-specific enforcement.
 
 ## Contracts
 

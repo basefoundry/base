@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Help a person or agent understand a repository set, establish readiness and hand off the available local evidence without an undocumented maintainer briefing.
 
-Requirements: [PRD — Handoff](../product-requirements.md#handoff) ([S2 input lines 129–144](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L129-L144)).
+Requirements: [PRD — Handoff](../product-requirements.md#handoff) ([S2 input lines 129–144](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L129-L144)).
 
 ## Boundaries
 

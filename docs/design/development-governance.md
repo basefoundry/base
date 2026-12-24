@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Keep issue-backed delivery, independent review, repository metadata and maintainer authority consistent and auditable.
 
-Requirements: [PRD — Repository And Release Workflow](../product-requirements.md#repository-and-release-workflow) ([S2 input lines 187–201](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L187-L201)).
+Requirements: [PRD — Repository And Release Workflow](../product-requirements.md#repository-and-release-workflow) ([S2 input lines 187–201](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L187-L201)).
 
 ## Boundaries
 
@@ -850,15 +850,15 @@ they are not the core readiness category.
 
 ## Contracts
 
-[DESIGN §§8.1–8.3](../governance/DESIGN.md#81-issue-to-pr-relationship) defines issue relationships and slice lifecycle; [Review Policy](../github-workflow.md#review-policy) distinguishes review validity from current merge evidence. [BASE-PROFILE](../governance/BASE-PROFILE.md) owns configured provenance. The marker tables below are the existing machine-read classification contract.
+[DESIGN §§8.1–8.3](../governance/DESIGN.md#81-issue-to-pr-relationship) defines issue relationships and slice lifecycle; [Review Policy](../github-workflow.md#review-policy) distinguishes review validity from current merge evidence. [BASE-PROFILE](../governance/BASE-PROFILE.md) owns configured provenance. The marker tables above are the existing machine-read classification contract.
 
 ## Decisions
 
-The path-map provenance is recorded with [Area path map](#area-path-map); the current vocabulary boundaries remain below. [Repository Management](repository-management.md) owns baseline operations while governance owns lifecycle policy. No new active-purpose catalog or ADR is created here.
+The path-map provenance is recorded with [Area path map](#area-path-map); the current vocabulary boundaries remain above. [Repository Management](repository-management.md) owns baseline operations while governance owns lifecycle policy. No new active-purpose catalog or ADR is created here.
 
 ## Known limits and open questions
 
-Documentation paths continue to classify through the existing `docs/` prefix until [#2676](https://github.com/basefoundry/base/issues/2676) extends the accepted map. This split does not change Project definitions, Area assignments or authorization gates. Historical options below are not active shared Areas.
+Documentation paths continue to classify through the existing `docs/` prefix until [#2676](https://github.com/basefoundry/base/issues/2676) extends the accepted map. This split does not change Project definitions, Area assignments or authorization gates. Historical options above are not active shared Areas.
 
 ## Testing
 

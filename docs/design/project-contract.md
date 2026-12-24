@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Keep each repository's participation in Base explicit and inspectable through its own manifest, with stable parsing and runtime boundaries.
 
-Requirements: [PRD — Project Contract](../product-requirements.md#project-contract) ([S2 input lines 146–156](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L146-L156)).
+Requirements: [PRD — Project Contract](../product-requirements.md#project-contract) ([S2 input lines 146–156](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L146-L156)).
 
 ## Boundaries
 
@@ -215,7 +215,7 @@ command-line manifest takes precedence over user config. See
 
 ## Contracts
 
-[Python Manifest Section](../python-manifest.md) defines Python policy and runtime triggers. [Workspace Manifest](../workspace-manifest.md) defines the separate repository-set contract. [Manifest Command Trust](../manifest-command-trust.md) gates execution; [Execution Model](../execution-model.md) defines runtime routing. The example below is illustrative, not a second schema reference.
+[Python Manifest Section](../python-manifest.md) defines Python policy and runtime triggers. [Workspace Manifest](../workspace-manifest.md) defines the separate repository-set contract. [Manifest Command Trust](../manifest-command-trust.md) gates execution; [Execution Model](../execution-model.md) defines runtime routing. The example above is illustrative, not a second schema reference.
 
 ## Decisions
 
@@ -223,7 +223,7 @@ The retained [inheritance](../architecture.md#parent-child-manifest-inheritance)
 
 ## Known limits and open questions
 
-Current schema, tool delegation and project-Python boundaries are described with the implemented manifest below. The following two source statements are explicitly **proposed**, not shipped capabilities:
+Current schema, tool delegation and project-Python boundaries are described with the implemented manifest above. The following two source statements are explicitly **proposed**, not shipped capabilities:
 
 Richer version conflict handling across projects is a later iteration, not part
 of the initial build.

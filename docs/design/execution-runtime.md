@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Execute Base control-plane work and project-owned commands in the intended environment, with explicit activation and a reversible interactive shell.
 
-Requirements: [PRD — Activation And Runtime](../product-requirements.md#activation-and-runtime) ([S2 input lines 158–167](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L158-L167)).
+Requirements: [PRD — Activation And Runtime](../product-requirements.md#activation-and-runtime) ([S2 input lines 158–167](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L158-L167)).
 
 ## Boundaries
 
@@ -272,7 +272,7 @@ The retained [Why Subshells](../architecture.md#why-subshells) and [Why Not Show
 
 ## Known limits and open questions
 
-Runtime migration boundaries are explicit in [Project Contract](project-contract.md#project-manifest), including the remaining #1611 work. Supported shell and platform boundaries remain in the [architecture overview](../architecture.md#overview) and [Execution Model](../execution-model.md).
+Runtime migration boundaries are explicit in [Project Contract](project-contract.md#project-manifest), including the remaining #1611 work. Supported shell boundaries remain in [Shell Support](product.md#shell-support); platform boundaries remain in the [architecture overview](../architecture.md#overview) and [Execution Model](../execution-model.md).
 
 ## Testing
 

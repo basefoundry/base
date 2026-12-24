@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Make the local repository set inspectable before preparation or mutation. Workspace operations compose independent project contracts into inventory, readiness and update views.
 
-Requirements: [PRD — Core Outcome](../product-requirements.md#core-outcome) ([S2 input lines 114–127](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L114-L127)).
+Requirements: [PRD — Core Outcome](../product-requirements.md#core-outcome) ([S2 input lines 114–127](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L114-L127)).
 
 ## Boundaries
 

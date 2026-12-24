@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Explain current readiness and recent local outcomes through non-mutating diagnostics, stable findings, logs and privacy-conscious history.
 
-Requirements: [PRD — Handoff](../product-requirements.md#handoff) ([S2 input lines 129–144](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L129-L144)).
+Requirements: [PRD — Handoff](../product-requirements.md#handoff) ([S2 input lines 129–144](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L129-L144)).
 
 ## Boundaries
 

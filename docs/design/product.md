@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Keep Base focused on deterministic local readiness and handoff across independent repositories, with explicit responsibility tiers and support boundaries.
 
-Requirements: [PRD — Product Thesis](../product-requirements.md#product-thesis) ([S2 input lines 19–46](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L19-L46)).
+Requirements: [PRD — Product Thesis](../product-requirements.md#product-thesis) ([S2 input lines 19–46](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L19-L46)).
 
 ## Boundaries
 

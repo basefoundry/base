@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Keep current product, architecture, procedure and reference information discoverable, with one authoritative home for each fact and durable navigation from older links.
 
-Requirements: [PRD — Ai Context](../product-requirements.md#ai-context) ([S2 input lines 203–220](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L203-L220)).
+Requirements: [PRD — Ai Context](../product-requirements.md#ai-context) ([S2 input lines 203–220](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L203-L220)).
 
 ## Boundaries
 
@@ -30,7 +30,7 @@ The accepted map keeps rationale candidates at their original architecture ancho
 
 ## Known limits and open questions
 
-S2 does not regroup FAQ procedures or the documentation index; S3 owns that work. The accepted installation-chooser departure is tracked in [#2900](https://github.com/basefoundry/base/issues/2900). The S1 inventory remains a dated record; frozen summaries and historical audit prose are not silently rewritten.
+Reader-goal regrouping of the documentation index and FAQ procedure consolidation are tracked by [#2834](https://github.com/basefoundry/base/issues/2834). The accepted installation-chooser departure is tracked in [#2900](https://github.com/basefoundry/base/issues/2900). The S1 inventory remains a dated record; frozen summaries and historical audit prose are not silently rewritten.
 
 ## Testing
 

@@ -6,7 +6,7 @@ Status: implemented architecture
 
 Prepare an explicitly selected project from its declared inputs while keeping underlying package and environment tools visible.
 
-Requirements: [PRD — Tool Integration](../product-requirements.md#tool-integration) ([S2 input lines 169–185](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md#L169-L185)).
+Requirements: [PRD — Tool Integration](../product-requirements.md#tool-integration) ([S2 input lines 169–185](https://github.com/basefoundry/base/blob/91e9c073cbf11bd52290d4c9221ac7f2c890d8b8/docs/product-requirements.md?plain=1#L169-L185)).
 
 ## Boundaries
 
