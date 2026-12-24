@@ -5,7 +5,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_workspace_update_docs_match_active_checkout_and_dry_run_contract() -> None:
-    architecture = (REPO_ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+    architecture = (REPO_ROOT / "docs" / "design" / "workspace.md").read_text(encoding="utf-8")
     command_reference = (REPO_ROOT / "docs" / "command-reference.md").read_text(
         encoding="utf-8"
     )

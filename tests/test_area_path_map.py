@@ -9,7 +9,7 @@ from base_github_projects.project_model import BASE_PROJECT_SCHEMA
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHITECTURE = ROOT / "docs/architecture.md"
+ARCHITECTURE = ROOT / "docs/design/development-governance.md"
 
 
 def section_rows(marker: str) -> list[list[str]]:

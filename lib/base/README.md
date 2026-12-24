@@ -34,7 +34,7 @@ artifacts.
 Keep schema and behavior details in the canonical documentation instead of
 duplicating them here:
 
-- [Project manifest architecture](../../docs/architecture.md#project-manifest)
+- [Project manifest architecture](../../docs/design/project-contract.md#project-manifest)
 - [Python manifest section](../../docs/python-manifest.md)
 - [Artifact adapter registry](../../docs/artifact-adapter-registry.md)
 - [Base README setup notes](../../README.md)
