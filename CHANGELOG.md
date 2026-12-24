@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Reorganize Base documentation into Area designs and canonical guides, shorten
+  the FAQ into linked answers, and group the documentation index by reader goal;
+  existing paths and anchors remain available. Breaking / action required: no.
+
 - Define Area qualification and vocabulary-change principles for future proposals
   outside #2832. Breaking / action required: no.
 

@@ -79,6 +79,37 @@ or [Project Installers](project-installers.md) for the owning contract. If setup
 fails, keep the error output and run `doctor`; do not repeatedly retry a
 mutating command without checking the plan.
 
+### Homebrew link conflicts
+
+Prerequisite profiles can install ordinary Homebrew tools and, for explicitly
+selected host profiles, Homebrew casks such as Multipass. A tool can pull a
+Homebrew dependency that needs to be linked into Homebrew's prefix. If files
+such as `/usr/local/bin/python3`, `/usr/local/bin/pip3`, or
+`/usr/local/bin/idle3` already point at another Python installation, Homebrew
+may stop with:
+
+```text
+Error: The `brew link` step did not complete successfully
+```
+
+Base reports Homebrew's suggested dry-run command when it sees this failure.
+Run the dry-run first and inspect the files Homebrew would overwrite:
+
+```bash
+brew link --overwrite python@3.13 --dry-run
+```
+
+If the dry-run only lists stale files you are comfortable replacing, run the
+same command without `--dry-run`, then rerun the Base setup command:
+
+```bash
+brew link --overwrite python@3.13
+basectl setup --profile sre
+```
+
+Do not run the overwrite command blindly on a machine where those Python shims
+are intentionally managed outside Homebrew.
+
 ### Bash or Python is missing or unsupported
 
 Use [Linux Support](linux-support.md) for Ubuntu/Debian prerequisites and

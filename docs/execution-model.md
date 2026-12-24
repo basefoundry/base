@@ -179,6 +179,27 @@ internal launcher for the command layer; users should normally invoke
 `base-wrapper --help`; the [Runtime Environment](runtime-environment.md)
 reference describes the environment variables used by the runtime.
 
+## Project Python Launchers
+
+Expose a small executable launcher from the project's `bin/` directory and have
+that launcher delegate to `base-wrapper`:
+
+```bash
+#!/usr/bin/env bash
+exec "$BASE_HOME/bin/base-wrapper" --project "${BASE_PROJECT:-example}" example_cli "$@"
+```
+
+When `basectl activate <project>` starts a project shell, Base adds the
+project's `bin/` directory to `PATH` if it exists. That lets users run the
+launcher as an ordinary command while Base keeps Python execution tied to the
+selected project virtual environment.
+
+`base-wrapper` runs Python packages, not arbitrary `.py` file paths. The package
+name in the launcher, `example_cli` above, is executed as `python -m
+example_cli` using the Python interpreter from `~/.base.d/<project>/.venv`. The
+wrapper also sets `BASE_HOME`, sets `BASE_PROJECT`, and adds Base's Python
+library roots to `PYTHONPATH`.
+
 ## Umbrella Base Command
 
 The umbrella command implementation lives at:

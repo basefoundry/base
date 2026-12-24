@@ -24,6 +24,15 @@ When only the supported Bash prerequisite is missing, use the focused
 
 ## Quick Start
 
+Choose the route for your machine:
+
+- **Cold start:** use the bootstrap command below on macOS, or the
+  [Ubuntu/Debian bootstrap](linux-support.md#ubuntu-bootstrap) for the manual
+  source-checkout path.
+- **Homebrew already available:** follow the [Homebrew install recipe](#homebrew-install-recipe).
+- **Pinned stable source:** follow the [stable source install recipe](#stable-source-install-recipe).
+- **Contributor checkout:** follow the [source checkout install recipe](#source-checkout-install-recipe).
+
 Run the bootstrapper from GitHub:
 
 ```bash
