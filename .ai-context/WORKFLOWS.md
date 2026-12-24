@@ -18,12 +18,13 @@
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
   [Area boundaries, path map and S1/S2 split](../docs/architecture.md#area-path-map).
 
-- [Documentation inventory](../docs/documentation-inventory.md): captured
-  **20 December 2026**, reverified **21 December 2026**, with bounded corrections
-  **22 December 2026**. Coverage is 11 public repositories and one restricted
-  repository; restricted configuration uses opaque surface IDs. Source pins,
-  origin/access limits and exclusions remain explicit. This is dated coverage,
-  not semantic certification or continuously synchronized organization state.
+- [Documentation inventory](../docs/documentation-inventory.md): original
+  **20/21 December 2026** capture; Base sources/public heads and eight public
+  Projects’ Area/Initiative options refreshed **23 December 2026**. The 865 public
+  records retain opaque restricted coverage; other Project/restricted evidence
+  keeps its dates and limits. Section 8 holds #2834’s S1 reorganization map;
+  merging S1 is Ramesh’s approval of it. Dated evidence, not continuous sync or
+  semantic certification.
 
 ## Historical workflow summary
 
