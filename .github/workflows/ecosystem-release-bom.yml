@@ -57,7 +57,7 @@ jobs:
   compatibility:
     name: Release stack (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -73,6 +73,8 @@ jobs:
       BASE_SETUP_NOTIFY: "false"
       BASE_DEMO_ENV: baseline
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_UPGRADE: "1"
 
     steps:
       - name: Validate immutable release refs
@@ -174,7 +176,42 @@ jobs:
 
       - name: Install macOS prerequisites
         if: matrix.platform == 'macos-14'
-        run: brew install bash bats-core jq shellcheck
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          sw_vers
+          missing=()
+          for formula in bash bats-core jq; do
+            if ! brew list --versions "$formula" >/dev/null 2>&1; then
+              missing+=("$formula")
+            fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            brew install "${missing[@]}"
+          fi
+          bash_bin="$(brew --prefix bash)/bin"
+          "$bash_bin/bash" -c '(( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2) ))'
+          printf '%s\n' "$bash_bin" >> "$GITHUB_PATH"
+          tool_bin="$RUNNER_TEMP/verified-intel-tools"
+          mkdir -p "$tool_bin"
+          # Official upstream binaries avoid unsupported Homebrew Intel source builds.
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 20 --max-time 300 \
+            https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.darwin.x86_64.tar.gz \
+            --output "$RUNNER_TEMP/shellcheck.tar.gz"
+          printf '%s  %s\n' 5d7d970bb3b1f4bbc085bb832931732628969873df9e13678cd0204ab540fc65 "$RUNNER_TEMP/shellcheck.tar.gz" | shasum -a 256 -c -
+          tar -xOf "$RUNNER_TEMP/shellcheck.tar.gz" shellcheck-v0.12.0/shellcheck > "$tool_bin/shellcheck"
+          curl --fail --silent --show-error --location --retry 3 --connect-timeout 20 --max-time 300 \
+            https://github.com/jdx/mise/releases/download/v2026.12.18/mise-v2026.12.18-macos-x64.tar.gz \
+            --output "$RUNNER_TEMP/mise.tar.gz"
+          printf '%s  %s\n' 8b42466f4f88d24d49d4c6c507f91232ed595aea42022d481f0430183cceb382 "$RUNNER_TEMP/mise.tar.gz" | shasum -a 256 -c -
+          tar -xOf "$RUNNER_TEMP/mise.tar.gz" mise/bin/mise > "$tool_bin/mise"
+          chmod 755 "$tool_bin/shellcheck" "$tool_bin/mise"
+          printf '%s\n' "$tool_bin" >> "$GITHUB_PATH"
+          "$bash_bin/bash" --version
+          bats --version
+          jq --version
+          "$tool_bin/shellcheck" --version
+          "$tool_bin/mise" --version
 
       - name: Prepare Base runtime
         run: |
