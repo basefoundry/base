@@ -42,7 +42,6 @@ class GithubReleaseRecord:
 
 
 def release_publish_recovery_guidance(ctx: ReleaseContext, _title: str) -> str:
-    display_command = base_cli.delegated_display_command("basectl release") or "basectl release"
     bom_guidance = ""
     if ctx.bom_path is not None or (ctx.release.bom is not None and ctx.release.bom.required):
         bom_guidance = (
@@ -54,16 +53,7 @@ def release_publish_recovery_guidance(ctx: ReleaseContext, _title: str) -> str:
             "assets without overwriting existing ones; stop if an existing asset conflicts. Download and "
             "verify both published assets against the reviewed pair before declaring success.\n"
         )
-    asset_guidance = ""
-    if ctx.asset_paths:
-        asset_guidance = (
-            "Preserve the exact first-attempt files and bytes for every --asset; do not substitute a rebuild.\n"
-            "Without a BOM, resumption requires unchanged live default-branch HEAD and both annotated tags; "
-            "if that anchor cannot be established, stop with tags/draft intact for the maintainer.\n"
-            "Removing a stray/extra or starter asset from a mutable draft requires a separately authorized "
-            "maintainer decision outside this command. Then rerun the same guarded command with the "
-            "original inputs. Never alter a published release.\n"
-        )
+    asset_guidance = canonical_asset_recovery_guidance(ctx)
     manual_publication = "" if ctx.asset_paths else (
         "After independently verifying the reviewed asset bytes, publish the draft by release ID:\n"
         f"  gh api repos/{ctx.release.github.repository}/releases/<release-id> --method PATCH --field draft=false\n"
@@ -73,11 +63,7 @@ def release_publish_recovery_guidance(ctx: ReleaseContext, _title: str) -> str:
         "Do not create a second release or delete the tag. Re-run the same guarded publish command; "
         "it will inspect the tag, resume an existing mutable draft, upload only missing assets, "
         "verify downloaded bytes, and publish only after the checks pass.\n"
-        f"  {display_command} publish --version {shlex.quote(ctx.version)} "
-        f"--manifest {shlex.quote(str(ctx.manifest_path))}"
-        + (f" --bom {shlex.quote(str(ctx.bom_path))}" if ctx.bom_path is not None else "")
-        + "".join(f" --asset {shlex.quote(str(path))}" for path in ctx.asset_paths)
-        + " --yes\n"
+        f"  {release_publish_command_line(ctx)}\n"
         f"{bom_guidance}{asset_guidance}"
         "If the guarded command cannot resume the draft, inspect it by release ID and use the REST API; "
         "do not use the by-tag release endpoint for a draft:\n"
@@ -88,6 +74,30 @@ def release_publish_recovery_guidance(ctx: ReleaseContext, _title: str) -> str:
         "To abandon this release attempt, remove the local and remote tag after confirming no one else is using it:\n"
         f"  git tag -d {shlex.quote(ctx.tag_name)}\n"
         f"  git push origin :refs/tags/{shlex.quote(ctx.tag_name)}"
+    )
+
+
+def release_publish_command_line(ctx: ReleaseContext) -> str:
+    display = base_cli.delegated_display_command("basectl release") or "basectl release"
+    return (
+        f"{display} publish --version {shlex.quote(ctx.version)} "
+        f"--manifest {shlex.quote(str(ctx.manifest_path))}"
+        + (f" --bom {shlex.quote(str(ctx.bom_path))}" if ctx.bom_path is not None else "")
+        + "".join(f" --asset {shlex.quote(str(path))}" for path in ctx.asset_paths)
+        + " --yes"
+    )
+
+
+def canonical_asset_recovery_guidance(ctx: ReleaseContext) -> str:
+    if not ctx.asset_paths:
+        return ""
+    return (
+        "Preserve the exact first-attempt files and bytes for every --asset; do not substitute a rebuild.\n"
+        "Without a BOM, resumption requires unchanged live default-branch HEAD and both annotated tags; "
+        "if that anchor cannot be established, stop with tags/draft intact for the maintainer.\n"
+        "Removing a stray/extra or starter asset from a mutable draft requires a separately authorized "
+        "maintainer decision outside this command. Then rerun the same guarded command with the "
+        "original inputs. Never alter a published release.\n"
     )
 
 
@@ -120,7 +130,10 @@ def release_tag_push_recovery_guidance(ctx: ReleaseContext, title: str, state: R
             "Do not push or delete the tag again. Complete the GitHub Release with the verified tag:\n"
             f"{release_publish_recovery_guidance(ctx, title)}"
         )
-    asset_guidance = ("\n" + release_publish_recovery_guidance(ctx, title)) if ctx.asset_paths else ""
+    asset_guidance = (
+        "\nGuarded command with the original complete asset set (only after resolving the tag state):\n"
+        f"  {release_publish_command_line(ctx)}\n{canonical_asset_recovery_guidance(ctx)}"
+    ) if ctx.asset_paths else ""
     if state == "absent":
         return (
             f"The local annotated tag {ctx.tag_name} remains, but the remote tag is absent. "

@@ -698,3 +698,12 @@ def test_no_explicit_assets_do_not_read_immutable_setting(boundary):
     code, _, error = boundary.invoke()
     assert code == 0, error
     assert not any('/immutable-releases' in ' '.join(entry['command']) for entry in boundary.trace)
+
+
+@pytest.mark.parametrize('state', ['conflict', 'unavailable'])
+def test_unverified_tag_guidance_retains_no_delete_boundary(boundary, state):
+    ctx = boundary.context((boundary.input(),))
+    text = release_publish.release_tag_push_recovery_guidance(ctx, 'Demo', state)
+    assert 'Do not retry blindly, force-update, or delete any tag' in text
+    assert 'git tag -d' not in text and 'git push origin :refs/tags/' not in text
+    assert 'only after resolving the tag state' in text
