@@ -41,8 +41,9 @@ printed absolute launcher path if Base is not yet on `PATH`.
 Use bootstrap for first-mile prerequisites, Homebrew for a packaged install, a
 source checkout for contribution, or `install.sh` for its scripted source setup.
 See [install-path relationships](docs/bootstrap.md#relationship-to-other-install-paths)
-and the [direct install recipes](docs/bootstrap.md#direct-install-recipes) for
-commands, formula names and trust requirements.
+and [direct install recipes](docs/bootstrap.md#direct-install-recipes), including
+the [Homebrew recipe](docs/bootstrap.md#homebrew-install-recipe), for commands,
+formula-name cautions and tap-trust guidance.
 
 ### How do I choose source mode or Homebrew mode during bootstrap?
 

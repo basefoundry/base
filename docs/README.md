@@ -193,7 +193,7 @@ they do not imply live synchronization or adoption.
 - [Governance issue map — 23 December 2026](governance/ISSUE-MAP.md)
 - [Governance scope and dependency reconciliation — 6 December 2026](governance/reconciliations/2026-12-06.md)
 - [Area vocabulary S1 inventory and approved remap](governance/reconciliations/2832-s1.md)
-- [Governance design audit prompt](../governance/prompts/governance-design-audit.md)
+- [Governance design audit prompt](../governance/prompts/governance-design-audit.md) — live, protected operational prompt (#2803 home); executes no audit itself.
 
 ### Internal Planning Artifacts
 

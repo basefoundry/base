@@ -299,6 +299,14 @@ basectl update-profile
 exec "$SHELL" -l
 ```
 
+Use the full formula name `basefoundry/base/base` for installs and upgrades.
+`basefoundry/base` is the tap name, not the formula, and bare `base` can resolve
+to unrelated Homebrew formulae or casks.
+
+Trusting the tap lets Homebrew load both the `base` formula and Base's
+tap-owned `base-bash-libs` dependency. The command is safe to rerun on machines
+that already trust `basefoundry/base`.
+
 For existing installations, use the [Upgrade Contract](upgrading.md#homebrew).
 It covers `basectl update`, direct Homebrew upgrade plus explicit setup,
 version availability, trust review, and readiness verification. A package

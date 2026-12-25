@@ -106,6 +106,20 @@ main() {
 }
 ```
 
+Make the script executable and run it directly:
+
+```bash
+chmod +x ./scripts/check-project.sh
+./scripts/check-project.sh base
+```
+
+The shebang form requires `basectl` to be on `PATH`. If Base is not on `PATH`
+yet, run the script explicitly through the installed `basectl`:
+
+```bash
+/path/to/base/bin/basectl ./scripts/check-project.sh base
+```
+
 In shebang mode, the script defines `main` but does not call `main "$@"`
 itself. The operating system runs `basectl` with the script path as an
 argument. `basectl` then:
@@ -178,6 +192,10 @@ internal launcher for the command layer; users should normally invoke
 `basectl` or a public launcher. Its options are listed by
 `base-wrapper --help`; the [Runtime Environment](runtime-environment.md)
 reference describes the environment variables used by the runtime.
+
+If you invoke `base-wrapper` directly outside a resolved Base project context,
+set `BASE_PROJECT_VENV_DIR` yourself or run through `basectl activate`,
+`basectl run`, or another Base command that resolves the project first.
 
 ## Project Python Launchers
 
