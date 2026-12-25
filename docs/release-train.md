@@ -235,6 +235,15 @@ Nothing downloaded was extracted, installed, imported or executed.
 
 ### Manual enforcement and the accepted text
 
+The accepted anchor is the whole `## Base 1.11.0 legacy carry (25 December 2026)`
+section of `docs/release-train.md`, heading-inclusive through the line immediately
+before the next H2 (`## Patch versus minor scope`), including all its subsections.
+This includes the identity/role table and the complete 13-row uploaded-asset inventory.
+
+For traceability, the acceptance record may also name the reconciled blockers
+3/4, Lifecycle step 5 and legacy note outside that H2. Those passages are not
+part of the anchor's identity/inventory evidence; this adds no gate or prerequisite.
+
 The checker remains unchanged: no checker code, new schema/manifest key,
 automated expiry or train-counting algorithm is introduced. Its warning path,
 exit 0 and green CI are never permission. The operator performs these checks
@@ -242,7 +251,7 @@ at all three existing execution points:
 
 | Gate | When and evidence of record |
 | --- | --- |
-| (a) Policy acceptance | Fresh readback against the merged anchor, posted on #2915 at acceptance time. Record the full #2915 merge commit, `docs/release-train.md` and this exact section, plus Ramesh's explicit acceptance. PR-time readback is PR validation only. |
+| (a) Policy acceptance | Fresh readback against the merged anchor, posted on #2915 at acceptance time. Record the full #2915 merge commit, `docs/release-train.md` and the accepted anchor section defined above, plus Ramesh's explicit acceptance. PR-time readback is PR validation only. |
 | (b) Candidate selection | Inside #2876 S1, before selecting the carry; record evidence under that existing gate. |
 | (c) Final pre-publication preflight | Inside #2876 AC5; record evidence under that existing gate before publication direction. |
 
@@ -259,12 +268,12 @@ At **every gate (a)–(c)**:
    integrity evidence. Any **missing, extra or renamed asset**, **size/digest
    change**, other inventory mismatch, or failed eligibility/identity check
    rejects the evidence and invokes A1 for all three participants.
-3. At (b)/(c), confirm this anchor at the candidate commit is **byte-identical**
-   to the text accepted at the recorded #2915 merge commit, or compare directly
-   against that merge commit. The acceptance record identifies the exact file
-   and section; do not substitute an altered or moved anchor. **Any later
-   anchor change returns to Ramesh.** Record the comparison and full commit IDs
-   with the gate evidence.
+3. At (b)/(c), require the exact accepted-anchor extent defined above at the
+   candidate commit to be **byte-identical** to the same extent at the recorded
+   #2915 merge commit. Compare directly against that merge commit or against
+   the accepted text recorded from it; do not substitute an altered or moved
+   anchor. **Any later anchor change returns to Ramesh.** Record the comparison
+   and full commit IDs with the gate evidence.
 
 **A1 — one failure rule:** if the amendment/carry is not accepted, or any
 participant fails eligibility or integrity at any gate, return the routes and
