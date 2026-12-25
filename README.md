@@ -563,8 +563,8 @@ the numeric next development line. A clean tagged release or packaged install
 reports the clean `VERSION`, while a mutable Git checkout—including a dirty
 checkout based on a release tag—reports
 `DEVELOPMENT_VERSION-dev+g<short-sha>` and appends `.dirty` when local changes
-are present. For example, Base `1.10.5` and mutable development code targeting
-`1.11.0` cannot report the same identity.
+are present. For example, Base `1.11.0` and mutable development code targeting
+`1.12.0` cannot report the same identity.
 
 Project-specific onboarding should live in project installers that call Base
 internally. `basectl onboard [project]` can run Base's setup/check/doctor flow
