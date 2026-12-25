@@ -26,6 +26,14 @@ continue.
 
 ## Review Policy
 
+**Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
+waives further independent issue/PR review rounds and the elapsed-time bake for
+the remaining named release work. Final automated, artifact and compatibility
+checks remain required. The [release-train exception](release-train.md#base-1110-legacy-carry-25-december-2026)
+records the exact scope, evidence and expiry; ordinary rules below apply to
+all subsequent work.
+
+
 New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A fingerprint-equivalent contract/Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
 
 Every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.

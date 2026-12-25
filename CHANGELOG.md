@@ -8,6 +8,17 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-25
+
+### Release process
+
+- Publish Governance Foundation with the existing released component pins,
+  verified artifact inventories and final-candidate platform/BOM evidence.
+  Ramesh explicitly waived further independent issue/PR review and the elapsed
+  bake for this version only; ordinary rules resume for subsequent releases.
+  New companion releases and their uptake remain separately tracked follow-ups.
+  Breaking / action required: no.
+
 ### Changed
 
 - Reorganize Base documentation into Area designs and canonical guides, shorten
