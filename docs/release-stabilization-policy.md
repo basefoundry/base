@@ -8,6 +8,14 @@ upgrade behavior or reviewer independence.
 
 ## Scope of release-class judgment
 
+**Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
+waives further independent issue/PR review rounds and the elapsed-time bake for
+the remaining named release work. Final automated, artifact and compatibility
+checks remain required. The [release-train exception](release-train.md#base-1110-legacy-carry-25-december-2026)
+records the exact scope, evidence and expiry; ordinary rules below apply to
+all subsequent work.
+
+
 The independent review in this policy is a release-level compatibility/operational judgment, separate from the issue and PR loops in [DESIGN](governance/DESIGN.md#6-issue-review-loop) and [the implementation plan](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules). Waivers and post-release review below apply only to that release-class judgment; they never substitute for or waive a required issue or PR loop. Mechanical CLI checks do not enforce this semantic distinction.
 
 The narrow maintainer-designated urgent workflow still completes both loops before merge, with its existing-Ready case and private-advisory mechanics in [DESIGN §4.5](governance/DESIGN.md#45-issue-type-category-labels-and-branch-policy--decided). This policy's urgent shortened-bake class remains **security or availability**: data-loss/destructive fixes use the other release classes unless Ramesh explicitly extends the class in a separate decision. No class is extended here. Urgency affects timing, not the required loops.

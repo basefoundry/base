@@ -1029,6 +1029,14 @@ Rules enforced this way include: Done with an open linked PR; a Done issue with 
 <a id="143-override--decided"></a>
 ### 14.3 Override
 
+**Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
+waives further independent issue/PR review rounds and the elapsed-time bake for
+the remaining named release work. Final automated, artifact and compatibility
+checks remain required. The [release-train exception](../release-train.md#base-1110-legacy-carry-25-december-2026)
+records the exact scope, evidence and expiry; ordinary rules below apply to
+all subsequent work.
+
+
 An override is an explicit maintainer decision with a reason, scope, expiry or recheck condition, and linked issue/PR. During the manual stage the maintainer records it in the review thread or issue. Agents may explain a proposed exception but must not create, approve, or post an override as if it were a maintainer decision. When the author agent and maintainer share an account, GitHub cannot distinguish author-thread resolutions from maintainer overrides; the maintainer audits the actor sequence and evidence. After verified configuration/readback, the reviewer App is the separate reviewer identity. No override waives a required issue or PR loop; the existing-set transition is the explicit decision in §6. Do not use an `override` label.
 
 <a id="144-pinned-enforcement--decided-stage-2"></a>

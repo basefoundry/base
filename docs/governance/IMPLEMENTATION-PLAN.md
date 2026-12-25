@@ -47,6 +47,12 @@ Security-sensitive automation starts read-only. Issue text, PR descriptions, com
 <a id="11-interim-review-pause-and-bounded-stage-1-pilot"></a>
 ### 1.1 Review loops, priority and transition rules
 
+For Base 1.11.0 only, Ramesh’s [release-specific direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
+waives further independent issue/PR rounds and elapsed-time bake for the named
+remaining release work. The [dated release exception](../release-train.md#base-1110-legacy-carry-25-december-2026)
+records retained artifact/platform checks, exact scope and expiry. This does not
+change the ordinary rules for subsequent work below.
+
 The [9 December decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) and DESIGN Appendix E decision 38 govern this amendment. The 5 December pause and 6 December pilot-only activation gate operated from 5 to 9 December and are superseded. The legacy fragment above is retained for the immutable reconciliation record; current links use this heading.
 
 **9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when a DESIGN §5.4 fingerprint input changes, including governance-driven trimming, re-scoping or form conversion, or when Ramesh returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
