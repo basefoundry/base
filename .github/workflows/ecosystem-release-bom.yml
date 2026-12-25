@@ -189,7 +189,8 @@ jobs:
           if (( ${#missing[@]} > 0 )); then
             brew install "${missing[@]}"
           fi
-          bash_bin="$(brew --prefix bash)/bin"
+          # Keep Homebrew Python visible to BATS fixtures that derive PATH from Bash.
+          bash_bin="$(brew --prefix)/bin"
           "$bash_bin/bash" -c '(( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 2) ))'
           printf '%s\n' "$bash_bin" >> "$GITHUB_PATH"
           tool_bin="$RUNNER_TEMP/verified-intel-tools"
