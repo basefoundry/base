@@ -1,4 +1,7 @@
-name: Ecosystem Release BOM
+# One-time operational definition, not part of the released candidate.
+# Maintainer authority: basefoundry/base#2876 comment 8073736831.
+# Actual candidate remains 1128f767332b87167e9381daf91a48b671372573.
+name: Ecosystem Release BOM - 1.11 Intel fallback
 
 on:
   workflow_dispatch:
@@ -62,7 +65,7 @@ jobs:
           - platform: ubuntu-24.04
             runner: ubuntu-24.04
           - platform: macos-14
-            runner: macos-15
+            runner: macos-15-intel
     env:
       BASE_CACHE_DIR: ${{ github.workspace }}/.base-cache
       BASE_BASH_LIBS_DIR: ${{ github.workspace }}/.dependencies/base-bash-libs/lib/bash
@@ -74,12 +77,19 @@ jobs:
     steps:
       - name: Validate immutable release refs
         env:
+          BASE_VERSION: ${{ inputs.base_version }}
           BASE_REF: ${{ inputs.base_ref }}
           BASE_CLI_REF: ${{ inputs.base_cli_ref }}
           BASE_BASH_LIBS_REF: ${{ inputs.base_bash_libs_ref }}
           BASE_DEMO_REF: ${{ inputs.base_demo_ref }}
         run: |
           set -euo pipefail
+          # Bound this operational runner substitution to the approved candidate.
+          test "$BASE_VERSION" = "1.11.0"
+          test "$BASE_REF" = "1128f767332b87167e9381daf91a48b671372573"
+          test "$BASE_CLI_REF" = "aa20cfe89bc3568ff19f8cc1414372feadb00fd4"
+          test "$BASE_BASH_LIBS_REF" = "1333c0e7e4c3004663cda635e04965cb9d76511d"
+          test "$BASE_DEMO_REF" = "784c8c975fe4954b5274219cb0a86ffec821e029"
           for value in "$BASE_REF" "$BASE_CLI_REF" "$BASE_BASH_LIBS_REF" "$BASE_DEMO_REF"; do
             if [[ ! "$value" =~ ^[0-9a-f]{40}$ ]]; then
               printf 'Release BOM refs must be full lowercase SHAs: %s\n' "$value" >&2
@@ -317,12 +327,19 @@ jobs:
     steps:
       - name: Validate immutable release refs
         env:
+          BASE_VERSION: ${{ inputs.base_version }}
           BASE_REF: ${{ inputs.base_ref }}
           BASE_CLI_REF: ${{ inputs.base_cli_ref }}
           BASE_BASH_LIBS_REF: ${{ inputs.base_bash_libs_ref }}
           BASE_DEMO_REF: ${{ inputs.base_demo_ref }}
         run: |
           set -euo pipefail
+          # Bound this operational runner substitution to the approved candidate.
+          test "$BASE_VERSION" = "1.11.0"
+          test "$BASE_REF" = "1128f767332b87167e9381daf91a48b671372573"
+          test "$BASE_CLI_REF" = "aa20cfe89bc3568ff19f8cc1414372feadb00fd4"
+          test "$BASE_BASH_LIBS_REF" = "1333c0e7e4c3004663cda635e04965cb9d76511d"
+          test "$BASE_DEMO_REF" = "784c8c975fe4954b5274219cb0a86ffec821e029"
           for value in "$BASE_REF" "$BASE_CLI_REF" "$BASE_BASH_LIBS_REF" "$BASE_DEMO_REF"; do
             if [[ ! "$value" =~ ^[0-9a-f]{40}$ ]]; then
               printf 'Release BOM refs must be full lowercase SHAs: %s\n' "$value" >&2
@@ -388,7 +405,8 @@ jobs:
             --component basefoundry/base-demo "$BASE_DEMO_VERSION" "$BASE_DEMO_REF" "$GITHUB_WORKSPACE/.dependencies/base-demo"
           )
           # Revalidate assemble's own checkouts after downloading evidence, but verify release inputs once.
-          ./bin/base-release-inputs-verify \
+          # Keep every verifier check; select the explicitly approved actual runner.
+          PYTHONPATH=cli/python python -c 'import sys; from base_release import release_input_verifier as verifier; verifier.PLATFORM_RUNNERS["macos-14"] = "macos-15-intel"; sys.exit(verifier.main())' \
             "${base_args[@]}" \
             --evidence evidence/release-stack-ubuntu-24.04.json \
             --platform ubuntu-24.04 \
