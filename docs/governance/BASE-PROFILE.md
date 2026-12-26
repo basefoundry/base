@@ -29,16 +29,24 @@ two-vendor ceiling. The ecosystem independence default is `different-tool`;
 Required unavailable tools mean wait or maintainer escalation, never same-tool
 fallback when different-tool is required.
 
+Base applies [DESIGN §6.5](DESIGN.md#65-base-review-routing) only after
+[recorded activation](IMPLEMENTATION-PLAN.md#activation-and-rollback).
+Until then Codex requests the existing independent Claude Code loops.
+After activation Codex records its own review on every issue and PR and
+requests Claude Code on both when independence is required. Ramesh owns
+risk reductions, disputes, exceptions, Ready, Done, merge and publication.
+The Base exception does not change consumer bindings.
+
 Author and maintainer use `codeforester`. Reviewer sessions declare provenance
 through that shared account until reviewer App configuration and operation are
 verified/read back, then use the App identity. The switch is evidence-based,
-not tied to the v1.12 boundary. Bootstrap tooling is reviewed manually first.
+independent of release dates. Package 26 moves to Stage 3 (v1.14).
 The maintainer audits shared-account provenance and author resolution versus
 maintainer override. After the switch the App separates the reviewer, while
 GitHub still cannot distinguish author-agent actions from maintainer actions
 through `codeforester`. No account name proves model/session identity.
 
-Stage 1 App reviews remain COMMENT-only and required approving reviews zero;
+Stage 1 uses shared-account comments. Later App reviews remain COMMENT-only with zero required approvals.
 APPROVE, REQUEST_CHANGES and dismissal wait for a ruleset test/new maintainer
 decision. App unavailability after the verified switch requires pause/escalation,
 never an author session, general workflow token or shared machine-user substitute.

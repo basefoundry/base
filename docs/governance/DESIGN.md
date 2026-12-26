@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.16 · 23 December 2026 · Owner: maintainer.
+Version 1.17 · 26 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -53,6 +53,10 @@ Contents
 
 ## 0. Summary
 
+For Base, check [§6.5](#65-base-review-routing) before choosing a reviewer.
+The independent loops described throughout this design remain the default.
+Only a recorded activation can change which work enters those loops.
+
 An Author plans and implements work; an independent Reviewer checks the issue
 contract and the resulting change; the Maintainer decides disputes, authorizes
 Ready, accepts completion and merges. These are accountable roles, not a limit
@@ -61,8 +65,8 @@ reviewer. A reviewer starts a new session without the author's transcript,
 session state or persistent authoring memory (§6.1).
 
 1. Record the problem, expected result, scope, plan, risk, impacts and named
-   delivery slices in the issue body. Complete the independent issue loop;
-   the maintainer sets Ready and directs implementation. The existing-set
+   delivery slices in the issue body. Complete the applicable issue review (§6.5).
+   The maintainer sets Ready and directs implementation. The existing-set
    transition in §6 preserves its specifically authorized maintainer Ready.
 2. Each PR has exactly one owning issue and one planned slice. An issue may
    have several slices/PRs. A slice without repository changes instead supplies
@@ -181,12 +185,13 @@ The normal path applies to behavior, public contracts, architecture, security, r
 
 1. **Conversation (free).** Ideas form in conversation. No form is imposed here.
 2. **Issue.** Record the problem, expected behavior, scope, approach, rejected alternative, risks, document impacts, decisions and named delivery slices.
-3. **Triage.** When the author agent starts the issue plan, it records Triage. A genuinely separate reviewer checks the contract against relevant code, docs and standards. The maintainer resolves disputes and sets Ready only after the reviewer verdict is current.
+3. **Triage.** When the author agent starts the issue plan, it records Triage. Under the default route a genuinely separate reviewer checks the contract against relevant code, docs and standards. The maintainer resolves disputes and sets Ready only after the reviewer verdict is current.
 4. **Implementation.** Only after the maintainer sets Ready and directs the work does the author agent run `basectl gh issue start <N>` without `--no-project` to record In Progress. Each PR declares one issue and one slice. When every planned slice has a non-draft PR or reviewable non-PR evidence, the author agent records In Review. A slice may omit a PR only if it changes no repository content; its evidence is attached to the issue and accepted by the maintainer. The maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions.
-5. **Review.** A separate reviewer examines the diff and relevant rules, tests, docs and decisions. The author responds to every finding. Review cycles repeat within the configured limit; under §6.2 step 6, the maintainer may grant up to two extra rounds per loop when the eligibility test is met. The maintainer handles disputes and findings still open at the final limit.
+5. **Review.** On the independent route a separate reviewer examines the diff and relevant rules, tests, docs and decisions. The author responds to every finding. Review cycles repeat within the configured limit; under §6.2 step 6, the maintainer may grant up to two extra rounds per loop when the eligibility test is met. The maintainer handles disputes and findings still open at the final limit.
 6. **Merge and release.** A human maintainer merges. The release process assembles reviewed PR release-note entries and checks completeness.
 
 **Light path.** A typo, wording correction, or comment-only change may use one review pass and reduced issue/impact detail only when it changes no behavior, architecture, safety property, or public contract. It remains issue-first. The reviewer decides whether it qualifies and whether it stays light; a finding alone does not promote it. Fix in-scope findings in the same change. Security, trust, credentials, installers, workflows or rulesets, releases, and MCP are never light-path work. This path does not depend on the Risk field.
+The light path controls detail. It never selects the review route or waives a gate.
 
 Templates on this path: planned-work issue form and readiness contract (§4.2), plan (§4.3), PR template (§8.4), reviewer rules (§9), decision record (§11), and area design doc (§12.6).
 
@@ -415,6 +420,55 @@ The verdict names the contract fingerprint, reviewed issue Type, result, finding
 
 A maintainer owns the Ready transition and sets it for every issue until O13 is decided. Agents record Triage, In Progress and In Review only as authorized by §5.2; they do not set Ready, Done or overrides. Low-risk author-Ready delegation remains OPEN (§7.1, O13). Later automation may apply the same deterministic gate after its writer is decided. A changed contract returns to Triage under §5.4. Expired approval requires renewed review for issues outside §6's existing set; expiry alone does not re-review that set. Its maintainer Ready is preserved only under the stated transition, never inferred from silence or relabelled an independent verdict.
 
+### 6.5 Base review routing
+
+[Decision #2924](https://github.com/basefoundry/base/issues/2924#issuecomment-8098080069)
+changes Base only. Until [activation](IMPLEMENTATION-PLAN.md#activation-and-rollback),
+apply §§5–6 and 8 as written, including the existing-set transition and
+independent review of every PR. This includes #2928 and the prerequisites for activation.
+Merge, a calendar date or an available tool cannot activate routing.
+
+After activation, the following rule replaces only the universal requirement
+for an independent verdict in §§0, 3–6, 8–9 and 13 for eligible Base work.
+Retain the two issue and PR checkpoints. Apply the rule at each checkpoint
+and before merge. Keep already required reviews in flight. Never backfill a
+verdict or use this change to waive a finding.
+
+1. The author plans, implements, validates and self-reviews every issue and PR.
+   Record Type and contract fingerprint for the issue, owning slice and full
+   head SHA for the PR, risk and rationale, rule version, checks and results,
+   open findings, tool, model, session and date. Link the evidence in a short
+   summary. Reassess the actual diff, including paths and behavior.
+2. **Mandatory independent review.** Automatically request fresh independent review
+   of both issue and PR for High risk or any change to policy, enforcement,
+   security, credentials, trust, installers, release integrity, workflows or
+   rulesets, destructive behavior or breaking contracts. Preserve both urgent
+   loops (§4), external review (§19.5) and all mandatory maintainer reviews
+   for security, trust, credentials, installers, workflows, rulesets, release
+   and MCP paths. Required reviewers follow §§6.1–6.3 and
+   8.5–9 with separate three-round defaults and bounded extensions. The author
+   answers every finding and requests verification. Use attended requests if
+   the relay is unavailable or not authorized. Stop if a required reviewer
+   is unavailable.
+3. **Self-review alone** suffices for Low or bounded, reversible Medium work
+   with passing deterministic checks and no stricter trigger. Explain the
+   boundary, reversal and why the checks cover the change. Record an explicit
+   self-review result in place of the independent verdict at each eligible
+   gate. Never use the independent verdict format or invent reviewer identity.
+   The maintainer checks that record and retains Ready, Done and merge.
+4. For other Medium work require independent review. Stop on missing evidence,
+   stale inputs, mixed authorship or uncertain eligibility. Resolve authorship
+   under §6.1 and #2858 before independent review. No contributor can review
+   their own work independently. Escalate ambiguity and disputes to the
+   maintainer. Only the maintainer can lower risk or grant an exception.
+5. If scope or risk grows, pause implementation or merge, escalate and
+   obtain any missing independent issue review before proceeding to PR review.
+   Changed intent returns through §5.4 for a new contract and maintainer Ready.
+   Resume interrupted work only when the applicable conditions are met
+   (#2862). Recheck current inputs under §§6.3 and 8.5.
+   Refresh integration and check evidence even when the reviewed content holds.
+
+
 ## 7. Risk tiers and priority
 
 <a id="71-risk-tiers--proposed"></a>
@@ -503,9 +557,9 @@ not establish a valid fresh merge result.
 <a id="86-merge-gate--decided"></a>
 ### 8.6 Merge gate
 
-Every PR requires an independent current-head `Verdict: Approved at <full-head-SHA>` before maintainer merge. The existing-set issue transition in §6 never waives the PR loop. Extensions follow §6.2 step 6.
+Unless §6.5 authorizes a recorded self-review, every PR requires an independent current-head `Verdict: Approved at <full-head-SHA>` before maintainer merge. The existing-set issue transition in §6 never waives the PR loop. Extensions follow §6.2 step 6.
 
-Required approving reviews remain **0** during Stage 1 because the reviewer App is comment-only. Do not use formal App APPROVE or REQUEST_CHANGES reviews until a ruleset test and a new maintainer decision establish their behavior. The maintainer checks the current-head verdict, every finding response/resolution, current integration, the actual merge result and check freshness, required validation, documentation impact and any escalations, then performs the merge. Unchanged approved content does not excuse stale merge/check evidence. No agent merges or enables auto-merge. Required conversation resolution should be enabled through a separate, reviewed branch-policy change; until that change is live, it is a manual gate rather than an asserted GitHub enforcement. The required approval count must not be raised as a substitute.
+Required approving reviews remain **0** during Stage 1 and through the later comment-only App pilot. Do not use formal App APPROVE or REQUEST_CHANGES reviews until a ruleset test and a new maintainer decision establish their behavior. The maintainer checks the current-head verdict or eligible §6.5 self-review, every finding response/resolution, current integration, the actual merge result and check freshness, required validation, documentation impact and any escalations, then performs the merge. Unchanged approved content does not excuse stale merge/check evidence. No agent merges or enables auto-merge. Required conversation resolution should be enabled through a separate, reviewed branch-policy change; until that change is live, it is a manual gate rather than an asserted GitHub enforcement. The required approval count must not be raised as a substitute.
 
 <a id="87-project-fields-and-linked-prs--decided"></a>
 ### 8.7 Project fields and linked PRs
@@ -977,7 +1031,7 @@ switch to that identity. The switch depends on verified operation, not a release
 boundary. Bootstrap the reviewer tooling through the manual issue/PR loops.
 The profile records actual Base accounts, tool bindings and scratch evidence.
 
-Stage 1 reviewer App reviews are comment-only until a separate ruleset test and
+Stage 3 reviewer App reviews are comment-only until a separate ruleset test and
 new maintainer decision permit formal reviews. Reuse that identity for later
 hosted review without treating identity as model/session proof. Unavailable
 required reviewers mean wait or maintainer escalation, never a waiver or an
@@ -1057,11 +1111,11 @@ required contexts. Future mandatory lanes must be represented in the aggregate;
 changing that public gate architecture requires a reviewed decision.
 
 On the default branch require reviewed PRs, no direct pushes, squash merge and
-the applicable checks. Required approving reviews remain zero in Stage 1 while
-reviewer App reviews are comment-only. The separate #2674 train must enable and
+the applicable checks. Required approving reviews remain zero during Stage 1
+and later comment-only App operation. The separate #2674 train must enable and
 verify conversation resolution before the pilot; until then resolution is a
 manual merge gate. Formal App reviews require a ruleset test/new decision.
-The maintainer verifies the current-head verdict and §8.6 merge evidence.
+The maintainer verifies the current-head review record and §8.6 merge evidence.
 This documentation changes no ruleset.
 
 <a id="146-automated-review-and-fix-security--decided-baseline-proposed-implementation-architecture"></a>
@@ -1235,7 +1289,7 @@ evidence and maintainer authorization. Repository-local work keeps local milesto
 ### 18.2 Four governance stages and implementation-plan mapping
 
 The [PLAN stage runbooks](IMPLEMENTATION-PLAN.md#4-governance-stage-runbooks)
-sequence manual loops, deterministic checks, pinned drift/read-only review and
+sequence attended risk-based pilots, deterministic checks, pinned drift/read-only review and
 repository adoption. They distinguish the completed #2704 field cutover from
 remaining #2672 Status work and later repository migrations. The former generated
 AI-context replacement is superseded by #2875; later cleanup waits for released
@@ -1356,6 +1410,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.17, 26 December 2026 | #2928 records the prospective Base exception in §6.5 under #2924. Independent review continues pending activation. |
 | 1.16, 23 December 2026 | #2671 S2 records the [accepted O10 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [maintainer acceptance/direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448): Community Support and Contributions, one Base lifecycle, retained paths/anchors and unchanged fork gates. Bounded resolution only; slice/package completion remains maintainer-owned. |
 | 1.15, 23 December 2026 | [#2857 S1](https://github.com/basefoundry/base/issues/2857) defines Area qualification and vocabulary-change dispositions in §10.3, with §10.2 pointing to that single definition. The rule is prospective outside #2832; current vocabulary, migration safeguards and approval gates remain unchanged. |
 | 1.14, 22 December 2026 | [#2860 S1 PR](https://github.com/basefoundry/base/pull/2879) implements the [M1–M6 decision](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108): Base freezes duplicate summaries, keeps live navigation/decisions/prompts and the exporter, removes routine context/version-sync duties, and preserves canonical/direct-change checks. #2875/#2688 retain later compatibility-reviewed retirement and cleanup. |
