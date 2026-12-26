@@ -791,9 +791,17 @@ the same read-only preflight checks as other selected roots; a separate
 workspace checkout of `base` is eligible under the same policy. Text output uses a stable
 repository/action/result table; `--format json` emits the stable schema-versioned
 report documented at
-[`docs/schemas/workspace-update.json`](schemas/workspace-update.json). Raw Git
-output is retained for debug diagnostics, and failures include concise repository
-and exit details. JSON dry runs perform the same read-only preflight, which may
+[`docs/schemas/workspace-update.json`](schemas/workspace-update.json). Failures include
+concise repository and exit details.
+
+Use `basectl workspace update --dry-run -v` to see each Git probe, its working
+directory and its outcome on stderr. Without `--dry-run`, the trace also shows
+each attempted `git pull --ff-only`. A dirty checkout lists up to ten status
+codes and paths after worktree filtering, with a count of omitted entries.
+The trace limits long values and argument lists and omits raw Git streams.
+Review local paths and filenames before sharing logs.
+
+JSON dry runs perform the same read-only preflight, which may
 invoke Git and contact the configured remote to inspect the default branch, but
 never run `git pull` or other checkout mutation; unsafe roots are reported as
 skipped rather than planned pulls.

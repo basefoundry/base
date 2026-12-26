@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import os
+import re
+import shlex
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -20,6 +23,7 @@ from base_setup.process import redact_command_output
 from base_version.checkout import git_checkout_marker
 
 
+DebugLog = Callable[[str], None] | None
 WorkspaceUpdateAction = Literal["pull", "skip"]
 WorkspaceUpdateStatus = Literal["planned", "updated", "unchanged", "skipped", "failed"]
 WorkspaceUpdateGitStatus = tuple[tuple[bool, str | None, str | None], str]
@@ -147,7 +151,7 @@ def workspace_update_command(
             result = WorkspaceUpdateResult("skipped", target.reason)
             counts = update_workspace_update_counts(counts, result, fatal=target.fatal)
         else:
-            preflight_result = preflight_workspace_update_target(target)
+            preflight_result = preflight_workspace_update_target(target, debug=ctx.log.debug if ctx.debug else None)
             if preflight_result is not None:
                 target = replace(target, action="skip", fatal=target.required)
                 result = preflight_result
@@ -374,13 +378,9 @@ def execute_workspace_update_target(
     target: WorkspaceUpdateTarget,
 ) -> WorkspaceUpdateResult:
     try:
-        result = subprocess.run(
-            ["git", "pull", "--ff-only"],
-            check=False,
-            capture_output=True,
-            text=False,
-            cwd=target.root,
-            env=workspace_update_git_environment(),
+        result = run_workspace_git(
+            target, "pull", "--ff-only",
+            debug=ctx.log.debug if ctx.debug else None,
             timeout=WORKSPACE_UPDATE_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
@@ -394,15 +394,8 @@ def execute_workspace_update_target(
             detail=f"could not run git pull: {exc}",
         )
 
-    stdout = redact_command_output(decode_subprocess_output(result.stdout))
-    stderr = redact_command_output(decode_subprocess_output(result.stderr))
-    debug_output = format_git_pull_debug_output(stdout, stderr)
-    ctx.log.debug(
-        "Git pull for repository '%s' exited with %s%s",
-        target.name,
-        result.returncode,
-        f"; {debug_output}" if debug_output else "",
-    )
+    stdout = redact_command_output(result.stdout)
+    stderr = redact_command_output(result.stderr)
     if result.returncode != 0:
         return WorkspaceUpdateResult(
             "failed",
@@ -415,7 +408,9 @@ def execute_workspace_update_target(
     return WorkspaceUpdateResult("updated")
 
 
-def preflight_workspace_update_target(target: WorkspaceUpdateTarget) -> WorkspaceUpdateResult | None:
+def preflight_workspace_update_target(
+    target: WorkspaceUpdateTarget, *, debug: DebugLog = None,
+) -> WorkspaceUpdateResult | None:
     """Return a safe, actionable result when a manifest checkout is not pullable."""
     if git_checkout_marker(target.root) is False:
         return workspace_update_preflight_result(
@@ -428,7 +423,7 @@ def preflight_workspace_update_target(target: WorkspaceUpdateTarget) -> Workspac
                 )
             ),
         )
-    git_directories = workspace_update_git_directories(target)
+    git_directories = workspace_update_git_directories(target, debug=debug)
     if isinstance(git_directories, WorkspaceUpdateResult):
         return git_directories
 
@@ -446,11 +441,14 @@ def preflight_workspace_update_target(target: WorkspaceUpdateTarget) -> Workspac
             ),
         )
 
-    checkout_status = workspace_update_git_status(target)
+    checkout_status = workspace_update_git_status(target, debug=debug)
     if isinstance(checkout_status, WorkspaceUpdateResult):
         return checkout_status
 
-    state = workspace_update_preflight_state(target, checkout_status)
+    status, output = checkout_status
+    if debug and status[0]:
+        debug(f"[{debug_value(target.name)}] skipping dirty checkout: {dirty_path_summary(output)}")
+    state = workspace_update_preflight_state(target, status, debug=debug)
     if not state.issues:
         return None
     return workspace_update_preflight_result(state.issues, workspace_update_preflight_detail(target, state))
@@ -458,9 +456,10 @@ def preflight_workspace_update_target(target: WorkspaceUpdateTarget) -> Workspac
 
 def workspace_update_git_directories(
     target: WorkspaceUpdateTarget,
+    *, debug: DebugLog = None,
 ) -> tuple[Path, Path] | WorkspaceUpdateResult:
     try:
-        metadata = run_workspace_git_probe(target.root, "rev-parse", "--git-dir", "--git-common-dir")
+        metadata = run_workspace_git(target, "rev-parse", "--git-dir", "--git-common-dir", debug=debug)
     except subprocess.TimeoutExpired:
         return workspace_update_preflight_result(
             ("preflight_failed",),
@@ -495,7 +494,8 @@ def workspace_update_git_directories(
 
 def workspace_update_git_status(
     target: WorkspaceUpdateTarget,
-) -> tuple[bool, str | None, str | None] | WorkspaceUpdateResult:
+    *, debug: DebugLog = None,
+) -> WorkspaceUpdateGitStatus | WorkspaceUpdateResult:
     target_root = target.root.resolve()
     status_arguments = [
         "status",
@@ -503,33 +503,34 @@ def workspace_update_git_status(
         "--branch",
         "--untracked-files=all",
     ]
-    status_result = workspace_update_git_status_for_arguments(target, status_arguments)
+    status_result = workspace_update_git_status_for_arguments(target, status_arguments, debug=debug)
     if isinstance(status_result, WorkspaceUpdateResult):
         return status_result
     checkout_status, status_output = status_result
     if not checkout_status[0] or not any(line.startswith("??") for line in status_output.splitlines()):
-        return checkout_status
+        return status_result
 
-    nested_worktrees = workspace_update_nested_worktree_paths(target)
+    nested_worktrees = workspace_update_nested_worktree_paths(target, debug=debug)
     if not nested_worktrees:
-        return checkout_status
+        return status_result
 
     filtered_status_arguments = [*status_arguments, "--", "."]
     filtered_status_arguments.extend(
         f":(exclude,literal){path.relative_to(target_root).as_posix()}" for path in nested_worktrees
     )
-    filtered_status = workspace_update_git_status_for_arguments(target, filtered_status_arguments)
+    filtered_status = workspace_update_git_status_for_arguments(target, filtered_status_arguments, debug=debug)
     if isinstance(filtered_status, WorkspaceUpdateResult):
-        return checkout_status
-    return filtered_status[0]
+        return status_result
+    return filtered_status
 
 
 def workspace_update_git_status_for_arguments(
     target: WorkspaceUpdateTarget,
     arguments: list[str],
+    *, debug: DebugLog = None,
 ) -> WorkspaceUpdateGitStatus | WorkspaceUpdateResult:
     try:
-        status = run_workspace_git_probe(target.root, *arguments)
+        status = run_workspace_git(target, *arguments, debug=debug)
     except subprocess.TimeoutExpired:
         return workspace_update_preflight_result(
             ("preflight_failed",),
@@ -550,11 +551,13 @@ def workspace_update_git_status_for_arguments(
     return parse_workspace_git_status(status.stdout), status.stdout
 
 
-def workspace_update_nested_worktree_paths(target: WorkspaceUpdateTarget) -> tuple[Path, ...]:
+def workspace_update_nested_worktree_paths(
+    target: WorkspaceUpdateTarget, *, debug: DebugLog = None,
+) -> tuple[Path, ...]:
     """Return registered linked worktrees nested inside a primary checkout."""
     target_root = target.root.resolve()
     try:
-        worktrees = run_workspace_git_probe(target.root, "worktree", "list", "--porcelain")
+        worktrees = run_workspace_git(target, "worktree", "list", "--porcelain", debug=debug)
     except (OSError, subprocess.TimeoutExpired):
         return ()
     if worktrees.returncode != 0:
@@ -596,6 +599,7 @@ def parse_workspace_worktree_paths(output: str) -> tuple[Path, ...]:
 def workspace_update_preflight_state(
     target: WorkspaceUpdateTarget,
     checkout_status: tuple[bool, str | None, str | None],
+    *, debug: DebugLog = None,
 ) -> WorkspaceUpdatePreflightState:
     dirty, branch, upstream = checkout_status
     default_branch = target.default_branch
@@ -607,7 +611,7 @@ def workspace_update_preflight_state(
         issues.append("detached_head")
 
     if default_branch is None:
-        default_branch = workspace_update_remote_default_branch(target, upstream)
+        default_branch = workspace_update_remote_default_branch(target, upstream, debug=debug)
         if default_branch is None:
             issues.append("unknown_default_branch")
 
@@ -635,15 +639,18 @@ def workspace_update_upstream_branch(upstream: str) -> str | None:
     return branch if separator and branch else None
 
 
-def workspace_update_remote_default_branch(target: WorkspaceUpdateTarget, upstream: str | None) -> str | None:
+def workspace_update_remote_default_branch(
+    target: WorkspaceUpdateTarget, upstream: str | None, *, debug: DebugLog = None,
+) -> str | None:
     remote = upstream.split("/", 1)[0] if upstream and "/" in upstream else "origin"
     try:
-        remote_head = run_workspace_git_probe(
-            target.root,
+        remote_head = run_workspace_git(
+            target,
             "ls-remote",
             "--symref",
             remote,
             "HEAD",
+            debug=debug,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -729,16 +736,60 @@ def workspace_update_preflight_result(
     return WorkspaceUpdateResult("skipped", detail=detail, preflight=issues)
 
 
-def run_workspace_git_probe(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(
-        ["git", *arguments],
-        check=False,
-        capture_output=True,
-        text=False,
-        cwd=root,
-        env=workspace_update_git_environment(),
-        timeout=WORKSPACE_UPDATE_PREFLIGHT_TIMEOUT_SECONDS,
-    )
+def debug_value(value: str) -> str:
+    """Redact before limiting, and keep untrusted paths on one printable line."""
+    if re.search(
+        r"(?i)://|@|(?:token|password|secret|api[-_]?key|authorization)\s*[:=]|"
+        r"bearer\s|gh[pousr]_|github_pat_|glpat-",
+        value,
+    ):
+        return "[REDACTED]"
+    escaped = "".join(char if char.isprintable() else ascii(char)[1:-1] for char in value[:240])
+    return escaped[:240] + ("..." if len(value) > 240 or len(escaped) > 240 else "")
+
+
+def dirty_path_summary(output: str) -> str:
+    entries = [line for line in output.split("\n") if line and not line.startswith("## ")]
+    shown = [
+        line[:3] + debug_value(line[3:]) if re.match(r"^[ MADRCUT?!]{2} ", line) else "[invalid status]"
+        for line in entries[:10]
+    ]
+    if len(entries) > len(shown):
+        shown.append(f"{len(entries) - len(shown)} omitted")
+    return "; ".join(shown)
+
+
+def run_workspace_git(
+    target: WorkspaceUpdateTarget,
+    *arguments: str,
+    debug: DebugLog = None,
+    timeout: int = WORKSPACE_UPDATE_PREFLIGHT_TIMEOUT_SECONDS,
+) -> subprocess.CompletedProcess[str]:
+    """Trace only the invocation and outcome. Git streams may contain secrets."""
+    command = ["git", *arguments]
+    if debug:
+        repository = debug_value(target.name)
+        display = shlex.join(debug_value(arg) for arg in command[:12])
+        if len(command) > 12:
+            display += f" ({len(command) - 12} arguments omitted)"
+        debug(f"[{repository}] cwd={shlex.quote(debug_value(str(target.root)))} running {display}")
+    try:
+        result = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=False,
+            cwd=target.root,
+            env=workspace_update_git_environment(),
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        if debug:
+            outcome = f"timed out after {timeout}s" if isinstance(exc, subprocess.TimeoutExpired) else "launch failed"
+            debug(f"[{repository}] {display} {outcome}")
+        raise
+    if debug:
+        debug(f"[{repository}] {display} exited with {result.returncode}")
     return subprocess.CompletedProcess(
         result.args,
         result.returncode,
@@ -764,19 +815,6 @@ def parse_workspace_git_status(output: str) -> tuple[bool, str | None, str | Non
         branch, upstream = branch_line.split("...", 1)
         return dirty, branch.strip(), upstream.split(" [", 1)[0].strip() or None
     return dirty, branch_line.split(" [", 1)[0].strip() or None, None
-
-
-def format_git_pull_debug_output(stdout: str, stderr: str) -> str:
-    fields: list[str] = []
-    for name, output in (("stdout", stdout), ("stderr", stderr)):
-        value = " ".join(
-            line.strip()
-            for line in redact_command_output(output).splitlines()
-            if line.strip()
-        )
-        if value:
-            fields.append(f"{name}={value}")
-    return "; ".join(fields)
 
 
 def git_pull_detail(stdout: str, stderr: str) -> str:

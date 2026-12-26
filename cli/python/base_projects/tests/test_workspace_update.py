@@ -47,7 +47,7 @@ class WorkspaceUpdateRemoteDefaultBranchTests(unittest.TestCase):  # pylint: dis
             action="pull",
         )
         with mock.patch(
-            "base_projects.workspace_update.run_workspace_git_probe",
+            "base_projects.workspace_update.run_workspace_git",
             side_effect=(
                 git_probe(".git\n.git\n"),
                 git_probe("## main...origin/main\n"),
@@ -143,7 +143,7 @@ class WorkspaceUpdateRemoteDefaultBranchTests(unittest.TestCase):  # pylint: dis
                 default_branch="main",
             )
             with mock.patch(
-                "base_projects.workspace_update.run_workspace_git_probe",
+                "base_projects.workspace_update.run_workspace_git",
                 side_effect=(
                     git_probe(".git\n.git\n"),
                     git_probe("## main...origin/feature/with/slash\n"),
@@ -163,7 +163,7 @@ class WorkspaceUpdateRemoteDefaultBranchTests(unittest.TestCase):  # pylint: dis
             default_branch="main",
         )
         with mock.patch(
-            "base_projects.workspace_update.run_workspace_git_probe",
+            "base_projects.workspace_update.run_workspace_git",
             side_effect=(
                 git_probe(".git\n.git\n"),
                 git_probe("## feature/with/slash...origin/feature/with/slash\n"),
@@ -257,7 +257,7 @@ class WorkspaceUpdateTests(unittest.TestCase):  # pylint: disable=too-many-publi
                 root=target_root,
                 action="pull",
             )
-            with mock.patch("base_projects.workspace_update.run_workspace_git_probe") as probe:
+            with mock.patch("base_projects.workspace_update.run_workspace_git") as probe:
                 result = workspace_update.preflight_workspace_update_target(target)
 
         self.assertIsNotNone(result)
@@ -366,59 +366,121 @@ class WorkspaceUpdateTests(unittest.TestCase):  # pylint: disable=too-many-publi
             {"planned": 0, "updated": 0, "unchanged": 0, "skipped": 0, "blocked": 0, "failed": 0},
         )
 
-    def test_workspace_update_debug_log_formats_captured_output(self) -> None:
-        cases = (
-            (
-                subprocess.CompletedProcess(
-                    ["git", "pull", "--ff-only"],
-                    0,
-                    stdout="Already up to date.\n",
-                    stderr="",
-                ),
-                "Git pull for repository 'demo' exited with 0; stdout=Already up to date.",
-            ),
-            (
-                subprocess.CompletedProcess(
-                    ["git", "pull", "--ff-only"],
-                    0,
-                    stdout="Updating abc..def\nFast-forward\n",
-                    stderr="",
-                ),
-                "Git pull for repository 'demo' exited with 0; stdout=Updating abc..def Fast-forward",
-            ),
-            (
-                subprocess.CompletedProcess(
-                    ["git", "pull", "--ff-only"],
-                    1,
-                    stdout="",
-                    stderr="fatal: Not possible to fast-forward, aborting.\n",
-                ),
-                "Git pull for repository 'demo' exited with 1; stderr=fatal: Not possible to fast-forward, aborting.",
-            ),
-            (
-                subprocess.CompletedProcess(
-                    ["git", "pull", "--ff-only"],
-                    0,
-                    stdout=b"Updated: \xff\n",
-                    stderr=b"warning: \xfe\n",
-                ),
-                "Git pull for repository 'demo' exited with 0; stdout=Updated: \ufffd; stderr=warning: \ufffd",
-            ),
-        )
+    def test_verbose_dry_run_preserves_json_and_skips_pull(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            for name in ("home", "base-home", "workspace/demo"):
+                (root / name).mkdir(parents=True)
+            repo = root / "workspace/demo"
+            subprocess.run(["git", "init", "-q", "--initial-branch=main", str(repo)], check=True)
+            (repo / "untracked file").touch()
+            manifest = root / "workspace.yaml"
+            manifest.write_text(
+                "schema_version: 1\nworkspace:\n  name: test\nrepos:\n  - name: demo\n    default_branch: main\n",
+                encoding="utf-8",
+            )
+            args = [
+                "update", "--workspace", str(root / "workspace"), "--manifest", str(manifest),
+                "--dry-run", "--format", "json",
+            ]
+            normal = invoke_engine(args, root / "base-home", root / "home")
+            verbose = invoke_engine([*args, "--debug"], root / "base-home", root / "home")
+        self.assertNotEqual(normal[0], 0)
+        self.assertEqual(normal[:2], verbose[:2])
+        self.assertEqual(json.loads(verbose[1])["counts"]["blocked"], 1)
+        self.assertNotIn("running git", normal[2])
+        self.assertIn("running git status", verbose[2])
+        self.assertIn('?? "untracked file"', verbose[2])
+        self.assertNotIn("running git pull", verbose[2])
 
-        for result, expected in cases:
-            with self.subTest(result=result):
-                ctx = mock.Mock()
-                target = workspace_update.WorkspaceUpdateTarget(
-                    name="demo",
-                    root=Path("/workspace/demo"),
-                    action="pull",
-                )
-                with mock.patch("base_projects.workspace_update.subprocess.run", return_value=result):
-                    workspace_update.execute_workspace_update_target(ctx, target)
+    def test_pull_trace_brackets_execution_without_streams(self) -> None:
+        target = workspace_update.WorkspaceUpdateTarget("demo", Path("/workspace/demo"), "pull")
+        messages: list[str] = []
+        for code in (0, 1):
+            messages.clear()
+            ctx = mock.Mock()
+            ctx.log.debug.side_effect = messages.append
 
-                message, *arguments = ctx.log.debug.call_args.args
-                self.assertEqual(message % tuple(arguments), expected)
+            def pull(*_args, code=code, **_kwargs):
+                self.assertEqual(messages, ["[demo] cwd=/workspace/demo running git pull --ff-only"])
+                return git_probe("Already up to date.", code, "Authorization: Bearer exposed")
+
+            with mock.patch("base_projects.workspace_update.subprocess.run", side_effect=pull):
+                result = workspace_update.execute_workspace_update_target(ctx, target)
+            self.assertEqual(result.status, "failed" if code else "unchanged")
+            self.assertEqual(messages[-1], f"[demo] git pull --ff-only exited with {code}")
+            self.assertNotIn("exposed", str(messages))
+
+    def test_debug_uses_effective_status_only(self) -> None:
+        target = workspace_update.WorkspaceUpdateTarget("demo", Path("/workspace/demo"), "pull")
+        for remaining in ("", " M uv.lock\n?? .vscode/settings.json\n"):
+            messages: list[str] = []
+            header = "## main...origin/main\n"
+            with (
+                mock.patch("base_projects.workspace_update.workspace_update_nested_worktree_paths",
+                           return_value=(target.root / "peer",)),
+                mock.patch("base_projects.workspace_update.subprocess.run", side_effect=[
+                    git_probe(".git\n.git\n"), git_probe(header + "?? peer/private\n" + remaining),
+                    git_probe(header + remaining), git_probe("ref: refs/heads/main\tHEAD\n"),
+                ]) as run,
+            ):
+                result = workspace_update.preflight_workspace_update_target(target, debug=messages.append)
+            trace = "\n".join(messages)
+            self.assertEqual(run.call_count, 4)
+            self.assertEqual(result is None, not remaining)
+            self.assertIn("running git rev-parse --git-dir --git-common-dir", trace)
+            self.assertIn("running git status --porcelain=v1 --branch --untracked-files=all -- .", trace)
+            self.assertIn("running git ls-remote --symref origin HEAD", trace)
+            self.assertNotIn("peer/private", trace)
+            self.assertNotIn("git pull", trace)
+            self.assertEqual("dirty" in trace, bool(remaining))
+            if remaining:
+                self.assertIn(" M uv.lock", trace)
+                self.assertIn("?? .vscode/settings.json", trace)
+
+    def test_dirty_trace_bounds_and_redacts(self) -> None:
+        messages: list[str] = []
+        target = workspace_update.WorkspaceUpdateTarget("demo", Path("/workspace/demo"), "pull",
+                                                        default_branch="main")
+        paths = "?? token=private\n?? bad\x1b[31m\n?? " + "x" * 3000 + "\n" + "?? file\n" * 20
+        with mock.patch("base_projects.workspace_update.subprocess.run", side_effect=[
+            git_probe(".git\n.git\n"), git_probe("## main...origin/main\n" + paths),
+            git_probe(returncode=1, stderr="private"),
+        ]):
+            workspace_update.preflight_workspace_update_target(target, debug=messages.append)
+        trace = " ".join(messages)
+        self.assertIn("git worktree list --porcelain exited with 1", trace)
+        self.assertNotIn("private", trace)
+        self.assertNotIn("\x1b", trace)
+        self.assertNotIn("x" * 300, trace)
+        self.assertEqual(trace.count("?? file"), 7)
+        self.assertIn("13 omitted", trace)
+
+    def test_git_trace_limits_only_displayed_arguments(self) -> None:
+        messages: list[str] = []
+        target = workspace_update.WorkspaceUpdateTarget("demo", Path("/workspace/with spaces"), "pull")
+        arguments = ["status", "--", ".", ":(exclude,literal)ghp_hidden", *map(str, range(12))]
+        with mock.patch("base_projects.workspace_update.subprocess.run", return_value=git_probe()) as run:
+            workspace_update.run_workspace_git(target, *arguments, debug=messages.append)
+        self.assertEqual(run.call_args.args[0], ["git", *arguments])
+        self.assertIn("cwd='/workspace/with spaces'", messages[0])
+        self.assertIn("5 arguments omitted", messages[0])
+        self.assertNotIn("hidden", str(messages))
+
+    def test_git_trace_exception_safety(self) -> None:
+        target = workspace_update.WorkspaceUpdateTarget("demo\n", Path("/workspace/demo"), "pull")
+        for error, outcome in ((OSError("private"), "launch failed"),
+                               (subprocess.TimeoutExpired("private", 30), "timed out")):
+            messages: list[str] = []
+            with mock.patch("base_projects.workspace_update.subprocess.run", side_effect=error):
+                with self.assertRaises(type(error)):
+                    workspace_update.run_workspace_git(
+                        target, "ls-remote", "--symref", "https://user:private@example.org", "HEAD",
+                        debug=messages.append,
+                    )
+            self.assertIn(outcome, messages[-1])
+            self.assertNotIn("private", " ".join(messages))
+            self.assertNotIn("\n", " ".join(messages))
 
     def test_workspace_git_probe_decodes_invalid_utf8_output(self) -> None:
         completed = subprocess.CompletedProcess(
@@ -429,7 +491,9 @@ class WorkspaceUpdateTests(unittest.TestCase):  # pylint: disable=too-many-publi
         )
 
         with mock.patch("base_projects.workspace_update.subprocess.run", return_value=completed) as run:
-            result = workspace_update.run_workspace_git_probe(Path("/workspace"), "status")
+            result = workspace_update.run_workspace_git(
+                workspace_update.WorkspaceUpdateTarget("demo", Path("/workspace"), "pull"), "status",
+            )
 
         self.assertEqual(result.stdout, "status: \ufffd\n")
         self.assertEqual(result.stderr, "warning: \ufffd\n")
@@ -544,7 +608,7 @@ repos:
             default_branch="main",
         )
         with mock.patch(
-            "base_projects.workspace_update.run_workspace_git_probe",
+            "base_projects.workspace_update.run_workspace_git",
             side_effect=(
                 git_probe(".git\n.git\n"),
                 git_probe("## main...origin/main\n M README.md\n"),
@@ -568,7 +632,7 @@ repos:
             default_branch="main",
         )
         with mock.patch(
-            "base_projects.workspace_update.run_workspace_git_probe",
+            "base_projects.workspace_update.run_workspace_git",
             side_effect=(
                 git_probe(".git\n.git\n"),
                 git_probe("## pr-33-review...origin/pr-33-review\n"),
@@ -590,7 +654,7 @@ repos:
             default_branch="main",
         )
         with mock.patch(
-            "base_projects.workspace_update.run_workspace_git_probe",
+            "base_projects.workspace_update.run_workspace_git",
             side_effect=(
                 git_probe(".git\n.git\n"),
                 git_probe("## main\n"),
@@ -611,7 +675,7 @@ repos:
             default_branch="main",
         )
         with mock.patch(
-            "base_projects.workspace_update.run_workspace_git_probe",
+            "base_projects.workspace_update.run_workspace_git",
             return_value=git_probe(".git/worktrees/pr-33\n.git\n"),
         ) as probe:
             result = workspace_update.preflight_workspace_update_target(target)
