@@ -45,6 +45,10 @@ branch, focused-test, and pull-request commands; the internal `basectl` and
 dedicated-worktree workflow remains available for deeper maintainer work.
 
 Review uses the current-head rules in the [workflow review policy](docs/github-workflow.md#review-policy).
+Use independent review until the [Base activation checkpoint](docs/governance/IMPLEMENTATION-PLAN.md#activation-and-rollback)
+is satisfied. Then record the applicable review at both issue and PR stages
+under [DESIGN §6.5](docs/governance/DESIGN.md#65-base-review-routing).
+External contributions retain independent review.
 Unrelated target-branch movement alone does not invalidate unchanged approved
 content; material changes need re-review, and fresh integration/check evidence
 still gates merge. Keep all required validation and provenance truthful.

@@ -34,9 +34,18 @@ records the exact scope, evidence and expiry; ordinary rules below apply to
 all subsequent work.
 
 
+**Base decision point.** Check the [activation record required by the plan](governance/IMPLEMENTATION-PLAN.md#activation-and-rollback)
+before starting an issue and again against the PR diff. Without positive
+evidence use the independent rules below, including for #2928. After activation
+apply [DESIGN §6.5](governance/DESIGN.md#65-base-review-routing) to both
+checkpoints. Only qualifying work may substitute a recorded self-review for
+the independent verdict. Keep current revision evidence, validation, mandatory
+maintainer checks and human decisions on either route. Stop on uncertainty
+and restore attended independent review on drift.
+
 New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A fingerprint-equivalent contract/Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
 
-Every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
+Under the default route every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
 
 Governance is the priority without a feature freeze. Lower-priority work is permitted by Ramesh, but neither gates governance releases nor supplies stage exit evidence. The explicitly designated urgent path retains failing-test-first and both loops before merge; release-class waivers/shortened bake never waive those loops. Essential governance work supplies stage samples. See [plan §1.1](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and [DESIGN §§5.4/6](governance/DESIGN.md#54-returning-to-triage) for the transition/legacy-input mapping, bounded closeout, private-advisory mechanics and separate scope pass.
 

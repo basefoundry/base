@@ -29,8 +29,11 @@ put the issue In Review. Use the [Base profile](docs/governance/BASE-PROFILE.md)
 for configured tools/accounts rather than historical appendix rows. Review
 validity versus fresh merge-result/check evidence follows the
 [workflow review policy](docs/github-workflow.md#review-policy); do not invent
-change records when no applicable change occurred. Independent issue/PR review,
-provenance and maintainer Ready/Done/merge authority remain required.
+change records when no applicable change occurred. Keep independent issue/PR
+review until [activation](docs/governance/IMPLEMENTATION-PLAN.md#activation-and-rollback).
+Then self-review every issue and PR, reassess the actual diff and request
+independent review under [DESIGN §6.5](docs/governance/DESIGN.md#65-base-review-routing).
+Stop on uncertainty. Preserve provenance and maintainer Ready/Done/merge authority.
 
 Before implementation, complete the [pre-edit workflow
 gate](docs/github-workflow.md#pre-edit-workflow-gate) and use the
