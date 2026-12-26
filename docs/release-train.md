@@ -31,12 +31,19 @@ A release train is not ready when any of these are true:
 2. A required pull request has unresolved review threads, conflicts, red checks,
    or queued required checks.
 3. A version, changelog, README, context file, lockfile, dependency pin, or
-   workflow default disagrees with the selected release state.
+   workflow default disagrees with the selected release state. The only limited
+   treatment of a known command-version defect is the carried Beacon v0.1.2
+   [A2 exception](#base-1110-legacy-carry-25-december-2026); it exempts no other
+   version, participant, defect or release-identity/integrity check.
 4. A component is represented by a branch name, short SHA, mutable ref, draft,
    prerelease, or a newly published GitHub Release that is not reported
-   immutable. A manifest may explicitly mark a pre-enforcement historical
-   release as `legacy_mutable` for one train only; that produces a warning, not
-   a pass, and repository-level immutable-release enforcement must still be on.
+   immutable. A `legacy_mutable` warning is also a release blocker unless the
+   exact candidate and participant identity are covered by the reviewed, merged
+   and accepted [1.11.0 exception](#base-1110-legacy-carry-25-december-2026) and
+   its manual checks pass, or a newly linked explicit maintainer decision covers
+   another candidate or identity. Repository-level immutable-release enforcement
+   must still be on. A flag, warning, checker exit 0 or green CI alone supplies
+   no carry permission.
 5. The release BOM is missing, does not use full 40-character SHAs, omits a
    required platform, or does not validate on Ubuntu 24.04 and the macOS 14
    support platform using the pinned macOS 15 hosted runner.
@@ -130,7 +137,13 @@ contract and workflow invocation:
 4. Update downstream pins and run the consumer checks required by the selected
    Base BOM.
 5. Run the local and hosted preflight. Treat every error as a blocker and
-   record warnings in the release issue.
+   record warnings in the release issue. A `legacy_mutable` warning outside
+   candidate `1.11.0` or the five exact identities in the
+   [dated exception](#base-1110-legacy-carry-25-december-2026) blocks release and
+   returns to Ramesh unless a newly linked explicit maintainer decision covers
+   it. Recording that warning or receiving checker exit 0 does not permit the
+   train to proceed. The exact 1.11.0 carry still requires the manual
+   inventory/byte-readback gates below.
 6. Dispatch the BOM workflow at the exact reviewed Base commit. Require both
    Ubuntu 24.04 and macOS 14 support-platform jobs to pass on their declared
    runners, including the pinned macOS 15 runner, and preserve the downloaded
@@ -143,9 +156,122 @@ contract and workflow invocation:
    complete. Preserve the evidence paths in the release issue.
 
 The `legacy_mutable` marker is a narrow migration aid for releases published
-before GitHub immutability was enabled. It must not be copied to a new
-component version: remove it when the next component release enters the
-manifest, and require the new release to read back as immutable.
+before GitHub immutability was enabled. Neither the original one-train wording
+nor retention until the next component release authorizes repeated carries.
+The dated 1.11.0 exception below is the only currently covered candidate and
+identity set. It expires with that candidate; every 1.11.x corrective/recovery
+release or later train needs a fresh explicit maintainer decision if it would
+carry a legacy identity. Never copy the marker to a new component version.
+Each carried participant's next release enters the next Base train immutable
+and without the flag; if that exit is infeasible, Ramesh re-plans instead of
+silently extending the carry.
+
+## Base 1.11.0 legacy carry (25 December 2026)
+
+### Authority, scope and expiry
+
+Ramesh's [release-specific direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544) supersedes the earlier
+three-participant amendment and new-library/demo prerequisites for **1.11.0
+only**. #2915's original merged amendment remains in Git history; #2876's
+release-prep change contains this final five-participant anchor. The release
+acceptance record names its full merged commit and this entire H2, from its
+heading through the line before `## Patch versus minor scope`. Do not invent
+the future merge commit or silently accept a later anchor change.
+
+No further independent issue/PR review rounds or elapsed-time bake are required
+for the remaining 1.11.0 work. This is a named maintainer-directed exception,
+not an independent approval, a generic override mechanism or a relaxation for
+later work. Existing findings retain explicit fix/accept/defer dispositions.
+Automated checks, exact-commit compatibility/BOM/platform evidence, actual-byte
+integrity and guarded immutable Base publication remain required. Work already
+running may finish; deferred PRs and their evidence are preserved.
+
+### Exact retained identities
+
+| Participant | Role | Version | Peeled full commit |
+| --- | --- | --- | --- |
+| `basefoundry/base-cli` | BOM | `0.5.1` | `aa20cfe89bc3568ff19f8cc1414372feadb00fd4` |
+| `basefoundry/base-cli-demo` | non-BOM | `0.2.0` | `1ae55d70ddbaae536261ec77dc26461996791050` |
+| `basefoundry/base-bash-libs` | BOM | `2.2.2` | `1333c0e7e4c3004663cda635e04965cb9d76511d` |
+| `basefoundry/base-bash-libs-demo` | non-BOM | `0.1.2` | `ab4da09cdca638354570aee1b44a3f47a8664551` |
+| `basefoundry/base-demo` | BOM | `0.2.1` | `784c8c975fe4954b5274219cb0a86ffec821e029` |
+
+All five selected GitHub Releases remain mutable historical releases, while
+repository immutable-release enforcement is enabled. The four previous trains
+do not supply permission; the explicit direction above supplies this bounded
+exception. Existing 1.10.5 pins and full refs are retained; no new version gains
+a legacy flag. No carry extends automatically to 1.11.x or another train. Each
+component's next released selection must be immutable without the legacy flag,
+or return to Ramesh for an explicit decision.
+
+### Complete uploaded-asset anchor
+
+The release-preparation audit downloaded all 21 uploaded assets through the
+release-asset API and verified actual sizes/SHA-256 against GitHub's asset
+digests and all available checksum-manifest/sidecar entries. Nothing downloaded
+was installed, imported or executed. GitHub-generated source archives are
+excluded. This is preparation evidence; repeat the complete inventory/byte
+comparison against the merged anchor immediately before publication.
+
+| Participant | Uploaded asset / source | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `basefoundry/base-cli` | [base_cli-0.5.1-py3-none-any.whl](https://github.com/basefoundry/base-cli/releases/download/v0.5.1/base_cli-0.5.1-py3-none-any.whl) | 144686 | `541a0cce3b77a6c69265aaef5ede362807474c916502cce347caeb2f670b9767` |
+| `basefoundry/base-cli` | [base_cli-0.5.1.tar.gz](https://github.com/basefoundry/base-cli/releases/download/v0.5.1/base_cli-0.5.1.tar.gz) | 415236 | `847ebf5bbc3dbe9286849cbf9d3819351757798dc46eebac55a967e16e763962` |
+| `basefoundry/base-cli` | [RELEASE-BOM-ROW.json](https://github.com/basefoundry/base-cli/releases/download/v0.5.1/RELEASE-BOM-ROW.json) | 452 | `a6e2986d249e70a1ea7a22269ef1e150760963792a426c2f11472d5fed838f81` |
+| `basefoundry/base-cli` | [SBOM.spdx.json](https://github.com/basefoundry/base-cli/releases/download/v0.5.1/SBOM.spdx.json) | 8673 | `daa1a6f7173416a0d0c5b53519e77891021923d1a3fdbbef2450ed79c50a015e` |
+| `basefoundry/base-cli` | [SHA256SUMS](https://github.com/basefoundry/base-cli/releases/download/v0.5.1/SHA256SUMS) | 186 | `7fc2e1bb5177ef53e68815a3c2435d834f2b2cc6cbbcf58634d4bf4f0d547999` |
+| `basefoundry/base-cli-demo` | [base_cli_demo-0.2.0-py3-none-any.whl](https://github.com/basefoundry/base-cli-demo/releases/download/v0.2.0/base_cli_demo-0.2.0-py3-none-any.whl) | 18874 | `fe01016889096ab4c6596ef381a602dbae1c9ae02be2df383893af8e565acef1` |
+| `basefoundry/base-cli-demo` | [base_cli_demo-0.2.0.tar.gz](https://github.com/basefoundry/base-cli-demo/releases/download/v0.2.0/base_cli_demo-0.2.0.tar.gz) | 25453 | `45fec8ea28903f00552606b18b9e49eeb75adde346c5b90dfe7256ef5c342f43` |
+| `basefoundry/base-cli-demo` | [COMPATIBILITY.txt](https://github.com/basefoundry/base-cli-demo/releases/download/v0.2.0/COMPATIBILITY.txt) | 827 | `a733f5b8f9887b94da4d8f095b4028200502a8bb0edf04bb41072c4e7a92033b` |
+| `basefoundry/base-cli-demo` | [SHA256SUMS.txt](https://github.com/basefoundry/base-cli-demo/releases/download/v0.2.0/SHA256SUMS.txt) | 319 | `26887e59b83761ad7326edb1fe30d76c71c72ad3e214610b5edd364233e67abb` |
+| `basefoundry/base-bash-libs` | [base-bash-libs-v2.2.2.provenance.json](https://github.com/basefoundry/base-bash-libs/releases/download/v2.2.2/base-bash-libs-v2.2.2.provenance.json) | 794 | `9cb4c2ee455d29f250af673903610efd22e0f999f892188b38bd8b49608e076b` |
+| `basefoundry/base-bash-libs` | [base-bash-libs-v2.2.2.SHA256SUMS](https://github.com/basefoundry/base-bash-libs/releases/download/v2.2.2/base-bash-libs-v2.2.2.SHA256SUMS) | 297 | `375ec6ba51a669a422bff323322dcb6759ad44dbeb1d0bc31851afb6194344cb` |
+| `basefoundry/base-bash-libs` | [base-bash-libs-v2.2.2.spdx.json](https://github.com/basefoundry/base-bash-libs/releases/download/v2.2.2/base-bash-libs-v2.2.2.spdx.json) | 18029 | `0443a19ceba59ed1d45bb465d943e38f64d635bb211c2d4cce52c169fb163c78` |
+| `basefoundry/base-bash-libs` | [base-bash-libs-v2.2.2.tar.gz](https://github.com/basefoundry/base-bash-libs/releases/download/v2.2.2/base-bash-libs-v2.2.2.tar.gz) | 230910 | `cc2f3edab61435dfe0dbc8767613d979ae9ac0c450f90a9d9814c961c652861e` |
+| `basefoundry/base-bash-libs-demo` | [beacon-v0.1.2.provenance.json](https://github.com/basefoundry/base-bash-libs-demo/releases/download/v0.1.2/beacon-v0.1.2.provenance.json) | 1047 | `46d50b807d24e47e36d127b6ffd9f51aacafb9e8ca2816d8247342b8b9e8946e` |
+| `basefoundry/base-bash-libs-demo` | [beacon-v0.1.2.SHA256SUMS](https://github.com/basefoundry/base-bash-libs-demo/releases/download/v0.1.2/beacon-v0.1.2.SHA256SUMS) | 273 | `299cfd81b5925be6d510848bfa75604010310c5ef876d00c069aca8e07c2e908` |
+| `basefoundry/base-bash-libs-demo` | [beacon-v0.1.2.spdx.json](https://github.com/basefoundry/base-bash-libs-demo/releases/download/v0.1.2/beacon-v0.1.2.spdx.json) | 48824 | `867efefbbda2a1dc42ff509e35c267cfc51c9b9daf91bb041aa5bbf2ed8ec908` |
+| `basefoundry/base-bash-libs-demo` | [beacon-v0.1.2.tar.gz](https://github.com/basefoundry/base-bash-libs-demo/releases/download/v0.1.2/beacon-v0.1.2.tar.gz) | 275561 | `19d0995c00744433a5480c8d430f828a3cffecf733a68ca753b49701bffd7e54` |
+| `basefoundry/base-demo` | [install.sh](https://github.com/basefoundry/base-demo/releases/download/v0.2.1/install.sh) | 9941 | `fabba78e4047e9dc67ab82114a63c05c7de30961419421a3a5f6896483db1587` |
+| `basefoundry/base-demo` | [install.sh.sha256](https://github.com/basefoundry/base-demo/releases/download/v0.2.1/install.sh.sha256) | 77 | `cbd9ca44e2f82d2250026b73d279811eb0ef2518af265f946e32f005bbf78b58` |
+| `basefoundry/base-demo` | [release-bom.json](https://github.com/basefoundry/base-demo/releases/download/v0.2.1/release-bom.json) | 2855 | `2d531a054161fe1b3674bc8d014ec0352b7c364c59e9f7c037f7a871f9bfec51` |
+| `basefoundry/base-demo` | [release-bom.sha256](https://github.com/basefoundry/base-demo/releases/download/v0.2.1/release-bom.sha256) | 83 | `94c52eda855201f0caf7f88e68b5226a18795f5e131b2925a3818d530974715b` |
+
+### Manual acceptance and final preflight
+
+At candidate selection and immediately before publication:
+
+1. Verify exact repository, role, public non-draft/non-prerelease release,
+   version/tag, full peeled commit, enabled repository immutable enforcement,
+   and the exact component milestone's empty/closed state.
+2. Compare the complete uploaded-asset set, exact names/source URLs, sizes and
+   actual-byte SHA-256 with all 21 rows above. Re-download every asset. Reject
+   missing, extra, renamed or changed assets; mutable neighboring checksum
+   files alone are not the evidence anchor.
+3. Require this entire H2 at the candidate commit to be byte-identical to the
+   accepted release-prep merge commit. Record both full commits, this path,
+   section extent, platform workflow evidence and the BOM digest on #2876.
+4. **A1 — fail closed.** Any identity/inventory/byte/eligibility failure or altered anchor returns
+   the route and schedule to Ramesh. Never silently replace the recorded bytes,
+   omit a participant, choose a new release or waive a failing compatibility
+   check. No historical version is described as newly immutable.
+
+**A2 — bounded known-defect disposition.** Known limitations remain visible: the base-bash-libs-demo VERSION/self-reported
+command-version discrepancy (#83) is deferred; the historical demo release
+does not include #371's later frontend-development-dependency repair, even
+though demo main now does. Its exact released fixture must pass the final Base
+candidate checks. The carry proves observed byte identity, not trusted
+authorship, perpetual registry availability or future immutability. The prior
+base-cli registry evidence and unavailable base-cli-demo PyPI publication
+remain limitations, not permission to weaken the asset checks.
+
+New library/demo releases (#590/#377/#92), new-library uptake, its Homebrew
+update and the new explicit-asset publication capability (#2917/#2920) are
+outside this candidate. Their open work is preserved. Base 1.11.0 uses the
+existing guarded draft-first two-BOM-asset publication path. Required Base
+distribution and later downstream work remain explicitly tracked after
+publication; release-tracker closure requires accurate final acceptance.
+
 
 ## Patch versus minor scope
 

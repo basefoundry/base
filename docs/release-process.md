@@ -48,7 +48,7 @@ Compatibility section in the top-level README is changed intentionally.
 
 ## Version Policy
 
-The latest published Base release is `1.10.5`. The release-prep PR changes the
+The latest published Base release is `1.11.0`. The release-prep PR changes the
 authoritative version and every configured public version surface together;
 `tools/version_consistency_check.py` blocks publication when one is stale.
 
@@ -281,6 +281,14 @@ mutable source checkout as release evidence; those remain governed by the
 [ecosystem policy](ecosystem-policy.md) and the Base-owned BOM.
 
 ## Base Release Checklist
+
+**Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
+waives further independent issue/PR review rounds and the elapsed-time bake for
+the remaining named release work. Final automated, artifact and compatibility
+checks remain required. The [release-train exception](release-train.md#base-1110-legacy-carry-25-december-2026)
+records the exact scope, evidence and expiry; ordinary rules below apply to
+all subsequent work.
+
 
 Complete these steps in `basefoundry/base`:
 

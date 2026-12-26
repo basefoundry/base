@@ -299,7 +299,13 @@ Run everything locally with `basectl test base` or `bin/base-test`.
 
 ## Current Status
 
-Base **1.10.5** (October 2026) covers: first-mile `bootstrap.sh`
+The Governance Foundation release establishes the accepted governance design,
+shared Areas, canonical documentation homes and downstream reference handoff.
+It keeps the previous released component selections under the bounded
+[1.11.0 release exception](release-train.md#base-1110-legacy-carry-25-december-2026).
+
+
+Base **1.11.0** (December 2026) covers: first-mile `bootstrap.sh`
 installation, setup, check, doctor, project discovery, workspace
 status/check/doctor/clone/pull/init/configure, `basectl onboard`, project activation
 (subshell), test execution, build targets, named commands, demo scripts,
