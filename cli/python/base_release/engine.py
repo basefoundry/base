@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 from pathlib import Path
 
 import base_cli
@@ -11,6 +12,7 @@ from base_setup.manifest import read_manifest
 from base_setup.manifest_loader import ManifestError
 
 from . import release_readiness
+from .release_assets import release_asset_summary, stage_canonical_assets, validate_release_asset_inputs
 from .release_model import ReleaseContext, ReleaseError, ReleaseFinding
 from .release_parser import ReleaseArguments
 from .release_parser import ReleaseUsageError
@@ -33,6 +35,8 @@ from .release_publish import (
     stage_release_files,
     upload_and_verify_release_assets,
     verify_release_assets,
+    require_immutable_release_setting,
+    verify_canonical_release,
 )
 from .release_readiness import extract_changelog_section, gh_cli_finding, github_release_finding
 from .release_readiness import require_release_provenance
@@ -125,7 +129,7 @@ def build_release_context(ctx: base_cli.Context, args: ReleaseArguments) -> Rele
     project_root = manifest_path.parent
     ctx.bind_project(manifest.project_name, project_root, manifest_path)
     release = manifest.release
-    return ReleaseContext(
+    release_context = ReleaseContext(
         manifest_path=manifest_path,
         manifest=manifest,
         release=release,
@@ -134,10 +138,15 @@ def build_release_context(ctx: base_cli.Context, args: ReleaseArguments) -> Rele
         version_file=project_root / release.version_file,
         changelog=project_root / release.changelog,
         bom_path=(manifest_path.parent / args.bom_path).resolve() if args.bom_path else None,
+        asset_paths=tuple(manifest_path.parent / path for path in args.asset_paths),
     )
+
+    validate_release_asset_inputs(release_context)
+    return release_context
 
 
 def release_check_command(ctx: ReleaseContext, *, output_format: str = "text") -> int:
+    validate_release_asset_inputs(ctx)
     findings = release_findings(ctx)
     inspection_status = release_inspection_status(findings)
     payload = {
@@ -197,6 +206,13 @@ def release_plan_command(ctx: ReleaseContext) -> int:
     print(f"GitHub repository: {ctx.release.github.repository}")
     print(f"GitHub release title: {title}")
     print("")
+    if ctx.asset_paths:
+        try:
+            with tempfile.TemporaryDirectory(prefix="base-release-plan-") as directory:
+                for asset in stage_canonical_assets(ctx, Path(directory)):
+                    print(f"Canonical asset: {release_asset_summary(asset)}")
+        except OSError as exc:
+            raise ReleaseError(f"Unable to inspect canonical assets: {exc}") from exc
     print_homebrew_handoff(ctx, after_publish=False)
     return base_cli.ExitCode.SUCCESS
 
@@ -206,18 +222,32 @@ def release_notes_command(ctx: ReleaseContext) -> int:
     return base_cli.ExitCode.SUCCESS
 
 
+# The optional enforcement flag applies only to explicit-asset callers.
+# pylint: disable=too-many-arguments
 def publish_and_verify_github_release(
     ctx: ReleaseContext,
     title: str,
     notes_path: Path,
     expected_sha: str,
-    bom_assets: tuple[Path, Path] | None,
+    bom_assets: tuple[Path, ...] | None,
+    *, immutable_required: bool = False,
 ) -> None:
     """Create/resume a draft, verify assets, then make the release immutable."""
     release_id = create_or_resume_draft_release(ctx, title, notes_path, expected_sha)
     verify_github_release(ctx, expected_sha, release_id=release_id)
     if bom_assets is not None:
         upload_and_verify_release_assets(ctx, release_id, tuple(bom_assets))
+    if ctx.asset_paths:
+        def verify_draft() -> None:
+            verify_canonical_release(ctx, release_id, expected_sha, title, notes_path, tuple(bom_assets or ()))
+
+        verify_draft()
+        publish_draft_release(ctx, release_id, before_publish=verify_draft)
+        verify_canonical_release(
+            ctx, release_id, expected_sha, title, notes_path, tuple(bom_assets or ()),
+            published=True, immutable_required=immutable_required,
+        )
+        return
     publish_draft_release(ctx, release_id)
     verify_github_release(
         ctx,
@@ -231,6 +261,7 @@ def publish_and_verify_github_release(
 
 
 def release_publish_command(ctx: ReleaseContext, args: ReleaseArguments) -> int:
+    validate_release_asset_inputs(ctx)
     title = render_release_title(ctx)
     findings = tuple(release_findings(ctx))
     blockers = tuple(finding for finding in findings if finding.status != "ok")
@@ -250,29 +281,26 @@ def release_publish_command(ctx: ReleaseContext, args: ReleaseArguments) -> int:
     if blockers:
         print(f"\nRelease publish blocked by readiness findings for {ctx.manifest.project_name} v{ctx.version}\n")
         print_findings(blockers)
+        if ctx.asset_paths:
+            print(release_publish_recovery_guidance(ctx, title), file=sys.stderr)
         return base_cli.ExitCode.FAILURE
 
+    immutable_required = False
+    if ctx.asset_paths:
+        state, _ = github_release_state(ctx)
+        if state not in {"absent", "draft"}:
+            raise ReleaseError(
+                f"Explicit-asset publication requires an absent release or mutable draft, found {state}.",
+                guidance=release_publish_recovery_guidance(ctx, title),
+            )
+        immutable_required = require_immutable_release_setting(ctx)
     notes = extract_changelog_section(ctx.changelog, ctx.version)
 
     if args.dry_run:
-        expected_sha = recovery_commit or require_release_provenance(ctx)
-        print(f"DRY RUN: release publish for {ctx.manifest.project_name} v{ctx.version}")
-        print("")
-        print(f"Verified reviewed release commit: {expected_sha}")
-        if recovery_commit is None:
-            print(f"Would create annotated tag: {ctx.tag_name}")
-            print(f"Would push tag to origin: {ctx.tag_name}")
-        else:
-            print(f"Would reuse verified annotated tag: {ctx.tag_name}")
-        print(f"Would create GitHub Release: {title}")
-        if ctx.release.bom is not None and ctx.release.bom.required:
-            print("Release BOM requirement: required by manifest")
-        if ctx.bom_path is not None:
-            print("Would upload release assets: release-bom.json, release-bom.sha256")
-        print(f"Tag URL: {github_tag_url(ctx.release.github.repository, ctx.tag_name)}")
-        print(f"GitHub Release URL: {github_release_url(ctx.release.github.repository, ctx.tag_name)}")
-        print("")
-        print_homebrew_handoff(ctx, after_publish=True)
+        print_release_publish_preview(
+            ctx, title, recovery_commit or require_release_provenance(ctx),
+            recovering=recovery_commit is not None, immutable_required=immutable_required,
+        )
         return base_cli.ExitCode.SUCCESS
 
     if not args.yes:
@@ -280,7 +308,12 @@ def release_publish_command(ctx: ReleaseContext, args: ReleaseArguments) -> int:
 
     expected_sha = recovery_commit or require_release_provenance(ctx)
     with stage_release_files(ctx, notes, expected_sha) as (notes_path, bom_assets):
-        publish_release_from_staged_files(ctx, title, notes_path, expected_sha, bom_assets)
+        if ctx.asset_paths:
+            publish_release_from_staged_files(
+                ctx, title, notes_path, expected_sha, bom_assets, immutable_required=immutable_required,
+            )
+        else:
+            publish_release_from_staged_files(ctx, title, notes_path, expected_sha, bom_assets)
 
     print(f"GitHub Release published: {github_release_url(ctx.release.github.repository, ctx.tag_name)}")
     print(f"Tag URL: {github_tag_url(ctx.release.github.repository, ctx.tag_name)}")
@@ -290,18 +323,53 @@ def release_publish_command(ctx: ReleaseContext, args: ReleaseArguments) -> int:
     return base_cli.ExitCode.SUCCESS
 
 
+def print_release_publish_preview(
+    ctx: ReleaseContext, title: str, expected_sha: str, *, recovering: bool, immutable_required: bool,
+) -> None:
+    if ctx.asset_paths:
+        notes = extract_changelog_section(ctx.changelog, ctx.version)
+        with stage_release_files(ctx, notes, expected_sha) as (_, assets):
+            print(f"DRY RUN: release publish for {ctx.manifest.project_name} v{ctx.version}")
+            print(f"Verified reviewed release commit: {expected_sha}")
+            print(f"Immutable releases enabled: {immutable_required}")
+            for asset in assets or ():
+                print(f"Canonical asset: {release_asset_summary(asset)}")
+            print("Would create/reuse annotated tags; create/resume mutable draft; upload missing assets; "
+                  "download and verify exact set/state/bytes/metadata; repeat verification immediately "
+                  "before publishing; publish; verify published set/state/bytes/metadata/immutability.")
+        return
+    print(f"DRY RUN: release publish for {ctx.manifest.project_name} v{ctx.version}")
+    print("")
+    print(f"Verified reviewed release commit: {expected_sha}")
+    if not recovering:
+        print(f"Would create annotated tag: {ctx.tag_name}")
+        print(f"Would push tag to origin: {ctx.tag_name}")
+    else:
+        print(f"Would reuse verified annotated tag: {ctx.tag_name}")
+    print(f"Would create GitHub Release: {title}")
+    if ctx.release.bom is not None and ctx.release.bom.required:
+        print("Release BOM requirement: required by manifest")
+    if ctx.bom_path is not None:
+        print("Would upload release assets: release-bom.json, release-bom.sha256")
+    print(f"Tag URL: {github_tag_url(ctx.release.github.repository, ctx.tag_name)}")
+    print(f"GitHub Release URL: {github_release_url(ctx.release.github.repository, ctx.tag_name)}")
+    print("")
+    print_homebrew_handoff(ctx, after_publish=True)
+
+
 def release_publication_recovery_commit(
     ctx: ReleaseContext, blockers: tuple[ReleaseFinding, ...],
 ) -> str | None:
-    """Return a BOM/tag commit only for safe recovery after tooling advances main."""
-    allowed = {"bom", "release_commit", "local_tag", "remote_tag"}
+    """Use normal provenance for no-BOM assets, or the existing verified BOM anchor."""
+    no_bom_assets = bool(ctx.asset_paths) and ctx.bom_path is None
+    allowed = {"local_tag", "remote_tag"} if no_bom_assets else {"bom", "release_commit", "local_tag", "remote_tag"}
     if not blockers or {finding.name for finding in blockers} - allowed:
         return None
     state, _ = github_release_state(ctx)
     if state not in {"absent", "draft"}:
         return None
     try:
-        expected_sha = release_bom_commit(ctx)
+        expected_sha = require_release_provenance(ctx) if no_bom_assets else release_bom_commit(ctx)
         verify_local_annotated_tag(ctx.manifest_path.parent, ctx.tag_name, expected_sha)
         verify_remote_annotated_tag(ctx.manifest_path.parent, ctx.tag_name, expected_sha)
     except ReleaseError:
@@ -309,9 +377,11 @@ def release_publication_recovery_commit(
     return expected_sha
 
 
+# pylint: disable=too-many-arguments
 def publish_release_from_staged_files(
     ctx: ReleaseContext, title: str, notes_path: Path, expected_sha: str,
-    bom_assets: tuple[Path, Path] | None,
+    bom_assets: tuple[Path, ...] | None,
+    *, immutable_required: bool = False,
 ) -> None:
     project_root = ctx.manifest_path.parent
     if not local_tag_ref_exists(project_root, ctx.tag_name):
@@ -333,7 +403,12 @@ def publish_release_from_staged_files(
 
     try:
         verify_remote_annotated_tag(project_root, ctx.tag_name, expected_sha)
-        publish_and_verify_github_release(ctx, title, notes_path, expected_sha, bom_assets)
+        if ctx.asset_paths:
+            publish_and_verify_github_release(
+                ctx, title, notes_path, expected_sha, bom_assets, immutable_required=immutable_required,
+            )
+        else:
+            publish_and_verify_github_release(ctx, title, notes_path, expected_sha, bom_assets)
     except ReleaseError as exc:
         raise ReleaseError(
             str(exc),

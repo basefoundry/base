@@ -9,12 +9,13 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator, Literal
+from typing import Callable, Iterator, Literal
 from urllib.parse import quote
 
 import base_cli
 from base_setup import process
 
+from .release_assets import stage_canonical_assets, validate_release_asset_inputs
 from .release_bom import ReleaseBomError, read_validated_bom
 from .release_model import ReleaseContext, ReleaseError
 from .release_readiness import last_non_empty_line
@@ -41,7 +42,6 @@ class GithubReleaseRecord:
 
 
 def release_publish_recovery_guidance(ctx: ReleaseContext, _title: str) -> str:
-    display_command = base_cli.delegated_display_command("basectl release") or "basectl release"
     bom_guidance = ""
     if ctx.bom_path is not None or (ctx.release.bom is not None and ctx.release.bom.required):
         bom_guidance = (
@@ -53,26 +53,51 @@ def release_publish_recovery_guidance(ctx: ReleaseContext, _title: str) -> str:
             "assets without overwriting existing ones; stop if an existing asset conflicts. Download and "
             "verify both published assets against the reviewed pair before declaring success.\n"
         )
+    asset_guidance = canonical_asset_recovery_guidance(ctx)
+    manual_publication = "" if ctx.asset_paths else (
+        "After independently verifying the reviewed asset bytes, publish the draft by release ID:\n"
+        f"  gh api repos/{ctx.release.github.repository}/releases/<release-id> --method PATCH --field draft=false\n"
+    )
     return (
         f"Release publication for {ctx.tag_name} did not complete cleanly after the tag was pushed.\n"
         "Do not create a second release or delete the tag. Re-run the same guarded publish command; "
         "it will inspect the tag, resume an existing mutable draft, upload only missing assets, "
         "verify downloaded bytes, and publish only after the checks pass.\n"
-        f"  {display_command} publish --version {shlex.quote(ctx.version)} "
-        f"--manifest {shlex.quote(str(ctx.manifest_path))}"
-        + (f" --bom {shlex.quote(str(ctx.bom_path))}" if ctx.bom_path is not None else "")
-        + " --yes\n"
-        f"{bom_guidance}"
+        f"  {release_publish_command_line(ctx)}\n"
+        f"{bom_guidance}{asset_guidance}"
         "If the guarded command cannot resume the draft, inspect it by release ID and use the REST API; "
         "do not use the by-tag release endpoint for a draft:\n"
         f"  gh api repos/{ctx.release.github.repository}/releases --paginate --slurp\n"
         f"  gh api repos/{ctx.release.github.repository}/releases/<release-id>\n"
         f"  gh api repos/{ctx.release.github.repository}/releases/<release-id>/assets --paginate --slurp\n"
-        "After independently verifying the reviewed asset bytes, publish the draft by release ID:\n"
-        f"  gh api repos/{ctx.release.github.repository}/releases/<release-id> --method PATCH --field draft=false\n"
+        f"{manual_publication}"
         "To abandon this release attempt, remove the local and remote tag after confirming no one else is using it:\n"
         f"  git tag -d {shlex.quote(ctx.tag_name)}\n"
         f"  git push origin :refs/tags/{shlex.quote(ctx.tag_name)}"
+    )
+
+
+def release_publish_command_line(ctx: ReleaseContext) -> str:
+    display = base_cli.delegated_display_command("basectl release") or "basectl release"
+    return (
+        f"{display} publish --version {shlex.quote(ctx.version)} "
+        f"--manifest {shlex.quote(str(ctx.manifest_path))}"
+        + (f" --bom {shlex.quote(str(ctx.bom_path))}" if ctx.bom_path is not None else "")
+        + "".join(f" --asset {shlex.quote(str(path))}" for path in ctx.asset_paths)
+        + " --yes"
+    )
+
+
+def canonical_asset_recovery_guidance(ctx: ReleaseContext) -> str:
+    if not ctx.asset_paths:
+        return ""
+    return (
+        "Preserve the exact first-attempt files and bytes for every --asset; do not substitute a rebuild.\n"
+        "Without a BOM, resumption requires unchanged live default-branch HEAD and both annotated tags; "
+        "if that anchor cannot be established, stop with tags/draft intact for the maintainer.\n"
+        "Removing a stray/extra or starter asset from a mutable draft requires a separately authorized "
+        "maintainer decision outside this command. Then rerun the same guarded command with the "
+        "original inputs. Never alter a published release.\n"
     )
 
 
@@ -105,6 +130,10 @@ def release_tag_push_recovery_guidance(ctx: ReleaseContext, title: str, state: R
             "Do not push or delete the tag again. Complete the GitHub Release with the verified tag:\n"
             f"{release_publish_recovery_guidance(ctx, title)}"
         )
+    asset_guidance = (
+        "\nGuarded command with the original complete asset set (only after resolving the tag state):\n"
+        f"  {release_publish_command_line(ctx)}\n{canonical_asset_recovery_guidance(ctx)}"
+    ) if ctx.asset_paths else ""
     if state == "absent":
         return (
             f"The local annotated tag {ctx.tag_name} remains, but the remote tag is absent. "
@@ -113,12 +142,14 @@ def release_tag_push_recovery_guidance(ctx: ReleaseContext, title: str, state: R
             "Then verify the remote annotated tag before creating the GitHub Release. "
             "If abandoning the attempt, remove only the local tag:\n"
             f"  git tag -d {tag}"
+            f"{asset_guidance}"
         )
     return (
         f"The local annotated tag {ctx.tag_name} remains, but the remote tag state could not be verified safely. "
         "Do not retry blindly, force-update, or delete any tag. Inspect the exact remote refs first:\n"
         f"  {inspect_command}\n"
         "If the remote tag conflicts with the intended commit, stop and resolve it with the repository owner."
+        f"{asset_guidance}"
     )
 
 
@@ -317,7 +348,7 @@ def github_release_state(ctx: ReleaseContext) -> tuple[GithubReleaseState, int |
         records = github_release_records(ctx)
     except ReleaseError as exc:
         detail = str(exc).lower()
-        if "not found" in detail or "http 404" in detail or "404" in detail:
+        if not ctx.asset_paths and ("not found" in detail or "http 404" in detail or "404" in detail):
             return "absent", None
         return "unavailable", None
 
@@ -362,6 +393,11 @@ def github_release_assets(ctx: ReleaseContext, release_id: int) -> dict[str, int
                 or not isinstance(payload.get("id"), int)
             ):
                 raise ReleaseError("GitHub REST release asset readback contained an invalid asset.")
+            if ctx.asset_paths:
+                if payload["name"] in assets:
+                    raise ReleaseError(f"GitHub Release returned duplicate asset {payload['name']!r}.")
+                if payload.get("state") != "uploaded":
+                    raise ReleaseError(f"GitHub Release asset {payload['name']!r} is not in uploaded state.")
             assets[payload["name"]] = payload["id"]
     return assets
 
@@ -400,8 +436,19 @@ def verify_downloaded_release_asset(ctx: ReleaseContext, release_id: int, asset:
             )
 
 
+def require_exact_release_asset_set(ctx: ReleaseContext, release_id: int, assets: tuple[Path, ...]) -> None:
+    names = github_release_asset_names(ctx, release_id)
+    if names != {asset.name for asset in assets}:
+        raise ReleaseError(
+            f"GitHub Release asset names must equal the exact expected set; "
+            f"expected {sorted(asset.name for asset in assets)}, found {sorted(names)}."
+        )
+
+
 def verify_release_assets(ctx: ReleaseContext, release_id: int, assets: tuple[Path, ...]) -> None:
     names = github_release_asset_names(ctx, release_id)
+    if ctx.asset_paths:
+        require_exact_release_asset_set(ctx, release_id, assets)
     missing = sorted(asset.name for asset in assets if asset.name not in names)
     if missing:
         raise ReleaseError(f"GitHub Release is missing required assets: {', '.join(missing)}.")
@@ -560,7 +607,9 @@ def upload_and_verify_release_assets(
     verify_release_assets(ctx, release_id, assets)
 
 
-def publish_draft_release(ctx: ReleaseContext, release_id: int) -> None:
+def publish_draft_release(
+    ctx: ReleaseContext, release_id: int, *, before_publish: Callable[[], None] | None = None,
+) -> None:
     """Publish only after the draft's assets have passed byte-level readback."""
     record = github_release_record(ctx, release_id)
     if record.tag_name != ctx.tag_name:
@@ -568,6 +617,8 @@ def publish_draft_release(ctx: ReleaseContext, release_id: int) -> None:
             f"GitHub Release {release_id} has tag {record.tag_name!r}, expected {ctx.tag_name!r}."
         )
     if not record.draft:
+        if before_publish is not None:
+            raise ReleaseError("Explicit-asset release is no longer a mutable draft; refusing publication.")
         return
 
     patch_command = [
@@ -579,6 +630,8 @@ def publish_draft_release(ctx: ReleaseContext, release_id: int) -> None:
         "--field",
         "draft=false",
     ]
+    if before_publish is not None:
+        before_publish()
     try:
         capture_release_step(patch_command, cwd=ctx.manifest_path.parent)
     except ReleaseError as exc:
@@ -588,6 +641,8 @@ def publish_draft_release(ctx: ReleaseContext, release_id: int) -> None:
         if not is_github_rate_limit_error(exc):
             raise
         time.sleep(RELEASE_API_RETRY_DELAYS_SECONDS[0])
+        if before_publish is not None:
+            before_publish()
         try:
             capture_release_step(patch_command, cwd=ctx.manifest_path.parent)
         except ReleaseError as retry_exc:
@@ -774,8 +829,9 @@ def write_release_bom_assets(
 @contextmanager
 def stage_release_files(
     ctx: ReleaseContext, notes: str, expected_sha: str,
-) -> Iterator[tuple[Path, tuple[Path, Path] | None]]:
+) -> Iterator[tuple[Path, tuple[Path, ...] | None]]:
     """Prepare all local publication inputs before the caller creates a tag."""
+    validate_release_asset_inputs(ctx)
     try:
         with tempfile.TemporaryDirectory(prefix="base-release-assets-") as directory:
             asset_directory = Path(directory)
@@ -788,6 +844,41 @@ def stage_release_files(
             )
             notes_path = asset_directory / "release-notes.md"
             notes_path.write_text(notes + "\n", encoding="utf-8")
-            yield notes_path, bom_assets
+            canonical_assets = stage_canonical_assets(ctx, asset_directory)
+            yield notes_path, (tuple(bom_assets or ()) + canonical_assets) if ctx.asset_paths else bom_assets
     except OSError as exc:
         raise ReleaseError(f"Unable to prepare local release files: {exc}") from exc
+
+
+def require_immutable_release_setting(ctx: ReleaseContext) -> bool:
+    endpoint = f"repos/{ctx.release.github.repository}/immutable-releases"
+    try:
+        output = capture_github_step(["gh", "api", endpoint], cwd=ctx.manifest_path.parent)
+        payload = json.loads(output)
+    except (ReleaseError, ValueError) as exc:
+        raise ReleaseError(
+            f"Unable to verify immutable releases via GET {endpoint}: {exc}. "
+            "Confirm Administration (read) repository permission and retry; no publication was attempted."
+        ) from exc
+    if not isinstance(payload, dict) or not isinstance(payload.get("enabled"), bool):
+        raise ReleaseError(f"GET {endpoint} must return a boolean enabled; refusing publication.")
+    return payload["enabled"]
+
+
+# Verification binds all fields and snapshots to the reviewed publication.
+# pylint: disable=too-many-arguments,too-many-positional-arguments
+def verify_canonical_release(
+    ctx: ReleaseContext, release_id: int, expected_sha: str, title: str,
+    notes_path: Path, assets: tuple[Path, ...], *, published: bool = False,
+    immutable_required: bool = False,
+) -> None:
+    """Verify metadata, complete uploaded set and each input's own staged bytes."""
+    verify_release_assets(ctx, release_id, assets)
+    verify_github_release(ctx, expected_sha, release_id=release_id)
+    record = github_release_record(ctx, release_id)
+    if (record.name != title or record.body != notes_path.read_text(encoding="utf-8")
+            or record.prerelease or record.draft == published):
+        raise ReleaseError("GitHub Release metadata does not match the reviewed publication state.")
+    if published and immutable_required and record.immutable is not True:
+        raise ReleaseError("Published release did not report immutable: true; never repair a published release.")
+    require_exact_release_asset_set(ctx, release_id, assets)

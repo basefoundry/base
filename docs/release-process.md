@@ -145,7 +145,69 @@ empty immutable release and attempt to upload the BOM afterward. It does not
 update the Homebrew tap; it prints the tap handoff checklist when
 `release.homebrew` is declared.
 
-### Recovering A Tagged Release After Main Advances
+### Canonical Release Assets
+
+Supply the complete canonical set with repeatable `--asset <path>` on `release
+check`, `plan` and `publish`. Builders and format-specific verifiers remain in
+the owning repository. For example:
+
+```bash
+basectl release publish --version 2.3.0 \
+  --asset /build/base-bash-libs-v2.3.0.tar.gz \
+  --asset /build/base-bash-libs-v2.3.0.spdx.json \
+  --asset /build/base-bash-libs-v2.3.0.provenance.json \
+  --asset /build/base-bash-libs-v2.3.0.SHA256SUMS --dry-run
+```
+
+The upload name is the original input basename, used verbatim. It must be
+`<prefix>-v<version>.<suffix>` with the literal requested version, using only
+ASCII letters, digits, hyphens and periods. Prefix has alphanumeric ends;
+suffix starts with a letter and ends with a letter or digit. Empty parts,
+leading/trailing periods or hyphens, separators, spaces and Unicode fail.
+For example, `lib-v1.0.0-rc.1.tar.gz` fails for version `1.0.0-rc` because a
+numeric suffix cannot represent that version. `release-bom.json`,
+`release-bom.sha256` and `release-notes.md` are always reserved, checked before
+the version rule. Names must be unique ignoring ASCII case, even across
+source directories; collisions fail before staging and identify both inputs.
+
+Relative paths resolve against the manifest directory. Absolute and
+outside-checkout inputs, parent-directory components and symlinks to regular
+readable files are accepted. Missing/broken links, directories, non-regular
+files and unreadable files fail. Before any tag or GitHub mutation, Base
+stages the entire input set privately, using a separate directory per input
+so distinct snapshots cannot alias on case-insensitive storage. Publication
+uses only these snapshots. `plan` reports asset names, sizes and SHA-256;
+`publish --dry-run` stages the same bytes and reports these values and the
+ordered draft/upload/readback/publish steps without mutations.
+
+Explicit-asset publication and dry-run require a successful
+`GET repos/<owner>/<repo>/immutable-releases` with boolean `enabled`.
+Administration (read) repository permission is required for that read; an
+unavailable, malformed or unverifiable response fails closed before mutation.
+A false setting still requires every payload check below; a true setting also
+requires post-publication `immutable: true`. Existing BOM-only and
+no-explicit-asset callers do not acquire this setting read or the new exact-set
+checks. `--bom` remains check/publish only, and its validated pair is added to
+the expected set alongside explicit assets.
+
+Base uploads only missing assets to the mutable draft, verifies matching
+release metadata, requires the draft's complete asset-name set to equal
+exactly the expected set, requires every asset to be `uploaded`, and downloads
+and byte-compares every asset against its own snapshot. It repeats these
+checks immediately before publication and after publication. Missing, extra,
+`starter`/other non-uploaded, conflicting or unverifiable assets stop the run.
+The command never deletes or overwrites assets. Removing a stray asset from a
+mutable draft is a separately authorized maintainer decision outside the
+command; afterward rerun the same guarded command with the original inputs.
+A published release is never repaired or replaced by the command.
+
+Preserve every exact first-attempt asset file and byte, and the original BOM
+and sidecar when supplied. Rerun with the identical complete `--asset` set;
+do not substitute a rebuild. Recovery guidance quotes each argument. Explicit
+asset runs offer no manual publication bypass: failed verification leaves the
+tags/draft intact for maintainer resolution.
+
+### Recovering A Tagged Release
 
 Publication has a narrow recovery path for a release whose annotated tag was
 already pushed before publication tooling advanced the default branch. This
@@ -156,13 +218,18 @@ not permit first-time tagging from an arbitrary historical checkout.
 | State | Publication authority and action |
 | --- | --- |
 | No readiness blockers, no existing release/tag conflict | Use the current remote default-branch commit and the normal guarded publication sequence. |
-| Tag already exists, main advanced, GitHub release absent or draft | Resume only when the original canonical, sidecar-verified BOM names the same commit as both local and remote annotated tags. Reuse that commit and those tags. |
+| Explicit assets without BOM; main unchanged; both annotated tags exist; release absent or draft | Resume only when normal provenance independently establishes clean default-branch HEAD equal to live remote HEAD, and both tags peel to that commit. Only `local_tag`/`remote_tag` findings may be accommodated. |
+| Explicit assets without BOM; main advanced | Refuse recovery: there is no independent unchanged-main anchor. Leave tags/draft intact; no tag-only or manual publication bypass. |
+| Original BOM supplied; tag already exists; main advanced; release absent or draft | Resume only when the original canonical, sidecar-verified BOM names the same commit as both local and remote annotated tags. Reuse that commit and those tags. |
 | GitHub release is already published | Recovery is not accepted; do not replace an immutable release. |
 | Any other readiness failure or mismatched/unverifiable BOM/tag | Stop and resolve the failure; do not retag or regenerate evidence to bypass it. |
 
-Recovery accepts readiness blockers only in the `bom`, `release_commit`,
-`local_tag`, and `remote_tag` categories, and then independently validates the
-original BOM and matching annotated tags. All other readiness requirements,
+The explicit-asset no-BOM route accepts only `local_tag` and `remote_tag`
+readiness findings and rechecks normal live-default-branch provenance; tags
+never establish the commit themselves. The existing advanced-main BOM route
+accepts blockers only in the `bom`, `release_commit`, `local_tag`, and
+`remote_tag` categories, then independently validates the original BOM and
+matching annotated tags. All other readiness requirements,
 including repository identity, branch, cleanliness, version, and changelog,
 still apply. `release check` may therefore report the advanced-HEAD/tag
 blockers even when `release publish` can safely resume this specific state.

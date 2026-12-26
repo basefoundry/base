@@ -20,6 +20,14 @@ Manifest-owned release metadata identifies release configuration. Local release 
 
 [`base_release`](../../cli/python/base_release/) implements release operations; [`release_train_check.py`](../../tools/release_train_check.py) checks hosted release evidence. [`bootstrap.sh`](../../bootstrap.sh) provides bootstrap integration. [Release Process](../release-process.md) is the canonical release sequence; the current Mac first-run architecture follows below.
 
+Repositories supply their complete canonical asset set with repeatable
+`--asset` inputs on check/plan/publish. Base stages each input before tag or
+GitHub mutations, uploads missing assets to a mutable draft, then verifies the
+exact set, uploaded state, bytes and release metadata before publication,
+immediately before the publication request, and after it. Format-specific
+builders/verifiers remain in owning repositories. See the
+[canonical asset contract](../release-process.md#canonical-release-assets).
+
 ### Mac Bootstrap Sequence
 
 On a fresh Mac, installation and first-run setup use this sequence:
@@ -42,6 +50,13 @@ On a fresh Mac, installation and first-run setup use this sequence:
 ## Contracts
 
 [Release Process](../release-process.md) defines version, changelog, tag, hosted-release and tap handoff requirements. [Project Installers](../project-installers.md) defines the downstream installer boundary. [Command Reference](../command-reference.md) owns release invocation and options.
+
+Explicit-asset recovery without a BOM requires unchanged normal provenance:
+clean default-branch HEAD equals live remote HEAD, and both annotated tags
+peel to that independently established commit. Only existing-tag findings are
+accommodated. The original sidecar-verified BOM remains the anchor for the
+existing advanced-main recovery exception. See
+[tagged release recovery](../release-process.md#recovering-a-tagged-release).
 
 ## Decisions
 

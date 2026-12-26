@@ -21,6 +21,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Accept repeatable canonical release assets on release check, plan and publish;
+  stage before tagging, upload and byte-verify the exact draft asset set before
+  immutable publication, and support bounded unchanged-main no-BOM recovery.
+  Breaking / action required: no for existing callers; asset input is opt-in.
+
 - Reorganize Base documentation into Area designs and canonical guides, shorten
   the FAQ into linked answers, and group the documentation index by reader goal;
   existing paths and anchors remain available. Breaking / action required: no.

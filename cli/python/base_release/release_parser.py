@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TextIO
 
@@ -21,6 +21,7 @@ class ReleaseArguments:
     output_format: str = "text"
     dry_run: bool = False
     yes: bool = False
+    asset_paths: tuple[Path, ...] = ()
 
 
 @dataclass
@@ -31,6 +32,7 @@ class ReleaseOptionState:
     output_format: str = "text"
     dry_run: bool = False
     yes: bool = False
+    asset_paths: list[Path] = field(default_factory=list)
 
 
 def parse_release_args(arguments: tuple[str, ...]) -> ReleaseArguments:
@@ -58,9 +60,12 @@ def parse_release_args(arguments: tuple[str, ...]) -> ReleaseArguments:
         output_format=state.output_format,
         dry_run=state.dry_run,
         yes=state.yes,
+        asset_paths=tuple(state.asset_paths),
     )
 
 
+# Each supported CLI option has one parsing branch.
+# pylint: disable=too-many-return-statements
 def parse_release_option(
     command: str,
     arguments: list[str],
@@ -76,6 +81,11 @@ def parse_release_option(
         return index + 2
     if arg == "--manifest":
         state.manifest_path = Path(read_release_option_value(arguments, index, "--manifest")).expanduser()
+        return index + 2
+    if arg == "--asset":
+        if command not in {"check", "plan", "publish"}:
+            raise ReleaseUsageError("Option '--asset' is only supported by release check, plan and publish.")
+        state.asset_paths.append(Path(read_release_option_value(arguments, index, "--asset")).expanduser())
         return index + 2
     if arg == "--bom":
         require_bom_option(command)
@@ -139,14 +149,17 @@ def print_usage(file: TextIO = sys.stdout) -> None:
     command = base_cli.delegated_display_command("base_release")
     print(
         f"""Usage:
-  {command} check --version <version> [--manifest <path>] [--bom <path>] [--format <text|csv|tsv|yaml|json>]
-  {command} plan --version <version> [--manifest <path>]
+  {command} check --version <version> [--manifest <path>] [--bom <path>] [--asset <path>]...
+      [--format <text|csv|tsv|yaml|json>]
+  {command} plan --version <version> [--manifest <path>] [--asset <path>]...
   {command} notes --version <version> [--manifest <path>]
-  {command} publish --version <version> [--manifest <path>] [--bom <path>] [--dry-run] [--yes]
+  {command} publish --version <version> [--manifest <path>] [--bom <path>] [--asset <path>]... [--dry-run] [--yes]
 
 Purpose:
   Inspect release readiness and guarded GitHub publishing for a Base-managed
   project. A manifest with release.bom.required: true requires --bom for
-  release check and publish. Homebrew tap changes remain a manual handoff.""",
+  release check and publish. Repeat --asset on check/plan/publish for the complete
+  canonical set named <prefix>-v<version>.<suffix> (suffix starts with a letter).
+  Relative assets resolve against the manifest directory. Homebrew tap changes remain a manual handoff.""",
         file=file,
     )

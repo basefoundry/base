@@ -22,6 +22,7 @@ class ReleaseContext:
     version_file: Path
     changelog: Path
     bom_path: Path | None = None
+    asset_paths: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)
