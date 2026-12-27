@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.17 · 26 December 2026 · Owner: maintainer.
+Version 1.18 · 26 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -1110,6 +1110,16 @@ Tests/scanners are mandatory underlying validation, not automatically separate
 required contexts. Future mandatory lanes must be represented in the aggregate;
 changing that public gate architecture requires a reviewed decision.
 
+**Base documentation exception (#2932).** The default is full validation.
+Only verified prose edits under the [Base lane contract](../testing.md#documentation-only-pull-requests)
+may substitute focused documentation tests for the Python product matrix,
+BATS and integration and omit the separate platform jobs named there.
+Require trusted classification, independent recomputation of any exemption,
+exact expected job results, stable compatibility and security scans.
+Never accept an unexpected skip, cancellation or failure as success.
+Keep the [profile](BASE-PROFILE.md) and workflow aligned through reviewed
+changes. This exception changes neither review intensity nor release gates.
+
 On the default branch require reviewed PRs, no direct pushes, squash merge and
 the applicable checks. Required approving reviews remain zero during Stage 1
 and later comment-only App operation. The separate #2674 train must enable and
@@ -1410,6 +1420,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.18, 26 December 2026 | #2932 defines the limited Base documentation route under §14.5. Required context names and review authority stay unchanged. |
 | 1.17, 26 December 2026 | #2928 records the prospective Base exception in §6.5 under #2924. Independent review continues pending activation. |
 | 1.16, 23 December 2026 | #2671 S2 records the [accepted O10 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [maintainer acceptance/direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448): Community Support and Contributions, one Base lifecycle, retained paths/anchors and unchanged fork gates. Bounded resolution only; slice/package completion remains maintainer-owned. |
 | 1.15, 23 December 2026 | [#2857 S1](https://github.com/basefoundry/base/issues/2857) defines Area qualification and vocabulary-change dispositions in §10.3, with §10.2 pointing to that single definition. The rule is prospective outside #2832; current vocabulary, migration safeguards and approval gates remain unchanged. |

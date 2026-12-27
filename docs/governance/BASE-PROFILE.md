@@ -151,7 +151,14 @@ Its strict required-status-check flag is false; legacy branch protection reports
 strict true with no named contexts. Neither snapshot replaces the independent
 review/manual integration gates in DESIGN §§8.5–8.6.
 
-`tests.yml` defines the aggregate over `stability-compatibility`, `python` (the matrix), `bats`, `integration` and `security`, requiring each result to be success even when a dependency fails/skips. The separate macOS smoke and Ubuntu/moving-provider source-checkout jobs also retain their applicable validation obligations. Scanner
+`tests.yml` always reports the aggregate. Require successful classification,
+`stability-compatibility` and `security` on both routes. Full validation requires
+`python` (the matrix), `bats` and `integration` to succeed and `documentation`
+to skip. Only the [verified documentation route](../testing.md#documentation-only-pull-requests)
+reverses those four expectations under [DESIGN §14.5](DESIGN.md#145-branch-protection).
+macOS smoke and both Ubuntu provider variants run on the full route and
+skip on the documentation route. They retain separate advisory reporting.
+Scanner
 and test lane names are not independent required contexts merely because they
 run. Preserve all underlying lanes and represent future mandatory lanes in the
 aggregate. #2838 must review any alternate CodeQL merge-rule/context architecture

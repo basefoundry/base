@@ -294,6 +294,9 @@ def test_tests_workflow_runs_once_per_pr_commit_and_on_main() -> None:
         "Integration tests",
         "${{ matrix.name }}",
         "Security scanners",
+        "Classify validation scope",
+        "Documentation contracts",
+        "Report advisory platforms",
         "Core product validation",
     }
 
@@ -302,36 +305,35 @@ def test_core_product_gate_is_always_reported_and_requires_core_lanes() -> None:
     workflow = load_workflow(TESTS_WORKFLOW)
     triggers = workflow.get("on") or workflow.get(True)
     job = workflow["jobs"]["core-product-validation"]
-    step = job["steps"]
-    run_commands = "\n".join(
-        item.get("run", "")
-        for item in step
-        if isinstance(item, dict)
-    )
-
     assert workflow["name"] == "Tests"
     assert triggers == {"push": {"branches": ["main"]}, "pull_request": None}
     assert workflow["permissions"] == {"contents": "read"}
     assert job["name"] == "Core product validation"
     assert job["if"] == "${{ always() }}"
     assert job["needs"] == [
-        "stability-compatibility",
-        "python",
-        "bats",
-        "integration",
-        "security",
+        "classify", "stability-compatibility", "python", "bats", "integration", "security", "documentation",
     ]
-    gate_step = job["steps"][0]
-    assert set(gate_step["env"]) == {
-        "STABILITY_RESULT",
-        "PYTHON_RESULT",
-        "BATS_RESULT",
-        "INTEGRATION_RESULT",
-        "SECURITY_RESULT",
-    }
-    assert 'if [[ "$result" != success ]]' in run_commands
-    assert "needs['stability-compatibility'].result" in str(gate_step["env"]["STABILITY_RESULT"])
-    assert "One or more required core product lanes did not succeed." in run_commands
+    gate = job["steps"][-1]
+    assert gate["if"] == "${{ always() }}"
+    assert gate["env"] == {"RESULTS": "${{ toJSON(needs) }}", "RECHECK": "${{ steps.recheck.outputs.route }}"}
+    jobs = workflow["jobs"]
+    for lane in ("classify", "core-product-validation"):
+        checkout = jobs[lane]["steps"][0]["with"]
+        assert checkout == {
+            "ref": "${{ github.event.pull_request.base.sha || github.sha }}",
+            "fetch-depth": 0,
+            "persist-credentials": False,
+        }
+        assert "python3 -I tests/ci_route.py" in jobs[lane]["steps"][-1 if lane == "classify" else 1]["run"]
+    for lane in ("python", "bats", "integration", "macos", "ubuntu-source-checkout"):
+        assert jobs[lane]["needs"] == "classify"
+        assert jobs[lane]["if"] == (
+            "${{ !cancelled() && (needs.classify.result != 'success' || needs.classify.outputs.route != 'docs') }}"
+        )
+    assert jobs["documentation"]["if"] == "${{ needs.classify.outputs.route == 'docs' }}"
+    assert jobs["platform-report"]["needs"] == ["classify", "macos", "ubuntu-source-checkout"]
+    for lane in ("stability-compatibility", "security"):
+        assert "if" not in jobs[lane] and "needs" not in jobs[lane]
 
 
 def test_tests_workflow_pins_all_base_bash_libs_checkouts_to_ga_revision() -> None:

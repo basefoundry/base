@@ -130,6 +130,12 @@ env -u BASE_HOME ./bin/base-test
 
 ## Running Tests
 
+CI selects a [focused documentation suite](docs/testing.md#documentation-only-pull-requests)
+only for verified edits to seven named files. Run `python -m tests.docs_suite`
+with the same Python environment as the full suite. Check the Tests summary
+for the selected route and omitted jobs. A docs label cannot select it.
+Policy changes still require the applicable independent and maintainer reviews.
+
 Run the narrowest relevant checks first, then broaden when the change touches
 shared behavior.
 

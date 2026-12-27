@@ -9,6 +9,68 @@ workflow. Concurrency is scoped to the pull-request number, or to the Git ref
 for default-branch runs, so a newer commit cancels only the superseded run for
 the same change.
 
+## Documentation-only pull requests
+
+The default route is `full`. Only a same-repository PR to Base main can use
+`docs`. Both its merge-base-to-head changes and the actual base-to-merge
+changes must be nonempty content edits to existing regular, non-executable
+UTF-8 text files in this list.
+
+- `AGENTS.md` and `CONTRIBUTING.md`
+- `docs/github-workflow.md` and `docs/first-run-troubleshooting.md`
+- `docs/governance/DESIGN.md`, `docs/governance/IMPLEMENTATION-PLAN.md`
+  and `docs/governance/BASE-PROFILE.md`
+
+The six-file change in [#2930](https://github.com/basefoundry/base/pull/2930)
+and a troubleshooting guide correction illustrate the eligible scope.
+Adding a script, changing file mode, adding, deleting or moving a file, or
+touching any other path requires full validation. This includes other Markdown,
+generated files and release inputs. Empty, oversized (over 1 MB), binary or
+ambiguous evidence cannot qualify. Forks and pushes to main keep full coverage.
+
+| Job | Full | Docs | Reason |
+|---|---|---|---|
+| Classify, stable compatibility, security | Pass | Pass | Require evidence, compatibility and scanning on either route. |
+| Python 3.10–3.13 and coverage | Pass | Skip | Product code and coverage inputs are unchanged. Run the focused suite instead. |
+| Documentation contracts | Skip | Pass | The full Python suite already includes these tests. |
+| BATS and integration | Pass | Skip | Shell, installation and runtime paths are unchanged. Repository-generation fixtures assert generated output, not the edited prose. |
+| macOS smoke | Run | Skip | No setup, shell or platform changes. Avoid allocating a runner. |
+| Ubuntu pinned and moving provider suites | Run | Skip | No source installation or provider changes. |
+| Core product validation | Pass | Pass | Require the exact core results above. Report platform jobs separately. |
+| Windows contract | Run | Run | Includes documentation assertions alongside runtime checks. |
+| Branch policy, release checks, lint and other workflows | Existing triggers | Existing triggers | No exemption outside Tests. |
+
+Run `python -m tests.docs_suite` with the Python setup below. The suite covers
+documentation, links, AI-context pointers, workflow and contributor contracts,
+governance anchors, selector and gate tests. AGENTS and CONTRIBUTING also
+signal file presence to workspace inventory, so removing either cannot qualify.
+Review dependency coverage before expanding the list or adding a consumer.
+Passing these tests does not establish semantic policy approval.
+
+### Evidence and rollback
+
+The read-only workflow runs the classifier from the base checkout in isolated
+Python. It fetches Git objects without checking out or executing PR content,
+checks the live main, head and merge refs and verifies merge parents. The
+aggregate checks the repository, event and revision tuple and repeats the
+comparison for a claimed exemption. Missing evidence selects full validation.
+A failed classifier cannot authorize skips or pass the gate. Inspect the Tests
+summary and each provider job for actual results. Never retry an intentional
+skip as runner loss or count an omitted platform as tested.
+
+An ordinary pull request workflow can itself be edited by a contributor.
+The classifier cannot defend against replacement of the workflow that calls it.
+Changes to workflows, tests and selection logic require full validation and
+independent and maintainer review of the actual workflow and check provenance.
+Do not trust a green context alone. Recheck the current merge result before
+merge, including after main advances. Rerun on a fresh revision if stale.
+
+On an unsafe omission stop affected merges. Restore unconditional full
+validation through a reviewed rollback, rerun affected revisions and verify
+both required contexts and platform evidence. For #2932 record the merged
+workflow revision, comparable runs, route, runner requests and elapsed times
+on authorized samples before closing the issue. Release evidence stays separate.
+
 ## Regression And Completion Evidence
 
 Bug fixes should start with a failing test, fixture, or reproduction whenever
