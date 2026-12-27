@@ -413,6 +413,9 @@ base_gh_prune_attached_worktree() {
     )
     ((inventory_status == 0)) || return "$inventory_status"
     [[ -n "$main_path" ]] || return 1
+    # A selected checkout may be attached and independently reserved by
+    # another worktree's rebase. Inspect reservations separately in that case.
+    if [[ "${2:-}" == reservations ]]; then matched=''; fi
     if [[ -n "$matched" ]]; then printf '%s\n' "$matched"; return 0; fi
     if ((main_bare == 0)); then git_dirs+=("$common_dir"); paths+=("$main_path"); fi
     if [[ -e "$common_dir/worktrees" || -L "$common_dir/worktrees" ]]; then
@@ -844,7 +847,9 @@ base_gh_branch_delete() {
         return 1
     }
     [[ -z "$attached_path" ]] || return 1
-    diagnostic="$(git update-ref -d "refs/heads/$branch" "$expected_tip" 2>&1)"
+    local -a delete_args=(-d)
+    if [[ "${5:-}" == direct ]]; then delete_args+=(--no-deref); fi
+    diagnostic="$(git update-ref "${delete_args[@]}" "refs/heads/$branch" "$expected_tip" 2>&1)"
     delete_status=$?
     if ((delete_status)); then
         [[ -z "$diagnostic" ]] || printf '%s\n' "$diagnostic" >&2
@@ -1120,7 +1125,7 @@ base_gh_branch_prune_remote_tracking_refs() {
 }
 
 base_gh_branch_prune() {
-    local prune_common_dir prune_common_status=0
+    local selected_pr="" prune_common_dir prune_common_status=0
     local dry_run=1 remote=0 include_closed_unmerged=0 default_branch status=0
     local dry_run_requested=0 yes_requested=0 started ref tracking_inventory_status=0 reported_failure=0
     local -a tracking_refs=() tracking_aliases=()
@@ -1138,6 +1143,14 @@ base_gh_branch_prune() {
     base_gh_branch_pr_state_cache_reset
     while (($#)); do
         case "$1" in
+            --pr)
+                if [[ -n "$selected_pr" || ! "${2:-}" =~ ^[1-9][0-9]*$ ]]; then
+                    base_gh_usage_error base_gh_branch_usage "Expected one --pr with a positive decimal PR number."
+                    return $?
+                fi
+                selected_pr="$2"
+                shift
+                ;;
             --dry-run)
                 parser_args+=("$1")
                 ;;
@@ -1180,6 +1193,10 @@ base_gh_branch_prune() {
     ((yes_requested)) && dry_run=0
 
     base_gh_require_git_repo || return 1
+    if [[ -n "$selected_pr" ]]; then
+        base_gh_prune_selected branch "$selected_pr" "$remote" "$include_closed_unmerged" "$dry_run"
+        return $?
+    fi
     default_branch="$(base_gh_default_branch)"
     prune_common_dir="$(git rev-parse --git-common-dir)" || prune_common_status=$?
     printf -v started '%(%s)T' -1
@@ -1382,7 +1399,7 @@ base_gh_worktree_prune_preflight() {
 }
 
 base_gh_worktree_prune() {
-    local prune_common_dir prune_common_status=0
+    local selected_pr="" prune_common_dir prune_common_status=0
     local dry_run=1 default_branch current_worktree
     local path branch merge_source merge_status physical_path tip_oid proof_details dirty_status observed_tip delete_status dirty_cause
     local include_closed_unmerged=0 state pr_numbers closed_at closed_unix attributes row key branch_refusal
@@ -1402,6 +1419,14 @@ base_gh_worktree_prune() {
     base_gh_branch_pr_state_cache_reset
     while (($#)); do
         case "$1" in
+            --pr)
+                if [[ -n "$selected_pr" || ! "${2:-}" =~ ^[1-9][0-9]*$ ]]; then
+                    base_gh_usage_error base_gh_worktree_usage "Expected one --pr with a positive decimal PR number."
+                    return $?
+                fi
+                selected_pr="$2"
+                shift
+                ;;
             --dry-run)
                 parser_args+=("$1")
                 ;;
@@ -1445,6 +1470,10 @@ base_gh_worktree_prune() {
     ((yes_requested)) && dry_run=0
 
     base_gh_require_git_repo || return 1
+    if [[ -n "$selected_pr" ]]; then
+        base_gh_prune_selected worktree "$selected_pr" 0 "$include_closed_unmerged" "$dry_run"
+        return $?
+    fi
     default_branch="$(base_gh_default_branch)"
     prune_common_dir="$(git rev-parse --git-common-dir)" || prune_common_status=$?
     current_worktree="$(base_gh_resolve_physical_path "$(git rev-parse --show-toplevel)")" || return 1
