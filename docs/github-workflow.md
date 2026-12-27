@@ -24,6 +24,24 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
+## Recording durable decisions
+
+Before changing an area, read its design, the [decision index](decisions/README.md)
+and relevant [earlier decisions](../.ai-context/DECISIONS.md). In the issue
+plan identify any durable product, architecture or governance choice and
+whether it changes a previous decision.
+
+Use the [ADR template](decisions/TEMPLATE.md) and update the index in the
+same PR. If implementation depends on an earlier decision, link its accepted
+record. If that decision still needs approval, land a decision-only PR first.
+Keep current behavior in design and user guidance. Reviewers check the
+rationale, status, affected documents and links in both directions.
+
+Request explicit maintainer acceptance during review. Update the record and
+index to Accepted in this PR before merge. Merge activates the decision.
+Follow [DESIGN §11](governance/DESIGN.md#11-decision-records) for capture,
+rejection, supersession and migration.
+
 ## Review Policy
 
 **Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
