@@ -1,0 +1,328 @@
+"""Governed preflight is read-only until an authorized start passes."""
+from argparse import Namespace
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+
+import pytest
+
+from base_github_projects import issue_readiness as gate
+from base_github_projects import readiness_github as github
+from base_github_projects.issue_fingerprint import fingerprint
+from tests.test_issue_structure import BODY
+
+
+def stamp(days):
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def body_id(body):
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+@pytest.fixture(name="sample")
+def sample_fixture():
+    digest = fingerprint("Feature", BODY)
+    text = ("Feature #42 · High\nAuthor Codex:model-a · 11111111-1111-1111-1111-111111111111.\n"
+            "Reviewer Claude:model-b · 22222222-2222-2222-2222-222222222222.\n"
+            f"No findings.\nVerdict: Ready at {digest}")
+    issue = {
+        "number": 42, "id": "issue", "state": "OPEN", "body": BODY, "issueType": {"name": "Feature"},
+        "assignees": ["owner"], "labels": ["enhancement"], "dependencies": [], "createdAt": stamp(12),
+        "fields": {"field_source": "issue_fields", "status": "Ready", "priority": "High", "area": "CLI",
+                   "effort": "Small", "risk_tier": "Medium", "start_date": "2026-10-01"},
+        "edits": [], "events": [{"id": "ready", "__typename": "ProjectV2ItemStatusChangedEvent",
+                                 "createdAt": stamp(4), "status": "Ready", "actor": {"login": "codeforester"},
+                                 "wasAutomated": False}],
+        "comments": [{"url": "review", "body": text, "author": {"login": "codeforester"},
+                      "isMinimized": False, "createdAt": stamp(5), "updatedAt": stamp(5)}],
+    }
+    return issue
+
+
+def failures(issue, mode="before-start"):
+    return gate.evaluate(issue, mode)["findings"]
+
+
+def test_triage_needs_neither_ready_nor_verdict(sample):
+    issue = sample
+    issue["fields"]["status"] = "Triage"
+    issue["comments"].clear()
+    assert not failures(issue, "before-review")
+    assert failures(issue)
+
+
+@pytest.mark.parametrize("key", ["status", "effort", "priority", "area", "risk_tier"])
+def test_metadata(sample, key):
+    issue = sample
+    issue["fields"][key] = None
+    assert failures(issue)
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ("Feature", "Task"), ("#42", "#43"), ("No findings.", "Open finding"),
+    ("Verdict:", "Old:"), ("Ready at", "Changes needed at"), ("v1:", "v2:"),
+    ("Claude:model-b", "Codex:model-b"), ("Reviewer", "Missing"),
+    ("22222222-2222-2222-2222-222222222222", "11111111-1111-1111-1111-111111111111"),
+])
+def test_unverified_decisions(sample, old, new):
+    review = sample["comments"][0]
+    review["body"] = review["body"].replace(old, new)
+    assert failures(sample)
+
+
+def test_dependencies(sample):
+    issue = sample
+    issue["dependencies"] = [{"state": "OPEN", "number": 6, "repository": {"nameWithOwner": github.REPO}}]
+    assert failures(issue, "before-review")
+    for kind in ("implementation", "review"):
+        issue["body"] = BODY.replace("CLI exit status.", f"Blocked by #6 ({kind}): contract.")
+        assert bool(failures(issue, "before-review")) == (kind == "review")
+        assert any("prerequisite" in s for s in failures(issue))
+
+
+def test_paginated_blockers(monkeypatch):
+    cursors = []
+
+    def request(_number, _selection, cursor):
+        cursors.append(cursor)
+        return {"blockedBy": {"totalCount": 2, "nodes": [{"id": str(cursor)}],
+                              "pageInfo": {"hasNextPage": cursor is None, "endCursor": "next"}}}
+
+    monkeypatch.setattr(github, "_request", request)
+    assert len(github.connection_pages(42, "blockedBy", "")) == 2
+    assert cursors == [None, "next"]
+
+
+def test_existing_set_without_retroactive_digest(sample):
+    issue = sample
+    issue["createdAt"] = "2026-11-01T00:00:00Z"
+    issue["events"][0]["createdAt"] = "2026-12-08T00:00:00Z"
+    issue.update(body="## Goal\nKeep this historical contract.", comments=[])
+    assert not failures(issue)
+    issue["events"].append({**issue["events"][0], "status": "Triage", "createdAt": "2026-12-10T12:00:00Z"})
+    assert failures(issue)
+
+
+def test_expiry_and_continuity(sample):
+    issue = sample
+    issue["edits"] = [{"id": "a", "editedAt": stamp(6), "deletedAt": None, "diff": BODY}]
+
+    for days in (3, 2):
+        before = issue["body"]
+        after = before.replace("Operators", "Operators ")
+        issue["body"] = after
+        issue["edits"].append({"id": str(days), "editedAt": stamp(days), "deletedAt": None, "diff": after})
+        assert failures(issue)
+        text = (f"Lightweight edit {days}\nReason: spacing\nAuthorization: direct instruction\n"
+                f"Before: {body_id(before)}\nAfter: {body_id(after)}\n"
+                f"Old: {fingerprint('Feature', before)}\nNew: {fingerprint('Feature', after)}")
+        issue["comments"].append({**issue["comments"][0], "createdAt": stamp(days), "updatedAt": stamp(days),
+                                  "body": text, "url": f"link{days}"})
+        assert not failures(issue)
+    for old, new in (("Lightweight", "Material"), ("Authorization:", "Unknown:"), ("Old:", "Old: bad")):
+        invalid = deepcopy(issue)
+        link = invalid["comments"][1]
+        link["body"] = link["body"].replace(old, new)
+        assert failures(invalid)
+    issue["comments"][0].update(createdAt=stamp(31), updatedAt=stamp(31))
+    assert any("expired" in s for s in failures(issue))
+
+
+@pytest.fixture(name="start")
+def start_fixture():
+    return Namespace(number=42, mode="before-start", start=True, project_owner="basefoundry",
+                     project_number=10, project="base", no_project=False, allow_cross_repo=False)
+
+
+@pytest.mark.parametrize("change", ["no_project", "allow_cross_repo", "project", "project_number",
+                                     "missing", "changed", "incomplete"])
+def test_stop_before_writes(monkeypatch, sample, start, tmp_path, change):
+    monkeypatch.chdir(tmp_path)
+    issue = sample
+    snapshots = iter([issue, {**issue, "body": "replaced"}])
+    monkeypatch.setattr(gate, "confirm", lambda _: True)
+    if change == "missing":
+        issue["comments"].clear()
+    monkeypatch.setattr(gate, "collect", lambda *_: next(snapshots))
+    monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write attempted"))
+    if hasattr(start, change):
+        setattr(start, change, True)
+    if change == "incomplete":
+        issue["body"] = ""
+    try:
+        assert gate.run(start)["findings"]
+    except gate.EvidenceError:
+        pass
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("fault", ["none", "write", "status", "date", "unavailable"])
+def test_guarded_write_and_readback(monkeypatch, sample, start, fault, capsys):
+    from base_github_projects import engine
+    issue = sample
+    writes = []
+
+    def collect(_number, history):
+        if history:
+            return issue
+        if fault == "unavailable":
+            raise OSError("sensitive details")
+        result = deepcopy(issue)
+        if fault != "status":
+            result["fields"]["status"] = "In Progress"
+        if fault == "date":
+            result["fields"]["start_date"] = None
+        return result
+
+    monkeypatch.setattr(gate, "collect", collect)
+    monkeypatch.setattr(gate, "confirm", lambda _: True)
+    monkeypatch.setattr(engine, "run_command", lambda args: writes.append(args) or int(fault == "write"))
+    if fault == "none":
+        assert not gate.run(start)["findings"]
+    else:
+        with pytest.raises(gate.EvidenceError, match="partial"):
+            gate.run(start)
+    assert len(writes) == 1 and writes[0].start_date_today_if_empty
+    assert not capsys.readouterr().out
+
+
+def test_json_text_parity(monkeypatch, sample, capsys):
+    issue = sample
+    monkeypatch.setattr(gate, "collect", lambda *_: issue)
+    args = ["issue_readiness", "42", "--mode", "before-start"]
+    monkeypatch.setattr("sys.argv", args)
+    assert gate.main() == 1
+    text = capsys.readouterr().out
+    monkeypatch.setattr("sys.argv", args + ["--format", "json"])
+    assert gate.main() == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["schema_version"] == 1 and result["status"] == "error"
+    assert all(message in text for message in result["data"]["findings"])
+
+
+@pytest.mark.parametrize("source", [None, "issue_fields", "project_fields"])
+def test_field_sources_and_legacy_fallback(source):
+    schema = [{"id": key, "name": key, "isIssueField": False}
+              for key in ("Status", "Area", "Legacy priority", "Size")]
+    schema.append({"id": "foreign", "name": "Priority", "isIssueField": True})
+    values = [{"field": {"id": field["id"]}, "name": field["name"]} for field in schema]
+    item = {"project": {"owner": {"login": "basefoundry"}, "number": 10, "title": "base",
+                        "fields": {"totalCount": 5, "nodes": schema}}, "isArchived": False,
+            "fieldValues": {"totalCount": 5, "nodes": values}}
+    issue = {"projectItems": {"totalCount": 1, "nodes": [item]}}
+    native = {"Priority": "Medium", "Effort": "Small"} if source else {}
+    fields = github.project_fields(issue, native, source)
+    assert fields["priority"] == ("Medium" if source == "issue_fields" else "Legacy priority")
+    assert fields["effort"] == ("Small" if source == "issue_fields" else "Size")
+    schema.append({"id": "standard", "name": "Priority", "isIssueField": False})
+    item["project"]["fields"]["totalCount"] = 6
+    assert github.project_fields(issue, native, source)["priority"] == (
+        "Medium" if source == "issue_fields" else None)
+
+
+def test_transport_failure_redacts_errors(monkeypatch, capsys):
+    def offline(*_args):
+        raise OSError("token not for output")
+
+    monkeypatch.setattr(gate, "collect", offline)
+    monkeypatch.setattr("sys.argv", ["issue_readiness", "42", "--format", "json"])
+    assert gate.main() == 1
+    output = capsys.readouterr().out
+    assert "token" not in output
+    assert json.loads(output)["error"]["type"] == "upstream_error"
+
+
+def test_ignored_fenced_dependency(sample):
+    issue = sample
+    issue["dependencies"] = [{"state": "OPEN", "number": 6, "repository": {"nameWithOwner": github.REPO}}]
+    issue["body"] += "\n```\nBlocked by #6 (implementation): just an example\n```\n"
+    assert any("Clarify" in s for s in failures(issue, "before-review"))
+
+
+def test_return_to_triage_invalidates_original_approval(sample):
+    issue = sample
+    issue["events"].insert(0, {**issue["events"][0], "status": "Triage", "id": "return"})
+    assert any("fresh review" in s for s in failures(issue))
+
+
+def test_in_flight_risk_needs_real_assessment(sample):
+    issue = sample
+    issue["number"] = 2518
+    issue["fields"]["status"] = "Triage"
+    assert failures(issue, "before-review")
+    issue["body"] += "\nRisk assessment: Medium\n"
+    assert not failures(issue, "before-review")
+
+
+@pytest.mark.parametrize("change", ["body", "type", "project", "dependency", "verdict", "status"])
+def test_drift_after_attestation(sample, monkeypatch, start, change):
+    changed = deepcopy(sample)
+    if change == "body":
+        changed["body"] += " "
+    elif change == "type":
+        changed["issueType"]["name"] = "Task"
+    elif change == "project":
+        changed["fields"]["priority"] = "Low"
+    elif change == "dependency":
+        changed["dependencies"].append({"state": "OPEN"})
+    elif change == "verdict":
+        changed["comments"].clear()
+    else:
+        changed["events"].clear()
+    reads = iter((sample, changed))
+    monkeypatch.setattr(gate, "collect", lambda *_: next(reads))
+    monkeypatch.setattr(gate, "confirm", lambda _: True)
+    monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write despite drift"))
+    with pytest.raises(gate.EvidenceError, match="changed during confirmation"):
+        gate.run(start)
+
+
+@pytest.mark.parametrize("action", ["readiness", "decline", "unattended", "confirm"])
+def test_attended_handoff(sample, start, monkeypatch, action):
+    from tests.test_attended_start import Terminal
+    from io import StringIO
+    start.start = action != "readiness"
+    answer = f"confirm 42 {body_id(BODY)[:12]}\n" if action != "decline" else "no\n"
+    console = Terminal()
+    writes = []
+    monkeypatch.setattr("sys.stdin", StringIO(answer) if action == "unattended" else Terminal(answer))
+    monkeypatch.setattr("sys.stderr", console)
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    result = gate.run(start)
+    assert bool(result["findings"]) == (action in ("decline", "unattended"))
+    assert writes == ([sample] if action == "confirm" else [])
+    assert ("Prepared GitHub record" in console.getvalue()) == (action == "confirm")
+    assert BODY not in console.getvalue()
+
+
+@pytest.mark.parametrize("bad", ["actor", "automated", "verdict", "minimized", "edited", "conflicting"])
+def test_no_prompt_without_required_evidence(sample, start, monkeypatch, bad):
+    event, comment = sample["events"][0], sample["comments"][0]
+    if bad == "actor":
+        event["actor"] = None
+    elif bad == "automated":
+        event["wasAutomated"] = True
+    elif bad == "verdict":
+        sample["comments"].clear()
+    elif bad == "minimized":
+        comment["isMinimized"] = True
+    elif bad == "edited":
+        comment["updatedAt"] = stamp(1)
+    else:
+        sample["comments"].append({**comment, "url": "next", "body": "Verdict: Changes needed"})
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("invalid evidence reached the prompt"))
+    assert gate.run(start)["findings"]
+
+
+def test_challenge_requires_disposition_and_ack(sample):
+    comments = sample["comments"]
+    for days, text in [(3, "Challenge: impact changed"),
+                       (2, "Continuity restored: c3\nRationale: formatting only"),
+                       (1, "Reviewer acknowledgment: c2")]:
+        comments.append({**comments[0], "createdAt": stamp(days), "updatedAt": stamp(days),
+                         "url": f"c{days}", "body": text})
+        assert bool(failures(sample)) == (days != 1)

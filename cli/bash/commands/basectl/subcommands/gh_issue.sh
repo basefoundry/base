@@ -9,7 +9,7 @@ base_gh_issue_usage() {
 Usage:
   basectl gh issue list [gh options...]
   basectl gh issue create [--category <bug|enhancement|documentation|ci|security>] --title <title> [--body <body>] [--repo <owner/name>] [--assignee <login>|--no-assignee] [--priority <value>] [--size <T|S|M|L>|--effort <value>] [--allow-cross-repo] [project options...]
-  basectl gh issue readiness <number> [--repo <owner/name>] [--project-owner <login> --project-number <number>] [--format <text|json>]
+  basectl gh issue readiness <number> [--mode <before-review|before-start>] [--repo <owner/name>] [--project-owner <login> --project-number <number>] [--format <text|json>]
   basectl gh issue start <number> [--category <bug|enhancement|documentation|ci|security>] [--title <title>] [--repo <owner/name>|-R <owner/name>] [--project <title>] [--project-owner <login>] [--no-project] [--allow-cross-repo]
 
 Purpose:
@@ -32,6 +32,7 @@ Issue create project options:
   --allow-cross-repo            Allow an intentional update to a Project not linked to the issue repository.
 
 Issue readiness options:
+  --mode <before-review|before-start>  Base only. Defaults to before-review.
   --repo <owner/name>           Repository containing the issue. Defaults to the origin remote.
   --project-owner <login>       Project owner for Project field validation.
   --project-number <number>     Project number for Project field validation.
@@ -44,7 +45,7 @@ Issue start options:
   --title <title>               Override the issue title used to generate the slug.
   --project <title>             Project to update. Defaults to the repository name.
   --project-owner <login>       Project owner. Defaults to the repository owner.
-  --no-project                  Skip the Project status transition.
+  --no-project                  Skip the Project status transition outside basefoundry/base.
   --allow-cross-repo            Allow an intentional update to a Project not linked to the issue repository.
 
 Default category: enhancement.
@@ -62,6 +63,10 @@ Purpose:
   Move the linked Project item to In Progress when available, then print the
   canonical issue-backed branch and worktree commands after verifying the
   issue's standard category label.
+  For basefoundry/base, obtain explicit maintainer direction before starting.
+  The before-start gate checks Ready and approval evidence, then the start
+  command verifies In Progress and Start date before printing the handoff.
+  The maintainer must personally confirm the evidence at a terminal.
 
 Options:
   --repo, -R <owner/name>  Repository containing the issue. Selection order is
@@ -70,7 +75,7 @@ Options:
   --title <title>          Override the issue title used to generate the slug.
   --project <title>        Project to update. Defaults to the repository name.
   --project-owner <login>  Project owner. Defaults to the repository owner.
-  --no-project             Skip the Project status transition.
+  --no-project             Skip the Project status transition outside basefoundry/base.
   --allow-cross-repo       Allow an intentional update to a Project not linked to the issue repository.
   -h, --help               Show this help text.
 EOF
@@ -125,9 +130,14 @@ Usage:
   basectl gh issue readiness <number> [options]
 
 Purpose:
-  Check required issue sections and optional Base Project metadata before work.
+  Check readiness without changing the issue. For basefoundry/base, validate
+  the contract, Project fields and dependencies before review. Before start,
+  also require maintainer Ready and current review evidence. A pass does not
+  authorize work. A maintainer must confirm shared-account evidence at a
+  terminal. Other repositories retain optional Project validation.
 
 Options:
+  --mode <before-review|before-start>  Base only. Defaults to before-review.
   --repo <owner/name>        Repository containing the issue.
   --project-owner <login>    Project owner for field validation.
   --project-number <number>  Project number for field validation.
@@ -386,6 +396,8 @@ base_gh_issue_create() {
 base_gh_issue_start() {
     local issue="${1:-}" category="" issue_category="" github_repo="" title="" slug branch default_branch worktree_path
     local project_title="" project_owner="" project_status=""
+    local requested_repo
+    local -a preflight_args=()
     local no_project=0 allow_cross_repo=0
     local option_value
     local repo_args=()
@@ -468,7 +480,7 @@ base_gh_issue_start() {
                     base_gh_usage_error base_gh_issue_usage "Option '$1' requires an argument."
                     return $?
                 fi
-                parser_args+=("${1#--}=$2")
+                parser_args+=("$1=$2")
                 shift 2
                 continue
                 ;;
@@ -531,6 +543,7 @@ base_gh_issue_start() {
         }
     fi
     base_gh_require_command gh || return 1
+    requested_repo="${github_repo:-${GH_REPO:-}}"
     github_repo="$(base_gh_pr_target_repo "${repo_args[@]}")"
     status=$?
     if ((status != 0)); then
@@ -540,6 +553,10 @@ base_gh_issue_start() {
         fi
         base_gh_error "Unable to determine the target GitHub repository from --repo/-R, GH_REPO, or the origin remote."
         return 1
+    fi
+    if [[ ! "$github_repo" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]; then
+        base_gh_error "Use a plain owner/name repository without URL escapes."
+        return 2
     fi
     issue_category="$(base_gh_issue_category "$github_repo" "$issue")" || return $?
     if [[ -n "$category" && "$category" != "$issue_category" ]]; then
@@ -563,7 +580,15 @@ base_gh_issue_start() {
     default_branch="$(base_gh_default_branch)"
     worktree_path="$(base_gh_issue_worktree_path "$issue" "$slug")" || return 1
 
-    if ((no_project)); then
+    base_gh_load_issue_readiness || return 1
+    if base_gh_issue_is_governed "$github_repo"; then
+        [[ -z "$project_title" ]] || preflight_args+=("--project=$project_title")
+        [[ -z "$project_owner" ]] || preflight_args+=("--project-owner=$project_owner")
+        ((no_project)) && preflight_args+=(--no-project)
+        ((allow_cross_repo)) && preflight_args+=(--allow-cross-repo)
+        base_gh_issue_governed_preflight "$issue" before-start text "${requested_repo:-$github_repo}" --start "${preflight_args[@]}" || return $?
+        project_status="verified"
+    elif ((no_project)); then
         project_status="skipped"
     else
         project_status="$(base_gh_set_issue_in_progress "$issue" "$github_repo" "$project_title" "$project_owner" "$allow_cross_repo")" || return $?

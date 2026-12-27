@@ -92,6 +92,26 @@ format. If the revision drifted, stop and have Ramesh reconcile the actual
 change. Record separate authorization for a round restart and for resumption
 when applicable.
 
+### Attended confirmation for issue start
+
+Keep decisions and review evidence on GitHub. The shared account identifies
+the channel. It cannot distinguish Ramesh from an agent using the same login.
+For Base, the maintainer personally answers the
+[preflight prompt](../github-workflow.md#base-issue-preflight) in an attended
+terminal after reviewing the evidence. An agent must never type, simulate,
+pipe or relay this answer. A terminal check prevents accidental unattended
+use. It does not authenticate a person or protect against a hostile local
+operator. Use a trusted session under the maintainer's control. If direct
+confirmation is unavailable, stop.
+
+Confirm attribution of the exact Ready event, the Risk assessment, reviewer
+eligibility over the full history, findings, edit authorization and
+materiality. An existing-set decision keeps its original basis. Confirmation
+does not create a verdict, excuse missing evidence, extend approval or grant
+implementation authority. Unresolved doubts require reconciliation. Review
+the prepared public record before posting it on the issue. Private instructions
+stay private. No local or repository evidence files are required.
+
 ## Status writers and audit
 
 During the Stage 1 pilot, account for every existing writer and record unexpected

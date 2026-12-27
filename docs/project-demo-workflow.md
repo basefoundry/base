@@ -183,5 +183,5 @@ demo products.
 ## Maintenance
 
 When a Base change affects the demos, label the issue or PR with `needs-demo`
-and include a `Demo Impact` section in the PR body. See
+and describe the demo change in impact category 7 of the Base PR. See
 [Demo Maintenance](demo-maintenance.md).
