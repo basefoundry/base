@@ -261,6 +261,203 @@ The [O10 decision evidence](https://github.com/basefoundry/base/issues/2671#issu
 That accepted S1 record is the support-language/handoff artifact for #2672's
 remaining Status-order/meaning work; the field cutover is not rerun.
 
+## Manual Ready checklist
+
+Apply this to **every planned issue**, whether it came from the
+[Planned work form](../.github/ISSUE_TEMPLATE/planned_work.yml), a blank
+issue, CLI, API or connector. Keep [support](community-support.md) and
+[private security reports](../SECURITY.md) separate. This Base form changes
+no [organization defaults](https://github.com/basefoundry/base/issues/2685).
+
+### From report to review
+
+- **Reporter.** Give a plain title and Problem. Include all Bug or Feature
+  details below at intake. Expected behavior, Scope and non-goals, Open
+  questions and Assisted-by are optional at intake. A form cannot enforce
+  Type-specific requirements. Ask for missing evidence before proceeding.
+- **Maintainer.** In Triage check the current native Type (Task, Bug or
+  Feature). Assign exactly one [category label](#labels) independently of
+  Type. Correct any automatic default. Branch policy matches its prefix
+  to that label. Reject absent, multiple or mismatched categories.
+- **Planner.** Preserve the original body in a comment before rewriting
+  it. Convert field labels to `##` headings, discard unanswered placeholders,
+  retain reporter evidence and fill the eight sections below in order.
+  Read Priority, Effort and assessed Risk tier from the configured issue
+  fields, Area from the Project, and Type and assignee from the issue.
+  Check Project Status and Initiative too. Stop for missing metadata or
+  record-only Risk. Keep Project fields and agent assignment out of the body.
+
+| Section | Required evidence for review |
+| --- | --- |
+| Problem | Explain who is affected and why. For Bug include version or commit, environment, steps, actual and expected behavior. For Feature identify the audience and need. |
+| Expected behavior | Number each observable outcome. Name the Bug regression test, or document why a test cannot capture it. |
+| Scope and non-goals | State what changes and what stays out. |
+| Affected areas | Name the systems and documentation involved. |
+| Impact and evidence | Address all ten [impact categories](governance/DESIGN.md#1210-documentation-impact-and-drift-checks) in order. Give a destination or reasoned exclusion for each. Map each numbered criterion to a test or check with commands and expected results. Include the release-note action marker and any user action. |
+| Open questions | Record decisions and sources. Use None when settled. Stop for unresolved blockers, unanswered questions or unknown impact. |
+| Plan | Use `### Approach`, `### Rejected alternative` and `### Risks`. Put `#### Delivery slices` under Approach with one `S1 — outcome` line per slice as in the [fingerprint grammar](#what-v1-compares). Name files, decision impact, validation and rollback. Plan the failing regression test first for user-found bugs or explain impossibility under [§17.2](governance/DESIGN.md#172-testing-rules). Features need a real rejected alternative. Check the [decision index](decisions/README.md). |
+| Assisted-by | Nest **Authorship** here with exactly one `Author:` line, then a separate `Assisted-by:` line per assistant or `Assisted-by: none` for human-only work. Include AI tool and model. Preserve previous credits. Keep session IDs in review and handoff records. |
+
+### Worked intake and planner examples
+
+A contributor selects Planned work and enters this Task. The form labels
+and answers below are also a copyable CLI/API body. Optional unanswered
+fields convey no evidence.
+
+```markdown
+### Problem
+
+The installation guide sends contributors to an obsolete heading.
+
+### Expected behavior
+
+1. The guide opens the current setup section.
+
+### Scope and non-goals
+
+Correct only the link. No installer changes.
+
+### Open questions
+
+None.
+
+### Assisted-by
+
+Assisted-by: none
+```
+
+Here is the same hypothetical human-authored Task after Triage. Its
+metadata and review record live outside the text.
+
+```markdown
+## Problem
+
+The installation guide sends contributors to an obsolete heading.
+
+## Expected behavior
+
+1. The guide opens the current setup section.
+
+## Scope and non-goals
+
+Correct only the link. No installer changes.
+
+## Affected areas
+
+Documentation — the installation entry in docs/README.md.
+
+## Impact and evidence
+
+1. Product intent — unchanged audience and goal.
+2. Architecture and contracts — no guarantees change.
+3. User guidance — update the installation link in docs/README.md.
+4. CLI/API and reference — no commands change.
+5. Operations and safety — keep the existing bootstrap instructions.
+6. Validation and testing — AC1 run python3 -m pytest -q tests/test_documentation_links.py and expect no failures. Follow the link and verify the Quick Start heading.
+7. Examples and downstream use — no recipe or consumer changes.
+8. Governance and contributor process — the link does not alter policy.
+9. Decision records — no durable choice changes.
+10. Release notes — none for a link repair. Breaking / action required: no.
+
+## Open questions
+
+None.
+
+## Plan
+
+### Approach
+
+Point the installation entry at bootstrap.md#quick-start. Verify AC1 above.
+
+#### Delivery slices
+S1 — Repair and check the installation link in one PR.
+
+### Rejected alternative
+
+Renaming the target would break other links.
+
+### Risks
+
+Low. Revert the link if the destination is wrong.
+
+## Assisted-by
+
+**Authorship**
+
+Author: Example contributor
+
+Assisted-by: none
+```
+
+Use these variations to check submissions against the same list. Each
+example assumes all other required sections, fields and checks are complete.
+
+| Type | Sufficient evidence for this step | Hold for correction |
+| --- | --- | --- |
+| Task | The completed example with a native assignee and assessed Risk | The raw submission alone, missing Area or an unresolved dependency |
+| Bug | Version 1.11 on macOS, open the installation link, observe the page top instead of Quick Start. AC1 names `test_install_fragment` and the plan runs it red before repair, green afterward. | Missing steps or observed result, or no failing test plan and no reason why a test is impossible |
+| Feature | New contributors need a direct route to Quick Start. Reject duplicating recipes because copies drift. | No audience, no need or an empty alternative |
+
+### Review and change checks
+
+**Current route.** For new and Triage work require fresh independent issue
+review, a matching [fingerprint](#issue-fingerprint) and a current Ready
+verdict after findings are verified. Keep the [existing-set transition](#review-policy).
+Validate the author history, reviewer eligibility and dated verdict evidence.
+Use [§6.2](governance/DESIGN.md#62-issue-loop) for the three-round limit,
+maintainer exceptions for bounded extensions and escalation.
+Ramesh decides Ready and directs work separately. No checklist or command
+grants approval. Require independent review again on each PR. Bind that
+review to issue number, versioned contract fingerprint, slice and full
+PR head. Use [reviewer duties](governance/DESIGN.md#9-reviewer-rule-sets)
+until [versioned rules](https://github.com/basefoundry/base/issues/2680) ship.
+
+**Only after [activation](governance/IMPLEMENTATION-PLAN.md#activation-and-rollback).**
+Record [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
+at both gates, reassess the actual diff and preserve stricter requirements,
+including independent review for external work. Record scope, risk, reversal, rule version, results,
+open findings, identities and date with the revision evidence. An eligible
+self-review is never an independent verdict. Ramesh retains Ready and merge.
+On drift or missing evidence stop, suspend selective routing and the relay,
+restore attended independent review and revalidate before reactivation.
+
+| PLAN §7 example | Current | After activation |
+| --- | --- | --- |
+| Low typo or bounded reversible Medium, deterministic checks pass, no stricter trigger | Independent issue and PR review | Self-review may suffice at each eligible gate |
+| Unbounded Medium or High policy work | Independent | Independent at both gates, including policy at any tier |
+| Mixed authors or unavailable reviewer | Stop and escalate | Stop and escalate until eligibility is clear and any required reviewer available |
+| Low issue whose diff touches credentials | Independent plus mandatory maintainer checks | Pause, escalate and obtain both independent reviews and mandatory maintainer checks |
+| Changed intent | Material amendment below | Same independent reapproval |
+| Stale fingerprint or changed head | Stop and revalidate the affected review | Same, test eligibility again |
+| Maintainer-designated urgent patch | Failing test first and both independent loops | Same, release timing remains separate |
+| Unrelated base movement | Retain valid unchanged review, refresh integration and checks | Same, verify actual merge result |
+
+Check [independence](governance/DESIGN.md#61-roles-and-reviewer-independence)
+per artifact over its full history. A comment-only reviewer may verify an
+author’s correction. A direct edit ends that reviewer role. Material authors
+are permanently excluded on that artifact. Preserve findings and credits,
+record a maintainer-authorized transfer with identities and reason, and
+use a fresh eligible reviewer. Escalate to Ramesh if none is available.
+There is no waiver.
+
+Apply [§5.4](governance/DESIGN.md#54-returning-to-triage) before reusing evidence.
+
+- In Backlog suggest edits in comments. In Triage the authorized author
+  may fix wording and incorporate agreed decisions within scope. Link and
+  reconcile maintainer decisions. Changed requirements need human approval.
+- From Ready onward obtain explicit human authorization for each edit.
+  Verify the starting Type and body, exact diff, reason, impact and affected
+  PRs. For a meaning-preserving edit record authorization, original verdict,
+  both fingerprints and verified continuity. Check the applied diff and notify
+  reviewers. Preserve approval age, rounds and state. A challenge pauses
+  work and merges pending Ramesh’s disposition and reviewer acknowledgment.
+- A Type change or material amendment invalidates affected approval.
+  Ramesh returns the issue to Triage. Stop work and review across all slices,
+  draft every open PR and preserve merged history. Require fresh independent
+  issue review, renewed Ready and explicit resumption. Reassess and re-review
+  each open PR under [§8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness),
+  even for an unchanged head.
+
 ## Issue Assignment
 
 Issues created by automation for the Base repository should be assigned to the
@@ -277,6 +474,11 @@ Before assigning issue-backed implementation work to an agent, run:
 basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> --project-number <number>
 basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> --project-number <number> --format json
 ```
+
+The shipped checker expects legacy headings. A valid planned-work issue
+can produce a false negative. Use the [manual Ready checklist](#manual-ready-checklist)
+and verify all metadata. Keep the common body intact. [#2571](https://github.com/basefoundry/base/issues/2571)
+owns replacement and legacy compatibility.
 
 The readiness check is read-only. It verifies that the issue body has non-empty
 `Goal`, `Background`, `Scope`, `Acceptance Criteria`, `Validation`,
@@ -1242,6 +1444,32 @@ pruning only removes local worktrees and their local branches.
 
 For merged PRs, stay within [the single-PR procedure](#cleaning-up-one-pr).
 The supersession procedure below has separate authority.
+
+### Agent configuration in review checkouts
+
+On create and refresh, `basectl gh review fetch` warns if the pull request
+changes known agent files or if Base cannot check the changes. In either
+case, take the same precautions. Review rules come from the base branch.
+Do not grant workspace trust for the repository. Claude Code trust covers
+every worktree, including future review checkouts.
+
+Do not start any agent session in the checkout. Claude Code loads instructions
+at launch there. Starting above the checkout is insufficient. The first read
+of **any** checkout file, even `README.md`, can load its instructions.
+Inspect **all** review files as Git blobs from a trusted base-branch checkout
+or workspace with `git show <head-oid>:<path>` without filters. You can still
+run commands from outside the checkout, subject to the usual trust checks.
+For Claude Code sessions started above the review root, the user-level
+`claudeMdExcludes` setting can exclude review instructions. Base neither sets
+nor requires it.
+
+In an isolated linked-worktree probe without repository trust, Codex CLI
+0.136.0 included `AGENTS.md` and a nested `AGENTS.override.md` in its startup
+prompt. A project `.codex/config.toml` developer instruction did not appear.
+Other settings, session modes and first-read behavior remain unverified.
+
+A silent comparison only covers known paths. It cannot detect instructions
+hidden in ordinary files or establish trust in manifest commands.
 
 ## Superseded Pull Requests
 
