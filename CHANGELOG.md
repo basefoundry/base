@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- `basectl gh review fetch` warns when a pull request changes agent
+  configuration or Base cannot verify the comparison. See
+  [review precautions](docs/github-workflow.md#agent-configuration-in-review-checkouts).
+  Breaking / action required: no.
 - Compare supported issue contracts with the shared Python
   [v1 fingerprint](docs/github-workflow.md#issue-fingerprint). Preserve old
   review records and verify continuity before switching versions.
