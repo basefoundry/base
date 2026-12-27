@@ -37,7 +37,10 @@ issue-backed workflow, including labels, repo-named Project status, branch and
 worktree rules, PR linking, review, supersession, and cleanup. In brief, start
 from an issue, implement off `main` in a dedicated worktree for internal work
 or an ordinary fork branch for external contributions, keep the PR scoped to
-its sole owning issue, and clean up after merge.
+its sole owning issue, and follow [Cleaning up one PR](docs/github-workflow.md#cleaning-up-one-pr)
+after every internal merge, including individual slices. Use PR-scoped
+`basectl` previews and check authority before applying. External contributors
+retain control of their own forks and local checkouts.
 
 New contributors should start with the [First External
 Change](docs/contributor-first-change.md) guide. It uses ordinary fork, clone,

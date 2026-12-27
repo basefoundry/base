@@ -53,17 +53,21 @@ A custom `--root` must be durable, recorded in a private durable handoff and
 passed consistently on later fetch, refresh and prune commands.
 
 At round end, check the PR state and retain/report open or uncertain checkouts.
-The post-merge agent owns the disposal attempt; if none handled the merge,
-the next attended agent session checks owned-review hygiene before handoff.
-Under [the review lifecycle](docs/github-workflow.md#review-worktrees) and D2,
-an attended agent may apply `gh review prune --yes` only after a same-session
-dry-run with the same root/PR scope, then report removals and exceptions.
-That authority covers only metadata-owned, merged, OID-verified checkouts;
-it excludes `--closed-unmerged`, raw Git deletion and unattended cleanup.
-Until #2747 is merged and verified, route agent review cleanup only to
-`gh review prune`. Broader branch/worktree cleanup still needs separate
-authorization afterwards. Legacy migration apply under #2752 is a separate
-maintainer-directed operation; S1 evidence is not deletion approval.
+After every merge, including an individual slice, the verifying agent follows
+[Cleaning up one PR](docs/github-workflow.md#cleaning-up-one-pr). If no agent
+handled it, check outstanding cleanup before the next attended handoff.
+Use `basectl gh review prune`, `basectl gh worktree prune` and
+`basectl gh branch prune --remote` in order, each with the same `--pr <number>`.
+Inspect each same-session preview before an authorized `--yes` with identical
+scope. Verify results and report removals, absences and exceptions.
+
+Check [activation](docs/governance/BASE-PROFILE.md#current-command-and-platform-boundaries).
+Until both events are recorded, [D2](docs/github-workflow.md#review-worktrees)
+covers only eligible owned review artifacts. Other removals need separate
+authorization. After activation use only the verified attended procedure.
+Respect holds. Keep uncertain artifacts and refer exceptions to Ramesh. No raw
+Git deletion, broad apply, force, `--closed-unmerged`, unattended cleanup
+or automatic retry. Legacy migration under #2752 remains separately directed.
 
 ## Repository Release Contract
 
