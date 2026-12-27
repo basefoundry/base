@@ -30,9 +30,9 @@ continue.
 waives further independent issue/PR review rounds and the elapsed-time bake for
 the remaining named release work. Final automated, artifact and compatibility
 checks remain required. The [release-train exception](release-train.md#base-1110-legacy-carry-25-december-2026)
-records the exact scope, evidence and expiry; ordinary rules below apply to
-all subsequent work.
-
+records the exact scope, evidence and expiry. Subsequent work follows the
+ordinary review rules. The separate [Base timing exception](release-stabilization-policy.md#base-timing-exception)
+affects elapsed time only.
 
 **Base decision point.** Check the [activation record required by the plan](governance/IMPLEMENTATION-PLAN.md#activation-and-rollback)
 before starting an issue and again against the PR diff. Without positive

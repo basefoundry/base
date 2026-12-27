@@ -12,9 +12,9 @@ upgrade behavior or reviewer independence.
 waives further independent issue/PR review rounds and the elapsed-time bake for
 the remaining named release work. Final automated, artifact and compatibility
 checks remain required. The [release-train exception](release-train.md#base-1110-legacy-carry-25-december-2026)
-records the exact scope, evidence and expiry; ordinary rules below apply to
-all subsequent work.
-
+records the exact scope, evidence and expiry. Subsequent work follows the
+ordinary review rules. The separate [Base timing exception](#base-timing-exception)
+affects elapsed time only.
 
 The independent review in this policy is a release-level compatibility/operational judgment, separate from the issue and PR loops in [DESIGN](governance/DESIGN.md#6-issue-review-loop) and [the implementation plan](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules). Waivers and post-release review below apply only to that release-class judgment; they never substitute for or waive a required issue or PR loop. Mechanical CLI checks do not enforce this semantic distinction.
 
@@ -35,6 +35,35 @@ three full working days for a minor release, and five full working days for a
 major release. A release owner may choose a longer window. A security or
 availability response may choose a shorter window, but the exception and
 follow-up review must be recorded.
+
+### Base timing exception
+
+Under [Ramesh’s 26 December 2026 decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8098690691)
+for the [governance rollout](https://github.com/basefoundry/base/issues/2665),
+Base releases from [v1.12.0](https://github.com/basefoundry/base/issues/2925)
+through publication of v1.16.0 inclusive have no minimum elapsed bake time.
+This includes intervening patches. The release owner may still wait longer
+to investigate risk. Companion repositories follow their own policies.
+
+Keep the candidate or equivalent reviewed commit and record the actual
+start and end of its review window. Apply the class table above for evidence
+and independent judgment, including its existing waiver and urgent limits.
+Keep all applicable issue and PR reviews, compatibility and upgrade tests,
+high-impact checks, CI, BOM, artifact integrity, distribution and readback
+requirements. A failed upgrade check or missing required PR approval blocks
+publication even when the time requirement is suspended. Only the maintainer
+can authorize publication.
+
+Record expiry on the v1.16.0 tracker when publication succeeds. Apply normal
+timing to every later publication, including backports and candidates prepared
+before expiry. If coverage is uncertain, use normal timing and ask Ramesh.
+
+| Example | Timing decision |
+| --- | --- |
+| Base v1.12.0, high-impact v1.14.1 during rollout, v1.16.0 | No minimum wait. Retain the applicable evidence for each class. |
+| Companion minor during rollout | No Base exception. Use the companion policy. |
+| High-impact Base v1.16.1 or high-impact backport published after expiry | Default of one full working day. |
+| Ordinary Base v1.17.0 | Default of three full working days. |
 
 ## High-impact change checklist
 

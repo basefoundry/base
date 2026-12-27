@@ -286,17 +286,19 @@ mutable source checkout as release evidence; those remain governed by the
 waives further independent issue/PR review rounds and the elapsed-time bake for
 the remaining named release work. Final automated, artifact and compatibility
 checks remain required. The [release-train exception](release-train.md#base-1110-legacy-carry-25-december-2026)
-records the exact scope, evidence and expiry; ordinary rules below apply to
-all subsequent work.
-
+records the exact scope, evidence and expiry. Subsequent work follows the
+ordinary review rules. The separate [Base timing exception](release-stabilization-policy.md#base-timing-exception)
+affects elapsed time only.
 
 Complete these steps in `basefoundry/base`:
 
 1. Choose the release version and create or use a GitHub issue for the release
    artifact work.
 2. Classify the release with [the stabilization policy](release-stabilization-policy.md).
-   Record the candidate/bake window and release-class independent judgment or its waiver in the
-   release issue before publication work begins. Independently verify the applicable issue approval/transition and current-head PR approval; no release-level waiver supplies either. Governance priority is not a feature freeze, and lower-priority cleanup is not a governance-release gate.
+   Record the planned candidate window, applicable timing rule and independent
+   release-class judgment or permitted waiver in the tracker before publication
+   work begins. Check the [Base timing exception](release-stabilization-policy.md#base-timing-exception)
+   against the publication sequence, including patches. Independently verify the applicable issue approval/transition and current-head PR approval; no release-level waiver supplies either. Governance priority is not a feature freeze, and lower-priority cleanup is not a governance-release gate.
 3. Create a release-prep branch and worktree from `origin/main`.
 4. Update release metadata:
    - `VERSION`
@@ -344,7 +346,13 @@ Complete these steps in `basefoundry/base`:
      --bom /private/tmp/base-release-bom-X.Y.Z/release-bom.json --dry-run
    ```
 
-10. Publish the GitHub-side release artifacts with the same immutable BOM:
+10. Before publishing, record the reviewed revision, actual window start and
+    end, compatibility and upgrade results, high-impact checks where applicable,
+    CI, BOM and integrity evidence, residual risks and the maintainer’s decision.
+    Recheck timing at publication. A failed upgrade check or missing required
+    PR approval stops publication regardless of elapsed time. With all gates
+    satisfied and maintainer authorization, publish the GitHub-side release
+    artifacts with the same immutable BOM:
 
    ```bash
    basectl release publish --version X.Y.Z \
@@ -354,7 +362,10 @@ Complete these steps in `basefoundry/base`:
    Use `--yes` only when running from a trusted non-interactive release shell.
 
 11. Confirm the release tag, GitHub Release, and `release-bom.json` plus
-    `release-bom.sha256` assets are visible on GitHub.
+    `release-bom.sha256` assets are visible on GitHub. On successful v1.16.0
+    publication, record the timing exception’s expiry on its tracker. The next
+    tracker must apply ordinary timing even for a backport. Continue all
+    distribution and readback steps.
 
 ## Homebrew Tap And Bottle Checklist
 
