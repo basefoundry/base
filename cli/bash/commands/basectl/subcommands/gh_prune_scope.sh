@@ -57,7 +57,6 @@ base_gh_scope_pull() {
 
 base_gh_scope_refs() {
     local refs ref oid alias upstream live
-    local_ref="refs/heads/$source_branch"
     tracking_ref="refs/remotes/origin/$source_branch"
     local_tip='' tracking_tip='' upstream_ref='' remote_tip='' primary_tip=''
     refs="$(git for-each-ref --format='%(refname) %(objectname) %(symref)%09%(upstream)' \
@@ -133,6 +132,7 @@ base_gh_scope_snapshot() {
     base_gh_scope_origin || return 1
     failure='missing or inconsistent GitHub evidence'
     base_gh_scope_pull || return 1
+    local_ref="refs/heads/$source_branch"
     case "$disposition" in
         fork|shared|open) hold="$disposition PR source" ;;
         closed) ((discard)) || hold='closed without --closed-unmerged' ;;
@@ -141,6 +141,9 @@ base_gh_scope_snapshot() {
     if [[ "$source_branch" == "$primary" || "$source_branch" == "$(base_gh_default_branch)" ]]; then
         hold='default branch'
     fi
+    # No candidates exist for an excluded PR. Do not inspect a checkout
+    # that may belong to another PR or present unread refs as absent.
+    [[ -z "$hold" ]] || return 0
     failure='incomplete ref or origin inventory'
     base_gh_scope_refs || return 1
     failure='worktree inventory failed'
@@ -193,12 +196,15 @@ base_gh_scope_apply() {
     local -a actions=()
     base_gh_scope_snapshot || return 1
     printf 'PR #%s %s (%s), head %s\n' "$number" "$local_ref" "$disposition" "$recorded"
+    if [[ -n "$hold" ]]; then
+        printf 'Retained %s%s — %s\n' "$local_ref" "${attached:+ at $attached}" "$hold"
+        return 0
+    fi
     printf 'Mode %s, default %s, checkout %s, local %s\n' \
         "$([[ "$preview" == 1 ]] && printf PREVIEW || printf APPLY)" "$primary" "${attached:-none}" "${local_tip:-absent}"
     if ((with_remote)); then
         printf 'Origin %s, %s %s\n' "${remote_tip:-absent}" "$tracking_ref" "${tracking_tip:-absent}"
     fi
-    if [[ -n "$hold" ]]; then printf 'Retained %s — %s\n' "$source_branch" "$hold"; return 0; fi
     if [[ "$domain" == worktree ]]; then
         [[ -z "$attached" ]] || actions+=(checkout local)
     else
@@ -235,7 +241,11 @@ base_gh_scope_apply() {
                     "$destination" ":$local_ref" || return 1
                 remote_tip='' ;;
             tracking)
-                [[ -z "$remote_tip" ]] && git update-ref --no-deref -d "$tracking_ref" "$tracking_tip" || return 1
+                if [[ -n "$remote_tip" ]]; then
+                    failure="origin still advertises $local_ref at $remote_tip, retaining $tracking_ref"
+                    return 1
+                fi
+                git update-ref --no-deref -d "$tracking_ref" "$tracking_tip" || return 1
                 tracking_tip='' ;;
         esac
         printf 'Removed %s\n' "$artifact"
@@ -247,7 +257,7 @@ base_gh_prune_selected() {
     local domain="$1" number="$2" with_remote="$3" discard="$4" preview="$5"
     local repository destination primary primary_tip source_branch recorded disposition result_oid base_ref
     local local_ref local_tip tracking_ref tracking_tip remote_tip upstream_ref attached registration main_path
-    local hold failure started changed=0 status=0
+    local prune_common_dir hold failure started changed=0 status=0
     local -x GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 GIT_OPTIONAL_LOCKS=0
     printf -v started '%(%s)T' -1
     printf 'PR #%s — %s prune\n' "$number" "$domain"

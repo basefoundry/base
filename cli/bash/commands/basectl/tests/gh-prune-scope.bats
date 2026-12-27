@@ -325,3 +325,15 @@ change_pull() {
     [[ "$output" == *reserved* ]]
     [ "$(git -C "$FIXTURE/selected" rev-parse HEAD)" = "$head" ]
 }
+
+@test "open PR retention precedes checkout inspection even with damaged registration" {
+    scope_fixture
+    git worktree add -q "$FIXTURE/selected" topic
+    mv "$FIXTURE/selected/.git" "$FIXTURE/original"
+    change_pull '.[0].state="open" | .[0].merged_at=null'
+    scope_run worktree prune --pr 1 --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"open PR source"* ]]
+    [ -d "$FIXTURE/selected" ]
+    [ "$(git rev-parse topic)" = "$head" ]
+}
