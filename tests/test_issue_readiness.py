@@ -24,7 +24,9 @@ def body_id(body):
 @pytest.fixture(name="sample")
 def sample_fixture():
     digest = fingerprint("Feature", BODY)
-    text = f"Feature Codex:model-a Claude:model-b session-2\nVerdict: Ready at {digest}"
+    text = ("Feature #42 · High\nAuthor Codex:model-a · 11111111-1111-1111-1111-111111111111.\n"
+            "Reviewer Claude:model-b · 22222222-2222-2222-2222-222222222222.\n"
+            f"No findings.\nVerdict: Ready at {digest}")
     issue = {
         "number": 42, "id": "issue", "state": "OPEN", "body": BODY, "issueType": {"name": "Feature"},
         "assignees": ["owner"], "labels": ["enhancement"], "dependencies": [], "createdAt": stamp(12),
@@ -36,53 +38,48 @@ def sample_fixture():
         "comments": [{"url": "review", "body": text, "author": {"login": "codeforester"},
                       "isMinimized": False, "createdAt": stamp(5), "updatedAt": stamp(5)}],
     }
-    record = {
-        "basis": "independent", "issue_id": "issue", "type": "Feature", "fingerprint": digest,
-        "body_sha256": body_id(BODY), "ready_event": "ready", "maintainer": "Ramesh", "verdict": "review",
-        "reviewer": "Claude:model-b", "author": "Codex:model-a", "review_session": "session-2",
-        "eligible": True, "findings_resolved": True, "risk_source": "assessment", "risk_tier": "Medium",
-    }
-    return issue, record
+    return issue
 
 
-def failures(issue, record, mode="before-start"):
-    return gate.evaluate(issue, mode, record)["findings"]
+def failures(issue, mode="before-start"):
+    return gate.evaluate(issue, mode)["findings"]
 
 
 def test_triage_needs_neither_ready_nor_verdict(sample):
-    issue, _ = sample
+    issue = sample
     issue["fields"]["status"] = "Triage"
     issue["comments"].clear()
-    assert not failures(issue, {}, "before-review")
-    assert failures(issue, {})
+    assert not failures(issue, "before-review")
+    assert failures(issue)
 
 
 @pytest.mark.parametrize("key", ["status", "effort", "priority", "area", "risk_tier"])
 def test_metadata(sample, key):
-    issue, record = sample
+    issue = sample
     issue["fields"][key] = None
-    assert failures(issue, record)
+    assert failures(issue)
 
 
-@pytest.mark.parametrize(("key", "value"), [
-    ("type", "Task"), ("basis", "urgent"), ("eligible", False), ("verdict", ""),
-    ("findings_resolved", False), ("risk_source", "record-only"), ("maintainer", "agent"),
-    ("fingerprint", "v2:future"), ("reviewer", "Codex:model-a"), ("ready_event", "old"),
+@pytest.mark.parametrize(("old", "new"), [
+    ("Feature", "Task"), ("#42", "#43"), ("No findings.", "Open finding"),
+    ("Verdict:", "Old:"), ("Ready at", "Changes needed at"), ("v1:", "v2:"),
+    ("Claude:model-b", "Codex:model-b"), ("Reviewer", "Missing"),
+    ("22222222-2222-2222-2222-222222222222", "11111111-1111-1111-1111-111111111111"),
 ])
-def test_unverified_decisions(sample, key, value):
-    issue, record = sample
-    record[key] = value
-    assert failures(issue, record)
+def test_unverified_decisions(sample, old, new):
+    review = sample["comments"][0]
+    review["body"] = review["body"].replace(old, new)
+    assert failures(sample)
 
 
 def test_dependencies(sample):
-    issue, record = sample
+    issue = sample
     issue["dependencies"] = [{"state": "OPEN", "number": 6, "repository": {"nameWithOwner": github.REPO}}]
-    assert failures(issue, record, "before-review")
+    assert failures(issue, "before-review")
     for kind in ("implementation", "review"):
         issue["body"] = BODY.replace("CLI exit status.", f"Blocked by #6 ({kind}): contract.")
-        assert bool(failures(issue, record, "before-review")) == (kind == "review")
-        assert any("prerequisite" in s for s in failures(issue, record))
+        assert bool(failures(issue, "before-review")) == (kind == "review")
+        assert any("prerequisite" in s for s in failures(issue))
 
 
 def test_paginated_blockers(monkeypatch):
@@ -99,39 +96,38 @@ def test_paginated_blockers(monkeypatch):
 
 
 def test_existing_set_without_retroactive_digest(sample):
-    issue, record = sample
+    issue = sample
     issue["createdAt"] = "2026-11-01T00:00:00Z"
     issue["events"][0]["createdAt"] = "2026-12-08T00:00:00Z"
     issue.update(body="## Goal\nKeep this historical contract.", comments=[])
-    record = {**record, "basis": "existing-set", "decision_event": "ready",
-              "body_sha256": body_id(issue["body"])}
-    del record["fingerprint"]
-    assert not failures(issue, record)
+    assert not failures(issue)
     issue["events"].append({**issue["events"][0], "status": "Triage", "createdAt": "2026-12-10T12:00:00Z"})
-    assert failures(issue, record)
+    assert failures(issue)
 
 
 def test_expiry_and_continuity(sample):
-    issue, record = sample
+    issue = sample
     issue["edits"] = [{"id": "a", "editedAt": stamp(6), "deletedAt": None, "diff": BODY}]
-    record["edits"] = []
+
     for days in (3, 2):
         before = issue["body"]
         after = before.replace("Operators", "Operators ")
         issue["body"] = after
         issue["edits"].append({"id": str(days), "editedAt": stamp(days), "deletedAt": None, "diff": after})
-        assert failures(issue, record)
-        record["edits"].append({"event": str(days), "effect": "lightweight", "authorization": "decision",
-                                "reason": "spacing", "before": body_id(before), "after": body_id(after),
-                                "old": fingerprint("Feature", before), "new": fingerprint("Feature", after),
-                                "challenged": False})
-        assert not failures(issue, record)
-    for change in ({"challenged": True}, {"effect": "material"}, {"old": "broken"}):
-        invalid = deepcopy(record)
-        invalid["edits"][0].update(change)
-        assert failures(issue, invalid)
+        assert failures(issue)
+        text = (f"Lightweight edit {days}\nReason: spacing\nAuthorization: direct instruction\n"
+                f"Before: {body_id(before)}\nAfter: {body_id(after)}\n"
+                f"Old: {fingerprint('Feature', before)}\nNew: {fingerprint('Feature', after)}")
+        issue["comments"].append({**issue["comments"][0], "createdAt": stamp(days), "updatedAt": stamp(days),
+                                  "body": text, "url": f"link{days}"})
+        assert not failures(issue)
+    for old, new in (("Lightweight", "Material"), ("Authorization:", "Unknown:"), ("Old:", "Old: bad")):
+        invalid = deepcopy(issue)
+        link = invalid["comments"][1]
+        link["body"] = link["body"].replace(old, new)
+        assert failures(invalid)
     issue["comments"][0].update(createdAt=stamp(31), updatedAt=stamp(31))
-    assert any("expired" in s for s in failures(issue, record))
+    assert any("expired" in s for s in failures(issue))
 
 
 @pytest.fixture(name="start")
@@ -144,9 +140,11 @@ def start_fixture():
                                      "missing", "changed", "incomplete"])
 def test_stop_before_writes(monkeypatch, sample, start, tmp_path, change):
     monkeypatch.chdir(tmp_path)
-    issue, record = sample
+    issue = sample
     snapshots = iter([issue, {**issue, "body": "replaced"}])
-    monkeypatch.setattr(gate, "decisions", lambda _: record if change != "missing" else {})
+    monkeypatch.setattr(gate, "confirm", lambda _: True)
+    if change == "missing":
+        issue["comments"].clear()
     monkeypatch.setattr(gate, "collect", lambda *_: next(snapshots))
     monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write attempted"))
     if hasattr(start, change):
@@ -163,7 +161,7 @@ def test_stop_before_writes(monkeypatch, sample, start, tmp_path, change):
 @pytest.mark.parametrize("fault", ["none", "write", "status", "date", "unavailable"])
 def test_guarded_write_and_readback(monkeypatch, sample, start, fault, capsys):
     from base_github_projects import engine
-    issue, record = sample
+    issue = sample
     writes = []
 
     def collect(_number, history):
@@ -179,7 +177,7 @@ def test_guarded_write_and_readback(monkeypatch, sample, start, fault, capsys):
         return result
 
     monkeypatch.setattr(gate, "collect", collect)
-    monkeypatch.setattr(gate, "decisions", lambda _: record)
+    monkeypatch.setattr(gate, "confirm", lambda _: True)
     monkeypatch.setattr(engine, "run_command", lambda args: writes.append(args) or int(fault == "write"))
     if fault == "none":
         assert not gate.run(start)["findings"]
@@ -191,9 +189,8 @@ def test_guarded_write_and_readback(monkeypatch, sample, start, fault, capsys):
 
 
 def test_json_text_parity(monkeypatch, sample, capsys):
-    issue, _ = sample
+    issue = sample
     monkeypatch.setattr(gate, "collect", lambda *_: issue)
-    monkeypatch.setattr(gate, "decisions", lambda _: {})
     args = ["issue_readiness", "42", "--mode", "before-start"]
     monkeypatch.setattr("sys.argv", args)
     assert gate.main() == 1
@@ -238,20 +235,94 @@ def test_transport_failure_redacts_errors(monkeypatch, capsys):
 
 
 def test_ignored_fenced_dependency(sample):
-    issue, record = sample
+    issue = sample
     issue["dependencies"] = [{"state": "OPEN", "number": 6, "repository": {"nameWithOwner": github.REPO}}]
     issue["body"] += "\n```\nBlocked by #6 (implementation): just an example\n```\n"
-    assert any("Clarify" in s for s in failures(issue, record, "before-review"))
+    assert any("Clarify" in s for s in failures(issue, "before-review"))
 
 
 def test_return_to_triage_invalidates_original_approval(sample):
-    issue, record = sample
+    issue = sample
     issue["events"].insert(0, {**issue["events"][0], "status": "Triage", "id": "return"})
-    assert any("fresh review" in s for s in failures(issue, record))
+    assert any("fresh review" in s for s in failures(issue))
 
 
 def test_in_flight_risk_needs_real_assessment(sample):
-    issue, record = sample
+    issue = sample
     issue["number"] = 2518
-    assert failures(issue, {}, "before-review")
-    assert not failures(issue, record, "before-review")
+    issue["fields"]["status"] = "Triage"
+    assert failures(issue, "before-review")
+    issue["body"] += "\nRisk assessment: Medium\n"
+    assert not failures(issue, "before-review")
+
+
+@pytest.mark.parametrize("change", ["body", "type", "project", "dependency", "verdict", "status"])
+def test_drift_after_attestation(sample, monkeypatch, start, change):
+    changed = deepcopy(sample)
+    if change == "body":
+        changed["body"] += " "
+    elif change == "type":
+        changed["issueType"]["name"] = "Task"
+    elif change == "project":
+        changed["fields"]["priority"] = "Low"
+    elif change == "dependency":
+        changed["dependencies"].append({"state": "OPEN"})
+    elif change == "verdict":
+        changed["comments"].clear()
+    else:
+        changed["events"].clear()
+    reads = iter((sample, changed))
+    monkeypatch.setattr(gate, "collect", lambda *_: next(reads))
+    monkeypatch.setattr(gate, "confirm", lambda _: True)
+    monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write despite drift"))
+    with pytest.raises(gate.EvidenceError, match="changed during confirmation"):
+        gate.run(start)
+
+
+@pytest.mark.parametrize("action", ["readiness", "decline", "unattended", "confirm"])
+def test_attended_handoff(sample, start, monkeypatch, action):
+    from tests.test_attended_start import Terminal
+    from io import StringIO
+    start.start = action != "readiness"
+    answer = f"confirm 42 {body_id(BODY)[:12]}\n" if action != "decline" else "no\n"
+    console = Terminal()
+    writes = []
+    monkeypatch.setattr("sys.stdin", StringIO(answer) if action == "unattended" else Terminal(answer))
+    monkeypatch.setattr("sys.stderr", console)
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    result = gate.run(start)
+    assert bool(result["findings"]) == (action in ("decline", "unattended"))
+    assert writes == ([sample] if action == "confirm" else [])
+    assert ("Prepared GitHub record" in console.getvalue()) == (action == "confirm")
+    assert BODY not in console.getvalue()
+
+
+@pytest.mark.parametrize("bad", ["actor", "automated", "verdict", "minimized", "edited", "conflicting"])
+def test_no_prompt_without_required_evidence(sample, start, monkeypatch, bad):
+    event, comment = sample["events"][0], sample["comments"][0]
+    if bad == "actor":
+        event["actor"] = None
+    elif bad == "automated":
+        event["wasAutomated"] = True
+    elif bad == "verdict":
+        sample["comments"].clear()
+    elif bad == "minimized":
+        comment["isMinimized"] = True
+    elif bad == "edited":
+        comment["updatedAt"] = stamp(1)
+    else:
+        sample["comments"].append({**comment, "url": "next", "body": "Verdict: Changes needed"})
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("invalid evidence reached the prompt"))
+    assert gate.run(start)["findings"]
+
+
+def test_challenge_requires_disposition_and_ack(sample):
+    comments = sample["comments"]
+    for days, text in [(3, "Challenge: impact changed"),
+                       (2, "Continuity restored: c3\nRationale: formatting only"),
+                       (1, "Reviewer acknowledgment: c2")]:
+        comments.append({**comments[0], "createdAt": stamp(days), "updatedAt": stamp(days),
+                         "url": f"c{days}", "body": text})
+        assert bool(failures(sample)) == (days != 1)

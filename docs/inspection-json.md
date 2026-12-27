@@ -170,6 +170,10 @@ basectl gh issue readiness 2896 --repo basefoundry/base --mode before-start --fo
   jq '{status, mode: .data.mode, blockers: .data.open_dependencies, fixes: .data.findings, error}'
 ```
 
+The governed response adds `mode`, `issue_type`, `fingerprint`,
+`open_dependencies`, `findings` and `evidence` to `data`. An attended
+confirmation prompt uses stderr. Unattended or declined confirmation
+returns nonzero with a finding. No decision is written by inspection.
 An unavailable upstream read returns an error and no readiness claim.
 A pass confirms mechanical eligibility only. The partial example below
 applies to other repositories when Project coordinates are omitted.

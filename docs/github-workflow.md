@@ -72,6 +72,68 @@ partially completed start. No branch instructions are emitted on failure.
 Future intake automation can call the read-only `issue_readiness.evaluate`
 with a fresh evidence snapshot. It must keep human decisions separate.
 
+#### Confirming the evidence
+
+Use GitHub history and the current Base profile. Ramesh must personally
+confirm the displayed facts when shared account attribution or human
+judgment is required. Agents must stop and hand the terminal to the
+maintainer. Only type the displayed issue number and revision challenge
+after comparing the full body digest, Type, Ready event, risk, verdict,
+subsequent comments and edit records with GitHub. Review the full issue
+discussion even when no edit is listed. A terminal does not prove identity.
+Decline if anything conflicts or cannot be verified. See the
+[attended confirmation policy](governance/BASE-PROFILE.md#attended-confirmation-for-issue-start).
+
+Use the following lines in the independent review comment, replacing
+placeholders with the actual issue, model IDs, session UUIDs and versioned
+digest. The human-readable review and the §6.1 eligibility record still
+belong in the comment. End with the verdict. Use `All findings resolved.`
+instead of `No findings.` only after actual verification.
+
+```text
+Feature #123 · High risk
+Author Codex:<model> · <author-session>
+Reviewer Claude-Code:<model> · <reviewer-session>
+No findings.
+Verdict: Ready at v1:sha256:<digest>
+```
+
+This reader recognizes the active shared-account relay format, including
+the GitHub creation date. It uses the 30-day period until configured
+overrides ship under #2668. An unsupported record requires reconciliation.
+Preserve previous verdicts and obtain a supported review when necessary.
+For an issue in the Risk cutover population document a genuine assessment
+on a separate line, e.g. `Risk assessment: Medium`, matching the current
+native field. Never treat a historical record-only value as an assessment.
+
+For each lightweight edit retain the exact §5.4 diff and decision. Include
+these lines in one unedited issue comment, binding the GitHub edit ID and
+both complete body digests. Existing-set decisions omit Old and New.
+
+```text
+Lightweight edit <GitHub UserContentEdit ID>
+Reason: <why the change preserves meaning>
+Authorization: <public-safe reference to the maintainer decision>
+Before: <original body SHA-256>
+After: <resulting body SHA-256>
+Old: <original versioned fingerprint>
+New: <resulting versioned fingerprint>
+```
+
+Record a dispute with `Challenge: <requirement>`. Restoring continuity
+requires a later `Continuity restored: <challenge comment URL>` with a
+`Rationale: <reason>` line, followed by the reviewer's separate
+`Reviewer acknowledgment: <resolution comment URL>`. Material changes
+and unresolved findings require fresh review. Confirmation cannot waive
+these steps. The CLI checks recorded facts mechanically and leaves the
+meaning of free text and attribution to the maintainer.
+
+The read-only command writes nothing. The authorized start command
+rechecks the snapshot after confirmation. After successful readback it
+prints a public-safe record on stderr for posting on the issue. Never
+reuse a past response for a different invocation. There is no unattended
+confirmation option.
+
 ## Recording durable decisions
 
 Before changing an area, read its design, the [decision index](decisions/README.md)

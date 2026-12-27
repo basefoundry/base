@@ -13,7 +13,7 @@ import sys
 from .issue_fingerprint import fingerprint
 from .issue_structure import structure_errors, visible_prose
 from .readiness_github import CONFIG, OWNER, PROJECT, REPO, EvidenceError, Row, collect
-from .readiness_approval import approval_errors, decisions, historical_contract
+from .readiness_approval import IN_FLIGHT, approval_evidence, historical_event
 
 BEFORE_START = "before-start"
 READ_ERRORS = (OSError, ValueError, OverflowError, RuntimeError, KeyError, TypeError,
@@ -58,7 +58,7 @@ def metadata_errors(issue: Row, mode: str) -> list[str]:
     return errors
 
 
-def evaluate(issue: Row, mode: str, record: Row) -> Row:
+def evaluate(issue: Row, mode: str) -> Row:
     """Reusable by intake. Do not fetch, write, classify intent or grant approval."""
     kind = (issue["issueType"] or {}).get("name")
     body = issue["body"] or ""
@@ -73,7 +73,7 @@ def evaluate(issue: Row, mode: str, record: Row) -> Row:
         raise EvidenceError("Select before-review or before-start.")
     if kind not in ("Bug", "Task", "Feature"):
         errors.append("Set native Type to Bug, Feature or Task.")
-    historical = historical_contract(issue, record)
+    historical = historical_event(issue) if fields["status"] == "Ready" else None
     digest = None
     if historical:
         sections = []
@@ -83,7 +83,17 @@ def evaluate(issue: Row, mode: str, record: Row) -> Row:
             digest = fingerprint(kind, body)
         except ValueError:
             sections.append("Correct the contract for the supported v1 fingerprint.")
-    errors.extend(approval_errors(issue, mode, record, digest, historical))
+    evidence = {}
+    if fields["field_source"] and issue["number"] in IN_FLIGHT:
+        marker = f"Risk assessment: {fields['risk_tier']}"
+        if marker not in visible_prose(body).splitlines():
+            errors.append("Document a current Risk assessment. Record-only values cannot qualify.")
+    if (mode == BEFORE_START or historical) and kind and not sections:
+        try:
+            evidence = approval_evidence(issue, historical)
+            evidence["current_fingerprint"] = digest
+        except EvidenceError as exc:
+            errors.append(str(exc))
     errors = list(dict.fromkeys(sections + missing + errors))
     return {"issue_number": issue["number"], "repository": REPO, "mode": mode, "issue_type": kind,
                 "readiness": "not_ready" if errors else "ready", "fingerprint": digest,
@@ -91,7 +101,7 @@ def evaluate(issue: Row, mode: str, record: Row) -> Row:
                 "project": {"requested": True, "owner": OWNER, "number": PROJECT, "fields": fields,
                              "status": "error" if missing else "ok", "missing_fields": missing},
                 "labels": issue["labels"], "assignees": issue["assignees"],
-                "open_dependencies": pending, "findings": errors}
+                "open_dependencies": pending, "findings": errors, "evidence": evidence}
 
 
 def _transition(issue: Row) -> None:
@@ -128,15 +138,43 @@ def run(options: argparse.Namespace) -> Row:
         raise EvidenceError("Use the linked basefoundry/base Project #10 without bypass flags.")
     if options.start and options.mode != BEFORE_START:
         raise EvidenceError("Start requires before-start checks.")
-    record = decisions(options.number)
-    history = options.mode == BEFORE_START or bool(record)
-    issue = collect(options.number, history)
-    data = evaluate(issue, options.mode, record)
-    if options.start and not data["findings"]:
-        if collect(options.number, True) != issue or decisions(options.number) != record:
-            raise EvidenceError("Evidence changed during preflight. Refresh and reconcile before starting.")
+    issue = collect(options.number, True)
+    data = evaluate(issue, options.mode)
+    if data["findings"] or not data["evidence"]:
+        return data
+    if not confirm(data):
+        data["findings"].append("Direct maintainer confirmation required in an attended terminal.")
+        data["readiness"] = "not_ready"
+        return data
+    refreshed = collect(options.number, True)
+    if refreshed != issue or evaluate(refreshed, options.mode) != data:
+        raise EvidenceError("Evidence changed during confirmation. Reconcile before starting.")
+    if options.start:
         _transition(issue)
+        print("Prepared GitHub record (review before posting):", public_record(data), file=sys.stderr)
     return data
+
+
+def public_record(data: Row) -> str:
+    facts = json.dumps(data["evidence"], sort_keys=True, ensure_ascii=True)
+    return (f"Base #{data['issue_number']} · attended confirmation of Ready attribution, risk, "
+            "applicable reviewer independence, resolved findings and edit continuity. "
+            "Separate implementation direction required.\n" + facts)
+
+
+def confirm(data: Row) -> bool:
+    """No flag, redirected input or GitHub identity can stand in for this step."""
+    if not sys.stdin.isatty() or not sys.stderr.isatty():
+        return False
+    phrase = f"confirm {data['issue_number']} {data['evidence']['body'][:12]}"
+    print("Maintainer only. Agents must not answer. Review the exact GitHub evidence:", file=sys.stderr)
+    print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
+    print("Confirm you personally set Ready, the risk is a current assessment, all applicable "
+          "reviewers are independent, all findings are resolved and all listed edits were authorized "
+          "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
+          "Decline on missing or conflicting evidence. This does not authorize work.", file=sys.stderr)
+    print(f"Type {phrase} to attest, or press Enter to stop: ", end="", file=sys.stderr, flush=True)
+    return sys.stdin.readline().rstrip("\r\n") == phrase
 
 
 def main() -> int:
@@ -167,6 +205,8 @@ def main() -> int:
     elif not options.start or findings:
         stream = sys.stderr if options.start else sys.stdout
         print(f"#{options.number} {options.mode}: {status}", file=stream)
+        if data and data["evidence"]:
+            print(json.dumps(data["evidence"], sort_keys=True), file=stream)
         for item in (data or {}).get("open_dependencies", []):
             print(f"Open dependency: {item}", file=stream)
         for finding in findings:
