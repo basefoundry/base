@@ -51,7 +51,8 @@ For Base 1.11.0 only, Ramesh’s [release-specific direction](https://github.com
 waives further independent issue/PR rounds and elapsed-time bake for the named
 remaining release work. The [dated release exception](../release-train.md#base-1110-legacy-carry-25-december-2026)
 records retained artifact/platform checks, exact scope and expiry. This does not
-change the ordinary rules for subsequent work below.
+change the review rules for subsequent work. The separate
+[Base timing exception](../release-stabilization-policy.md#base-timing-exception) affects elapsed time only.
 
 **Current default.** Apply the independent issue and PR loops below through
 [activation](#activation-and-rollback). Then [DESIGN §6.5](DESIGN.md#65-base-review-routing)
