@@ -23,11 +23,11 @@ should not see in a walkthrough.
 
 ## PR Convention
 
-When a PR closes or materially advances a `needs-demo` issue, include a
-`Demo Impact` section in the PR body:
+When a PR closes or materially advances a `needs-demo` issue, include the
+following details in [impact category 7](github-workflow.md#pr-body-sections):
 
 ```markdown
-## Demo Impact
+7. **Examples and downstream use**
 
 - Demo target: `base`, `base-demo`, or both
 - Needed change: one short sentence

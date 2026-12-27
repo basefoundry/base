@@ -1,0 +1,58 @@
+name: Planned work
+description: Report a bug, request a feature or propose a task or documentation change
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a plain title that describes the problem or change. Omit category prefixes.
+        For help, use [Discussions](https://github.com/orgs/basefoundry/discussions).
+        [Report vulnerabilities privately](https://github.com/basefoundry/base/security/advisories/new).
+        Remove secrets, private paths and personal details before submitting.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: |
+        What is wrong or missing? Include context and evidence.
+        Bug — give the version or commit, environment, reproduction steps, actual behavior and expected behavior.
+        Feature — identify the audience and need. What alternatives have you tried?
+        Documentation — link the location and describe the reader's difficulty.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Give observable outcomes or a suggested correction. Number acceptance criteria if known.
+    validations:
+      required: false
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and non-goals
+      description: What should change? What should stay as it is?
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        The planner supplies **Affected areas** and **Impact and evidence** during Triage.
+  - type: textarea
+    id: questions
+    attributes:
+      label: Open questions
+      description: Which decisions or uncertainties still need attention?
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        The planner writes the **Plan** and completes [the manual Ready checklist](https://github.com/basefoundry/base/blob/main/docs/github-workflow.md#manual-ready-checklist).
+  - type: textarea
+    id: assistance
+    attributes:
+      label: Assisted-by
+      description: |
+        Use one `Assisted-by: tool:model` line per AI assistant or `Assisted-by: none` for human-only work. Omit session IDs.
+    validations:
+      required: false

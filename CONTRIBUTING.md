@@ -42,6 +42,15 @@ after every internal merge, including individual slices. Use PR-scoped
 `basectl` previews and check authority before applying. External contributors
 retain control of their own forks and local checkouts.
 
+For a bug, feature, task or documentation correction, choose **Planned work**
+in the [issue chooser](https://github.com/basefoundry/base/issues/new/choose).
+Describe the problem under a plain title. Include reproduction details for a bug,
+or who needs the feature and why. Leave labels to the maintainer. A planner
+completes the [manual Ready checklist](docs/github-workflow.md#manual-ready-checklist)
+even for a blank, CLI, API or connector submission. Use
+[Discussions](https://github.com/orgs/basefoundry/discussions) for help and
+[private reporting](SECURITY.md) for vulnerabilities.
+
 New contributors should start with the [First External
 Change](docs/contributor-first-change.md) guide. It uses ordinary fork, clone,
 branch, focused-test, and pull-request commands; the internal `basectl` and
@@ -219,5 +228,12 @@ Before opening a PR:
   merge. Every multi-slice PR (including the last), and a single PR requiring
   merged-change evidence, uses `Part of #<issue>` plus `--no-fixes` when using
   `basectl gh pr create`. `Refs` is non-owning traceability only.
-- `Demo Impact` is meaningful for `needs-demo` work, or explicitly says
-  `None.` when no demo update is needed.
+- Use the [shared PR template](.github/pull_request_template.md) for GitHub
+  and Base CLI drafts. Map the slice to its acceptance criteria. Fill all ten
+  [impact categories](docs/github-workflow.md#pr-body-sections) with evidence
+  or a reasoned `No impact`. Put tests in 6 and `needs-demo` details in 7.
+- Include a release note or reasoned `none` with `Breaking / action required:
+  yes` or `no` and any user action. Identify the rollback and review starting
+  point. State what was unverified and link the author’s review evidence.
+- Name one accountable Author and retain all Assisted-by credits. Preserve
+  handoffs. Keep session IDs and reviewer verdicts in separate records.
