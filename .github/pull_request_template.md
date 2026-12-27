@@ -1,34 +1,49 @@
 ## Summary
 
-<!-- What changed and why. Focus on decisions and user impact, not just the diff. -->
+<!-- What changes for the reader, and why? Check the issue category and branch. -->
 
 ## Issue
 
-<!-- Name exactly one owning issue and planned slice. Use Fixes #N only for a
-single PR with all acceptance evidence before merge. Use Part of #N for every
-multi-slice PR (including the last) or merged-change acceptance. Refs is only
-non-owning traceability. See docs/github-workflow.md in this repository. -->
+<!-- Name one owner and its planned slice (S1, S2, …). Use Fixes #N only for
+a single PR with all acceptance evidence available before merge. Use Part of #N
+for every multi-slice PR, including the last, or for after-merge acceptance.
+Refs #N is only for related work. Check the actual link before submission. -->
 
-## Validation
+## Plan and acceptance trace
 
-<!-- Commands run and relevant output. Include narrow checks and any broader suite used. -->
+<!-- Map this slice to the issue criteria. Explain deviations and link decisions. -->
 
-## Demo Impact
+## Impact and evidence
 
-<!-- None. / Or: what demo changed or should be updated. -->
+<!-- Replace each prompt with a destination and evidence or “No impact” and a reason. -->
+1. **Product intent** — PRD, principles and non-goals
+2. **Architecture and contracts** — affected design and compatibility promises
+3. **User guidance** — docs, README, task guides and FAQ
+4. **CLI/API and reference** — commands, schemas, examples and generated reference
+5. **Operations and safety** — security, trust, deployment, migration and recovery
+6. **Validation and testing** — map criteria to tests, commands and results, bug regression proof and justified exclusions
+7. **Examples and downstream use** — for `needs-demo`, name the demo, change and location
+8. **Governance and contributor process** — instructions, templates and review procedure
+9. **Decision records** — link the record and [index](https://github.com/basefoundry/base/blob/main/docs/decisions/README.md) when applicable
+10. **Release notes** — entry or reasoned `none`. Breaking / action required: no (if yes, name the user action)
 
-## Notes
+## Risk, rollback and reviewer notes
 
-<!-- Optional: tradeoffs, follow-up work, or reviewer context. -->
+- Risks and mitigations:
+- Rollback:
+- Start review at:
+- Not verified: <!-- “Not verified: nothing” is valid. -->
+- Author review evidence: <!-- Link the separate record. -->
 
-## Checklist
+<!-- Reassess this PR independently of the issue route. Independent review
+applies until activation. After activation follow DESIGN §6.5 at the PR
+checkpoint. Escalate uncertainty, restore independent review on drift, and
+stop on stale evidence or changed intent. Keep verdicts outside this body.
+See https://github.com/basefoundry/base/blob/main/docs/github-workflow.md#pr-body-sections -->
 
-- [ ] Internal branch follows `<category>/<issue>-<YYYYMMDD>-<slug>` and the issue category; fork contributors follow the first-change guide and current check compatibility.
-- [ ] PR has exactly one owning issue and planned slice; other references are non-owning traceability.
-- [ ] PR body explains what changed and how it was validated.
-- [ ] Validation commands were run from the current checkout or worktree, or unavailable checks are explained.
-- [ ] Relevant BATS and Python tests pass.
-- [ ] Bug fixes include regression proof or a documented reproduction when practical.
-- [ ] Documentation is updated when behavior or user-facing commands change.
-- [ ] Owning association uses `Fixes` for single-PR acceptance before merge, otherwise `Part of`; every multi-slice PR including the last keeps the issue open for maintainer acceptance.
-- [ ] `Demo Impact` is meaningful for `needs-demo` work, or explicitly says `None.`
+## Authorship
+
+<!-- One accountable author. Preserve credits and link authorized handoffs.
+Repeat Assisted-by once per assistant. For human-only work use Assisted-by: none. -->
+Author: NAME
+Assisted-by: AGENT_NAME:MODEL_VERSION

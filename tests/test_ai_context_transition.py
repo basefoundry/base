@@ -219,15 +219,16 @@ def test_live_product_prompt_uses_current_version_and_canonical_evidence(tmp_pat
 
 def test_governance_only_pr_needs_no_context_assessment() -> None:
     policy = read_manifest(ROOT / "base_manifest.yaml").github.pr
-    assert required_section_names(policy) == ("Summary", "Issue", "Validation")
+    common = ("Summary", "Issue", "Plan and acceptance trace", "Impact and evidence",
+              "Risk, rollback and reviewer notes", "Authorship")
+    assert required_section_names(policy) == common
     inputs = PrPolicyInputs(issue_number=2860, paths=("docs/github-workflow.md",), project_root=ROOT)
-    assert required_section_names(policy, paths=inputs.paths) == ("Summary", "Issue", "Validation", "Docs Impact")
+    assert required_section_names(policy, paths=inputs.paths) == common
     body = render_pr_body(policy, inputs)
     assert "AI Context Impact" not in body
     assert "AI context" not in body
-    assert "AI Context Impact" in required_section_names(policy, paths=(".ai-context/README.md",))
-    assert required_section_names(policy, labels=("security", "needs-demo"), paths=("migrations/001.sql",)) == (
-        "Summary", "Issue", "Validation", "Demo Impact", "Security Notes", "Migration Plan", "Rollback Plan")
+    assert required_section_names(policy, paths=(".ai-context/README.md",)) == common + ("AI Context Impact",)
+    assert required_section_names(policy, labels=("security", "needs-demo"), paths=("migrations/001.sql",)) == common
 
 
 def test_current_coverage_change_needs_no_frozen_edits(tmp_path: Path) -> None:

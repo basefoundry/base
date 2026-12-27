@@ -228,5 +228,12 @@ Before opening a PR:
   merge. Every multi-slice PR (including the last), and a single PR requiring
   merged-change evidence, uses `Part of #<issue>` plus `--no-fixes` when using
   `basectl gh pr create`. `Refs` is non-owning traceability only.
-- `Demo Impact` is meaningful for `needs-demo` work, or explicitly says
-  `None.` when no demo update is needed.
+- Use the [shared PR template](.github/pull_request_template.md) for GitHub
+  and Base CLI drafts. Map the slice to its acceptance criteria. Fill all ten
+  [impact categories](docs/github-workflow.md#pr-body-sections) with evidence
+  or a reasoned `No impact`. Put tests in 6 and `needs-demo` details in 7.
+- Include a release note or reasoned `none` with `Breaking / action required:
+  yes` or `no` and any user action. Identify the rollback and review starting
+  point. State what was unverified and link the author’s review evidence.
+- Name one accountable Author and retain all Assisted-by credits. Preserve
+  handoffs. Keep session IDs and reviewer verdicts in separate records.
