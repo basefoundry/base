@@ -419,8 +419,8 @@ material change. A Type change is always material.
   every link in a sequence of corrections. Notify reviewers. This cannot
   create Ready, renew expired evidence or replace a missing required review.
 - **Challenged.** A reviewer identifies the disputed requirement and potential
-  change in behavior. Pause affected work and merge. The author responds with
-  evidence. The maintainer records the disposition and rationale. Restoring
+  change in behavior. Pause affected work and block all affected merges.
+  The author responds with evidence. The maintainer records the disposition and rationale. Restoring
   challenged continuity requires reviewer acknowledgment. If disagreement
   persists, treat it as material and obtain fresh review. Neither author nor
   maintainer may dismiss unresolved independence or validity concerns.
@@ -519,9 +519,10 @@ and before merge. Keep already required reviews in flight. Never backfill a
 verdict or use this change to waive a finding.
 
 1. The author plans, implements, validates and self-reviews every issue and PR.
-   Record Type and contract fingerprint for the issue, issue number,
-   fingerprint, owning slice and full
-   head SHA for the PR, risk and rationale, rule version, checks and results,
+   For issue review record Type and contract fingerprint. For PR review
+   record the issue number, versioned issue fingerprint, delivery slice and
+   full head SHA. At both checkpoints record risk and rationale, rule
+   version, checks and results,
    open findings, tool, model, session and date. Link the evidence in a short
    summary. Reassess the actual diff, including paths and behavior.
 2. **Mandatory independent review.** Automatically request fresh independent review
