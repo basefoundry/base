@@ -3309,13 +3309,22 @@ These dated plans/specs are not current product contracts or current guides to r
 
 |Consumer/candidate|Source IDs|Handoff / boundary|
 |---|---|---|
-|#2666 decision list|DOC-base-ba33433789|Maintain the current list; migrate only approved candidates after exact ADR/index selection. Formation history is not an automatic origin-ADR sweep.|
+|#2666 decision list|DOC-base-ba33433789|Keep the [register](../.ai-context/DECISIONS.md) live. Only the 22 December 2026 transition is selected for [ADR-0001](decisions/0001-legacy-context-maintenance.md). Preserve all other entries and formation history.|
 |#2666 source-local decisions|DOC-base-657fc72168, DOC-base-3e596372e8, DOC-base-5c8228affc, DOC-base-990d94a2da, DOC-base-59cc5c37ff, DOC-base-c015ef07a6|Each source’s Decision/Current Decision rationale is a candidate with existing provenance, not a newly accepted ADR.|
 |#2834 corpus map|DOC-base-40430473b4|Extends this same register with detailed section/anchor/consumer compatibility mapping after approved prerequisites; README last; protected homes remain link-only.|
 |#2676 path map|DOC-base-3692d318c1|Consumes graph and configured source evidence; extends approved #2832 seed, no executable path mapper here.|
 |#2677 design/contracts|DOC-base-f250fe4d7a, DOC-base-7d9e307598|Consumes status/authority/owner/portion evidence; no semantic scanner or alignment certification here.|
 |#2678 guidance/reference/operations/examples|Section 3 kinds and Section 4 producer/source relationships|Consumes manual/generated/scaffold/vendor distinctions and existing test evidence.|
 |#2679 decisions/releases|DOC-base-ba33433789, DOC-base-6a0a803f8b|Decision/release links remain distinct from #2572 PR-entry validation and #2670 release assembly.|
+
+**27 December 2026 · #2666 S1.** This updates the handoff for AR1-R10 and
+I17/H088 without changing the dated census. For Base decisions use the
+[index](decisions/README.md) and [template](decisions/TEMPLATE.md) under
+[DESIGN §11](governance/DESIGN.md#11-decision-records). Authors maintain
+the index with each record or status change. Keep the six source-local
+candidates above and architecture A1–A9 at their existing sources with their
+original status. Reconsider individually on substantial area changes with
+maintainer approval. Other O7 destinations are outside this decision.
 
 ### Itemized PRD comparison for Ramesh
 

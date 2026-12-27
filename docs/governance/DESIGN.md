@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.21 · 27 December 2026 · Owner: maintainer.
+Version 1.22 · 27 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -891,16 +891,24 @@ Disputes and loop exhaustion still require maintainer escalation (§6.2).
 <a id="111-format-and-ownership--decided"></a>
 ### 11.1 Format and ownership
 
-Use lightweight Architecture Decision Records (ADRs): one durable decision per record, with context, decision, rationale, serious alternatives, consequences, status, area, date, originating issue/PR and affected design documents. The exact directory/index remain OPEN under O7/#2666/#2675; `docs/decisions/` is a retained proposal, not an adopted home.
+Use lightweight Architecture Decision Records (ADRs): one durable decision per record, with context, decision, rationale, serious alternatives, consequences, status, area, date, originating issue/PR and affected design documents.
+
+For Base, use one Markdown file per decision in `docs/decisions/`. Assign
+immutable sequential numbers across the repository. Use the
+[template](../decisions/TEMPLATE.md) with both supersession fields and no
+minimum length. The [chronological index](../decisions/README.md) links
+active and historical records by number, title, date, area and status.
+Verify and maintain it manually until a generator and comparison exist,
+then edit the authoritative inputs and regenerate (§12.8).
 
 <a id="112-lifecycle--decided"></a>
 ### 11.2 Lifecycle
 
-- A record in an open PR is **Proposed** and does not authorize implementation.
+- A new record starts as **Proposed** and does not authorize implementation.
 - A maintainer explicitly accepts it during review. The same PR changes it to **Accepted** before merge; merge activates the decision.
-- Accepted content is immutable. Correct a typo without changing meaning; a substantive change creates a new record linked to the prior one. Only the old record's status and successor link may change.
+- Accepted content is immutable. Correct a typo without changing meaning; a substantive change creates a new record linked to the prior one. Mark the prior record **Superseded** and link its successor. Only its status and successor link may change apart from meaning-preserving typos.
 - A rejected or abandoned proposal is preserved as **Rejected** only if a maintainer accepts that historical record in a merged PR. An unmerged PR is not an archival record.
-- If a decision must be settled before implementation, use a decision-only issue/PR first. A generated index links active and historical decisions.
+- If a decision must be settled before implementation, use a decision-only issue/PR first. Generating the index remains the automation target.
 
 Explicit maintainer acceptance in the same PR makes the human decision
 reviewable. This is the chosen lifecycle; it makes no universal-practice claim.
@@ -913,16 +921,19 @@ The issue plan says whether the change introduces, alters, or supersedes a durab
 <a id="114-decision-capture--decided"></a>
 ### 11.4 Decision capture
 
-When a conversation reaches a durable product or governance decision, the agent asks: **“This looks like a decision. Should I record it in [document]?”** At the end of a session that produced durable decisions, list any that remain unrecorded and the reason. Before changing an area, read its active decision records and current design document. The issue/PR train remains the approval path; the prompt is a capture aid, not authority to commit policy.
+When a conversation reaches a durable product, architecture or governance decision, the agent asks: **“This looks like a decision. Should I record it in [document]?”** At the end of a session that produced durable decisions, list any that remain unrecorded and the reason. Before changing an area, read its active decision records and current design document. The issue/PR train remains the approval path; the prompt is a capture aid, not authority to commit policy.
 
 <a id="115-existing-decision-material--decided"></a>
 ### 11.5 Existing decision material
 
-Inventory identifies durable-decision candidates; #2666 establishes the general
-ADR template/index and migrates only maintainer-approved decisions with source
-links and status. Until that migration is accepted and merged, maintain
-`.ai-context/DECISIONS.md` as the current decision list. Preserve provenance;
-transient discussion does not become policy. Other tracked Base context remains
+Record new consequential decisions under §11.1. Keep the
+[earlier register](../../.ai-context/DECISIONS.md) live. Only its 22 December
+context transition moves into [ADR-0001](../decisions/0001-legacy-context-maintenance.md).
+Retain the source entry and reciprocal link. Revisit other candidates when
+their area changes substantially and migrate only with maintainer approval.
+Preserve source evidence and prior status. Initial governance formation
+remains traceable through issues, PRs, Git and Version History. Apply §11 to
+later consequential changes. Transient discussion does not become policy. Other tracked Base context remains
 as frozen summaries or live navigation/prompts under §12.9; retention does not
 require refreshing duplicate prose. Later removal follows #2875/#2688 gates.
 
@@ -952,7 +963,7 @@ Sorted by **who may change it** and **how it stays true**. Adapted from Diátaxi
 |---|---|---|---|---|
 | 1 | **Intent (PRD)** | Problem, who it's for and not for, principles, non-goals, major capabilities, success measures. One per product. | Maintainer only. Agents propose. | Maintainer review; High risk; size check |
 | 2 | **Design docs** | How one area works and what it promises. One per area, common template. | Agents draft; maintainer approves. | Fold-back in every PR; reviewer; drift check |
-| 3 | **Decision records** | Why a choice was made. Short, numbered, frozen once merged. | Agents draft in the same PR; frozen on merge. | Freeze check; generated index |
+| 3 | **Decision records** | Why a choice was made. Short, numbered, frozen once merged. | Agents draft in the same PR; frozen on merge. | Check immutability and the manual index until generation (§11.1) |
 | 4 | **Reference** | Commands, options, manifest fields, config samples. | Authors maintain it manually until that artifact has a verified generator/comparison path. | Verify against shipped help/schema/code; generate where practical (§12.8). |
 | 5 | **User guides** | Getting started and task how-tos, by area. | Agents write. | Examples are tested |
 | 6 | **Derived artifacts** | Release notes in `CHANGELOG.md`; context exports. | Maintain current release notes through their shipped/manual process. Base context summaries are frozen; only navigation, decisions and prompts stay live. | Review PR release lines; preserve current bundling and the §12.9 transition. |
@@ -1047,8 +1058,7 @@ Release-note assembly must consume reviewed PR entries and preserve the existing
 Base retains its tracked directory and current bundler, but duplicate summaries
 are dated historical snapshots. PROJECT, STATUS, ARCHITECTURE and COMMANDS are
 frozen. README and INDEX are live navigation; WORKFLOWS has live canonical
-pointers and marked frozen prose. Keep DECISIONS live until its accepted #2666
-migration and operational prompts tied to current canonical evidence.
+pointers and marked frozen prose. Keep DECISIONS live for earlier decisions (§11.5) and operational prompts tied to current canonical evidence.
 
 Routine Base issues and PRs do not update frozen summaries, separately assess
 AI-context impact, tick a context checkbox or explain no impact. Keep ordinary
@@ -1135,7 +1145,7 @@ Until package 10 (#2675) completes the 1.11 inventory and package 23's approved 
 | User guides and public support | README.md, docs/* guides, docs/community-support.md, docs/community-triage.md | Area owner maintains tested guidance; [Community Support and Contributions](../community-triage.md) follows the [accepted O10 record](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448) and canonical §5 lifecycle. |
 | Command/config reference | docs/command-reference.md and authoritative CLI/schema | Code/schema is exact behavior; reference is verified/generated as described in §12.8. |
 | FAQ | No standalone canonical FAQ file is established today | Inventory decides whether a separate FAQ is needed; until then, answer in the user guide and link to that source. |
-| Decision records | .ai-context/DECISIONS.md until #2666; proposed docs/decisions/ afterward | package 23 identifies durable-decision candidates; #2666 establishes the template/index and migrates approved decisions. |
+| Decision records | [ADR index](../decisions/README.md) and live earlier register (§11.5) | Authors update the record and index together. The maintainer accepts each migration. |
 | Release notes | CHANGELOG.md and PR release-note entries | PR line is reviewed evidence; #2670 adds assembly without changing the current read-only command. |
 | Retained AI context | Base tracked .ai-context/ contains frozen snapshots and live navigation/decisions/prompts | No routine summary/version-sync/checklist duty. Preserve bundling; #2875 owns compatibility-reviewed retirement and #2688 cleanup after released/verified retirement and needed migrations. |
 
@@ -1320,8 +1330,9 @@ the GitHub PR contract; it is not moved into general governance settings.
 For first-party repositories, rich policy may use `governance/`. Consumers may
 keep small settings in their existing manifest without creating that directory.
 Defaults arrive through explicit versioned configure/upgrade PRs, never live
-inheritance. The illustrative schema/layout and ADR/design destinations remain
-PROPOSED with #2668/#2666/#2675/#2680, except §12.13's three exact approved homes.
+inheritance. Base uses §11.1 for ADRs and retains §12.13's three approved S3 homes.
+The remaining illustrative schema, layout and broader design destinations
+stay PROPOSED under #2668/#2675/#2680.
 Environment/tooling use does not itself opt a project into governance; exact
 opt-in remains OPEN. Homebrew adoption stays in its own repository train.
 
@@ -1495,7 +1506,7 @@ constraints remain in §§14.6/19.5.
 | O4 | What exact `basectl config` syntax and schema bounds should expose the repository governance settings? | Config implementation issue; preserve current local config behavior. |
 | O5 | Which provider CLIs and privacy/offline modes will `export-context` support? | Threat model and implementation issue before release. |
 | O6 | What is the final area list, ownership map and path mapping? | Inventory issue; preserve the shared defaults in `project_model.py` and repository-specific area/initiative extras and issue defaults in `.github/base-project.yml` until migration. |
-| O7 | Confirm broader decision/design/initiative/guide locations against inventory; only the three exact §12.13 S3 homes are excepted. | Documentation migration issue. |
+| O7 | Base ADR home, format and initial migration resolved by [#2666](https://github.com/basefoundry/base/issues/2666) in §11. | Preserve §12.13 and existing approved locations. Wider design, initiative and guide choices require separate approval against inventory. |
 | O8 | Should the `blocked` label be replaced by native issue dependency relationships? | Metadata migration issue after live-use review. |
 | O9 | Which governance defaults are stable enough for Base-supported projects? | Phase 2 design after first-party evidence. |
 | O10 | Resolved: which public wording distinguishes support activity from internal Triage? The alternatives were retain public “triage”, “community support” plus a handoff (recommended), or another plain-language term with that handoff. | [Q1–Q5](https://github.com/basefoundry/base/issues/2671#issuecomment-7935044033) select **Community Support and Contributions**, support as activity, one Base lifecycle, retained paths/anchors and Base-only edits. [R3-F1](https://github.com/basefoundry/base/issues/2671#issuecomment-7952653036) defines fork direction; [S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) was [independently verified](https://github.com/basefoundry/base/issues/2671#issuecomment-7990759494) and [accepted by Ramesh](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448). No community-specific state/approval or early downstream adoption. |
@@ -1545,6 +1556,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.22, 27 December 2026 | [#2666](https://github.com/basefoundry/base/issues/2666) selects the Base ADR home, manual index and one migration under §11. |
 | 1.21, 27 December 2026 | [Issue amendments](https://github.com/basefoundry/base/issues/2862#issuecomment-8118439011) separate change detection from approval continuity and bind reviews to both revisions. |
 | 1.20, 27 December 2026 | [Reviewer independence](https://github.com/basefoundry/base/issues/2858#issuecomment-8118437905) follows each artifact’s authorship history. |
 | 1.19, 27 December 2026 | [#2935](https://github.com/basefoundry/base/issues/2935) adds the attended post-merge duty in §8.6. Expanded removal authority depends on both activation events in the Base profile. |
