@@ -1,0 +1,16 @@
+{
+  "issue-branch-policy": {
+    "source": "templates/issue-branch-policy.yml",
+    "output": ".github/workflows/issue-branch-policy.yml",
+    "scope": "whole-file",
+    "writer": "base_repo_write_issue_branch_policy_workflow",
+    "procedure": "copy-v1"
+  },
+  "project-intake": {
+    "source": "templates/project-intake.yml",
+    "output": ".github/workflows/project-intake.yml",
+    "scope": "whole-file",
+    "writer": "base_repo_write_project_intake_workflow",
+    "procedure": "copy-v1"
+  }
+}

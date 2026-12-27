@@ -20,7 +20,7 @@ Notes:
   - PR creation links the current issue automatically when the branch follows
     <category>/<issue>-<YYYYMMDD>-<slug>.
   - base_manifest.yaml may declare github.pr sections for generated PR bodies.
-  - --no-fixes disables automatic Fixes #<issue> body injection for create.
+  - --no-fixes or an explicit body disables automatic Fixes #<issue> injection.
   - Pull request implementation work should happen in a dedicated worktree.
 EOF
 }
@@ -66,6 +66,11 @@ base_gh_pr_create() {
         case "$1" in
             --no-fixes)
                 no_fixes=1
+                ;;
+            --body|--body=*|--body-file|--body-file=*|-b*|-F*)
+                # gh accepts only one body source. Preserve explicit link intent.
+                no_fixes=1
+                passthrough+=("$1")
                 ;;
             *)
                 passthrough+=("$1")

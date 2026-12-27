@@ -24,6 +24,116 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
+### Base issue preflight
+
+From the trusted Base installation, check the linked Project #10 before
+requesting review and again before starting. Both commands are read-only.
+
+```bash
+basectl gh issue readiness 2896 --repo basefoundry/base
+basectl gh issue readiness 2896 --repo basefoundry/base --mode before-start --format json
+```
+
+The default `before-review` mode accepts an open Triage contract without
+a verdict. Follow [DESIGN §4](governance/DESIGN.md) in order. Include
+numbered outcomes, scope, affected areas, ten impact dispositions, explicit
+AC references in validation, resolved questions, the ordered plan with
+`#### Delivery slices` and `S1 — outcome`, and Authorship credits. Include
+reproduction and regression evidence for a Bug and a rejected alternative
+for a Feature. Reviewers judge adequacy. Set native Type and assignee, Project
+Status and Area, Priority and Effort at their configured sources, and a
+current Risk assessment when the field source is configured. Initiative
+and dates are optional. A record-only Risk value cannot establish readiness.
+
+Use native blocked-by relationships. For each open prerequisite, document
+its effect on a separate line in the issue body, for example
+`Blocked by #123 (implementation): consumes the merged API.` or
+`Blocked by #123 (review): acceptance criteria depend on that decision.`
+Use `owner/repo#123` across repositories. Missing or ambiguous scope stops
+both modes. Only an implementation prerequisite may remain open for review.
+A reference alone does not add a dependency.
+
+`before-start` also requires an open Ready issue, satisfied dependencies,
+attributable maintainer approval and current independent review. The existing
+[9 December transition](governance/DESIGN.md#6-issue-review-loop) preserves
+verified original contracts without retroactive conversion, an invented
+verdict or renewed expiry. A material change or maintainer Triage return
+requires fresh review. Verify each lightweight edit against its prior and
+resulting revision. Never renew the original review date through edits.
+Urgency and a Low risk tier do not waive independent review.
+
+A successful check grants no implementation authority. After explicit
+direction, `basectl gh issue start` repeats the checks before writing. It
+rejects Project bypasses, verifies In Progress and preserves an existing
+Start date. If write or readback fails, inspect Project #10 and the native
+Start date, reconcile any partial change with the maintainer and confirm
+the live contract before proceeding. Never infer permission to rerun a
+partially completed start. No branch instructions are emitted on failure.
+Future intake automation can call the read-only `issue_readiness.evaluate`
+with a fresh evidence snapshot. It must keep human decisions separate.
+
+#### Confirming the evidence
+
+Use GitHub history and the current Base profile. Ramesh must personally
+confirm the displayed facts when shared account attribution or human
+judgment is required. Agents must stop and hand the terminal to the
+maintainer. Only type the displayed issue number and revision challenge
+after comparing the full body digest, Type, Ready event, risk, verdict,
+subsequent comments and edit records with GitHub. Review the full issue
+discussion even when no edit is listed. A terminal does not prove identity.
+Decline if anything conflicts or cannot be verified. See the
+[attended confirmation policy](governance/BASE-PROFILE.md#attended-confirmation-for-issue-start).
+
+Use the following lines in the independent review comment, replacing
+placeholders with the actual issue, model IDs, session UUIDs and versioned
+digest. The human-readable review and the §6.1 eligibility record still
+belong in the comment. End with the verdict. Use `All findings resolved.`
+instead of `No findings.` only after actual verification.
+
+```text
+Feature #123 · High risk
+Author Codex:<model> · <author-session>
+Reviewer Claude-Code:<model> · <reviewer-session>
+No findings.
+Verdict: Ready at v1:sha256:<digest>
+```
+
+This reader recognizes the active shared-account relay format, including
+the GitHub creation date. It uses the 30-day period until configured
+overrides ship under #2668. An unsupported record requires reconciliation.
+Preserve previous verdicts and obtain a supported review when necessary.
+For an issue in the Risk cutover population document a genuine assessment
+on a separate line, e.g. `Risk assessment: Medium`, matching the current
+native field. Never treat a historical record-only value as an assessment.
+
+For each lightweight edit retain the exact §5.4 diff and decision. Include
+these lines in one unedited issue comment, binding the GitHub edit ID and
+both complete body digests. Existing-set decisions omit Old and New.
+
+```text
+Lightweight edit <GitHub UserContentEdit ID>
+Reason: <why the change preserves meaning>
+Authorization: <public-safe reference to the maintainer decision>
+Before: <original body SHA-256>
+After: <resulting body SHA-256>
+Old: <original versioned fingerprint>
+New: <resulting versioned fingerprint>
+```
+
+Record a dispute with `Challenge: <requirement>`. Restoring continuity
+requires a later `Continuity restored: <challenge comment URL>` with a
+`Rationale: <reason>` line, followed by the reviewer's separate
+`Reviewer acknowledgment: <resolution comment URL>`. Material changes
+and unresolved findings require fresh review. Confirmation cannot waive
+these steps. The CLI checks recorded facts mechanically and leaves the
+meaning of free text and attribution to the maintainer.
+
+The read-only command writes nothing. The authorized start command
+rechecks the snapshot after confirmation. After successful readback it
+prints a public-safe record on stderr for posting on the issue. Never
+reuse a past response for a different invocation. There is no unattended
+confirmation option.
+
 ## Recording durable decisions
 
 Before changing an area, read its design, the [decision index](decisions/README.md)
@@ -475,12 +585,13 @@ basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> 
 basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> --project-number <number> --format json
 ```
 
-The shipped checker expects legacy headings. A valid planned-work issue
-can produce a false negative. Use the [manual Ready checklist](#manual-ready-checklist)
-and verify all metadata. Keep the common body intact. [#2571](https://github.com/basefoundry/base/issues/2571)
-owns replacement and legacy compatibility.
+For basefoundry/base use the [Base issue preflight](#base-issue-preflight).
+Use the [manual Ready checklist](#manual-ready-checklist) on every intake
+path. An older CLI that expects legacy headings can report a false negative
+on planned work. Keep the common form intact and use a current trusted CLI.
+[#2571](https://github.com/basefoundry/base/issues/2571) owns intake automation.
 
-The readiness check is read-only. It verifies that the issue body has non-empty
+For other repositories the readiness check is read-only. It verifies that the issue body has non-empty
 `Goal`, `Background`, `Scope`, `Acceptance Criteria`, `Validation`,
 `Non-Goals`, `Project Fields`, and `Agent Assignment` sections, reports label
 and assignee state, and checks the repository's configured metadata source when
@@ -589,7 +700,7 @@ When an issue is tracked in the repo-named Project, use the standard Base
 Project metadata. Priority and effort locations depend on the repository's
 `.github/base-project.yml` `project.field_source` setting:
 
-- `Status`: `Triage`, `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`
+- `Status`: `Backlog`, `Triage`, `Ready`, `In Progress`, `In Review`, `Done`
 - `Area`: the active shared options and any repository-specific extras in
   [`.github/base-project.yml`](../.github/base-project.yml). Use the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
@@ -608,6 +719,16 @@ Project metadata. Priority and effort locations depend on the repository's
   copied back to standard Project `Priority` and `Size`, falling back to
   `Legacy priority` and `Legacy size` only when the corresponding standard
   field is absent; Risk tier and dates continue to use issue fields.
+
+Backlog holds queued work. Triage is internal planning. Requests for help
+use [Community Support and Contributions](community-triage.md). Ready means
+the maintainer has approved the current issue contract. Start implementation
+only with direction. Mark In Progress when work begins on a planned slice.
+A draft PR alone cannot move the issue to In Review. Every slice needs a
+non-draft PR or other reviewable evidence. Done requires a merge or an
+approved terminal disposition for every slice and all required evidence.
+See [Status ownership](governance/DESIGN.md#52-status-derivation-and-ownership)
+and [how shared defaults apply](repo-baseline.md#status-options).
 
 Project-field lookups always exclude organization issue fields displayed in a
 Project. For Priority and Size, each role resolves independently: a genuine
@@ -884,8 +1005,8 @@ tooling is authenticated.
 `project.issue_defaults.assignee`; pass `--no-assignee` to ignore a repo-local
 default for one issue. `basectl gh pr create` requires the current branch to
 follow the Base `<category>/<issue>-<YYYYMMDD>-<slug>` convention and
-auto-injects `Fixes #<issue>`; pass `--no-fixes` when the PR should not close
-the issue automatically. Every multi-slice PR, including the last, and a single-PR issue whose acceptance
+adds `Fixes #<issue>` to a generated draft by default. Supplying a body
+or body file bypasses generation. Use `--no-fixes` to disable automatic linking. Every multi-slice PR, including the last, and a single-PR issue whose acceptance
 needs the merged change use `Part of #<issue>` and
 `basectl gh pr create --no-fixes`. `Refs #<issue>` is non-owning traceability;
 it supplies no delivery, closure or Status evidence. An invalid branch fails before
@@ -1529,7 +1650,7 @@ what changed, how it was validated, and whether the change is ready to merge.
 
 Keep each PR scoped to one issue by default.
 
-PR bodies should include:
+Use the [shared template](#pr-body-sections). Include all of the following:
 
 - a short summary of the change
 - the validation commands that were run
@@ -1538,40 +1659,20 @@ PR bodies should include:
 - `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
   and one-PR issues whose acceptance needs the merged change (see
   [Projects](#projects))
-- `Demo Impact` when the issue or PR carries `needs-demo`
+- demo details in category 7 for `needs-demo` work
 
 Prefer small PR trains over large mixed PRs. A train may contain several
 worktrees and PRs; each PR has exactly one owning issue and planned slice.
 Multi-slice PRs use Part of even for the last slice, and maintainer acceptance
 completes the issue after all evidence is accounted for.
 
-Projects can declare their PR body policy in `base_manifest.yaml`:
-
-```yaml
-github:
-  pr:
-    template: .github/pull_request_template.md
-    required_sections:
-      default:
-        - Summary
-        - Issue
-        - Validation
-      labels:
-        needs-demo:
-          - Demo Impact
-        security:
-          - Security Notes
-      paths:
-        docs/**:
-          - Docs Impact
-        migrations/**:
-          - Migration Plan
-          - Rollback Plan
-```
-
-`default` sections are always rendered. `labels` and `paths` add sections when
-the linked issue or changed files match. Missing sections are appended to the
-configured template, and duplicate headings are skipped.
+Base selects the GitHub template in [its manifest](../base_manifest.yaml).
+The `github.pr.required_sections` defaults match the template. Label and path
+rules reuse common headings for demo, security, documentation and migration
+evidence. Only changes under `.ai-context/**` need the extra
+`## AI Context Impact` section. For those changes add it once in the GitHub
+editor or an explicit body. The generated draft adds it for a matching path.
+Describe the affected asset and how you verified the change.
 
 ### PR Metadata Inheritance
 
@@ -1634,60 +1735,85 @@ See [DESIGN §§8.1–8.3](governance/DESIGN.md#81-issue-to-pr-relationship).
 
 ### PR Body Sections
 
-Base uses a minimal standard PR body:
+Use the [Base template](../.github/pull_request_template.md) in the GitHub
+editor or through `basectl gh pr create`. The CLI generates a draft when no
+body is supplied. It adds `Fixes #<issue>` for the branch issue unless an
+owning association is present. It cannot infer whether the plan needs
+post-merge acceptance. Choose the intent **before** opening the PR.
 
-```markdown
-## Summary
+To prepare an explicit body, copy the template, complete every section
+and set the owner and slice. Use `Fixes #123` for pre-merge acceptance of
+the only slice. For every multi-slice PR or a single PR needing post-merge
+acceptance, use `Part of #123` with the slice and submit the authored body:
 
--
-
-## Issue
-
-<!-- Name exactly one owning issue and planned slice. Use Fixes #N only for a
-single PR with all acceptance evidence before merge. Use Part of #N for every
-multi-slice PR (including the last) or merged-change acceptance. Refs is only
-non-owning traceability. See docs/github-workflow.md in this repository. -->
-
-## Validation
-
--
-
-## Demo Impact
-
-None.
-
-## Notes
-
-None.
+```bash
+basectl gh pr create --no-fixes --body-file path/to/completed-body.md
 ```
 
-`Demo Impact` is required for Base PRs so demo-related changes are considered
-intentionally. Use `None.` when the change does not affect Base's demo,
-Base-managed demo project, demo docs, or user-visible flows that should be
-shown in a demo.
+Explicit `--body` (`-b`) and `--body-file` (`-F`) values go to GitHub unchanged.
+Include any required conditional sections yourself. A generated draft uses the
+linked issue’s labels and detected changed paths. Check the actual diff and
+PR labels before requesting review. Generation does not validate the answers.
 
-When the issue or PR carries `needs-demo`, `Demo Impact` must explain what demo
-content should change. Do not leave it as `None.` for a `needs-demo` PR.
+#### Completing the evidence
 
-Additional sections are added only when a Base policy, label, or touched area
-requires them. Examples include:
+Map the slice to the acceptance criteria. Fill all ten
+[DESIGN §12.10 categories](governance/DESIGN.md#1210-documentation-impact-and-drift-checks)
+with destinations and evidence or `No impact` with a reason. Keep commands,
+results, acceptance mapping, regression proof and exclusions together in
+category 6. Use category 7 for [demo details](demo-maintenance.md), including
+a target, change and location on `needs-demo` work. Cover security and
+migration in category 5. Link the [decision index](decisions/README.md)
+and applicable records in category 9. In category 10 include the release
+entry or reasoned `none` and `Breaking / action required: yes` or `no`.
+For `yes`, state the user action.
 
-- `Security Notes` for security-sensitive changes
-- `Migration Notes` for breaking manifest, config, or CLI behavior
-- `Release Notes` for user-visible release highlights
-- `Docs Impact` for changes that require external documentation updates
+For example, these are excerpts from completed drafts:
 
-Do not add every possible section to every PR. Extra sections should carry
-signal, not template noise.
+- **Docs-only guide correction.** AC1 → category 3, corrected
+  `docs/bootstrap.md#quick-start`. Category 6, AC1 link test passed with
+  `python3 -m pytest -q tests/test_documentation_links.py`. Category 10,
+  none because the commands are unchanged. Breaking / action required: no.
+- **Runtime change.** AC2 → category 4, documented the new option in
+  `docs/command-reference.md`. Category 6, the focused BATS regression
+  failed on the previous parser and passed after the fix. Category 7,
+  update the Base CLI walkthrough in `demo/demo.sh`. Category 10,
+  scripts must now pass the explicit option. Breaking / action required: yes.
+
+#### Review evidence
+
+State the risk, how to roll back, where review should start and what you
+did not verify (`Not verified: nothing` is valid). Link the author's separate
+review record. Keep verdicts and session identifiers out of the body.
+Name one accountable Author and one `Assisted-by: AGENT_NAME:MODEL_VERSION`
+line per assistant, or `Assisted-by: none` for human-only work. Link
+authorized handoffs and preserve prior credits.
+
+Follow [review policy](#review-policy) and
+[DESIGN §6.5](governance/DESIGN.md#65-base-review-routing). Reassess the
+actual PR independently of the issue route. Independent review is required
+until activation. Only after activation can eligible routine changes use
+recorded self-review. Escalate uncertainty and restore independent review on
+drift. Bind review evidence to the issue number, contract fingerprint, slice
+and full PR head.
+
+Use these cases for both draft paths under the
+[review exercises](governance/IMPLEMENTATION-PLAN.md#7-issue-and-pr-review-procedure):
+
+| Case | Required response |
+| --- | --- |
+| A reviewer suggests changes in comments | The author edits. The reviewer may verify. Direct reviewer edits end that role. |
+| A material author hands off work or an earlier draft is replaced | Check issue and PR separately. Exclusion on the authored artifact is permanent. If no one qualifies, escalate or wait. No waiver. |
+| Authorized lightweight correction | Link both fingerprints, the exact diff and authorization. Verify continuity and continue the round count. A dispute pauses work and merge until resolved and acknowledged. |
+| Material issue amendment, even at an unchanged approved head | Pause and draft every open slice. Obtain fresh independent issue review, renewed Ready and explicit resumption. Reassess all slices and require fresh PR review against the new contract. |
+| New head or stale evidence | Stop relying on stale evidence. Continue at the next round under [§8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness). Only explicit maintainer authorization for an eligible rewrite can restart the loop. Retain threads and both ledgers. |
 
 ### Base-Managed Project Policy
 
-This policy is for the Base repository. Future Base-managed projects should be
-able to declare their own PR workflow requirements instead of inheriting
-Base-specific sections such as `Demo Impact` unconditionally.
-
-Base should provide the workflow mechanism and defaults. Each project should
-own its labels, required sections, path-triggered sections, and review policy.
+Other repositories choose their own `github.pr.template` relative to the
+project root and their own `github.pr.required_sections`. The renderer
+adds missing sections from `default`, matching `labels` and matching `paths`
+without duplicating headings. Base's matrix is specific to its own policy.
 
 ## Milestones
 
@@ -1751,7 +1877,7 @@ for multi-PR issues; see
 
 Recommended metadata depends on `project.field_source`:
 
-- `Status`: Triage, Backlog, Ready, In Progress, In Review, Done
+- `Status`: Backlog, Triage, Ready, In Progress, In Review, Done
 - `Area`: shared options plus repository-specific extras, listed in full in
   [`.github/base-project.yml`](../.github/base-project.yml). See the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
