@@ -1,0 +1,28 @@
+{
+  "body": "## Problem\nCafé\n## Expected behavior\n1. Pass\n## Scope and non-goals\nOnly here\n## Affected areas\nCLI\n## Impact and evidence\nTests\n## Open questions\nNone\n## Plan\n### Approach\nRead\n#### Delivery slices\nS1 — First\nS2 — Next\n\n#### Validation commands\npytest\n### Rejected alternative\nWait\n### Risks\nDrift\n## Assisted-by\nAssisted-by: none\n",
+  "expected": {
+    "form": "common",
+    "sections": {
+      "Approach": "Read\n\n",
+      "Expected behavior": "1. Pass\n",
+      "Problem": "Café\n",
+      "Rejected alternative": "Wait\n",
+      "Risks": "Drift\n",
+      "Scope and non-goals": "Only here\n"
+    },
+    "slices": [
+      [
+        "S1",
+        "First"
+      ],
+      [
+        "S2",
+        "Next"
+      ]
+    ],
+    "type": "Task",
+    "version": "v1"
+  },
+  "canonical": "{\"form\":\"common\",\"sections\":{\"Approach\":\"Read\\n\\n\",\"Expected behavior\":\"1. Pass\\n\",\"Problem\":\"Café\\n\",\"Rejected alternative\":\"Wait\\n\",\"Risks\":\"Drift\\n\",\"Scope and non-goals\":\"Only here\\n\"},\"slices\":[[\"S1\",\"First\"],[\"S2\",\"Next\"]],\"type\":\"Task\",\"version\":\"v1\"}",
+  "digest": "v1:sha256:d87b439af340d57100aa0d79a389a30019fac0ed622ac9b376f2450bc764bea6"
+}

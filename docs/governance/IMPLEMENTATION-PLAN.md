@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.18 · 27 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.19 · 27 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -277,6 +277,45 @@ schedule, without rewriting dated snapshots or moving any issue automatically.
 
 10. Audit missing links on closed one-PR `Part of #N` issues whose PR has merged: that PR must appear in the issue's Development section and the Project's "Linked pull requests" column. A link added after merge passes this check (DESIGN §8.2).
 11. Audit unsafe manual links: investigate a manual link to an unmerged PR, a manual link made before its PR merged (compare the ConnectedEvent time with the merge time), and a GitHub link whose PR description does not associate the issue under DESIGN §8.2. A link added after merge to a PR whose description says `Part of #N` for this issue is valid; the absence of a closing keyword alone is not a violation. If a premature automated close needs correction, the maintainer may reopen it; never reopen an issue the maintainer closed as Done after accepting the evidence (§5.2).
+
+#### #2666 S1 delivery evidence
+
+[Reviewer independence](https://github.com/basefoundry/base/pull/2942) and
+[changed intent](https://github.com/basefoundry/base/pull/2943) landed first.
+Apply DESIGN §§6.1 and 5.4 to authorship and any change of contract.
+Use [§11](DESIGN.md#11-decision-records) for #2667 issue impact, #2669 PR
+evidence and #2680 reviewer checks. S1 changes no dependency or activation.
+
+The [accepted map](https://github.com/basefoundry/base/issues/2803#issuecomment-7807858094),
+[corrected register](https://github.com/basefoundry/base/issues/2803#issuecomment-7807856866)
+and [AR1 decisions](https://github.com/basefoundry/base/issues/2803#issuecomment-7807855611)
+govern the [reviewed S3 delivery](https://github.com/basefoundry/base/pull/2853).
+The table separates that baseline from [#2666](https://github.com/basefoundry/base/issues/2666).
+
+| Item | Source and current home | Delivery and remaining owner |
+| --- | --- | --- |
+| AC1 | D-01–05, DESIGN §§12.2–12.10 and 12.13 | S3 assigns owners and update triggers by kind. Standards stay in `STANDARDS.md`. S1 updates the decision row and [inventory §6](../documentation-inventory.md#durable-decision-candidates-and-downstream-use). |
+| AC2 | [#2664](https://github.com/basefoundry/base/pull/2664), §7.4 and S3 | Exclude all ten fixed D23 items. Retain historical rows, current version links, the package # column, eleven repositories including `.github` and the read-only release notes command. #2680 owns reviewer provenance. |
+| AC3 | DR-1/2/3, DESIGN introduction, §§14.6/15.1 and Version History | S3 separates approval from delivery and preserves history. Untrusted content, read-only review and fork isolation constraints remain binding. Broker, publisher and provider choices stay with #2580/#2581/#2785, fork integration with #2840 and configuration with #2668. |
+| AC4 | D-01–08, DESIGN §12.13 and References | S3 keeps requirements in DESIGN, progress here, bindings in the Base profile, rollback in the GitHub workflow and the audit prompt in `governance/prompts/`. Keep immutable formation history and unresolved proposals at their recorded sources. |
+| AC5 | DR-22, DESIGN §§11.3–11.5 and Version History | S3 preserved formation evidence. S1 adds [capture guidance](../github-workflow.md#recording-durable-decisions) for later decisions. No historical sweep. |
+| AC6 | DR-14, DESIGN §§11.1/12.8 | S3 established manual verification per artifact until generation and comparison exist. S1 applies it to the index. #2839 owns reproducibility controls with #2678/#2676. |
+| AC7 | DR-21/23, DESIGN References and companion links | S3 replaced obsolete plan pins with current links. The [original NV-5 limitation](https://github.com/basefoundry/base/issues/2803#issuecomment-7645809753) stands for unavailable working documents. S1 cites public decision evidence. |
+| AC8 | O7, DESIGN §§11/21 and [#2834 acceptance evidence](https://github.com/basefoundry/base/issues/2834#issuecomment-8064218206) | S1 supplies the [index](../decisions/README.md), [template](../decisions/TEMPLATE.md) and only [ADR-0001](../decisions/0001-legacy-context-maintenance.md). Ramesh must explicitly accept the migration during review. Other candidates stay at source. |
+| AC9 | AR1-D11–13, corrected register and DESIGN §§2.2/7.1/10.3/12.11/15.1/21 | S3 covers headings, inline qualifications, corrections and decided dependencies. The ledger below retains the #2666 subset. Ramesh decides disposition or accepts a handoff before closure. |
+
+**Proposal ledger.** Keep each unresolved item with #2666 until disposition
+or an accepted transfer. Related issues below identify consumers only.
+
+| Register entry | S1 disposition and outstanding decision |
+| --- | --- |
+| H010 / D-06 | Preserve [all nine candidate principles](https://github.com/basefoundry/base/issues/2666#issuecomment-7807962124) as proposed. Only Ramesh decides PRD changes. |
+| H073 / I02 | Preserve both [protocols](https://github.com/basefoundry/base/issues/2666#issuecomment-7811702779) as proposed. Decide source authority and mismatch handling separately from the escalation label, view and scratch test (#2680). Existing fold-back and escalation still apply. |
+| I03 / I28 / AR1-R14 / O13 | AR1-D12 settled risk assessment and lowering authority. Keep Low-risk Ready delegation open pending pilot evidence. Ramesh sets Ready. |
+| H088 / I17 / AR1-R10 / O7 | Resolve only Base ADR placement, format and the single migration. Preserve approved #2834 homes. Leave any broader layout, schema, design, initiative and guide proposals open. |
+| O2 | Keep comment-only review and zero required approvals. Formal enforcement awaits ruleset evidence and a new decision (#2599/#2580). |
+| O8 | Retain the native dependency versus blocked-label question for live-use review. No label migration. |
+| O12 | Retain Type versus category routing and Feature renaming as open inputs for #2667. No routing change. |
 
 #### Activation and rollback
 
@@ -631,7 +670,7 @@ Before Ready, replace repeated generic Impact/Scope text in each issue with its 
 
 Package 10 maps the PRD, area designs, canonical command reference, user guides, README/FAQ, operational/security docs, tests, examples, templates, ADRs, release notes and generated/derived artifacts to an owner and source. The README is revised last. Existing audit findings are inputs, including `docs/documentation-alignment-audit-2026-11.md`, #2628, #2650 and #2651.
 
-A process change updates every document that currently describes that process in the same PR. A changed implementation updates its source contract and every affected user/reference/operations/FAQ surface; evidence-based no-impact entries are allowed. Generated references remain derived from code/schema/help. Base duplicate `.ai-context/` summaries are frozen under #2860; current facts stay canonical. Live navigation, decisions pending accepted migration and operational prompts remain maintained. Routine issues/PRs need no separate context disposition; direct context changes retain the path rule. Capture later durable decisions through the issue and maintained register until the approved ADR migration.
+A process change updates every document that currently describes that process in the same PR. A changed implementation updates its source contract and every affected user/reference/operations/FAQ surface; evidence-based no-impact entries are allowed. Generated references remain derived from code/schema/help. Base duplicate `.ai-context/` summaries are frozen under #2860; current facts stay canonical. Live navigation, the earlier decision register and operational prompts remain maintained. Routine issues/PRs need no separate context disposition; direct context changes retain the path rule. Capture new durable decisions through the issue and ADR process in DESIGN §11.
 
 Before each release from 1.11 through 1.15, review docs, templates, prompts and `AGENTS.md` for superseded rules. Record gaps as issues and resolve them before the release. Verify package-specific release notes against merged PR entries; a release-preparation edit may improve wording but cannot add unrecorded changes.
 
@@ -747,6 +786,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.19, 27 December 2026 | #2666 S1 records the ADR contract, migration scope and outstanding proposal decisions. |
 | 4.18, 27 December 2026 | #2862 adds authorization, approval continuity and PR resumption exercises. |
 | 4.17, 27 December 2026 | #2858 adds reviewer selection and handoff cases for the pilots. |
 | 4.16, 27 December 2026 | #2935 links attended post-merge cleanup in the #2555 crosswalk and preserves #2575 scope. |

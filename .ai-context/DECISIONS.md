@@ -188,6 +188,8 @@ Canonical rules: [DESIGN §5](../docs/governance/DESIGN.md#5-lifecycle) and
 
 ### Legacy context maintenance transition — 22 December 2026
 
+See [ADR-0001](../docs/decisions/0001-legacy-context-maintenance.md) for the decision and rationale.
+
 [Maintainer decisions M1–M6](https://github.com/basefoundry/base/issues/2860#issuecomment-7935520108)
 retire routine context update/separate-impact/checkbox/no-impact duties for Base
 issues and PRs. Canonical documentation remains current; duplicate summaries are

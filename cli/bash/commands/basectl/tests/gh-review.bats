@@ -9,6 +9,8 @@ create_review_repo() {
     init_git_repo "$repo"
     printf 'base\n' > "$repo/README.md"
     commit_all "$repo" "Initial commit"
+    BASE_REVIEW_TEST_BASE_SHA="$(git -C "$repo" rev-parse HEAD)"
+    export BASE_REVIEW_TEST_BASE_SHA
     git init --bare "$remote" >/dev/null 2>&1
     git -C "$repo" remote add origin "$remote"
     git -C "$repo" push -u origin master >/dev/null 2>&1
@@ -44,7 +46,9 @@ if [[ "$1" == api && "$2" == repos/basefoundry/base/pulls/2621 ]]; then
             printf '{"base":{"repo":{"full_name":"basefoundry/base"}},"head":{"sha":"0000000000000000000000000000000000000001"},"state":"open","merged_at":null}\n'
             ;;
         *)
-            printf '{"base":{"repo":{"full_name":"basefoundry/base"}},"head":{"sha":"%s"},"state":"open","merged_at":null}\n' "$BASE_REVIEW_TEST_HEAD_SHA"
+            jq -n --arg head "$BASE_REVIEW_TEST_HEAD_SHA" --arg base "${BASE_REVIEW_TEST_BASE_SHA-}" '
+                {base:{repo:{full_name:"basefoundry/base"}},head:{sha:$head},state:"open",merged_at:null}
+                | if $base == "" then . else .base.sha = $base end'
             ;;
     esac
     exit 0
@@ -61,7 +65,11 @@ run_review() {
     local bash_libs_dir
 
     bash_libs_dir="$(base_bash_libs_fixture_dir)"
-    run env \
+    local -a options=()
+    if [[ "${BASE_REVIEW_TEST_SPLIT:-}" == yes ]]; then
+        options=(--separate-stderr --keep-empty-lines)
+    fi
+    run "${options[@]}" env \
         HOME="$TEST_HOME" \
         BASE_HOME="$BASE_REPO_ROOT" \
         BASE_BASH_LIBS_DIR="$bash_libs_dir" \
@@ -1177,4 +1185,164 @@ EOF
 
     [ "$status" -eq 2 ]
     [[ "$output" == *"Options '--dry-run' and '--yes' cannot be used together"* ]]
+}
+
+prepare_config_change() {
+    create_review_repo
+    repo="$BASE_REVIEW_TEST_REPO"
+    write_review_gh_mock
+    git -C "$repo" switch review-source
+}
+
+publish_config_change() {
+    commit_all "$repo" "Change review files"
+    BASE_REVIEW_TEST_HEAD_SHA="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" push origin HEAD:refs/pull/2621/head
+    git -C "$repo" switch master
+}
+
+fetch_config_change() {
+    BASE_REVIEW_TEST_SPLIT=yes run_review "$repo" fetch 2621 --name agent-check "$@"
+    [ "$status" -eq 0 ]
+    [ "$output" = "HEAD is now at $(git -C "$repo" log -1 --format='%h %s' "$BASE_REVIEW_TEST_HEAD_SHA")
+CREATED $(cd "$TEST_TMPDIR" && pwd -P)/review-repo-review-worktrees/pr-2621-agent-check
+  PR:    #2621 (open)
+  Ref:   refs/base-review/pr/2621/agent-check
+  Head:  $BASE_REVIEW_TEST_HEAD_SHA
+  State: detached
+" ]
+}
+
+assert_review_precautions() {
+    [[ "$stderr" == *"do not grant workspace trust"* ]]
+    [[ "$stderr" == *"do not start any agent session"* ]]
+    [[ "$stderr" == *"above the checkout"*README.md* ]]
+    [[ "$stderr" == *"all review files"*'git show <head-oid>:<path>'*"without filters"* ]]
+    [[ "$stderr" == *"base branch"*'docs/github-workflow.md#review-worktrees'* ]]
+}
+
+@test "agent configuration warnings on create and refresh use verified PR-side changes" {
+    prepare_config_change
+    mkdir -p "$repo/sub/.claude"
+    touch "$repo/AGENTS.md" "$repo/sub/CLAUDE.md" "$repo/sub/.claude/settings.json" "$repo/.mcp.json"
+    publish_config_change
+    touch "$repo/CLAUDE.local.md"
+    commit_all "$repo" "Base only"
+    BASE_REVIEW_TEST_BASE_SHA="$(git -C "$repo" rev-parse HEAD)"
+    for option in '' --refresh; do
+        fetch_config_change ${option:+"$option"}
+        assert_review_precautions
+        [[ "$stderr" == *"pull request"* ]]
+        [[ "$stderr" == *"A AGENTS.md"* && "$stderr" == *"A sub/CLAUDE.md"* ]]
+        [[ "$stderr" == *"A sub/.claude/settings.json"* && "$stderr" == *"A .mcp.json"* ]]
+        [[ "$stderr" != *CLAUDE.local.md* ]]
+    done
+}
+
+@test "agent configuration shows both rename paths, deletions and escaped controls" {
+    prepare_config_change
+    mkdir "$repo/.claude"
+    echo inside > "$repo/.claude/out"
+    echo outside > "$repo/in"
+    echo old > "$repo/AGENTS.override.md"
+    echo edit > "$repo/CLAUDE.local.md"
+    commit_all "$repo" "Before"
+    BASE_REVIEW_TEST_BASE_SHA="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" mv .claude/out ordinary
+    git -C "$repo" mv in .claude/in
+    git -C "$repo" rm AGENTS.override.md
+    echo after >> "$repo/CLAUDE.local.md"
+    touch "$repo/.claude/"$'spaces and\ncontrol\033'
+    publish_config_change
+    fetch_config_change
+    [[ "$stderr" == *"R .claude/out -> ordinary"* && "$stderr" == *"R in -> .claude/in"* ]]
+    [[ "$stderr" == *"D AGENTS.override.md"* && "$stderr" == *"M CLAUDE.local.md"* ]]
+    [[ "$stderr" == *'spaces and\ncontrol\E'* || "$stderr" == *'spaces and\ncontrol\033'* ]]
+    [[ "$stderr" != *$'\033'* ]]
+}
+
+@test "agent configuration excludes nested skills and unrelated files with unchanged stdout" {
+    prepare_config_change
+    mkdir "$repo/sub"
+    touch "$repo/sub/skills.md" "$repo/not-AGENTS.md"
+    publish_config_change
+    fetch_config_change
+    [[ "$stderr" != *"agent configuration"* ]]
+    git -C "$repo" switch review-source
+    mkdir -p "$repo/sub/.github/"{instructions,prompts} "$repo/.codex"
+    touch "$repo/skills.md" "$repo/sub/.github/copilot-instructions.md" "$repo/.codex/config.toml" \
+        "$repo/sub/.github/instructions/file" "$repo/sub/.github/prompts/file"
+    publish_config_change
+    fetch_config_change --refresh
+    [[ "$stderr" == *"A skills.md"* && "$stderr" != *"sub/skills.md"* ]]
+    [[ "$stderr" == *"A sub/.github/copilot-instructions.md"* && "$stderr" == *"A .codex/config.toml"* ]]
+    [[ "$stderr" == *"A sub/.github/instructions/file"* && "$stderr" == *"A sub/.github/prompts/file"* ]]
+}
+
+@test "agent configuration caps matches and reports exact remaining count" {
+    prepare_config_change
+    mkdir "$repo/.codex"
+    touch "$repo/.codex/"{01..23}
+    publish_config_change
+    fetch_config_change
+    [[ "$stderr" == *"A .codex/01"*'A .codex/20'*'3 more'* ]]
+    [[ "$stderr" != *".codex/21"* ]]
+}
+
+@test "agent configuration gives precautions for missing, malformed and unavailable bases" {
+    prepare_config_change
+    git -C "$repo" switch master
+    unset BASE_REVIEW_TEST_BASE_SHA
+    fetch_config_change
+    [[ "$stderr" == *"agent configuration was not checked"*missing* ]]
+    assert_review_precautions
+    export BASE_REVIEW_TEST_BASE_SHA=bad
+    fetch_config_change --refresh
+    [[ "$stderr" == *"agent configuration was not checked"*malformed* ]]
+    assert_review_precautions
+    BASE_REVIEW_TEST_BASE_SHA=1111111111111111111111111111111111111111
+    fetch_config_change --refresh
+    [[ "$stderr" == *"agent configuration was not checked"*fetch* ]]
+    assert_review_precautions
+}
+
+@test "agent configuration warns when histories are unrelated or file data is truncated" {
+    prepare_config_change
+    git -C "$repo" switch master
+    BASE_REVIEW_TEST_BASE_SHA="$(git -C "$repo" commit-tree -m unrelated HEAD^{tree})"
+    fetch_config_change
+    [[ "$stderr" == *"agent configuration was not checked"*"merge base"* ]]
+    assert_review_precautions
+    BASE_REVIEW_TEST_BASE_SHA="$(git -C "$repo" rev-parse HEAD)"
+    export BASE_REVIEW_TEST_REAL_GIT="$(command -v git)"
+    cat > "$TEST_MOCKBIN/git" <<'GIT'
+#!/usr/bin/env bash
+if [[ "$1" == diff && "$*" == *--name-status* ]]; then
+    printf 'R100\0AGENTS.md\0'
+    exit 0
+fi
+exec "$BASE_REVIEW_TEST_REAL_GIT" "$@"
+GIT
+    chmod +x "$TEST_MOCKBIN/git"
+    fetch_config_change --refresh
+    [[ "$stderr" == *"agent configuration was not checked"*"incomplete"* ]]
+    assert_review_precautions
+}
+
+@test "agent configuration fetches a missing base without replacing FETCH_HEAD and rejects a trailing newline" {
+    local remote tree
+    prepare_config_change
+    touch "$repo/AGENTS.md"
+    publish_config_change
+    remote="$TEST_TMPDIR/review-remote.git"
+    tree="$(git -C "$remote" rev-parse master^{tree})"
+    BASE_REVIEW_TEST_BASE_SHA="$(git -C "$remote" -c user.name=test -c user.email=test@example.org \
+        commit-tree -m base-only -p master "$tree")"
+    git -C "$remote" update-ref refs/heads/master "$BASE_REVIEW_TEST_BASE_SHA"
+    fetch_config_change
+    [[ "$stderr" == *"A AGENTS.md"* ]]
+    [ "$(git -C "$repo" rev-parse FETCH_HEAD)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+    BASE_REVIEW_TEST_BASE_SHA+=$'\n'
+    fetch_config_change --refresh
+    [[ "$stderr" == *"agent configuration was not checked"*malformed* ]]
 }

@@ -24,6 +24,24 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
+## Recording durable decisions
+
+Before changing an area, read its design, the [decision index](decisions/README.md)
+and relevant [earlier decisions](../.ai-context/DECISIONS.md). In the issue
+plan identify any durable product, architecture or governance choice and
+whether it changes a previous decision.
+
+Use the [ADR template](decisions/TEMPLATE.md) and update the index in the
+same PR. If implementation depends on an earlier decision, link its accepted
+record. If that decision still needs approval, land a decision-only PR first.
+Keep current behavior in design and user guidance. Reviewers check the
+rationale, status, affected documents and links in both directions.
+
+Request explicit maintainer acceptance during review. Update the record and
+index to Accepted in this PR before merge. Merge activates the decision.
+Follow [DESIGN §11](governance/DESIGN.md#11-decision-records) for capture,
+rejection, supersession and migration.
+
 ## Review Policy
 
 **Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
@@ -280,6 +298,88 @@ JSON output follows the stable shared v1 envelope in
 [Inspection JSON](inspection-json.md). `gh branch stale --format json` uses the
 same envelope and returns an empty `branches` array when no refs meet the age
 threshold.
+
+## Issue fingerprint
+
+Authors and reviewers use the same Python function, from a trusted Base
+checkout. Supply the **current native Type** and complete issue body from the
+same revision. Keep the original body and review record separately. This
+function reads no GitHub data and makes no readiness or approval decision.
+
+Run this example at the repository root. The author records the full result.
+The reviewer independently obtains the inputs and checks both the version
+and digest against that record. Here the two roles use the published
+[common and legacy vectors](../tests/fixtures/issue_fingerprint/).
+
+```bash
+PYTHONPATH=cli/python python3 - <<'PY'
+import json
+from pathlib import Path
+from base_github_projects.issue_fingerprint import fingerprint
+
+for form in ("common", "legacy"):
+    path = Path("tests/fixtures/issue_fingerprint") / (form + ".json")
+    vector = json.loads(path.read_text(encoding="utf-8"))
+    actual = fingerprint(vector["expected"]["type"], vector["body"])
+    print(form, actual)
+    if actual != vector["digest"]:
+        raise SystemExit("Version or digest mismatch")
+PY
+```
+
+### What v1 compares
+
+`fingerprint(issue_type: str, body: str) -> str` accepts a nonblank,
+single-line Type verbatim. It raises `ValueError` with a reason and no digest
+for invalid input, including NUL, invalid Unicode, ambiguous structure,
+missing protected text or an unsupported layout. Preserve whitespace and
+Unicode. Only CRLF and CR in the body become LF.
+
+- Use the [common form](governance/DESIGN.md#42-single-issue-form-and-ready-contract--decided)
+  in order. V1 keeps Problem, Expected behavior, Scope and non-goals,
+  and the Plan's Approach, Rejected alternative and Risks. It omits Affected
+  areas, Impact and evidence, Open questions and Assisted-by.
+- The supported legacy order is Goal, Background, Scope, Acceptance Criteria,
+  Validation and Non-Goals. Project Fields, Agent Assignment, Plan and
+  Assisted-by may follow in that order, each optional. V1 keeps Goal, Scope,
+  Acceptance Criteria, Non-Goals and any Plan as above.
+- Use column-zero ATX headings with one space and exact labels. A fully
+  bold label is equivalent. Sections use H2 and Plan subheadings H3. Keep
+  their text through the next peer or higher heading, including line endings.
+  Keep nested prose, inline paths, commands, Markdown comments and fenced
+  examples. Backtick or tilde fences use at least three markers and up to
+  three leading spaces. Close with at least as many of the same marker
+  followed only by optional spaces or tabs. Reject unclosed fences, text
+  before the first section or Plan subheading, and misplaced or duplicate
+  reserved headings.
+- A Plan requires one `#### Delivery slices` in Approach. Write one
+  `S1 — outcome` line per slice, numbered consecutively from 1. Store ordered
+  ID and outcome pairs separately. The first blank line ends the list and
+  remains in Approach. A heading or end of input also ends the list.
+  Approach can consist entirely of slices. Within protected text, H4
+  File lists, Validation commands and Machine-owned metadata exclude their
+  headings and contents up to the next H4 or higher heading. Keep slice
+  declarations out of excluded blocks. Fence literal examples. GitHub comments
+  and external fields other than Type are outside the input.
+- The vectors show the extracted object and exact UTF-8 JSON bytes. Keys
+  are version (`v1`), type, form (`common` or `legacy`), sections (canonical
+  label to text) and slices (an array of `[identifier, outcome]` string
+  pairs). Sort object keys, use compact separators and unescaped Unicode,
+  with no BOM or added newline. The result is `v1:sha256:` followed by the
+  64 lowercase hex digits of SHA-256 over those bytes.
+
+### Changing versions
+
+Keep both identifiers, the source bodies, native Types and the exact diff.
+For example, when migrating a one-off review pin, recompute both saved and
+current inputs under the same supported version. Never relabel an old hash.
+Even matching v1 results need verified [§5.4 continuity](governance/DESIGN.md#54-returning-to-triage--decided)
+for a changed identity. Preserve the original verdict and expiry when every
+link is verified. Missing inputs or unsupported versions cannot establish
+continuity. Seek fresh review where required and preserve the existing-set
+transition. A challenge pauses work and merges until resolved and acknowledged.
+Material changes, including Type changes, require fresh review and maintainer
+Ready. This callable does not activate the intake workflow.
 
 ## Issue Project Metadata
 
@@ -1142,6 +1242,32 @@ pruning only removes local worktrees and their local branches.
 
 For merged PRs, stay within [the single-PR procedure](#cleaning-up-one-pr).
 The supersession procedure below has separate authority.
+
+### Agent configuration in review checkouts
+
+On create and refresh, `basectl gh review fetch` warns if the pull request
+changes known agent files or if Base cannot check the changes. In either
+case, take the same precautions. Review rules come from the base branch.
+Do not grant workspace trust for the repository. Claude Code trust covers
+every worktree, including future review checkouts.
+
+Do not start any agent session in the checkout. Claude Code loads instructions
+at launch there. Starting above the checkout is insufficient. The first read
+of **any** checkout file, even `README.md`, can load its instructions.
+Inspect **all** review files as Git blobs from a trusted base-branch checkout
+or workspace with `git show <head-oid>:<path>` without filters. You can still
+run commands from outside the checkout, subject to the usual trust checks.
+For Claude Code sessions started above the review root, the user-level
+`claudeMdExcludes` setting can exclude review instructions. Base neither sets
+nor requires it.
+
+In an isolated linked-worktree probe without repository trust, Codex CLI
+0.136.0 included `AGENTS.md` and a nested `AGENTS.override.md` in its startup
+prompt. A project `.codex/config.toml` developer instruction did not appear.
+Other settings, session modes and first-read behavior remain unverified.
+
+A silent comparison only covers known paths. It cannot detect instructions
+hidden in ordinary files or establish trust in manifest commands.
 
 ## Superseded Pull Requests
 

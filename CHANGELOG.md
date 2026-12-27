@@ -13,6 +13,14 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 - Stability compatibility: added `basectl gh watch`. Existing `gh pr checks` calls need no migration.
 - `basectl gh watch` bounds GitHub Actions waits and reports stops without
   cancelling jobs. Retries require separate authorization. Breaking / action required: no.
+- `basectl gh review fetch` warns when a pull request changes agent
+  configuration or Base cannot verify the comparison. See
+  [review precautions](docs/github-workflow.md#agent-configuration-in-review-checkouts).
+  Breaking / action required: no.
+- Compare supported issue contracts with the shared Python
+  [v1 fingerprint](docs/github-workflow.md#issue-fingerprint). Preserve old
+  review records and verify continuity before switching versions.
+  Breaking / action required: no.
 
 ## [1.11.0] - 2026-12-25
 

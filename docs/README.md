@@ -164,6 +164,7 @@ They remain in their existing governance homes.
 - [Base Ecosystem Platform, License, and Release Policy](ecosystem-policy.md)
 - [GitHub Workflow](github-workflow.md)
 - [Base Governance Profile](governance/BASE-PROFILE.md)
+- [Architecture decision records](decisions/README.md) — decisions by date, area and status, with the template for new records.
 - [Base Governance Design](governance/DESIGN.md)
 - [Base Ecosystem Governance Implementation Plan](governance/IMPLEMENTATION-PLAN.md)
 - [Manifest Command Trust](manifest-command-trust.md)
@@ -238,7 +239,7 @@ snapshots. Canonical documents remain current authority.
 
 - [Base Architecture Context](../.ai-context/ARCHITECTURE.md) — frozen historical snapshot.
 - [Base Command Context](../.ai-context/COMMANDS.md) — frozen historical snapshot.
-- [Base Decisions Context](../.ai-context/DECISIONS.md) — maintained decision evidence pending #2666.
+- [Base Decisions Context](../.ai-context/DECISIONS.md) — live register for earlier decisions, including sources for migrated records.
 - [Base AI Context Index](../.ai-context/INDEX.md) — live navigation.
 - [Base Project Context](../.ai-context/PROJECT.md) — frozen historical snapshot.
 - [AI Context Directory](../.ai-context/README.md) — live navigation.
