@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.15 · 26 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.16 · 27 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -503,13 +503,31 @@ checkpoints and compare the results with each consuming surface.
 | Maintainer-designated urgent patch | Failing test first and both independent loops before human merge. Preserve the separate stabilization decision. |
 | Unrelated base movement | Retain valid unchanged review under §8.5. Ramesh checks fresh integration, actual merge result and checks before merge. |
 
+### Reviewer selection exercises
+
+Run these checks both before activation and when §6.5 routes work to
+independent review. Mixed authorship requires escalation even after activation.
+Record the §6.1 identity, role history, outstanding findings and next action.
+
+| Case | Expected result |
+| --- | --- |
+| Claude Code drafted #2832. Codex [reviewed round four](https://github.com/basefoundry/base/issues/2832#issuecomment-7780985210), then another Codex session [applied decisions](https://github.com/basefoundry/base/issues/2832#issuecomment-7816930324). | The first review alone did not make Codex an author. After substantive edits both tools are excluded for this issue. Preserve the ledger and escalate. This walkthrough leaves the historical verdict intact. |
+| A PR reviewer suggests a fix and the author commits it. | Verify at the new head. The reviewer remains eligible. A reviewer who commits even a spelling fix instead must hand off review. A substantive fix excludes the tool permanently. |
+| A new owner removes some or all of an earlier author’s work. | Retain that material author’s exclusion through every rewrite. A fresh session of that tool fails. Missing attribution on a shared account stops selection. |
+| Ramesh selects an option, then an agent implements it. | Direction alone permits otherwise independent human review. Writing acceptance criteria directly disqualifies Ramesh on the issue. Check the PR separately. |
+| No configured tool qualifies. | Test a qualified third tool, an uninvolved human and deferral separately. Only an eligible replacement can resume review. Carry every finding forward. |
+
+After the pilots, revisit the provisional escalation rule with reviewer
+availability, time spent waiting and deferrals. It stays in force until
+explicitly amended. #2680 carries the examples into reviewer instructions.
+
 ### 7.1 Issue loop
 
 Apply §1.1's issue rule: new and Backlog/Triage-to-Ready issues use this full loop; the existing Ready-or-later set preserves its maintainer decision unless its fingerprint inputs change or Ramesh returns it to Triage. Metadata/dependency moves or freshness expiry alone do not re-review that set. No missing-verdict inventory or invented verdict is required.
 
 1. Intake may use the work-item form, `basectl gh issue create`, GitHub API, or an allowed blank issue. The current native Issue Type and one category label are verified at Triage.
 2. The author writes the issue contract and delivery slices in the issue body. Before Ready, every impact category has a destination/reason, expected behavior is distinct from scope, dependencies use real issue numbers, bug reports include reproduction details, and open questions are real rather than a blanket `none`.
-3. A separate reviewer in a fresh session (a different AI tool where repository configuration requires it) checks product and design contracts, scope, impacts, acceptance-to-validation mapping, slices, and risks. The issue limit is three rounds including initial review. The maintainer may extend it only under DESIGN §6.2 step 6; every finding receives an author response and reviewer verification/resolution, and disputes or findings still open at the final limit go to the maintainer.
+3. A separate reviewer under DESIGN §6.1 (fresh AI session and a different tool where configured) checks product and design contracts, scope, impacts, acceptance-to-validation mapping, slices, and risks. The issue limit is three rounds including initial review. The maintainer may extend it only under DESIGN §6.2 step 6; every finding receives an author response and reviewer verification/resolution, and disputes or findings still open at the final limit go to the maintainer.
 4. A Ready verdict records the current contract fingerprint and uses the line `Verdict: Ready at <fingerprint>`; a negative issue-loop verdict uses `Verdict: Changes needed at <fingerprint>`. The verdict body carries the remaining details in DESIGN §6.3. Changing Type or fingerprinted issue content makes it stale. At Ready, the maintainer confirms the verdict and sets Ready.
 
 ### 7.2 PR loop
@@ -517,7 +535,7 @@ Apply §1.1's issue rule: new and Backlog/Triage-to-Ready issues use this full l
 By default every PR uses this independent current-head loop. Historical application: for amended #2787 (merged 9 December 2026), IR1-D4 started a new loop at round 1 with default limit three and extensions only under DESIGN §6.2 step 6. Earlier PR rounds 1 and 2 are historical for the previous contract.
 
 1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change and multi-PR slices use `Part of #N`. Draft PRs keep the issue In Progress.
-2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules in a new session. It records the full head SHA, author/reviewer tool, model and session, rules version, findings and round.
+2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules under DESIGN §6.1. Record the full head SHA, §13.3 provenance, rules version, findings and round.
 3. Authors and reviewers follow DESIGN §8.5 for finding responses, verification, thread resolution and disputes. Changed code starts the next review round.
 4. Review validity differs from merge readiness: unrelated target-branch changes alone do not invalidate unchanged approved content, but current integration, actual merge result, applicable checks and their freshness remain required. An unchanged approved head alone is insufficient merge evidence; do not manufacture change records when no applicable change occurred. A base-only update skips a round only under the exact verified `git range-diff` and merge-diff criteria in the accepted design; any uncertainty, conflict-resolution addition or changed non-merge commit requires a full review.
 5. When no actionable finding remains, the reviewer posts `Verdict: Approved at <full-head-SHA>`. Stage 3 App behavior and the formal review gate follow DESIGN §14.6 and Appendix E decision 21. Required approving reviews stay zero under DESIGN §8.6.
@@ -677,6 +695,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.16, 27 December 2026 | #2858 adds reviewer selection and handoff cases for the pilots. |
 | 4.15, 26 December 2026 | #2928 aligns the #2924 ledger, attended pilots and prospective activation. Package 26 moves to Stage 3. |
 | 4.14, 23 December 2026 | #2671 S2 records the [accepted O10 term/handoff evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [S1 acceptance/S2 direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448), preserves the v1.11/before-Step-10 boundary and separates the accepted #2672 dependency artifact from package completion. |
 | 4.13, 22 December 2026 | [#2860 S1](https://github.com/basefoundry/base/pull/2879): freeze duplicate Base AI-context summaries, retain live assets/exports, remove routine maintenance and version-sync duties, preserve direct-change and later retirement/cleanup gates. |

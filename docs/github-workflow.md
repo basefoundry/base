@@ -49,6 +49,15 @@ Under the default route every PR requires independent `Verdict: Approved at <ful
 
 Governance is the priority without a feature freeze. Lower-priority work is permitted by Ramesh, but neither gates governance releases nor supplies stage exit evidence. The explicitly designated urgent path retains failing-test-first and both loops before merge; release-class waivers/shortened bake never waive those loops. Essential governance work supplies stage samples. See [plan §1.1](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and [DESIGN §§5.4/6](governance/DESIGN.md#54-returning-to-triage) for the transition/legacy-input mapping, bounded closeout, private-advisory mechanics and separate scope pass.
 
+Before assigning a review, check [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence)
+and record the [role evidence](governance/BASE-PROFILE.md#roles-and-identity).
+Name one Author and preserve Assisted-by credits in each body. Reviewers
+suggest changes only in comments. If one edits directly, stop relying on
+their verdict, record the role change and hand off all findings to a fresh
+eligible reviewer. For an author transfer, link maintainer authorization,
+both identities and the reason. Check every prior material contributor on
+that artifact. If none of the available reviewers qualify, escalate or wait.
+
 Review validity and merge readiness are separate. Unrelated target-branch changes
 alone do not invalidate unchanged approved content. Verify the actual current
 head under [DESIGN §8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness);

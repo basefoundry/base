@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.18 · 26 December 2026 · Owner: maintainer.
+Version 1.19 · 27 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -271,7 +271,7 @@ Use one planned-work form with the same sections in the same order for every pla
 | **Plan** | — | Fixed subheadings Approach, Rejected alternative and Risks, plus delivery slices, exact file/section changes, decision impact and validation. | **Bug:** failing-test-first evidence, or why a test can't capture the bug. **Feature:** a real rejected alternative. Bug and Task may write “None: reason” under Rejected alternative. |
 | **Assisted-by** | Optional | Required | One line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). |
 
-The issue body has no separate **Project Fields** or **Agent Assignment** sections. At Ready, the checker reads the current native Type, Priority and Effort from the repository's configured source, Area, the native assignee, and the Assisted-by line. It also requires Risk tier whenever the repository's field-source setting is set (§§4.4, 10.2).
+Keep the §13.3 Authorship block in the existing Assisted-by section at Ready. The issue body has no separate **Project Fields** or **Agent Assignment** sections. At Ready, the checker reads the current native Type, Priority and Effort from the repository's configured source, Area, the native assignee, and the Assisted-by line. It also requires Risk tier whenever the repository's field-source setting is set (§§4.4, 10.2).
 
 At Ready, the checker evaluates the issue's current native Type. Changing Type after Ready is a substantive contract edit and makes the verdict stale. Every user-found bug gets a failing test before its fix unless a test genuinely cannot capture it; the implementation PR explains why, and the pilot counts these exceptions.
 
@@ -395,15 +395,48 @@ The 5–9 December pause and bounded-pilot eligibility are historical, supersede
 <a id="61-roles-and-reviewer-independence--decided"></a>
 ### 6.1 Roles and reviewer independence
 
-An issue author/planner and reviewer are separate agents. The reviewer starts a genuinely new session with no access to the author's transcript, session state, or persistent authoring memory. It reads only the issue, the repository and code relevant to the issue, the active decisions, and the repository's review rules. A fork or subagent inheriting the author's context is not independent.
+**Who owns the work?** The human assignee is accountable for delivery.
+The issue author owns the requirements. The implementer carries them out and
+normally owns the PR body and changes as PR author. Each issue and each PR
+has one accountable author at a time. Humans and agents may fill those roles
+and review within the profile and reserved human decisions.
 
-The approved repository-configuration requirement supports `fresh-session` and `different-tool`; exact future keys/interfaces belong to #2668. The Base profile states actual role bindings and defaults. Other supported projects may reverse/select supported author/reviewer tools subject to their independence policy; no architectural two-vendor ceiling is imposed. Every verdict records author and reviewer tool, model, and session identifiers. If `different-tool` is configured and that tool is unavailable, the review waits or escalates to a maintainer; it never falls back to the same tool. A fresh session reduces anchoring on the author's reasoning; a different model can also reduce shared model blind spots.
+**Who can review?** Check each artifact separately before assignment and
+again before relying on a verdict. Use its entire history, including previous
+owners, edits, commits and handoffs. A last editor can hide earlier work.
+Even a complete rewrite cannot establish that the underlying reasoning was
+independent. An issue author may review its implementing PR if eligible on
+the PR itself.
+
+| Evidence on this artifact | Independent review decision |
+| --- | --- |
+| A person or AI tool materially authored requirements, design, implementation or other substantive content | Permanently exclude that person or tool, even after removal, reassignment, rewrite or a model or session change. |
+| A maintainer chose an alternative, gave direction, approved or offered feedback | Retain eligibility subject to the other checks. Direct substantive authorship still excludes the maintainer. |
+| A reviewer suggested a change in a comment | The author applies it. The reviewer may verify the result. |
+| A reviewer directly edited the issue, PR body or files, even for a typo | End that role, record the transition and obtain a fresh eligible reviewer. Discard reliance on the prior verdict and preserve all findings. Material contributions also incur permanent exclusion. |
+| History is ambiguous or all configured reviewers are excluded | Stop. Record exclusions and missing evidence. Escalate to the maintainer. |
+
+On escalation the maintainer may select a qualified uninvolved third AI
+tool meeting the isolation and tool rules, select a qualified independent
+human (including the maintainer if eligible), or defer. No one may waive
+required independence. Resolve uncertainty before proceeding.
+
+**AI isolation.** An AI reviewer must be separate from the author and planner. It starts a genuinely new session with no access to the author's transcript, session state, or persistent authoring memory. It reads only the issue, the repository and code relevant to the issue, the active decisions, and the repository's review rules. A fork or subagent inheriting the author's context is not independent.
+
+The approved repository-configuration requirement supports `fresh-session` and `different-tool`; exact future keys/interfaces belong to #2668. The Base profile states actual role bindings and defaults. Other supported projects may reverse/select supported author/reviewer tools subject to their independence policy; no architectural two-vendor ceiling is imposed. Every verdict identifies the people involved and records tool, model and session identifiers for AI participants. If `different-tool` is configured and that tool is unavailable, the review waits or escalates to a maintainer; it never falls back to the same tool. A fresh session reduces anchoring on the author's reasoning; a different model can also reduce shared model blind spots.
+
+Record the date, contributor identities, contributions, exclusions, handoff
+decision and outstanding findings with the eligibility check. Bind it to
+issue Type and fingerprint for issue review, or the full PR head, owning
+issue number, contract fingerprint and slice for PR review. An ownership
+transfer requires explicit maintainer approval. Preserve attribution and
+comment with the previous and new authors, reason and authorization.
 
 <a id="62-issue-loop--decided"></a>
 ### 6.2 Issue loop
 
 1. The planner completes the issue contract and slice plan in Triage.
-2. A separate reviewer evaluates scope, acceptance criteria, impact map, evidence, security, risk, existing decisions, and contradictions.
+2. Check and record §6.1 eligibility. A separate reviewer evaluates scope, acceptance criteria, impact map, evidence, security, risk, existing decisions, and contradictions.
 3. The author replies to every finding with a fix/evidence or a challenge and rationale.
 4. The reviewer verifies each response. It marks a finding addressed only when its evidence is sufficient; disputed findings go to the maintainer.
 5. The reviewer posts new findings discovered during revision. The author responds and the loop continues.
@@ -413,7 +446,7 @@ The approved repository-configuration requirement supports `fresh-session` and `
 <a id="63-verdicts-and-staleness--decided"></a>
 ### 6.3 Verdicts and staleness
 
-The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. It becomes stale when a fingerprinted contract section or current Type changes. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. The Ready freshness period defaults to 30 days and must be repository-configurable under #2668; this is a target capability, not a shipped manifest-key claim. Expiry alone does not trigger a fresh loop for §6's existing set; only its §5.4 input change or an explicit maintainer Triage return does. Pure metadata/comment edits do not stale a verdict; maintainer Ready in the existing set is not itself a verdict.
+Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. It becomes stale when a fingerprinted contract section or current Type changes. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. The Ready freshness period defaults to 30 days and must be repository-configurable under #2668; this is a target capability, not a shipped manifest-key claim. Expiry alone does not trigger a fresh loop for §6's existing set; only its §5.4 input change or an explicit maintainer Triage return does. Pure metadata/comment edits do not stale a verdict; maintainer Ready in the existing set is not itself a verdict.
 
 <a id="64-ready-approval--decided"></a>
 ### 6.4 Ready approval
@@ -458,9 +491,9 @@ verdict or use this change to waive a finding.
    The maintainer checks that record and retains Ready, Done and merge.
 4. For other Medium work require independent review. Stop on missing evidence,
    stale inputs, mixed authorship or uncertain eligibility. Resolve authorship
-   under §6.1 and #2858 before independent review. No contributor can review
+   under §6.1 before independent review. No contributor can review
    their own work independently. Escalate ambiguity and disputes to the
-   maintainer. Only the maintainer can lower risk or grant an exception.
+   maintainer. Only the maintainer can lower risk or grant an exception within policy. Required independence cannot be waived.
 5. If scope or risk grows, pause implementation or merge, escalate and
    obtain any missing independent issue review before proceeding to PR review.
    Changed intent returns through §5.4 for a new contract and maintainer Ready.
@@ -528,21 +561,21 @@ A draft PR is implementation in progress. It does not count toward In Review. Th
 <a id="84-pull-request-template--decided"></a>
 ### 8.4 Pull request template
 
-Use one PR template with these sections: Summary; linked issue and slice; plan/acceptance trace; the impact-and-evidence matrix using exact §12.10 categories; Risk, rollback and reviewer notes; and a release-note entry or reasoned none with the breaking/action-required marker from §12.10. In Risk, rollback and reviewer notes, say where review should start and what was not verified; `Not verified: nothing` is valid when all relevant behavior was checked. Every PR body also carries one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). Category 6 carries validation commands/results and test exclusions, so it does not create a second validation section. Decision records, demos/examples, docs and the current .ai-context transition are handled in the common matrix. Do not ask authors to copy Project fields from the linked issue.
+Use one PR template with these sections: Summary; linked issue and slice; plan/acceptance trace; the impact-and-evidence matrix using exact §12.10 categories; Risk, rollback and reviewer notes; and a release-note entry or reasoned none with the breaking/action-required marker from §12.10. In Risk, rollback and reviewer notes, say where review should start and what was not verified; `Not verified: nothing` is valid when all relevant behavior was checked. Include the §13.3 Authorship block in the PR body. Every PR body also carries one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). Category 6 carries validation commands/results and test exclusions, so it does not create a second validation section. Decision records, demos/examples, docs and the current .ai-context transition are handled in the common matrix. Do not ask authors to copy Project fields from the linked issue.
 
 The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. For Base, routine issues and PRs need no separate AI-context impact assessment, checkbox or no-impact explanation. The `base_manifest.yaml` path rule supplies `AI Context Impact` for direct `.ai-context/**` changes; keep normal documentation/governance impact evidence. The retained files follow §12.9 until separately reviewed retirement/cleanup. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
 
 <a id="85-review-comments-responses-and-approval-freshness--decided"></a>
 ### 8.5 Review comments, responses and approval freshness
 
-The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale. Once the reviewer verifies a fix, the reviewer replies exactly: Fixed at <full-head-SHA>. Only after that confirmation may the author agent resolve the thread; the author agent then resolves it. The author must not resolve an unconfirmed finding. If the reviewer withdraws a finding, the reviewer replies: Withdrawn at <full-head-SHA>: <reason>. The author may resolve it after that explicit withdrawal. The maintainer resolves directly only when overriding a finding and records the rationale. Resolution is not a substitute for evidence. Unresolved disputes go to the maintainer, as do findings still unresolved at the final round limit. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
+Apply §6.1 to the PR independently of issue authorship. Reviewers comment only and never push fixes or edit the body. The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale. Once the reviewer verifies a fix, the reviewer replies exactly: Fixed at <full-head-SHA>. Only after that confirmation may the author agent resolve the thread; the author agent then resolves it. The author must not resolve an unconfirmed finding. If the reviewer withdraws a finding, the reviewer replies: Withdrawn at <full-head-SHA>: <reason>. The author may resolve it after that explicit withdrawal. The maintainer resolves directly only when overriding a finding and records the rationale. Resolution is not a substitute for evidence. Unresolved disputes go to the maintainer, as do findings still unresolved at the final round limit. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
 
 When author and maintainer share an account, the maintainer audits resolution
 evidence; account identity cannot distinguish an author action from an override.
 The configured reviewer identity changes only after verified configuration and
 operation readback (§13.1; actual Base bindings are in the profile).
 
-The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` plus author/reviewer tool, model and session. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) the patch emitted by `git show --format= --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
+The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` and §13.3 provenance. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) the patch emitted by `git show --format= --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
 
 **Review validity (D5).** Unrelated target-branch changes alone do not invalidate
 independent review of unchanged approved PR content. Verify the actual current
@@ -587,7 +620,7 @@ Assigning each finding an identifier and severity remains part of #2680's
 <a id="92-pr-reviewer--proposed"></a>
 ### 9.2 PR reviewer
 
-The PR reviewer checks the issue and slice, changed code and tests, documentation and decision fold-back, release-note line, security, and validation evidence. Changed paths may trigger specialist passes, but they produce one consolidated review and share one round count. There is no separate AI-context reviewer pass (Appendix F B11). The verdict must include the reviewed head SHA and provenance. A fresh-session reviewer is mandatory; `different-tool` applies when configured.
+The PR reviewer checks the issue and slice, changed code and tests, documentation and decision fold-back, release-note line, security, and validation evidence. Changed paths may trigger specialist passes, but they produce one consolidated review and share one round count. There is no separate AI-context reviewer pass (Appendix F B11). The verdict must include the reviewed head SHA and provenance. Apply §6.1 to every reviewer. AI reviewers need a fresh session and `different-tool` where configured.
 
 These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
 implementation remains **PROPOSED** under #2680; this text activates no hosted
@@ -1045,6 +1078,12 @@ Git author/committer identity follows repository contribution rules. GitHub comm
 <a id="133-verdict-provenance--decided"></a>
 ### 13.3 Verdict provenance
 
+In each issue and PR body, group a single `Author:` line and the contribution
+credits under **Authorship**. Name the accountable human or AI tool and
+model on the Author line. Preserve earlier credits on transfer. A credit
+alone establishes neither ownership nor reviewer eligibility. Use §6.1
+and the recorded history.
+
 Every issue and PR body carries one `Assisted-by: AGENT_NAME:MODEL_VERSION` line per AI assistant, or `Assisted-by: none` for human-only work.
 
 | Element | Rule | Example |
@@ -1056,9 +1095,9 @@ Every issue and PR body carries one `Assisted-by: AGENT_NAME:MODEL_VERSION` line
 | Human-only work | Use `none` | `Assisted-by: none` |
 | Location | Issue body and PR body | — |
 
-Session IDs remain in the verdict, not the body line. Commit trailers remain as each tool adds them. The reviewer checks the verdict's author tool and model against the line. The line and verdict are declared evidence, not cryptographic proof.
+Session IDs belong in verdicts and handoffs, outside the body line. Commit trailers remain as each tool adds them. The reviewer checks the verdict's author tool and model against the line. The line and verdict are declared evidence, not cryptographic proof.
 
-Every verdict record includes author tool/model/session, reviewer tool/model/session, date, reviewed contract fingerprint or full PR head SHA, result and findings. The reviewer session is new and has no author transcript or persistent authoring memory; configured different-tool policy adds a distinct-tool requirement. Verdicts are declared evidence, not cryptographic attestation. Before verified reviewer-identity configuration/readback, the maintainer audits shared-account provenance and the thread-resolution sequence. After the switch, the reviewer identity separates that role, while a shared author/maintainer account still cannot distinguish those two roles. Actual account bindings are in the profile.
+Every verdict record includes author and reviewer identities (tool/model/session for AI, attributable identity for humans), date, reviewed contract fingerprint or full PR head SHA, result and findings. An AI reviewer starts a new session without author transcript or persistent authoring memory. Configured different-tool policy adds a distinct-tool requirement. Verdicts are declared evidence, not cryptographic attestation. Before verified reviewer-identity configuration/readback, the maintainer audits shared-account provenance and the thread-resolution sequence. After the switch, the reviewer identity separates that role, while a shared author/maintainer account still cannot distinguish those two roles. Actual account bindings are in the profile.
 
 ## 14. Enforcement
 
@@ -1420,6 +1459,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.19, 27 December 2026 | [Reviewer independence](https://github.com/basefoundry/base/issues/2858#issuecomment-8118437905) follows each artifact’s authorship history. |
 | 1.18, 26 December 2026 | #2932 defines the limited Base documentation route under §14.5. Required context names and review authority stay unchanged. |
 | 1.17, 26 December 2026 | #2928 records the prospective Base exception in §6.5 under #2924. Independent review continues pending activation. |
 | 1.16, 23 December 2026 | #2671 S2 records the [accepted O10 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [maintainer acceptance/direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448): Community Support and Contributions, one Base lifecycle, retained paths/anchors and unchanged fork gates. Bounded resolution only; slice/package completion remains maintainer-owned. |

@@ -29,6 +29,28 @@ two-vendor ceiling. The ecosystem independence default is `different-tool`;
 Required unavailable tools mean wait or maintainer escalation, never same-tool
 fallback when different-tool is required.
 
+Check [the full artifact history](DESIGN.md#61-roles-and-reviewer-independence)
+before assigning Claude Code. If no eligible reviewer remains, record why
+each candidate is excluded. Ramesh may select a qualified third tool or
+independent human, or defer. Ramesh can review only when personally eligible.
+Keep the required human decisions and account controls in force.
+
+Example after an authorized transfer (replace bracketed identifiers):
+
+```text
+**Authorship**
+Author: Codex:[model]
+Assisted-by: Claude-Code:[original model]
+Assisted-by: Codex:[model]
+```
+
+Handoff comment: “On [date] Ramesh authorized [link] the transfer from
+Claude Code [model/session] to Codex [model/session] for [reason]. Both
+authored requirements on [issue, Type, fingerprint]. Both tools are
+excluded. Findings [links] stay open. Awaiting an independent reviewer.”
+Use the PR identity in §6.1 for a PR transfer. An implementer change alone
+does not transfer the issue.
+
 Base applies [DESIGN §6.5](DESIGN.md#65-base-review-routing) only after
 [recorded activation](IMPLEMENTATION-PLAN.md#activation-and-rollback).
 Until then Codex requests the existing independent Claude Code loops.
