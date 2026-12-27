@@ -158,12 +158,20 @@ BASE_PROJECT_SCHEMA = ProjectSchema(
         SelectFieldSpec(
             "Status",
             (
-                SelectOption("Triage", "GRAY", "Needs clarification or initial classification."),
-                SelectOption("Backlog", "BLUE", "Accepted but not yet scheduled."),
-                SelectOption("Ready", "GREEN", "Scoped enough to pick up."),
-                SelectOption("In Progress", "YELLOW", "Actively being worked on."),
-                SelectOption("In Review", "ORANGE", "Pull request open, waiting on checks or review."),
-                SelectOption("Done", "PURPLE", "Completed or no further work remains."),
+                SelectOption("Backlog", "BLUE", "Queued work."),
+                SelectOption("Triage", "GRAY", "Internal analysis and readiness work."),
+                SelectOption("Ready", "GREEN", "Current issue contract approved by the maintainer."),
+                SelectOption(
+                    "In Progress", "YELLOW", "Authorized implementation is underway for at least one planned slice."
+                ),
+                SelectOption(
+                    "In Review",
+                    "ORANGE",
+                    "Every planned slice has a non-draft pull request or other reviewable evidence."
+                ),
+                SelectOption(
+                    "Done", "PURPLE", "Every slice is merged or has a maintainer-approved terminal disposition."
+                ),
             ),
         ),
         SelectFieldSpec(

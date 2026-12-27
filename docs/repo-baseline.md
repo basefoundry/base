@@ -637,7 +637,7 @@ warning, and skips the unavailable Base-managed rulesets.
 The unset-source Project schema creates or updates these single-select fields
 on the repo Project:
 
-- `Status`: `Triage`, `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`
+- `Status`: `Backlog`, `Triage`, `Ready`, `In Progress`, `In Review`, `Done`
 - `Priority`: `P0`, `P1`, `P2`, `P3`
 - `Area`: `Workspace`, `Project Contract`, `Provisioning`, `Execution Runtime`, `CLI Experience`, `Diagnostics & Observability`, `Onboarding & Handoff`, `Repository Management`, `Development Governance`, `Security & Trust`, `Release & Distribution`, `Quality Engineering`, `Documentation`, `Product`
 - `Size`: `T`, `S`, `M`, `L`
@@ -645,6 +645,20 @@ on the repo Project:
   `Workspace Handling`, `pyproject/uv`, `v1.0 Readiness`, `Adoption Polish`,
   `Contract Hardening`, `Agentic Coding Platform`, plus values passed with
   `--initiative-option`
+
+<a id="status-options"></a>
+**Status options.** A new Status field uses the shared order and
+[internal lifecycle](github-workflow.md#issue-project-metadata) descriptions.
+For an existing field, including one inherited from a template, doctor
+checks for missing choices by name. Configure appends missing choices and
+preserves existing IDs, order, descriptions and custom options. A clean
+dry run can therefore leave older descriptions in place.
+
+[Base’s Status rollout](https://github.com/basefoundry/base/issues/2672)
+updates existing descriptions separately. Verify assignment preservation
+in a populated rehearsal, check the shared template first, then compare
+every Base item before and after the update. Keep the original option IDs.
+Stop on drift or missing evidence.
 
 For legacy Project fields, `T` means a tiny, obvious issue with no design
 decision or cross-module behavior, and `S` remains the fallback when a new issue
