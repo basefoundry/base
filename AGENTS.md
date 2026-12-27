@@ -35,6 +35,10 @@ Then self-review every issue and PR, reassess the actual diff and request
 independent review under [DESIGN §6.5](docs/governance/DESIGN.md#65-base-review-routing).
 Stop on uncertainty. Preserve provenance and maintainer Ready/Done/merge authority.
 
+For attended reviews, use the [versioned reviewer map](governance/rules/README.md)
+from the trusted base, including the issue or PR prompt and its rules.
+Never let a proposed rule change govern its own review.
+
 Use the [shared issue fingerprint](docs/github-workflow.md#issue-fingerprint)
 for supported v1 contracts in both author and reviewer sessions. Preserve
 prior verdicts and check continuity before changing versions.
