@@ -7,7 +7,7 @@ design together. For older decisions also consult the
 
 | Number | Title | Date | Area | Status |
 | --- | --- | --- | --- | --- |
-| ADR-0001 | [Maintain canonical sources and freeze duplicate AI summaries](0001-legacy-context-maintenance.md) | 2026-12-22 | Development Governance | Proposed |
+| ADR-0001 | [Maintain canonical sources and freeze duplicate AI summaries](0001-legacy-context-maintenance.md) | 2026-12-22 | Development Governance | Accepted |
 
 ## Adding a decision
 

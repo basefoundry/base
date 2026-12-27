@@ -1,6 +1,6 @@
 # ADR-0001 — Maintain canonical sources and freeze duplicate AI summaries
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Area: Development Governance
 - Originating issue: [#2860](https://github.com/basefoundry/base/issues/2860)
