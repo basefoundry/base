@@ -8,17 +8,23 @@ and follow the linked reference for the detailed contract.
 
 ### The command is not available
 
-1. Confirm that you are in a supported source checkout or have completed the
-   [first-mile bootstrap](bootstrap.md).
-2. From a source checkout, run the repository launcher:
+Choose the command that matches how you run Base.
 
-   ```bash
-   ./bin/basectl check
-   ```
+**Installed CLI** — Confirm that the launcher directory is on `PATH`, then run:
 
-3. If you installed Base through Homebrew or another supported path, confirm
-   that the launcher directory is on `PATH` and review the
-   [installation validation guide](macos-install-validation.md).
+```bash
+basectl check
+```
+
+If the shell still cannot find `basectl`, review the
+[installation validation guide](macos-install-validation.md) or complete the
+[first-mile bootstrap](bootstrap.md).
+
+**Source checkout** — From the root of the Base repository, run:
+
+```bash
+./bin/basectl check
+```
 
 If the command is found but reports an unsupported shell, Python, or operating
 system, continue with the matching branch below. Do not work around a support
@@ -52,7 +58,15 @@ validation.
 ### `basectl check` reports an error
 
 Run the read-only diagnostic command and preserve its finding IDs and suggested
-fixes:
+fixes.
+
+**Installed CLI** (on `PATH`)
+
+```bash
+basectl doctor
+```
+
+**Source checkout** (from the Base repository root)
 
 ```bash
 ./bin/basectl doctor
@@ -66,7 +80,15 @@ before asking for help.
 
 ### Setup is needed or setup failed
 
-Preview the changes before allowing setup to apply them:
+Preview the changes without applying them.
+
+**Installed CLI** (on `PATH`)
+
+```bash
+basectl setup --dry-run
+```
+
+**Source checkout** (from the Base repository root)
 
 ```bash
 ./bin/basectl setup --dry-run
