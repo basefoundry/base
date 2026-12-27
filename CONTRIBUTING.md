@@ -42,6 +42,15 @@ after every internal merge, including individual slices. Use PR-scoped
 `basectl` previews and check authority before applying. External contributors
 retain control of their own forks and local checkouts.
 
+For a bug, feature, task or documentation correction, choose **Planned work**
+in the [issue chooser](https://github.com/basefoundry/base/issues/new/choose).
+Describe the problem under a plain title. Include reproduction details for a bug,
+or who needs the feature and why. Leave labels to the maintainer. A planner
+completes the [manual Ready checklist](docs/github-workflow.md#manual-ready-checklist)
+even for a blank, CLI, API or connector submission. Use
+[Discussions](https://github.com/orgs/basefoundry/discussions) for help and
+[private reporting](SECURITY.md) for vulnerabilities.
+
 New contributors should start with the [First External
 Change](docs/contributor-first-change.md) guide. It uses ordinary fork, clone,
 branch, focused-test, and pull-request commands; the internal `basectl` and
