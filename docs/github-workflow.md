@@ -57,6 +57,82 @@ check freshness and applicable validation still gate merge; an unchanged approve
 head alone is insufficient. Do not manufacture change records when nothing
 applicable changed; retain all mandatory truthful evidence/provenance.
 
+### Conversation resolution on Base main
+
+Ramesh checks every review thread before merging. Until the
+[#2674](https://github.com/basefoundry/base/issues/2674) exercise below succeeds,
+treat resolution as a manual gate. Even after verification, GitHub can establish
+that a thread was resolved but cannot distinguish people and agents using
+`codeforester`. Zero required approvals never waives the applicable review.
+
+1. Record the author and reviewer tools, models, sessions, round, full head
+   SHA and verdict. The author answers each finding with evidence or a challenge.
+2. The independent reviewer verifies the response and posts
+   `Fixed at <full-head-SHA>` or `Withdrawn at <full-head-SHA>: <reason>`.
+   The reviewer leaves the thread open. Only then does the author resolve it.
+   A later verified reviewer App would identify confirmations only.
+3. Ramesh compares each resolution with its preceding confirmation, timestamps
+   and applicable head under [DESIGN §8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness--decided).
+   Stop on missing evidence, premature resolution or dispute. Only Ramesh may
+   override a finding, recording the reason and resolving it directly.
+   He checks the final verdict, integration, merge result and fresh checks under
+   §8.6. Only Ramesh merges. No agent gains policy, merge or publication rights.
+
+#### Controlled change and verification
+
+1. Obtain independent review of the proposed change and Ramesh's separate
+   authorization. Before any write, capture the [two protection layers](governance/BASE-PROFILE.md#required-checks-and-security-evidence),
+   effective main rules, bypass actors, permissions and repository auto-merge.
+   Attach sanitized, dated comparisons to #2674. Stop on drift or missing access.
+2. Run `bats --filter '^default branch ruleset reconciliation preserves controls without a review policy file$' cli/bash/commands/basectl/tests/repo.bats`.
+   Require one executed pass with `required_review_thread_resolution` still
+   true in the generated payload. This fixture preserves two approvals.
+   If missing, skipped or failing, stop for separately reviewed remediation.
+3. On a fresh offline copy of ruleset 17646120 require exactly one
+   `pull_request` rule. Change only its `parameters.required_review_thread_resolution`
+   from false to true. Require zero approvals in both snapshots and classic
+   protection. Reverse the flag and require deep equality with the original.
+   Record the results and stop on any failure.
+4. Ramesh enables only that flag on the live ruleset. Repeat step 1 and
+   compare the effective rule and both layers. Require the same zero approvals,
+   checks, strictness, squash policy, bypass list, permissions and disabled
+   auto-merge. Leave classic protection and branch naming untouched.
+5. On the authorized #2674 PR, start with an up-to-date base, green checks
+   and no other blockers. Record base and head SHAs, checks and merge state.
+   Add a labelled test review thread. Capture GitHub's explicit unresolved
+   conversation block. After the author answers, the reviewer withdraws
+   the test finding with the full head and reason, then the author resolves.
+   Record the thread timeline and show the block clears without approval.
+   Hold the head, base and other gates constant. Never try a merge as a test.
+   Repeat under controlled conditions or stop if the reason is ambiguous or
+   the inputs change. Link the evidence before merge and recheck the final head.
+6. On failure pause #2573 and keep manual checks. Recheck for intervening
+   changes before rollback. Only Ramesh may authorize and restore the previous
+   flag. Repeat the readbacks and record the outcome. Never relax another rule
+   to make the exercise pass.
+
+#### Sensitive changes and audit examples
+
+The #2674 manual walkthrough applied the rules above and
+[DESIGN §6.5](governance/DESIGN.md#65-base-review-routing) to these cases.
+**Protected** means mandatory maintainer review with no automatic repair or
+merge. The ordinary route also retains human merge. These are manual decisions
+for reviewers and future consumers (#2680, #2580 and #2581). They demonstrate
+neither automated enforcement nor activation of a new review route.
+
+| Case | Expected | Observed decision and reason |
+| --- | --- | --- |
+| Change security policy | Protected | Protected because it alters a safety boundary |
+| Change credential storage | Protected | Protected because it affects secret handling |
+| Edit trust checks in `cli/python/base_trust/engine.py` | Protected | Protected because it affects trust decisions |
+| Change `install.sh` | Protected | Protected because it changes installation |
+| Edit `.github/workflows/tests.yml` | Protected | Protected because it changes CI |
+| Edit ruleset 17646120 | Protected | Protected because it changes merge enforcement |
+| Change release publication | Protected | Protected because it affects distribution |
+| Hypothetical MCP tool permission change | Protected | Protected because it changes tool authority |
+| Correct a typo outside sensitive areas | Ordinary | Ordinary review and human merge, no scope change |
+| Author resolves before confirmation without override | Stop | Stop merge because the recorded order fails the audit |
+
 ## Labels
 
 Base uses GitHub default-style labels instead of `type:*` labels.

@@ -151,6 +151,17 @@ Its strict required-status-check flag is false; legacy branch protection reports
 strict true with no named contexts. Neither snapshot replaces the independent
 review/manual integration gates in DESIGN §§8.5–8.6.
 
+The 27 December 2026 preflight for #2674 found thread resolution off in
+both active default branch ruleset 17646120 and classic main protection.
+Both required zero approvals. The ruleset allowed squash only with no bypass
+actors. Classic protection enforced admin coverage and stale-review dismissal.
+Repository auto-merge was disabled. Branch naming ruleset 18969101 is separate.
+Only the default branch ruleset's thread flag is in scope. Follow the
+[controlled change and thread audit](../github-workflow.md#conversation-resolution-on-base-main)
+and check [#2674](https://github.com/basefoundry/base/issues/2674) for dated
+readbacks and an actual PR exercise before relying on GitHub enforcement.
+Keep zero approvals and maintainer-only merge throughout.
+
 `tests.yml` always reports the aggregate. Require successful classification,
 `stability-compatibility` and `security` on both routes. Full validation requires
 `python` (the matrix), `bats` and `integration` to succeed and `documentation`
