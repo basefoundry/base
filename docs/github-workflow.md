@@ -24,6 +24,116 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
+### Base issue preflight
+
+From the trusted Base installation, check the linked Project #10 before
+requesting review and again before starting. Both commands are read-only.
+
+```bash
+basectl gh issue readiness 2896 --repo basefoundry/base
+basectl gh issue readiness 2896 --repo basefoundry/base --mode before-start --format json
+```
+
+The default `before-review` mode accepts an open Triage contract without
+a verdict. Follow [DESIGN §4](governance/DESIGN.md) in order. Include
+numbered outcomes, scope, affected areas, ten impact dispositions, explicit
+AC references in validation, resolved questions, the ordered plan with
+`#### Delivery slices` and `S1 — outcome`, and Authorship credits. Include
+reproduction and regression evidence for a Bug and a rejected alternative
+for a Feature. Reviewers judge adequacy. Set native Type and assignee, Project
+Status and Area, Priority and Effort at their configured sources, and a
+current Risk assessment when the field source is configured. Initiative
+and dates are optional. A record-only Risk value cannot establish readiness.
+
+Use native blocked-by relationships. For each open prerequisite, document
+its effect on a separate line in the issue body, for example
+`Blocked by #123 (implementation): consumes the merged API.` or
+`Blocked by #123 (review): acceptance criteria depend on that decision.`
+Use `owner/repo#123` across repositories. Missing or ambiguous scope stops
+both modes. Only an implementation prerequisite may remain open for review.
+A reference alone does not add a dependency.
+
+`before-start` also requires an open Ready issue, satisfied dependencies,
+attributable maintainer approval and current independent review. The existing
+[9 December transition](governance/DESIGN.md#6-issue-review-loop) preserves
+verified original contracts without retroactive conversion, an invented
+verdict or renewed expiry. A material change or maintainer Triage return
+requires fresh review. Verify each lightweight edit against its prior and
+resulting revision. Never renew the original review date through edits.
+Urgency and a Low risk tier do not waive independent review.
+
+A successful check grants no implementation authority. After explicit
+direction, `basectl gh issue start` repeats the checks before writing. It
+rejects Project bypasses, verifies In Progress and preserves an existing
+Start date. If write or readback fails, inspect Project #10 and the native
+Start date, reconcile any partial change with the maintainer and confirm
+the live contract before proceeding. Never infer permission to rerun a
+partially completed start. No branch instructions are emitted on failure.
+Future intake automation can call the read-only `issue_readiness.evaluate`
+with a fresh evidence snapshot. It must keep human decisions separate.
+
+#### Confirming the evidence
+
+Use GitHub history and the current Base profile. Ramesh must personally
+confirm the displayed facts when shared account attribution or human
+judgment is required. Agents must stop and hand the terminal to the
+maintainer. Only type the displayed issue number and revision challenge
+after comparing the full body digest, Type, Ready event, risk, verdict,
+subsequent comments and edit records with GitHub. Review the full issue
+discussion even when no edit is listed. A terminal does not prove identity.
+Decline if anything conflicts or cannot be verified. See the
+[attended confirmation policy](governance/BASE-PROFILE.md#attended-confirmation-for-issue-start).
+
+Use the following lines in the independent review comment, replacing
+placeholders with the actual issue, model IDs, session UUIDs and versioned
+digest. The human-readable review and the §6.1 eligibility record still
+belong in the comment. End with the verdict. Use `All findings resolved.`
+instead of `No findings.` only after actual verification.
+
+```text
+Feature #123 · High risk
+Author Codex:<model> · <author-session>
+Reviewer Claude-Code:<model> · <reviewer-session>
+No findings.
+Verdict: Ready at v1:sha256:<digest>
+```
+
+This reader recognizes the active shared-account relay format, including
+the GitHub creation date. It uses the 30-day period until configured
+overrides ship under #2668. An unsupported record requires reconciliation.
+Preserve previous verdicts and obtain a supported review when necessary.
+For an issue in the Risk cutover population document a genuine assessment
+on a separate line, e.g. `Risk assessment: Medium`, matching the current
+native field. Never treat a historical record-only value as an assessment.
+
+For each lightweight edit retain the exact §5.4 diff and decision. Include
+these lines in one unedited issue comment, binding the GitHub edit ID and
+both complete body digests. Existing-set decisions omit Old and New.
+
+```text
+Lightweight edit <GitHub UserContentEdit ID>
+Reason: <why the change preserves meaning>
+Authorization: <public-safe reference to the maintainer decision>
+Before: <original body SHA-256>
+After: <resulting body SHA-256>
+Old: <original versioned fingerprint>
+New: <resulting versioned fingerprint>
+```
+
+Record a dispute with `Challenge: <requirement>`. Restoring continuity
+requires a later `Continuity restored: <challenge comment URL>` with a
+`Rationale: <reason>` line, followed by the reviewer's separate
+`Reviewer acknowledgment: <resolution comment URL>`. Material changes
+and unresolved findings require fresh review. Confirmation cannot waive
+these steps. The CLI checks recorded facts mechanically and leaves the
+meaning of free text and attribution to the maintainer.
+
+The read-only command writes nothing. The authorized start command
+rechecks the snapshot after confirmation. After successful readback it
+prints a public-safe record on stderr for posting on the issue. Never
+reuse a past response for a different invocation. There is no unattended
+confirmation option.
+
 ## Recording durable decisions
 
 Before changing an area, read its design, the [decision index](decisions/README.md)
@@ -475,12 +585,13 @@ basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> 
 basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> --project-number <number> --format json
 ```
 
-The shipped checker expects legacy headings. A valid planned-work issue
-can produce a false negative. Use the [manual Ready checklist](#manual-ready-checklist)
-and verify all metadata. Keep the common body intact. [#2571](https://github.com/basefoundry/base/issues/2571)
-owns replacement and legacy compatibility.
+For basefoundry/base use the [Base issue preflight](#base-issue-preflight).
+Use the [manual Ready checklist](#manual-ready-checklist) on every intake
+path. An older CLI that expects legacy headings can report a false negative
+on planned work. Keep the common form intact and use a current trusted CLI.
+[#2571](https://github.com/basefoundry/base/issues/2571) owns intake automation.
 
-The readiness check is read-only. It verifies that the issue body has non-empty
+For other repositories the readiness check is read-only. It verifies that the issue body has non-empty
 `Goal`, `Background`, `Scope`, `Acceptance Criteria`, `Validation`,
 `Non-Goals`, `Project Fields`, and `Agent Assignment` sections, reports label
 and assignee state, and checks the repository's configured metadata source when
