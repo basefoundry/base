@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.15 · 26 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.16 · 27 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -207,7 +207,7 @@ The accepted design governs human-reviewed issue/PR loops and a read-only review
 | #2576 state machine, event schema, autonomy levels, stop conditions | Manual issue-loop pilot and lifecycle rules cover only the human lifecycle and parts of the state transitions. | The accepted design does not adopt this scope; any adoption needs its own design issue and PR (DESIGN §20). |
 | #2573 structured Agent Assignment proposal | The accepted design rejects an Agent Assignment field in the issue contract; the current #2573 scope is the manual PR review loop. | Keep the current PR-loop scope in package 6. Record the original assignment proposal as rejected by the accepted design, and preserve any distinct authority requirement only through an explicit #2555/design decision. |
 | #2577 durable event ledger | Package 7's issue/PR review-round ledger records governance review rounds; it is not #2577's durable agent-event ledger. | Keep #2577 separate from package 7. Assign it only after the design names its owner, event contract, storage/recovery model and stage gate; combine only if a later reviewed design proves the contracts equivalent. |
-| #2578 controller L1; #2579 claim/lease; #2582 replay fixtures/evals; #2602 crash-safe ledger; #2575 worktree hygiene | Not delivered by a manual pilot, status reconciler, or pre-pilot baseline. | Keep original scope and dependencies; propose separate issues/packages only after the design states who owns Status, the ledger, controller authority, and stage gates. |
+| #2578 controller L1; #2579 claim/lease; #2582 replay fixtures/evals; #2602 crash-safe ledger; #2575 worktree hygiene | Not delivered by a manual pilot, status reconciler, or pre-pilot baseline. The [attended procedure](../github-workflow.md#cleaning-up-one-pr) covers merged PRs only. #2575 retains visibility and loop integration for interrupted or abandoned work. Controller and scheduling authority remain separate. | Keep original scope and dependencies; propose separate issues/packages only after the design states who owns Status, the ledger, controller authority, and stage gates. |
 | #2580 controller L2 that verifies and proposes a draft PR | Package 21 is a read-only reviewer and does not author PRs. | Keep the authoring controller separate; require an amendment and its own issue/PR before implementation. |
 | #2581 bounded repair | The accepted design defers automated fixes pending authorization, threat review and permission tests. | Keep as deferred security work; do not treat the deferred design gate as implementation completion. |
 | #2574 PR classes that may merge without human review | Closed as superseded by the accepted design in #2664, which requires a human maintainer to merge every PR. | Do not implement an allow-list for merging without human review. Apply the sensitive-path review boundaries in #2680, #2580 and the deferred repair gate #2581. |
@@ -677,6 +677,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.16, 27 December 2026 | #2935 links attended post-merge cleanup in the #2555 crosswalk and preserves #2575 scope. |
 | 4.15, 26 December 2026 | #2928 aligns the #2924 ledger, attended pilots and prospective activation. Package 26 moves to Stage 3. |
 | 4.14, 23 December 2026 | #2671 S2 records the [accepted O10 term/handoff evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [S1 acceptance/S2 direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448), preserves the v1.11/before-Step-10 boundary and separates the accepted #2672 dependency artifact from package completion. |
 | 4.13, 22 December 2026 | [#2860 S1](https://github.com/basefoundry/base/pull/2879): freeze duplicate Base AI-context summaries, retain live assets/exports, remove routine maintenance and version-sync duties, preserve direct-change and later retirement/cleanup gates. |
