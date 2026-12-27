@@ -46,7 +46,9 @@ contracts, urgent fixes, material amendments and external contributions.
 Preserve mandatory human checks, including release and MCP paths. If the
 diff increases scope or risk, pause, escalate, obtain any missing independent
 issue review and recheck the PR. Only the maintainer can lower risk.
-On drift or uncertainty stop and restore attended independent review.
+Urgent patches still need the failing test first, both independent
+loops and a separate stabilization decision. On drift or uncertainty
+stop and restore attended independent review.
 
 ## R2 · Verify independence
 
@@ -57,7 +59,10 @@ exclude every material contributor and their AI tool from independent
 review of that artifact. Rewriting, changing models or opening a new
 session never restores eligibility. Comments with suggestions are allowed.
 A reviewer who edits directly, even a typo, must hand off the review
-and all findings. Recheck exclusions after any contribution.
+and all findings. Recheck exclusions after any contribution. Giving
+direction or selecting an option differs from writing requirements.
+Inspect the actual edit. Whoever writes substantive acceptance criteria
+is an author. If the contribution is unclear, stop.
 
 A controller-driven author follows the same rules. Base requires a fresh
 session of a different tool (normally Codex author, Claude Code reviewer).
@@ -123,9 +128,11 @@ The author answers each finding. The reviewer checks each answer.
 Carry open findings across handoffs. Escalate disputes. Keep separate
 issue and PR counts starting at one. At the default three-round limit,
 stop under [§6.2 step 6](../../docs/governance/DESIGN.md#62-issue-loop).
-Only the maintainer can record bounded extensions before review, up to
-two extra rounds total, covering only eligible recorded findings and
-their fixes. No automatic restart, extension or approval.
+Only the maintainer may extend by one or two rounds, up to two
+extra rounds total. Before the next round the record must give the
+grant, new limit and reason each open finding is bounded. Recheck only
+those findings and their fixes. Any scope or contract change disqualifies
+the extension. No automatic restart, extension or approval.
 
 For historical context, [D5 and the P1 planning budget](https://github.com/basefoundry/base/issues/2803#issuecomment-7775100985)
 preserved review validity separately from merge readiness. The S1 report
@@ -146,16 +153,23 @@ For a consequential change, look for the author's evidence of a simpler
 or reusable alternative, a plausible failure beyond the immediate task
 and what would change the conclusion. Test the assumptions against
 affected consumers. Cite specific duplication, competing abstractions
-or coupling and explain what would diverge over time. Check documented
-reasons for intentional change. A typo needs no invented alternative.
+or coupling and explain what would diverge over time. Verify the
+rationale and consumers of intentional changes. For example,
+[ADR-0001](../../docs/decisions/0001-legacy-context-maintenance.md)
+requires duplicate summaries to stay frozen. Their age alone is no
+defect. A typo needs no invented alternative.
 
 For a proposed or expanded control, name the failure and ask whether
 existing checks can be simplified or combined. Use available pilot
 evidence to weigh maintainer attention, elapsed time and compute.
-Label unknown costs. Before expanding a procedural prompt, look for
+Label unknown costs. A proposal for another approval step grants no
+authority to require it. Strengthen existing checks first.
+
+Before expanding a procedural prompt, look for
 an existing command to reuse or extend. Consider frequency, failure
 consequences and maintenance. For predictable, testable work that
 justifies it, prefer one tested operation enforcing scope, ordering,
 safeguards and compact reporting with details on demand. Keep human
-authorization and judgment. Escalate ambiguity. One-off work needs
-no new tool.
+authorization and judgment. Check concrete safeguards, such as retaining
+a dirty checkout even when cleanup is authorized. Escalate ambiguity.
+One-off work needs no new tool.

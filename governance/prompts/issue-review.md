@@ -2,6 +2,7 @@
 
 Use with the [trusted map](../rules/README.md) and
 [issue rules](../rules/issue.md) from the same approved revision.
+Include [PR rules](../rules/pr.md) for any related PR evidence.
 The operator supplies the date, route and round, rule pin, live issue
 and relevant history, Type, fingerprint verification, eligibility record,
 metadata, governing decisions and applicable contracts as separate inputs.
@@ -21,6 +22,10 @@ metadata, governing decisions and applicable contracts as separate inputs.
 > proposed risk, all documentation categories, security and test coverage.
 > Verify each author response against the revised contract. Preserve open
 > findings and escalate disagreements.
+>
+> Distinguish target-only movement from a changed head. Use the
+> [resumption cases](../../docs/governance/IMPLEMENTATION-PLAN.md#issue-edit-and-resumption-cases)
+> to check continuity, every affected slice and the next round.
 >
 > Return R4 evidence with the issue Type and fingerprint, finding IDs and
 > rule citations, specific evidence, consequences and requested outcomes.

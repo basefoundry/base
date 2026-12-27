@@ -15,10 +15,11 @@ Record every applicable amendment decision, both revisions, path,
 slice, head and follow-up on the affected PR. A verified lightweight
 chain retains coverage at the original fingerprint. A material amendment
 requires independent issue reapproval, renewed Ready, direction and
-fresh independent PR review even at an unchanged head. Acknowledge
-the revision. Continue the same slice at the next round unless a
-materially different outcome or substantial rewrite and explicit
-maintainer restart authorization permit a new round one.
+fresh independent PR review of all open slices, even at unchanged
+heads. Preserve merged slices. Acknowledge the revision. Review the
+issue first if both revisions changed. Continue the same slice at the
+**next** PR round. Restart at one only with both a materially different
+outcome or substantial rewrite and explicit maintainer authorization.
 
 ## P2 · Check what changed
 
@@ -37,10 +38,13 @@ Consolidate specialist findings in one review and one round.
 ## P3 · Verify revisions and integration separately
 
 Under [§8.5](../../docs/governance/DESIGN.md#85-review-comments-responses-and-approval-freshness),
-unrelated target movement alone preserves review of unchanged approved
-content. Check actual head and content. A changed implementation needs
-fresh review. Re-verify a base-only update at the new full head without
-a round only if all three tests pass:
+check the actual head and content. Distinguish three cases.
+
+- Only the target moved. Preserve valid approval at the unchanged head.
+  No base-update proof is needed. Refresh integration and checks.
+- The implementation changed. Review the new head in the next round.
+- The PR head changed only to integrate a new base. Re-verify at the
+  new full head without a round only if all three tests pass.
 
 1. Recorded old and new bases and heads show unchanged non-merge commits
    in `git range-diff`.
@@ -53,7 +57,8 @@ merge or uncertainty requires full review. No invented change records.
 Keep required evidence even without a change. Check current integration,
 actual merge result, required validation, check freshness, escalation
 and human decisions independently under §8.6. An approved SHA alone
-never proves readiness to merge.
+never proves readiness to merge. Stale integration alone blocks merge
+without invalidating review.
 
 ## P4 · Verify findings
 

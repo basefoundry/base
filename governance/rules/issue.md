@@ -44,12 +44,17 @@ and review path, even for a typo. Verify before and after. Preserve
 Done bodies. Stop on unauthorized edits or drift.
 
 Require the full verified continuity chain for a lightweight correction.
-Keep the original approval, expiry and counts. Escalate a challenge and
-pause merges until resolved and acknowledged. A changed Type, changed
-acceptance or uncertain effect requires fresh review. After Ready the
-maintainer returns the issue to Triage. The author stops work and drafts
-all associated open PRs. Resume only after independent review, renewed
-Ready and explicit direction. Apply §6.3 freshness with §6’s existing-set
+Keep Status, draft state, original approval, expiry and counts for an
+authorized typo. Notify reviewers. If challenged, pause work and merges.
+Require a decision and reviewer acknowledgment to resume continuity.
+
+A changed Type, changed acceptance or unresolved uncertainty requires
+the material path. The maintainer returns the issue to Triage after
+Ready. The author stops work and drafts **every** open PR, including
+unchanged slices. Preserve merged work. Record each slice assessment
+and any corrective work. Resume only after independent issue review,
+renewed Ready and explicit direction. Each open PR then needs fresh
+independent review. Apply §6.3 freshness with §6’s existing-set
 exception. Keep all non-PR acceptance evidence.
 
 ## I4 · Report

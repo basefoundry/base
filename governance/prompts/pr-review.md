@@ -24,6 +24,10 @@ base, head, complete diff, applicable sources, checks and finding history.
 > Evaluate approval freshness separately from current integration and
 > merge checks. Escalate disputed or sensitive cases.
 >
+> Distinguish target-only movement from a changed head. Use the
+> [resumption cases](../../docs/governance/IMPLEMENTATION-PLAN.md#issue-edit-and-resumption-cases)
+> to check continuity, every affected slice and the next round.
+>
 > Return one consolidated R4 report with all four P1 identifiers. Cite
 > rules and exact evidence for each finding, its consequence and requested
 > outcome. Distinguish suggestions from actionable defects. Withhold

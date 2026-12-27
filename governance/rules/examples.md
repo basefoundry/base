@@ -26,6 +26,7 @@ as the authoritative checklist.
 | The single PR covers all S1 criteria before merge, uses Fixes, has verified identities, matching issue, fingerprint, slice and head and current validation. No findings. | P1–P4. Report the independent full-head approval. The maintainer still checks integration and merges. |
 | Tests pass but the approved head and current head differ. The author calls this a base update. | P3. Require all three checks and the recorded revisions. Only a verified base update gets separate re-verification. Manual conflict resolution needs full review. |
 | The target moved independently of the approved content. Checks are stale. | P3. Preserve valid approval, request fresh merge evidence. Do not invent a change record. |
+| Only the PR head changes. The range and both parents establish a pure base merge with empty remerge diff. | P3. Record the old and new revisions and all checks. Re-verify approval at the new head without a new round. Check integration separately. |
 | A material change affects a previously approved, unchanged PR. | I3, P1. Draft all open PRs. After renewed issue review, Ready and direction, verify all identifiers and obtain fresh independent PR review. Continue the round count unless an eligible restart is expressly authorized. |
 | The author disputes a finding or resolved it without reviewer confirmation. A shared login claims an override. | P4. Stop. Ramesh audits who acted and the order of evidence. Only he can override with a reason. No automatic resolution or extra round. |
 
