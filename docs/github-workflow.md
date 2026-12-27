@@ -344,8 +344,9 @@ Unicode. Only CRLF and CR in the body become LF.
   declarations out of excluded blocks. Fence literal examples. GitHub comments
   and external fields other than Type are outside the input.
 - The vectors show the extracted object and exact UTF-8 JSON bytes. Keys
-  are version (`v1`), type, form (`common` or `legacy`), sections (canonical label to text) and
-  slices. Sort object keys, use compact separators and unescaped Unicode,
+  are version (`v1`), type, form (`common` or `legacy`), sections (canonical
+  label to text) and slices (an array of `[identifier, outcome]` string
+  pairs). Sort object keys, use compact separators and unescaped Unicode,
   with no BOM or added newline. The result is `v1:sha256:` followed by the
   64 lowercase hex digits of SHA-256 over those bytes.
 

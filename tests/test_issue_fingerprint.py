@@ -24,12 +24,12 @@ def test_golden(form):
     kind, body = vector["expected"]["type"], vector["body"]
     wire = _canonical(kind, body)
     assert json.loads(wire) == vector["expected"]
-    assert wire == vector["canonical"].encode()
+    assert wire == vector["canonical"].encode("utf-8")
     assert fingerprint(kind, body) == vector["digest"]
     process = subprocess.run(
         [sys.executable, "-c", "import sys; from base_github_projects.issue_fingerprint import fingerprint; "
-         "print(fingerprint(sys.argv[1], sys.stdin.read()))", kind],
-        input=body.encode(), capture_output=True, check=True,
+         "print(fingerprint(sys.argv[1], sys.stdin.buffer.read().decode('utf-8')))", kind],
+        input=body.encode("utf-8"), capture_output=True, check=True,
         cwd=Path(__file__).resolve().parents[1] / "cli/python",
     )
     assert process.stdout.decode().strip() == vector["digest"]
