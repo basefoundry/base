@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.22 · 27 December 2026 · Owner: maintainer.
+Version 1.23 · 27 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -167,6 +167,14 @@ These constraints apply across the technical design:
 25. A lighter path reduces writing, never required checking.
 26. Run enforcement from a pinned, released checker independent of the change
     being checked (§14.4).
+27. Before adding or expanding a control, name the failure it should prevent.
+    Consider simplifying or combining existing checks first. Weigh the cost
+    in maintainer attention, elapsed time and compute (§17.5).
+28. When a procedure is predictable, testable and repeated often enough to
+    justify maintenance, provide one tested operation that people, agents
+    and automation can use. Governance defines when it is authorized. The
+    tool enforces scope, ordering, safeguards and reporting. Escalate
+    ambiguous cases for judgment.
 
 <a id="22-candidate-product-principles-for-the-prd--proposed"></a>
 ### 2.2 Candidate product principles for the PRD
@@ -696,6 +704,13 @@ multi-PR dashboard gap and one-PR after-merge-link requirements.
 
 The issue reviewer checks the current Type and contract, testability, delivery slices, documentation dispositions, security/privacy, risk, current docs and decisions, and consistency with the repository's product principles. It cites evidence.
 
+Compare the proposed approach with the affected area boundaries, active
+[decisions](../decisions/README.md) and relevant existing implementations.
+Would the change add another place to maintain the same rule? For example,
+a command that copies a shared validation check can miss the next correction.
+Identify which callers would then accept different inputs. Check whether
+a distinct contract justifies a separate path.
+
 These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
 implementation remains **PROPOSED** under #2680; this text activates no hosted
 reviewer or additional agent.
@@ -708,12 +723,40 @@ Assigning each finding an identifier and severity remains part of #2680's
 
 The PR reviewer checks the issue and slice, changed code and tests, documentation and decision fold-back, release-note line, security, and validation evidence. Changed paths may trigger specialist passes, but they produce one consolidated review and share one round count. There is no separate AI-context reviewer pass (Appendix F B11). The verdict must include the reviewed head SHA and provenance. Apply §6.1 to every reviewer. AI reviewers need a fresh session and `different-tool` where configured.
 
+Check the actual diff against those boundaries and decisions. Trace effects
+on affected consumers, including callers outside the changed files. Check the rationale
+and consumer impact of an approved boundary change before treating a
+difference as drift. If the diff broadens scope or raises risk, pause and
+reassess under §§5.4 and 6.5.
+Until §6.5 activation, every PR requires independent review. Preserve all
+applicable maintainer decisions.
+
 These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
 implementation remains **PROPOSED** under #2680; this text activates no hosted
 reviewer or additional agent.
 
 <a id="93-review-discipline--decided"></a>
 ### 9.3 Review discipline
+
+Apply the architectural checks at both checkpoints in self-review and
+independent review wherever each applies. Cite specific repeated
+logic, competing abstractions or new coupling and explain the cumulative
+effect. Check for documented reasons to depart from an existing approach.
+
+For consequential changes, the author challenges the proposed solution
+using existing review evidence.
+What simpler approach or shared implementation could work? What could
+fail outside this change? Explain what was checked and what evidence
+would change the conclusion. Reviewers test those assumptions against
+the affected code, decisions and consumers. Keep the check proportionate.
+A typo needs no invented alternative. This adds no field, review round
+or repository-wide scan.
+
+Before adding procedural instructions to a prompt, check whether an
+existing command can be reused or extended. Consider frequency, the
+consequences of failure and the cost of maintenance (§2.1). Prefer a
+compact result with details on demand. Keep judgment and authorization
+with the responsible person. A one-off task needs no new tool.
 
 Findings state the observed condition, evidence, consequence and requested outcome. Follow §8.5 for the complete thread-response, verification, withdrawal, resolution, override and escalation procedure, including its evidence requirements and round limits.
 
@@ -1420,6 +1463,12 @@ patterns and propose new checks. Every correction becomes an issue and passes
 the same analysis/approval gates as other work; no process silently rewrites its
 own rules. Review monthly which rules caught nothing and may merit retirement.
 
+For each proposed or expanded control, compare the failure it addresses
+with what existing checks already catch. Could a simpler or combined check
+prevent it? Use available pilot evidence (§17.4) to weigh the benefit
+against maintainer attention, elapsed time and compute. Label missing cost
+data as unknown.
+
 ## 18. Rollout
 
 <a id="181-foundation-and-staged-releases--decided"></a>
@@ -1556,6 +1605,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.23, 27 December 2026 | [#2937](https://github.com/basefoundry/base/issues/2937) adds architectural fit, assumption checks, tested operations and control costs to existing reviews. [Prompt sequencing](https://github.com/basefoundry/base/issues/2937#issuecomment-8119231142) remains with [#2680](https://github.com/basefoundry/base/issues/2680). |
 | 1.22, 27 December 2026 | [#2666](https://github.com/basefoundry/base/issues/2666) selects the Base ADR home, manual index and one migration under §11. |
 | 1.21, 27 December 2026 | [Issue amendments](https://github.com/basefoundry/base/issues/2862#issuecomment-8118439011) separate change detection from approval continuity and bind reviews to both revisions. |
 | 1.20, 27 December 2026 | [Reviewer independence](https://github.com/basefoundry/base/issues/2858#issuecomment-8118437905) follows each artifact’s authorship history. |
