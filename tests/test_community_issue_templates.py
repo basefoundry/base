@@ -95,8 +95,9 @@ def test_manual_routing_examples_cover_both_policies() -> None:
         assert row[1].strip() and row[2].strip()
     assert "Self-review" in rows[0][2]
     assert all("Self-review" not in row[2] for row in rows[1:])
+    prose = " ".join(CHECKLIST.split())
     for fragment in ("comment-only reviewer", "permanently excluded", "no waiver",
-                     "challenge pauses", "Type change", "explicit resumption", "full\nPR head"):
-        assert fragment in CHECKLIST
+                     "challenge pauses", "Type change", "explicit resumption", "full PR head"):
+        assert fragment in prose
     for path in ("github-workflow.md", "command-reference.md"):
         assert "false negative" in (ROOT / "docs" / path).read_text()
