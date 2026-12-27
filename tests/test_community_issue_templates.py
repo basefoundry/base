@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from base_github_projects.issue_fingerprint import fingerprint
+from base_github_projects.issue_structure import structure_errors
 
 
 ROOT = Path(__file__).parents[1]
@@ -63,6 +64,8 @@ def test_form_and_bypass_reports_need_the_same_planner_work() -> None:
     for response in re.split("^### .+\n", report, flags=re.MULTILINE)[1:]:
         assert response.strip() in planned
     assert re.findall("^## (.+)$", planned, re.MULTILINE) == SECTIONS
+    assert structure_errors("Task", report)
+    assert not structure_errors("Task", planned)
     assert fingerprint("Task", planned).startswith("v1:sha256:")
     with pytest.raises(ValueError):
         fingerprint("Task", report)
