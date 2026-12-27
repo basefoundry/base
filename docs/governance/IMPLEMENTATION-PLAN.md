@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.17 · 27 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.18 · 27 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -60,7 +60,7 @@ no release-class review, urgent path, consumer policy or maintainer authority.
 
 The [9 December decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) and DESIGN Appendix E decision 38 govern this amendment. The 5 December pause and 6 December pilot-only activation gate operated from 5 to 9 December and are superseded. The legacy fragment above is retained for the immutable reconciliation record; current links use this heading.
 
-**9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when a DESIGN §5.4 fingerprint input changes, including governance-driven trimming, re-scoping or form conversion, or when Ramesh returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
+**9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when a material change under DESIGN §5.4 occurs, including governance-driven trimming, re-scoping or form conversion, or when Ramesh returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
 
 **Reviewer identity (R2).** Independent verdicts use declared provenance through the shared account (`codeforester`) until the Stage 3 reviewer App is configured and its operation is read back. Reviews then use the App identity. The switch depends on configuration/readback, not the v1.12 boundary. Package 26's own issue and PR loops run with the manual process before the App exists. Required independent reviewers being unavailable means wait or ask Ramesh; it never supplies a loop waiver.
 
@@ -523,23 +523,74 @@ explicitly amended. #2680 carries the examples into reviewer instructions.
 
 ### 7.1 Issue loop
 
-Apply §1.1's issue rule: new and Backlog/Triage-to-Ready issues use this full loop; the existing Ready-or-later set preserves its maintainer decision unless its fingerprint inputs change or Ramesh returns it to Triage. Metadata/dependency moves or freshness expiry alone do not re-review that set. No missing-verdict inventory or invented verdict is required.
+Apply §1.1's issue rule: new and Backlog/Triage-to-Ready issues use this full loop; the existing Ready-or-later set preserves its maintainer decision unless the contract changes materially under DESIGN §5.4 or Ramesh returns it to Triage. Metadata/dependency moves or freshness expiry alone do not re-review that set. No missing-verdict inventory or invented verdict is required.
 
 1. Intake may use the work-item form, `basectl gh issue create`, GitHub API, or an allowed blank issue. The current native Issue Type and one category label are verified at Triage.
 2. The author writes the issue contract and delivery slices in the issue body. Before Ready, every impact category has a destination/reason, expected behavior is distinct from scope, dependencies use real issue numbers, bug reports include reproduction details, and open questions are real rather than a blanket `none`.
 3. A separate reviewer under DESIGN §6.1 (fresh AI session and a different tool where configured) checks product and design contracts, scope, impacts, acceptance-to-validation mapping, slices, and risks. The issue limit is three rounds including initial review. The maintainer may extend it only under DESIGN §6.2 step 6; every finding receives an author response and reviewer verification/resolution, and disputes or findings still open at the final limit go to the maintainer.
-4. A Ready verdict records the current contract fingerprint and uses the line `Verdict: Ready at <fingerprint>`; a negative issue-loop verdict uses `Verdict: Changes needed at <fingerprint>`. The verdict body carries the remaining details in DESIGN §6.3. Changing Type or fingerprinted issue content makes it stale. At Ready, the maintainer confirms the verdict and sets Ready.
+4. A Ready verdict records the current contract fingerprint and uses the line `Verdict: Ready at <fingerprint>`; a negative issue-loop verdict uses `Verdict: Changes needed at <fingerprint>`. The verdict body carries the remaining details in DESIGN §6.3. A changed Type or material amendment makes it stale. Check §5.4 continuity before relying on an unchanged approval across a correction. At Ready, the maintainer confirms the verdict and sets Ready.
 
 ### 7.2 PR loop
 
 By default every PR uses this independent current-head loop. Historical application: for amended #2787 (merged 9 December 2026), IR1-D4 started a new loop at round 1 with default limit three and extensions only under DESIGN §6.2 step 6. Earlier PR rounds 1 and 2 are historical for the previous contract.
 
-1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change and multi-PR slices use `Part of #N`. Draft PRs keep the issue In Progress.
-2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules under DESIGN §6.1. Record the full head SHA, §13.3 provenance, rules version, findings and round.
-3. Authors and reviewers follow DESIGN §8.5 for finding responses, verification, thread resolution and disputes. Changed code starts the next review round.
+1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change and multi-PR slices use `Part of #N`. Draft PRs keep the issue In Progress only while implementation remains authorized.
+2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules under DESIGN §6.1. Record issue number, versioned fingerprint, slice, full head SHA, §13.3 provenance, rules version, findings and round.
+3. Authors and reviewers follow DESIGN §8.5 for finding responses, verification, thread resolution and disputes. Changed code starts the next review round subject to §8.5 restart rules.
 4. Review validity differs from merge readiness: unrelated target-branch changes alone do not invalidate unchanged approved content, but current integration, actual merge result, applicable checks and their freshness remain required. An unchanged approved head alone is insufficient merge evidence; do not manufacture change records when no applicable change occurred. A base-only update skips a round only under the exact verified `git range-diff` and merge-diff criteria in the accepted design; any uncertainty, conflict-resolution addition or changed non-merge commit requires a full review.
 5. When no actionable finding remains, the reviewer posts `Verdict: Approved at <full-head-SHA>`. Stage 3 App behavior and the formal review gate follow DESIGN §14.6 and Appendix E decision 21. Required approving reviews stay zero under DESIGN §8.6.
 6. The maintainer checks the verdict SHA, current integration/merge result, check freshness, findings/resolutions, impact evidence, and release-note disposition, then merges. At the configured PR-loop limit, the maintainer may grant an extension only under DESIGN §6.2 step 6; findings still open at the final limit go to the maintainer, and nothing approves by timeout.
+
+### Issue edit and resumption cases
+
+Use [DESIGN §5.4](DESIGN.md#54-returning-to-triage) and
+[§8.5](DESIGN.md#85-review-comments-responses-and-approval-freshness)
+before and after activation. For the same Backlog body, a suggestion stays
+discussion. An agent’s proposed criterion needs human acceptance. An
+explicit maintainer decision at odds with the text must be linked and
+incorporated in Triage. The reviewer compares all three comments with
+the body and blocks Ready on an omission. None alone consumes a round.
+
+| Event | State and authority | Evidence, next review and merge |
+| --- | --- | --- |
+| Backlog edit requested before first review | Agents comment. The authorized author incorporates agreed text in Triage. No PR yet. | Link accepted decisions. Begin issue round one under the current route. No merge. |
+| Authorized typo after Ready | Preserve Status and draft state. | Link the exact diff, both fingerprints and authorization. Notify reviewers. Keep rounds and valid approvals. Normal gates apply. |
+| Evidence-only clarification in a comment | Keep state while intent holds. | Record impact. Continue the existing loop. Evidence that changes acceptance triggers the material path. |
+| Unauthorized edit, changed starting revision or mismatched diff | Pause affected work and block pending merges even if the PR looks reviewable. | Ramesh reconciles the actual diff. No automatic round or resume. Apply the resulting classification. |
+| Reviewer disputes a correction | Pause affected work and block pending merges. | Record objection, evidence, decision and rationale. Resume continuity only with acknowledgment. Unresolved means material. |
+| Material amendment at the same head, including an approved PR | Triage overrides old Status. Draft every open PR. | Require fresh independent issue review, Ready and direction. Recheck each slice and obtain fresh PR review at the next round for unchanged work. No merge on the old verdict. |
+| New implementation head only | Keep authorization. Apply the every-slice Status rule. | Review the current head against the same issue and slice at the next round. Hold merge pending approval. Unrelated base movement follows §8.5. |
+| Both revisions change, including a substantial rewrite | Follow the material path first. | Record both revisions and current head. Next PR round unless Ramesh explicitly authorizes an eligible restart. Retain open threads and both ledgers. |
+| One slice merged, another unchanged, another affected | Leave the merged slice intact. Draft both open PRs on material change. | Document corrective work and each slice assessment. Re-review both open PRs, explaining unchanged work. No merge until current approvals and checks. |
+
+**Worked case.** In [#2675](https://github.com/basefoundry/base/issues/2675#issuecomment-7901282236)
+and [#2859](https://github.com/basefoundry/base/pull/2859#issuecomment-7901286156),
+R1-F10 prompted clarification of AC7. Ramesh superseded the instruction to
+edit immediately. The next reviewer was asked to check the unchanged wording
+against template #7’s creation role and available origin evidence, recording
+unknowns without assuming inheritance. That request granted no approval.
+
+Suppose instead that the same evidence would now pass only by relaxing AC7.
+Keep F10 open. Obtain the exact amendment decision and take the material
+path above. Repeated status checks must leave the issue in Triage until
+Ramesh restores Ready. After explicit direction and assessment, the author
+records In Progress. For unchanged S1 work continue at PR round two, checking
+the new fingerprint and head. Require a reviewer response on F10 before
+resolution. At an exhausted limit stop under §6.2 step 6. A substantial
+rewrite may restart only on recorded authorization. Record In Review when
+all slices are reviewable. Ramesh checks current verdicts, threads and
+integration before merge.
+
+For a separate case, assume a reviewer already approved a single-slice PR.
+A material change at that same head still cancels coverage. Draft the PR,
+pause for issue reapproval and record the new requirements and head when
+resuming. The previous verdict remains historical. A fresh independent PR
+verdict must identify the new issue fingerprint before merge.
+
+Use these cases for [fingerprints](https://github.com/basefoundry/base/issues/2842),
+[reviewer rules](https://github.com/basefoundry/base/issues/2680),
+issue and PR validation (#2571, #2572), status reconciliation (#2673) and
+read-only review (#2580). These exercises grant no automation authority.
 
 ### 7.3 Pilot evidence
 
@@ -695,6 +746,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.18, 27 December 2026 | #2862 adds authorization, approval continuity and PR resumption exercises. |
 | 4.17, 27 December 2026 | #2858 adds reviewer selection and handoff cases for the pilots. |
 | 4.16, 27 December 2026 | #2935 links attended post-merge cleanup in the #2555 crosswalk and preserves #2575 scope. |
 | 4.15, 26 December 2026 | #2928 aligns the #2924 ledger, attended pilots and prospective activation. Package 26 moves to Stage 3. |

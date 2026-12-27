@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.20 · 27 December 2026 · Owner: maintainer.
+Version 1.21 · 27 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -299,7 +299,7 @@ One shared deterministic, versioned fingerprint capability must cover the exact 
 - each delivery-slice identifier and outcome; and
 - the current native Issue Type.
 
-The exact structural extraction, normalization, serialization, digest and CLI/API interface remain with #2842; the one-off #2803 recipe is not a general algorithm. #2571 integrates that capability into readiness. File lists, validation commands, comments and machine-owned metadata are outside the fingerprint. A change to any fingerprint input, including Rejected alternative, invalidates Ready, returns the issue to Triage and returns associated PRs to draft (§5.4). The verdict line is exactly “Verdict: Ready at <fingerprint>” or “Verdict: Changes needed at <fingerprint>”; the verdict body records reviewer evidence, findings, Type, author/reviewer provenance and date (§6.3).
+The exact structural extraction, normalization, serialization, digest and CLI/API interface remain with #2842; the one-off #2803 recipe is not a general algorithm. #2571 integrates that capability into readiness. File lists, validation commands, comments and machine-owned metadata are outside the fingerprint. A change to any input, including Rejected alternative, triggers the §5.4 check. Only verified lightweight continuity can preserve prior coverage across changed fingerprints. The verdict line is exactly “Verdict: Ready at <fingerprint>” or “Verdict: Changes needed at <fingerprint>”; the verdict body records reviewer evidence, findings, Type, author/reviewer provenance and date (§6.3).
 
 The Ready freshness period defaults to 30 days and is a repository-configuration requirement under #2668. Freshness expiry alone does not require a new loop for the existing set in §6; its two fresh-loop triggers remain §5.4 input changes or the maintainer returning the issue to Triage. The Risk field exists. The maintainer sets Ready for every issue until O13 is decided; Low-risk author-Ready delegation remains OPEN. New affected areas or document destinations discovered during implementation are recorded in the PR's actual-impact matrix and verified by its reviewer; they do not stale the issue fingerprint by themselves. A maintainer returns an issue to Triage when new evidence materially changes a fingerprinted contract or its assumptions.
 
@@ -354,10 +354,15 @@ The owner of each transition is:
 |---|---|
 | **Backlog** | Project Intake sets it on opened or reopened issues. In the lifecycle, only a Triage issue may return to Backlog, when the maintainer defers its analysis; it never returns from Ready, In Progress or In Review. A reopen-triggered write from another status is automation behavior, not authorization, and the maintainer corrects it under this rule. |
 | **Triage** | The author agent records it with `basectl gh project issue set-fields --status` when it starts the issue plan. The maintainer resolves disputes and owns any manual correction. |
-| **Ready** | For new and Backlog/Triage issues, the maintainer requires a current reviewer Ready verdict, answered blocking questions, resolved findings and a matching fingerprint. The existing set in §6 keeps its maintainer Ready under that transition, without an invented independent verdict. The maintainer sets Ready for every issue until O13 is decided; the field's existence delegates no Ready authority. |
+| **Ready** | For new and Backlog/Triage issues, the maintainer requires a current reviewer Ready verdict, answered blocking questions, resolved findings and a matching fingerprint or verified §5.4 continuity to that fingerprint. The existing set in §6 keeps its maintainer Ready under that transition, without an invented independent verdict. The maintainer sets Ready for every issue until O13 is decided; the field's existence delegates no Ready authority. |
 | **In Progress** | After the maintainer has set Ready and directed work, the author agent runs `basectl gh issue start <N>` without `--no-project`. If evidence later regresses while that work remains authorized (for example, a PR returns to draft), the author agent records In Progress with the manual `set-fields --status` command. An issue still at Ready while a linked non-draft PR exists (linked as defined in §8.2) is a Stage 1 process-miss signal: a Status transition was skipped, but the signal does not establish whether issue start, In Review, or both were missed. |
 | **In Review** | The author agent records it with `basectl gh project issue set-fields --status` when every planned slice has a non-draft PR or reviewable non-PR evidence. If a `github-project-automation` change moves an In Review issue, the maintainer restores In Review when the evidence still satisfies this rule. |
 | **Done** | The maintainer closes the issue only after every slice is merged or has an explicitly approved terminal disposition and required evidence is recorded. Since close-trigger automation can set Done regardless of close reason, the maintainer verifies the reason and resulting Status. |
+
+**Precedence.** Apply §5.4 before deriving Status from slices. While
+Ready is invalid, a draft, an old review request or repeated reconciliation
+cannot advance the issue or restore authorization. After renewed Ready
+wait for explicit resumption authority, even if old PRs still exist.
 
 **Work without a PR.** A slice may omit a PR only if it changes no repository content. The issue plan names the reviewable evidence and its acceptance owner. After the maintainer sets Ready and directs the work, the author agent runs `basectl gh issue start <N>` to record In Progress. The author attaches the evidence to the issue, answers reviewer findings through the same bounded review loop, and records In Review when every planned slice has reviewable evidence. The maintainer accepts the evidence and closes the issue as Done, or records an approved terminal disposition. Any repository change requires a PR.
 
@@ -384,11 +389,57 @@ An issue is closed as completed only after every slice meets §5.2. New work dis
 <a id="54-returning-to-triage--decided"></a>
 ### 5.4 Returning to Triage
 
-Changing Problem, Expected behavior, Scope and non-goals, Approach, Rejected alternative, Risks, a delivery-slice identifier/outcome or current Type invalidates Ready and returns the issue to Triage. This includes the existing set in §6. For legacy-form issues its fingerprint-equivalent inputs are Goal, Scope, Acceptance Criteria, Non-Goals, any plan or slice sections, and current Type. Background and Validation are evidence/validation outside the fingerprint (§§4.4/6.3); §5.3 still returns material corrections to Triage. Governance-driven trimming, re-scoping or form conversion can change these inputs. Milestone/field/dependency moves alone and freshness expiry alone do not trigger a fresh loop for the existing set; the maintainer may return an issue to Triage explicitly. If implementation started, associated PRs return to draft during review and resume after maintainer Ready. New affected areas/document destinations go in the PR impact matrix without themselves staling the fingerprint. Comments and machine-owned metadata do not change it; the maintainer assesses whether new evidence materially changes the contract.
+**Authorize the edit first.** In Backlog, agents propose changes in comments.
+Comments alone do not change scope, Status or authorization and ordinary
+discussion consumes no review round. During Triage the authorized issue
+author may correct wording and incorporate findings and agreed decisions
+within approved scope. Only the human maintainer can approve changed intent,
+scope, acceptance requirements, review expectations or unresolved design
+choices. Link those decisions and reconcile material discrepancies before
+review and again before Ready. Preserve original bodies under §4.7.
+
+From Ready through In Review, obtain explicit human authorization for every
+body edit, even a typo. Show the starting revision and Type, exact diff,
+reason, expected impact and all affected PRs. Record the maintainer's choice
+of edit and review path together or separately. Check the starting revision
+again before editing and verify the applied diff and resulting revision.
+If attribution is uncertain, authorization is missing, or either comparison
+fails, stop for reconciliation. Returning to Triage does not authorize the
+edit. Preserve Done contracts and follow §5.3 for later work.
+
+**Classify the effect.** Could identical work and evidence pass one reading
+and fail the other? Check authority, risk, approach, scope, acceptance,
+slice outcomes and evidence even outside fingerprinted text. Any change in what passes, or uncertainty about the effect, means a
+material change. A Type change is always material.
+
+- **Lightweight.** For a meaning-preserving correction retain Status, PR
+  states, approvals and round counts. Record the exact diff, reason, human
+  authorization, original verdict or existing-set decision, and old and new
+  fingerprints. Keep the original verdict bound to what was reviewed. Verify
+  every link in a sequence of corrections. Notify reviewers. This cannot
+  create Ready, renew expired evidence or replace a missing required review.
+- **Challenged.** A reviewer identifies the disputed requirement and potential
+  change in behavior. Pause affected work and block all affected merges.
+  The author responds with evidence. The maintainer records the disposition and rationale. Restoring
+  challenged continuity requires reviewer acknowledgment. If disagreement
+  persists, treat it as material and obtain fresh review. Neither author nor
+  maintainer may dismiss unresolved independence or validity concerns.
+- **Material.** Invalidate affected approvals. After Ready the maintainer
+  returns the issue to Triage. Stop implementation and PR review across all
+  slices. The author drafts every associated open PR, including approved or
+  apparently unaffected slices. Preserve merged history and account for any
+  corrective work under §5.3. Require fresh independent issue review, renewed
+  maintainer Ready and explicit direction to resume. Assess each PR under
+  §8.5 before resuming. The author records In Progress on resumption. Record In Review
+  only when every slice qualifies under §5.2.
+
+Apply these rules to Problem, Expected behavior, Scope and non-goals, Approach,
+Rejected alternative, Risks, each delivery-slice identifier and outcome and
+current Type (§4.4). This includes the existing set in §6. For legacy-form issues its fingerprint-equivalent inputs are Goal, Scope, Acceptance Criteria, Non-Goals, any plan or slice sections, and current Type. Background and Validation are evidence/validation outside the fingerprint (§§4.4/6.3); §5.3 still returns material corrections to Triage. Governance-driven trimming, re-scoping or form conversion can change these inputs. Milestone/field/dependency moves alone and freshness expiry alone do not trigger a fresh loop for the existing set; the maintainer may return an issue to Triage explicitly. New affected areas/document destinations go in the PR impact matrix without themselves staling the fingerprint. Comments and machine-owned metadata do not change it; the maintainer assesses whether new evidence materially changes the contract.
 
 ## 6. Issue review loop
 
-**9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when a §5.4 fingerprint input changes, including governance-driven trimming, re-scoping or form conversion, or when the maintainer returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
+**9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when §5.4 identifies a material change, including governance-driven trimming, re-scoping or form conversion, or when the maintainer returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
 
 The 5–9 December pause and bounded-pilot eligibility are historical, superseded by Appendix E decision 38. The [plan §1.1](IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) gives the current priority, urgent-path and rollout rules; all other independence, verification, round-limit and maintainer-ownership requirements remain.
 
@@ -435,7 +486,7 @@ comment with the previous and new authors, reason and authorization.
 <a id="62-issue-loop--decided"></a>
 ### 6.2 Issue loop
 
-1. The planner completes the issue contract and slice plan in Triage.
+1. The planner reconciles discussion and maintainer decisions under §5.4 and completes the issue contract and slice plan in Triage. The reviewer checks for omissions and contradictory instructions, including comments added before Ready.
 2. Check and record §6.1 eligibility. A separate reviewer evaluates scope, acceptance criteria, impact map, evidence, security, risk, existing decisions, and contradictions.
 3. The author replies to every finding with a fix/evidence or a challenge and rationale.
 4. The reviewer verifies each response. It marks a finding addressed only when its evidence is sufficient; disputed findings go to the maintainer.
@@ -446,12 +497,12 @@ comment with the previous and new authors, reason and authorization.
 <a id="63-verdicts-and-staleness--decided"></a>
 ### 6.3 Verdicts and staleness
 
-Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. It becomes stale when a fingerprinted contract section or current Type changes. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. The Ready freshness period defaults to 30 days and must be repository-configurable under #2668; this is a target capability, not a shipped manifest-key claim. Expiry alone does not trigger a fresh loop for §6's existing set; only its §5.4 input change or an explicit maintainer Triage return does. Pure metadata/comment edits do not stale a verdict; maintainer Ready in the existing set is not itself a verdict.
+Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. A changed fingerprint stops reliance on the verdict unless every intervening edit has verified §5.4 continuity. Material changes and Type changes always stale it. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. The Ready freshness period defaults to 30 days and must be repository-configurable under #2668; this is a target capability, not a shipped manifest-key claim. Expiry alone does not trigger a fresh loop for §6's existing set; only a material §5.4 change or an explicit maintainer Triage return does. Pure metadata/comment edits do not stale a verdict; maintainer Ready in the existing set is not itself a verdict.
 
 <a id="64-ready-approval--decided"></a>
 ### 6.4 Ready approval
 
-A maintainer owns the Ready transition and sets it for every issue until O13 is decided. Agents record Triage, In Progress and In Review only as authorized by §5.2; they do not set Ready, Done or overrides. Low-risk author-Ready delegation remains OPEN (§7.1, O13). Later automation may apply the same deterministic gate after its writer is decided. A changed contract returns to Triage under §5.4. Expired approval requires renewed review for issues outside §6's existing set; expiry alone does not re-review that set. Its maintainer Ready is preserved only under the stated transition, never inferred from silence or relabelled an independent verdict.
+A maintainer owns the Ready transition and sets it for every issue until O13 is decided. Agents record Triage, In Progress and In Review only as authorized by §5.2; they do not set Ready, Done or overrides. Low-risk author-Ready delegation remains OPEN (§7.1, O13). Later automation may apply the same deterministic gate after its writer is decided. A materially changed contract returns to Triage under §5.4. Expired approval requires renewed review for issues outside §6's existing set; expiry alone does not re-review that set. Its maintainer Ready is preserved only under the stated transition, never inferred from silence or relabelled an independent verdict.
 
 ### 6.5 Base review routing
 
@@ -468,8 +519,10 @@ and before merge. Keep already required reviews in flight. Never backfill a
 verdict or use this change to waive a finding.
 
 1. The author plans, implements, validates and self-reviews every issue and PR.
-   Record Type and contract fingerprint for the issue, owning slice and full
-   head SHA for the PR, risk and rationale, rule version, checks and results,
+   For issue review record Type and contract fingerprint. For PR review
+   record the issue number, versioned issue fingerprint, delivery slice and
+   full head SHA. At both checkpoints record risk and rationale, rule
+   version, checks and results,
    open findings, tool, model, session and date. Link the evidence in a short
    summary. Reassess the actual diff, including paths and behavior.
 2. **Mandatory independent review.** Automatically request fresh independent review
@@ -497,8 +550,8 @@ verdict or use this change to waive a finding.
 5. If scope or risk grows, pause implementation or merge, escalate and
    obtain any missing independent issue review before proceeding to PR review.
    Changed intent returns through §5.4 for a new contract and maintainer Ready.
-   Resume interrupted work only when the applicable conditions are met
-   (#2862). Recheck current inputs under §§6.3 and 8.5.
+   Material amendments require independent reapproval under §5.4 even
+   after activation. Resume only after explicit direction. Recheck current inputs under §§6.3 and 8.5.
    Refresh integration and check evidence even when the reviewed content holds.
 
 
@@ -556,7 +609,7 @@ In this design, a PR is linked to an issue when its description declares the sol
 <a id="83-draft-and-review-state--decided"></a>
 ### 8.3 Draft and review state
 
-A draft PR is implementation in progress. It does not count toward In Review. The issue moves to In Review only when every planned slice has a non-draft PR or reviewable non-PR evidence, or is already merged. If a PR is converted back to draft or its evidence otherwise regresses, the author agent records In Progress under §5.2 while the maintainer's original Ready authorization remains current. The separate Project queue remains the canonical maintainer view; PRs are not Project items.
+A draft PR indicates work in progress only while implementation remains authorized (§5.4). It does not count toward In Review. The issue moves to In Review only when every planned slice has a non-draft PR or reviewable non-PR evidence, or is already merged. If a PR is converted back to draft or its evidence otherwise regresses, the author agent records In Progress under §5.2 while the maintainer's original Ready authorization remains current. The separate Project queue remains the canonical maintainer view; PRs are not Project items.
 
 <a id="84-pull-request-template--decided"></a>
 ### 8.4 Pull request template
@@ -576,6 +629,31 @@ The configured reviewer identity changes only after verified configuration and
 operation readback (§13.1; actual Base bindings are in the profile).
 
 The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` and §13.3 provenance. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) the patch emitted by `git show --format= --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
+
+**Which requirements were reviewed?** Bind every PR verdict to the owning
+issue number, versioned issue fingerprint, delivery slice and full PR head
+SHA. On each affected PR record the human decision link, prior and current
+issue revisions, chosen path, slice, head and follow-up. List changes needed
+to code, tests and evidence or justify no change. Check all four identifiers
+before reliance and merge. Missing or unverifiable evidence blocks merge.
+
+An unchallenged lightweight correction preserves prior coverage through
+§5.4. Record the continuity chain on the PR and keep its prior review
+linked to the original fingerprint. Notification alone never establishes review of new requirements.
+Require the reviewer to acknowledge the applicable revision when reviewing
+amended requirements. A material amendment requires fresh independent PR
+review even for a previously approved, unchanged head. When both change,
+review the revised issue first and then the current head. Apply the head
+rules above independently to code changes.
+
+**Which round comes next?** Keep issue and PR counters separate. Continue
+with the next PR round for the same slice and substantially unchanged
+implementation. Only a materially changed delivery outcome or substantial
+rework permits a restart at round one, and only with explicit maintainer
+authorization for that restart. Preserve all ledgers, responses, open
+findings and threads. Editing alone never resets a counter. At an exhausted
+limit stop for §6.2 step 6 unless an eligible restart is expressly granted.
+A restart never closes a finding or grants extra rounds on the old review.
 
 **Review validity (D5).** Unrelated target-branch changes alone do not invalidate
 independent review of unchanged approved PR content. Verify the actual current
@@ -1105,7 +1183,7 @@ Every issue and PR body carries one `Assisted-by: AGENT_NAME:MODEL_VERSION` line
 
 Session IDs belong in verdicts and handoffs, outside the body line. Commit trailers remain as each tool adds them. The reviewer checks the verdict's author tool and model against the line. The line and verdict are declared evidence, not cryptographic proof.
 
-Every verdict record includes author and reviewer identities (tool/model/session for AI, attributable identity for humans), date, reviewed contract fingerprint or full PR head SHA, result and findings. An AI reviewer starts a new session without author transcript or persistent authoring memory. Configured different-tool policy adds a distinct-tool requirement. Verdicts are declared evidence, not cryptographic attestation. Before verified reviewer-identity configuration/readback, the maintainer audits shared-account provenance and the thread-resolution sequence. After the switch, the reviewer identity separates that role, while a shared author/maintainer account still cannot distinguish those two roles. Actual account bindings are in the profile.
+Every verdict record includes author and reviewer identities (tool/model/session for AI, attributable identity for humans), date, reviewed issue Type and fingerprint or all four PR identifiers in §8.5, result and findings. An AI reviewer starts a new session without author transcript or persistent authoring memory. Configured different-tool policy adds a distinct-tool requirement. Verdicts are declared evidence, not cryptographic attestation. Before verified reviewer-identity configuration/readback, the maintainer audits shared-account provenance and the thread-resolution sequence. After the switch, the reviewer identity separates that role, while a shared author/maintainer account still cannot distinguish those two roles. Actual account bindings are in the profile.
 
 ## 14. Enforcement
 
@@ -1467,6 +1545,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.21, 27 December 2026 | [Issue amendments](https://github.com/basefoundry/base/issues/2862#issuecomment-8118439011) separate change detection from approval continuity and bind reviews to both revisions. |
 | 1.20, 27 December 2026 | [Reviewer independence](https://github.com/basefoundry/base/issues/2858#issuecomment-8118437905) follows each artifact’s authorship history. |
 | 1.19, 27 December 2026 | [#2935](https://github.com/basefoundry/base/issues/2935) adds the attended post-merge duty in §8.6. Expanded removal authority depends on both activation events in the Base profile. |
 | 1.18, 26 December 2026 | #2932 defines the limited Base documentation route under §14.5. Required context names and review authority stay unchanged. |
