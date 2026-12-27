@@ -24,6 +24,54 @@ issue-backed implementation work after edits have started, stop, create or
 choose the issue, move the work onto the issue branch/worktree, and then
 continue.
 
+### Base issue preflight
+
+From the trusted Base installation, check the linked Project #10 before
+requesting review and again before starting. Both commands are read-only.
+
+```bash
+basectl gh issue readiness 2896 --repo basefoundry/base
+basectl gh issue readiness 2896 --repo basefoundry/base --mode before-start --format json
+```
+
+The default `before-review` mode accepts an open Triage contract without
+a verdict. Follow [DESIGN §4](governance/DESIGN.md) in order. Include
+numbered outcomes, scope, affected areas, ten impact dispositions, explicit
+AC references in validation, resolved questions, the ordered plan with
+`#### Delivery slices` and `S1 — outcome`, and Authorship credits. Include
+reproduction and regression evidence for a Bug and a rejected alternative
+for a Feature. Reviewers judge adequacy. Set native Type and assignee, Project
+Status and Area, Priority and Effort at their configured sources, and a
+current Risk assessment when the field source is configured. Initiative
+and dates are optional. A record-only Risk value cannot establish readiness.
+
+Use native blocked-by relationships. For each open prerequisite, document
+its effect on a separate line in the issue body, for example
+`Blocked by #123 (implementation): consumes the merged API.` or
+`Blocked by #123 (review): acceptance criteria depend on that decision.`
+Use `owner/repo#123` across repositories. Missing or ambiguous scope stops
+both modes. Only an implementation prerequisite may remain open for review.
+A reference alone does not add a dependency.
+
+`before-start` also requires an open Ready issue, satisfied dependencies,
+attributable maintainer approval and current independent review. The existing
+[9 December transition](governance/DESIGN.md#6-issue-review-loop) preserves
+verified original contracts without retroactive conversion, an invented
+verdict or renewed expiry. A material change or maintainer Triage return
+requires fresh review. Verify each lightweight edit against its prior and
+resulting revision. Never renew the original review date through edits.
+Urgency and a Low risk tier do not waive independent review.
+
+A successful check grants no implementation authority. After explicit
+direction, `basectl gh issue start` repeats the checks before writing. It
+rejects Project bypasses, verifies In Progress and preserves an existing
+Start date. If write or readback fails, inspect Project #10 and the native
+Start date, reconcile any partial change with the maintainer and confirm
+the live contract before proceeding. Never infer permission to rerun a
+partially completed start. No branch instructions are emitted on failure.
+Future intake automation can call the read-only `issue_readiness.evaluate`
+with a fresh evidence snapshot. It must keep human decisions separate.
+
 ## Recording durable decisions
 
 Before changing an area, read its design, the [decision index](decisions/README.md)
@@ -278,7 +326,8 @@ basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> 
 basectl gh issue readiness <number> --repo <owner/name> --project-owner <login> --project-number <number> --format json
 ```
 
-The readiness check is read-only. It verifies that the issue body has non-empty
+For basefoundry/base use the [Base issue preflight](#base-issue-preflight).
+For other repositories the readiness check is read-only. It verifies that the issue body has non-empty
 `Goal`, `Background`, `Scope`, `Acceptance Criteria`, `Validation`,
 `Non-Goals`, `Project Fields`, and `Agent Assignment` sections, reports label
 and assignee state, and checks the repository's configured metadata source when

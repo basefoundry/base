@@ -201,6 +201,7 @@ base_gh_issue_readiness_upstream_error() {
 }
 
 base_gh_issue_readiness_reset() {
+    _BASE_GH_ISSUE_READINESS_MODE=""
     _BASE_GH_ISSUE_READINESS_ISSUE=""
     _BASE_GH_ISSUE_READINESS_REPOSITORY=""
     _BASE_GH_ISSUE_READINESS_OUTPUT_FORMAT="text"
@@ -237,6 +238,7 @@ base_gh_issue_readiness_parse_args() {
     # shellcheck disable=SC2034 # base_arg_parse receives caller-owned arrays by name.
     local -a option_specs=(
         "repo|value|--repo"
+        "mode|value|--mode"
         "project_owner|value|--project-owner"
         "project_number|value|--project-number"
         "format|value|--format"
@@ -265,6 +267,17 @@ base_gh_issue_readiness_parse_args() {
 
     while (($#)); do
         case "$1" in
+            --mode)
+                case "${2:-}" in
+                    before-review|before-start) parser_args+=("--mode=$2") ;;
+                    *)
+                        base_gh_issue_readiness_format_error "$_BASE_GH_ISSUE_READINESS_OUTPUT_FORMAT" \
+                            "Option '--mode' requires before-review or before-start."
+                        return $?
+                        ;;
+                esac
+                shift
+                ;;
             --repo)
                 _BASE_GH_ISSUE_READINESS_REPOSITORY="${2:-}"
                 [[ -n "$_BASE_GH_ISSUE_READINESS_REPOSITORY" ]] || {
@@ -335,6 +348,7 @@ base_gh_issue_readiness_parse_args() {
     fi
 
     _BASE_GH_ISSUE_READINESS_ISSUE="${positionals[0]}"
+    _BASE_GH_ISSUE_READINESS_MODE="${parsed_options[mode]:-}"
     _BASE_GH_ISSUE_READINESS_REPOSITORY="${parsed_options[repo]:-}"
     _BASE_GH_ISSUE_READINESS_PROJECT_OWNER="${parsed_options[project_owner]:-}"
     _BASE_GH_ISSUE_READINESS_PROJECT_NUMBER="${parsed_options[project_number]:-}"
@@ -641,11 +655,64 @@ base_gh_issue_readiness_render_text() {
     [[ "$_BASE_GH_ISSUE_READINESS_ISSUE_READY_STATE" == "ready" ]]
 }
 
+# Use the resolved target, never a field or file controlled by the issue.
+# GitHub still redirects the former codeforester/base repository to Base.
+base_gh_issue_is_governed() {
+    local repo="${1,,}"
+    repo="${repo%/}"
+    repo="${repo%.git}"
+    case "$repo" in
+        basefoundry/base|codeforester/base|*/basefoundry/base|*/codeforester/base) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+base_gh_issue_governed_preflight() {
+    local issue="$1" mode="$2" format="$3" target="${4,,}"
+    local wrapper="$BASE_HOME/bin/base-wrapper"
+    shift 4
+    # The generic start resolver strips host prefixes. Keep the supplied
+    # target here so a request for another host never writes to github.com.
+    target="${target%/}"
+    target="${target#https://}"
+    if [[ "$target" == */*/* && "${target%%/*}" != github.com ]]; then
+        base_gh_issue_readiness_format_error "$format" "Specify the Base repository on github.com."
+        return $?
+    fi
+    if [[ ! -x "$wrapper" ]]; then
+        if [[ "$format" == json ]]; then
+            base_inspection_json_emit_error "gh issue readiness" environment_error \
+                "The Base Python wrapper is unavailable. Check the Base installation." '{}'
+        else
+            base_gh_error "The Base Python wrapper is unavailable. Check the Base installation."
+        fi
+        return 1
+    fi
+    BASE_CLI_DISPLAY_COMMAND="basectl gh" "$wrapper" --project base base_github_projects.issue_readiness \
+        "$issue" --mode "$mode" --format "$format" "$@"
+}
+
 base_gh_issue_readiness() {
+    local -a project_args=()
     base_gh_issue_readiness_reset
     base_gh_issue_readiness_parse_args "$@" || return $?
     (( _BASE_GH_ISSUE_READINESS_EXIT_REQUESTED )) && return 0
     base_gh_issue_readiness_resolve_repository || return $?
+    if base_gh_issue_is_governed "$_BASE_GH_ISSUE_READINESS_REPOSITORY"; then
+        if ((_BASE_GH_ISSUE_READINESS_PROJECT_VALIDATION_REQUESTED)); then
+            project_args+=("--project-owner=$_BASE_GH_ISSUE_READINESS_PROJECT_OWNER"
+                "--project-number=$_BASE_GH_ISSUE_READINESS_PROJECT_NUMBER")
+        fi
+        base_gh_issue_governed_preflight "$_BASE_GH_ISSUE_READINESS_ISSUE" \
+            "${_BASE_GH_ISSUE_READINESS_MODE:-before-review}" "$_BASE_GH_ISSUE_READINESS_OUTPUT_FORMAT" \
+            "$_BASE_GH_ISSUE_READINESS_REPOSITORY" "${project_args[@]}"
+        return $?
+    fi
+    if [[ -n "$_BASE_GH_ISSUE_READINESS_MODE" ]]; then
+        base_gh_issue_readiness_format_error "$_BASE_GH_ISSUE_READINESS_OUTPUT_FORMAT" \
+            "Option '--mode' applies only to basefoundry/base."
+        return $?
+    fi
     base_gh_issue_readiness_fetch_remote_data || return $?
     base_gh_issue_readiness_collect_body_findings
     base_gh_issue_readiness_collect_project_findings || return $?

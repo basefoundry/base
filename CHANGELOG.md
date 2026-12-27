@@ -10,6 +10,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- Check Base issue contracts before review and enforce the
+  [start preflight](docs/github-workflow.md#base-issue-preflight) before
+  changing Project status. Other repositories keep their previous behavior.
+  Breaking / action required: yes. Resolve reported evidence gaps before
+  starting Base work. Project bypass flags no longer apply to Base.
+
 - Compare supported issue contracts with the shared Python
   [v1 fingerprint](docs/github-workflow.md#issue-fingerprint). Preserve old
   review records and verify continuity before switching versions.

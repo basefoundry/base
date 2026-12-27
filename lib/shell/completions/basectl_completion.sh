@@ -875,7 +875,11 @@ _base_basectl_completion() {
                                 _base_basectl_completion_compgen "--category --title --body --repo --assignee --no-assignee --project --project-owner --size --no-project --allow-cross-repo -h --help" "$cur"
                                 ;;
                             readiness)
-                                _base_basectl_completion_compgen "--repo --project-owner --project-number --format -h --help" "$cur"
+                                if [[ "${COMP_WORDS[COMP_CWORD - 1]:-}" == --mode ]]; then
+                                    _base_basectl_completion_compgen "before-review before-start" "$cur"
+                                else
+                                    _base_basectl_completion_compgen "--repo --project-owner --project-number --format --mode -h --help" "$cur"
+                                fi
                                 ;;
                             start)
                                 _base_basectl_completion_compgen "--category --title --repo -R --project --project-owner --no-project --allow-cross-repo -h --help" "$cur"

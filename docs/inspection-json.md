@@ -160,6 +160,20 @@ formats](output-formats.md) for the shared rendering rules.
 
 ## `gh issue readiness`
 
+For `basefoundry/base`, Project #10 is always checked. Inspect the mode,
+current issue Type, versioned fingerprint, open native dependencies and
+actionable findings alongside the existing fields. For example, on a
+Triage issue awaiting review, a before-start check returns nonzero.
+
+```bash
+basectl gh issue readiness 2896 --repo basefoundry/base --mode before-start --format json |
+  jq '{status, mode: .data.mode, blockers: .data.open_dependencies, fixes: .data.findings, error}'
+```
+
+An unavailable upstream read returns an error and no readiness claim.
+A pass confirms mechanical eligibility only. The partial example below
+applies to other repositories when Project coordinates are omitted.
+
 `data` includes stable `issue_number`, `repository`, `readiness`, `body`,
 `project`, `labels`, and `assignees` fields. `readiness` is `ready`, `partial`,
 or `not_ready`. Empty labels or assignees are empty arrays, never the text
@@ -177,7 +191,7 @@ field values are `null`.
   "status": "warn",
   "data": {
     "issue_number": 1646,
-    "repository": "basefoundry/base",
+    "repository": "basefoundry/consumer",
     "readiness": "partial",
     "body": {"status": "ok", "missing_sections": []},
     "project": {
