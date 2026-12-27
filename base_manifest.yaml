@@ -30,24 +30,28 @@ release:
 
 github:
   pr:
+    template: .github/pull_request_template.md
     required_sections:
       default:
         - Summary
         - Issue
-        - Validation
+        - Plan and acceptance trace
+        - Impact and evidence
+        - Risk, rollback and reviewer notes
+        - Authorship
       labels:
         needs-demo:
-          - Demo Impact
+          - Impact and evidence
         security:
-          - Security Notes
+          - Risk, rollback and reviewer notes
       paths:
         docs/**:
-          - Docs Impact
+          - Impact and evidence
         .ai-context/**:
           - AI Context Impact
         migrations/**:
-          - Migration Plan
-          - Rollback Plan
+          - Impact and evidence
+          - Risk, rollback and reviewer notes
 
 # Optional relative path to a Homebrew Brewfile for ordinary macOS tools.
 # Base runs `brew bundle --file=<path>` during setup when this is set.

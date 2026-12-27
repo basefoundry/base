@@ -682,8 +682,8 @@ tooling is authenticated.
 `project.issue_defaults.assignee`; pass `--no-assignee` to ignore a repo-local
 default for one issue. `basectl gh pr create` requires the current branch to
 follow the Base `<category>/<issue>-<YYYYMMDD>-<slug>` convention and
-auto-injects `Fixes #<issue>`; pass `--no-fixes` when the PR should not close
-the issue automatically. Every multi-slice PR, including the last, and a single-PR issue whose acceptance
+adds `Fixes #<issue>` to a generated draft by default. Supplying a body
+or body file bypasses generation. Use `--no-fixes` to disable automatic linking. Every multi-slice PR, including the last, and a single-PR issue whose acceptance
 needs the merged change use `Part of #<issue>` and
 `basectl gh pr create --no-fixes`. `Refs #<issue>` is non-owning traceability;
 it supplies no delivery, closure or Status evidence. An invalid branch fails before
@@ -1301,7 +1301,7 @@ what changed, how it was validated, and whether the change is ready to merge.
 
 Keep each PR scoped to one issue by default.
 
-PR bodies should include:
+Use the [shared template](#pr-body-sections). Include all of the following:
 
 - a short summary of the change
 - the validation commands that were run
@@ -1310,40 +1310,20 @@ PR bodies should include:
 - `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
   and one-PR issues whose acceptance needs the merged change (see
   [Projects](#projects))
-- `Demo Impact` when the issue or PR carries `needs-demo`
+- demo details in category 7 for `needs-demo` work
 
 Prefer small PR trains over large mixed PRs. A train may contain several
 worktrees and PRs; each PR has exactly one owning issue and planned slice.
 Multi-slice PRs use Part of even for the last slice, and maintainer acceptance
 completes the issue after all evidence is accounted for.
 
-Projects can declare their PR body policy in `base_manifest.yaml`:
-
-```yaml
-github:
-  pr:
-    template: .github/pull_request_template.md
-    required_sections:
-      default:
-        - Summary
-        - Issue
-        - Validation
-      labels:
-        needs-demo:
-          - Demo Impact
-        security:
-          - Security Notes
-      paths:
-        docs/**:
-          - Docs Impact
-        migrations/**:
-          - Migration Plan
-          - Rollback Plan
-```
-
-`default` sections are always rendered. `labels` and `paths` add sections when
-the linked issue or changed files match. Missing sections are appended to the
-configured template, and duplicate headings are skipped.
+Base selects the GitHub template in [its manifest](../base_manifest.yaml).
+The `github.pr.required_sections` defaults match the template. Label and path
+rules reuse common headings for demo, security, documentation and migration
+evidence. Only changes under `.ai-context/**` need the extra
+`## AI Context Impact` section. For those changes add it once in the GitHub
+editor or an explicit body. The generated draft adds it for a matching path.
+Describe the affected asset and how you verified the change.
 
 ### PR Metadata Inheritance
 
@@ -1406,60 +1386,85 @@ See [DESIGN §§8.1–8.3](governance/DESIGN.md#81-issue-to-pr-relationship).
 
 ### PR Body Sections
 
-Base uses a minimal standard PR body:
+Use the [Base template](../.github/pull_request_template.md) in the GitHub
+editor or through `basectl gh pr create`. The CLI generates a draft when no
+body is supplied. It adds `Fixes #<issue>` for the branch issue unless an
+owning association is present. It cannot infer whether the plan needs
+post-merge acceptance. Choose the intent **before** opening the PR.
 
-```markdown
-## Summary
+To prepare an explicit body, copy the template, complete every section
+and set the owner and slice. Use `Fixes #123` for pre-merge acceptance of
+the only slice. For every multi-slice PR or a single PR needing post-merge
+acceptance, use `Part of #123` with the slice and submit the authored body:
 
--
-
-## Issue
-
-<!-- Name exactly one owning issue and planned slice. Use Fixes #N only for a
-single PR with all acceptance evidence before merge. Use Part of #N for every
-multi-slice PR (including the last) or merged-change acceptance. Refs is only
-non-owning traceability. See docs/github-workflow.md in this repository. -->
-
-## Validation
-
--
-
-## Demo Impact
-
-None.
-
-## Notes
-
-None.
+```bash
+basectl gh pr create --no-fixes --body-file path/to/completed-body.md
 ```
 
-`Demo Impact` is required for Base PRs so demo-related changes are considered
-intentionally. Use `None.` when the change does not affect Base's demo,
-Base-managed demo project, demo docs, or user-visible flows that should be
-shown in a demo.
+Explicit `--body` (`-b`) and `--body-file` (`-F`) values go to GitHub unchanged.
+Include any required conditional sections yourself. A generated draft uses the
+linked issue’s labels and detected changed paths. Check the actual diff and
+PR labels before requesting review. Generation does not validate the answers.
 
-When the issue or PR carries `needs-demo`, `Demo Impact` must explain what demo
-content should change. Do not leave it as `None.` for a `needs-demo` PR.
+#### Completing the evidence
 
-Additional sections are added only when a Base policy, label, or touched area
-requires them. Examples include:
+Map the slice to the acceptance criteria. Fill all ten
+[DESIGN §12.10 categories](governance/DESIGN.md#1210-documentation-impact-and-drift-checks)
+with destinations and evidence or `No impact` with a reason. Keep commands,
+results, acceptance mapping, regression proof and exclusions together in
+category 6. Use category 7 for [demo details](demo-maintenance.md), including
+a target, change and location on `needs-demo` work. Cover security and
+migration in category 5. Link the [decision index](decisions/README.md)
+and applicable records in category 9. In category 10 include the release
+entry or reasoned `none` and `Breaking / action required: yes` or `no`.
+For `yes`, state the user action.
 
-- `Security Notes` for security-sensitive changes
-- `Migration Notes` for breaking manifest, config, or CLI behavior
-- `Release Notes` for user-visible release highlights
-- `Docs Impact` for changes that require external documentation updates
+For example, these are excerpts from completed drafts:
 
-Do not add every possible section to every PR. Extra sections should carry
-signal, not template noise.
+- **Docs-only guide correction.** AC1 → category 3, corrected
+  `docs/bootstrap.md#quick-start`. Category 6, AC1 link test passed with
+  `python3 -m pytest -q tests/test_documentation_links.py`. Category 10,
+  none because the commands are unchanged. Breaking / action required: no.
+- **Runtime change.** AC2 → category 4, documented the new option in
+  `docs/command-reference.md`. Category 6, the focused BATS regression
+  failed on the previous parser and passed after the fix. Category 7,
+  update the Base CLI walkthrough in `demo/demo.sh`. Category 10,
+  scripts must now pass the explicit option. Breaking / action required: yes.
+
+#### Review evidence
+
+State the risk, how to roll back, where review should start and what you
+did not verify (`Not verified: nothing` is valid). Link the author's separate
+review record. Keep verdicts and session identifiers out of the body.
+Name one accountable Author and one `Assisted-by: AGENT_NAME:MODEL_VERSION`
+line per assistant, or `Assisted-by: none` for human-only work. Link
+authorized handoffs and preserve prior credits.
+
+Follow [review policy](#review-policy) and
+[DESIGN §6.5](governance/DESIGN.md#65-base-review-routing). Reassess the
+actual PR independently of the issue route. Independent review is required
+until activation. Only after activation can eligible routine changes use
+recorded self-review. Escalate uncertainty and restore independent review on
+drift. Bind review evidence to the issue number, contract fingerprint, slice
+and full PR head.
+
+Use these cases for both draft paths under the
+[review exercises](governance/IMPLEMENTATION-PLAN.md#7-issue-and-pr-review-procedure):
+
+| Case | Required response |
+| --- | --- |
+| A reviewer suggests changes in comments | The author edits. The reviewer may verify. Direct reviewer edits end that role. |
+| A material author hands off work or an earlier draft is replaced | Check issue and PR separately. Exclusion on the authored artifact is permanent. If no one qualifies, escalate or wait. No waiver. |
+| Authorized lightweight correction | Link both fingerprints, the exact diff and authorization. Verify continuity and continue the round count. A dispute pauses work and merge until resolved and acknowledged. |
+| Material issue amendment, even at an unchanged approved head | Pause and draft every open slice. Obtain fresh independent issue review, renewed Ready and explicit resumption. Reassess all slices and require fresh PR review against the new contract. |
+| New head or stale evidence | Stop relying on stale evidence. Continue at the next round under [§8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness). Only explicit maintainer authorization for an eligible rewrite can restart the loop. Retain threads and both ledgers. |
 
 ### Base-Managed Project Policy
 
-This policy is for the Base repository. Future Base-managed projects should be
-able to declare their own PR workflow requirements instead of inheriting
-Base-specific sections such as `Demo Impact` unconditionally.
-
-Base should provide the workflow mechanism and defaults. Each project should
-own its labels, required sections, path-triggered sections, and review policy.
+Other repositories choose their own `github.pr.template` relative to the
+project root and their own `github.pr.required_sections`. The renderer
+adds missing sections from `default`, matching `labels` and matching `paths`
+without duplicating headings. Base's matrix is specific to its own policy.
 
 ## Milestones
 

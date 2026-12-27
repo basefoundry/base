@@ -30,15 +30,24 @@ class PrPolicyInputs:
 def render_pr_body(policy: GithubPrConfig, inputs: PrPolicyInputs) -> str:
     body = _template_body(policy, inputs).rstrip()
     section_names = required_section_names(policy, labels=inputs.labels, paths=inputs.paths)
-    existing_sections = _existing_section_names(body)
-    issue_link_added = _has_issue_link(body, inputs.issue_number)
+    # Preserve offsets into the original template. Instructions inside comments
+    # must neither claim an issue nor receive the generated association.
+    visible = re.sub(r"<!--.*?-->", lambda m: " " * len(m[0]), body, flags=re.DOTALL)
+    existing_sections = _existing_section_names(visible)
+    issue_link_added = _has_issue_link(visible, inputs.issue_number)
+    if inputs.issue_number is not None and not issue_link_added:
+        heading = re.search(r"^##[ \t]+Issue[ \t]*$", visible, re.IGNORECASE | re.MULTILINE)
+        if heading:
+            pos = heading.end()
+            body = f"{body[:pos]}\n\nFixes #{inputs.issue_number}{body[pos:]}"
+            issue_link_added = True
 
     blocks = [body] if body else []
     for section_name in section_names:
         normalized_name = _normalize_section_name(section_name)
         if normalized_name in existing_sections:
             continue
-        if normalized_name == "issue" and inputs.issue_number is not None:
+        if normalized_name == "issue" and inputs.issue_number is not None and not issue_link_added:
             blocks.append(f"## {section_name}\n\nFixes #{inputs.issue_number}")
             issue_link_added = True
         else:
@@ -173,7 +182,7 @@ def _existing_section_names(body: str) -> set[str]:
 def _has_issue_link(body: str, issue_number: int | None) -> bool:
     if issue_number is None:
         return False
-    pattern = re.compile(rf"\b(?:Fixes|Closes|Resolves)\s+#{issue_number}\b", re.IGNORECASE)
+    pattern = re.compile(rf"\b(?:Fixes|Closes|Resolves|Part\s+of)\s+#{issue_number}\b", re.IGNORECASE)
     return bool(pattern.search(body))
 
 

@@ -175,7 +175,7 @@ run_branch_pr_create() {
             source "$BASE_HOME/base_init.sh"
             source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
             base_gh_subcommand_main pr create "$@"
-        ' bash "$repo" --no-fixes "$@"
+        ' bash "$repo" "$@"
 }
 
 write_issue_readiness_gh_mock() {
@@ -2409,6 +2409,28 @@ EOF
     [[ "$(cat "$TEST_STATE_DIR/body")" == *"## Docs Impact"* ]]
     [[ "$(cat "$TEST_STATE_DIR/gh-calls")" == *"api repos/upstream/project/issues/117 --jq"* ]]
     [[ "$(cat "$TEST_STATE_DIR/gh-calls")" != *"api repos/basefoundry/base/issues/117"* ]]
+}
+
+@test "basectl gh pr create preserves explicit ownership without injecting a second body" {
+    local repo="$TEST_TMPDIR/repo" text
+    create_branch_pr_repo "$repo" "enhancement/117-20260528-basectl-gh-workflow"
+    for text in "Part of #117 — S2" "Part of #117 — S1 after merge" "Fixes #117 — S1"; do
+        run_branch_pr_create "$repo" valid --body "$text"
+        [ "$status" -eq 0 ]
+        [ "$(cat "$TEST_STATE_DIR/gh-args")" = "pr create --fill --body $text" ]
+        run_branch_pr_create "$repo" valid -b "$text"
+        [ "$status" -eq 0 ]
+        [ "$(cat "$TEST_STATE_DIR/gh-args")" = "pr create --fill -b $text" ]
+    done
+    printf '%s\n' 'Part of #117 — S3' > "$TEST_TMPDIR/authored.md"
+    run_branch_pr_create "$repo" valid --body-file "$TEST_TMPDIR/authored.md"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$TEST_STATE_DIR/gh-args")" = "pr create --fill --body-file $TEST_TMPDIR/authored.md" ]
+    cmp "$TEST_TMPDIR/authored.md" "$TEST_STATE_DIR/body"
+    run_branch_pr_create "$repo" valid --no-fixes --body-file "$TEST_TMPDIR/authored.md"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$TEST_STATE_DIR/gh-args")" = "pr create --fill --body-file $TEST_TMPDIR/authored.md" ]
+    cmp "$TEST_TMPDIR/authored.md" "$TEST_STATE_DIR/body"
 }
 
 @test "basectl gh pr create supports no-fixes opt out" {
