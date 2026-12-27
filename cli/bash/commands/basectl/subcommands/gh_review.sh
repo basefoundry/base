@@ -40,7 +40,8 @@ Usage:
 
 Purpose:
   Fetch a pull-request head into a namespaced local review ref and create a
-  detached review worktree.
+  detached review worktree. Warn on stderr when agent configuration changes
+  or the comparison cannot be verified.
 
 Options:
   --name <slug>       Required lower-case kebab-case review name.
@@ -467,6 +468,98 @@ base_gh_review_refresh_existing() {
     return 1
 }
 
+base_gh_review_agent_path() {
+    [[ "$1" == skills.md ]] && return 0
+    case "/$1" in
+        */AGENTS.md|*/AGENTS.override.md|*/CLAUDE.md|*/CLAUDE.local.md|*/.mcp.json|\
+        */.claude/*|*/.codex/*|*/.github/copilot-instructions.md|\
+        */.github/instructions/*|*/.github/prompts/*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Parse Git's NUL-delimited records before displaying anything. C locale makes
+# printf %q escape even non-ASCII control bytes and invalid UTF-8.
+base_gh_review_agent_changes() {
+    local LC_ALL=C status path destination count=0 records=0 expected="$1"
+    local -a changes=()
+    while IFS= read -r -d '' status; do
+        IFS= read -r -d '' path && [[ -n "$path" ]] || return 1
+        destination=''
+        case "$status" in
+            R[0-9]*)
+                IFS= read -r -d '' destination && [[ -n "$destination" ]] || return 1
+                ;;
+            A|M|D|T) ;;
+            *) return 1 ;;
+        esac
+        ((++records))
+        if ! base_gh_review_agent_path "$path" && ! base_gh_review_agent_path "$destination"; then
+            continue
+        fi
+        ((++count))
+        if ((count <= 20)); then
+            if [[ -n "$destination" ]]; then
+                printf -v 'changes[count-1]' 'R %q -> %q' "$path" "$destination"
+            else
+                printf -v 'changes[count-1]' '%s %q' "$status" "$path"
+            fi
+        fi
+    done
+    [[ -z "$status" && ( -z "$expected" || "$records" == "$expected" ) ]] || return 1
+    ((count)) || return 0
+    printf 'WARNING: agent configuration changes from the pull request:\n'
+    printf '  %s\n' "${changes[@]}"
+    if ((count > 20)); then
+        printf '  %d more\n' "$((count - 20))"
+    fi
+}
+
+base_gh_review_agent_warning() {
+    local pr_json="$1" head="$2" base ancestor expected changes reason=''
+    # Validate before command substitution strips trailing newlines.
+    base="$(jq -r '.base.sha |
+        if . == null then "missing"
+        elif type != "string" then "malformed"
+        elif test("\\A[0-9a-fA-F]{40}\\z") then . else "malformed" end' <<< "$pr_json")"
+    if [[ "$base" == missing ]]; then
+        reason='missing base SHA'
+    elif [[ -z "$base" || "$base" == malformed ]]; then
+        reason='malformed base SHA'
+    elif ! git cat-file -e "$base^{commit}" 2>/dev/null &&
+         ! git fetch --no-write-fetch-head --no-tags --no-recurse-submodules --refmap= origin "$base" >/dev/null 2>&1; then
+        reason='could not fetch the base commit'
+    elif ! ancestor="$(git merge-base "$base" "$head" 2>/dev/null)"; then
+        reason='could not compute the merge base'
+    else
+        expected="$(jq -r '.changed_files // empty' <<< "$pr_json")"
+        if ! changes="$(
+            git diff --no-relative --no-ext-diff --no-textconv --ignore-submodules=none \
+                --name-status -z -M "$ancestor" "$head" -- 2>/dev/null |
+                base_gh_review_agent_changes "$expected"
+            ((PIPESTATUS[0] == 0 && PIPESTATUS[1] == 0))
+        )"; then
+            reason='failed or incomplete file comparison'
+        fi
+    fi
+
+    if [[ -n "$reason" ]]; then
+        printf 'WARNING: agent configuration was not checked (%s).\n' "$reason"
+    elif [[ -n "$changes" ]]; then
+        printf '%s\n' "$changes"
+    else
+        return 0
+    fi
+    cat <<'GUIDANCE'
+Agent sessions started here or reading checkout files may load PR instructions or settings.
+Review rules come from the base branch. Please do not grant workspace trust for the
+repository and do not start any agent session inside the checkout. Starting above the checkout
+is insufficient. Reading any checkout file, even README.md, can load instructions.
+Inspect all review files as Git blobs from a trusted checkout or workspace with
+git show <head-oid>:<path> without filters. See docs/github-workflow.md#review-worktrees.
+GUIDANCE
+}
+
 base_gh_review_fetch() {
     local number="${1:-}"
     local repo="" slug="" root="" review_root="" review_id review_ref worktree_path metadata_path
@@ -633,6 +726,7 @@ base_gh_review_fetch() {
         }
     fi
 
+    base_gh_review_agent_warning "$pr_json" "$head_sha" >&2
     printf 'CREATED %s\n' "$worktree_path"
     printf '  PR:    #%s (%s)\n' "$number" "$state"
     printf '  Ref:   %s\n' "$review_ref"
