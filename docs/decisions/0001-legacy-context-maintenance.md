@@ -16,7 +16,8 @@ contributors. Keeping parallel summaries current made unrelated changes
 more expensive and let accounts of the same behavior drift apart.
 
 The [22 December register entry](../../.ai-context/DECISIONS.md#legacy-context-maintenance-transition--22-december-2026)
-records an existing decision implemented in #2879. [#2666](https://github.com/basefoundry/base/issues/2666) covers migration of the record.
+records an existing decision implemented in [#2879](https://github.com/basefoundry/base/pull/2879).
+[#2666](https://github.com/basefoundry/base/issues/2666) covers migration of the record.
 
 ## Decision
 
@@ -48,7 +49,10 @@ Check current docs and live navigation. Leave historical links alone and
 propose only a specific, evidenced exception if one blocks validation.
 
 The original High-risk change belonged to `codeforester` and followed
-#2675 S1 before #2834 reorganization. That sequencing changed no native
-dependencies. Export retirement (#2875) and later cleanup (#2688) require
+[#2675](https://github.com/basefoundry/base/issues/2675) S1 before
+[#2834](https://github.com/basefoundry/base/issues/2834) reorganization.
+That sequencing changed no native dependencies.
+Export retirement ([#2875](https://github.com/basefoundry/base/issues/2875)) and later
+cleanup ([#2688](https://github.com/basefoundry/base/issues/2688)) require
 separate review, verified retirement and migration of needed assets before
 removal. No removal date was decided.
