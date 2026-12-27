@@ -1,6 +1,6 @@
 # Issue reviewer · v1
 
-Apply [R1–R4](README.md) before returning a result.
+Apply [R1–R5](README.md) before returning a result.
 
 ## I1 · Pin the contract
 
@@ -21,6 +21,9 @@ Check new evidence for a material effect.
 
 Check product intent against the PRD, area boundaries, active
 [decisions](../../docs/decisions/README.md) and existing behavior.
+Compare the proposal with existing implementations under R5. Which
+callers could end up with inconsistent rules? What evidence would
+justify a separate path?
 Identify the problem, expected outcomes and exclusions. Check the
 approach, real alternatives, risk and rollback. Map each criterion to
 a named test or observable check, each slice to its outcome and any

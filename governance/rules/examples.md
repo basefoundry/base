@@ -2,9 +2,10 @@
 
 These are synthetic inputs for the [issue](../prompts/issue-review.md)
 and [PR](../prompts/pr-review.md) prompts. Each row varies one condition
-of an otherwise eligible review. Supply one case without its expected
-outcome to a fresh reviewer, then compare the returned rule, action and
-missing evidence. Never post an exercise verdict on a live artifact.
+of an otherwise eligible review. Supply cases without expected outcomes
+to a fresh reviewer for each checkpoint. Evaluate each case independently.
+Compare the returned rule, action and missing evidence. Never post an
+exercise verdict on a live artifact.
 Keep the [PLAN §7 cases](../../docs/governance/IMPLEMENTATION-PLAN.md#7-issue-and-pr-review-procedure)
 as the authoritative checklist.
 
@@ -27,6 +28,20 @@ as the authoritative checklist.
 | The target moved independently of the approved content. Checks are stale. | P3. Preserve valid approval, request fresh merge evidence. Do not invent a change record. |
 | A material change affects a previously approved, unchanged PR. | I3, P1. Draft all open PRs. After renewed issue review, Ready and direction, verify all identifiers and obtain fresh independent PR review. Continue the round count unless an eligible restart is expressly authorized. |
 | The author disputes a finding or resolved it without reviewer confirmation. A shared login claims an override. | P4. Stop. Ramesh audits who acted and the order of evidence. Only he can override with a reason. No automatic resolution or extra round. |
+
+## Architectural checks at both checkpoints
+
+At issue review test the proposed approach. At PR review verify the
+actual diff and the effect on callers. Apply R5 with I2 or P2. The
+following exercises illustrate boundaries and grant no tool authority.
+
+| Evidence | Expected response |
+| --- | --- |
+| A command copies provider preflight. A later shared check requires a history method that the copy ignores. | Trace the incompatible provider through both paths. The second command could fail while writing history. Prefer reuse unless a distinct documented contract and tests justify the difference. |
+| Canonical docs advance while duplicate summaries stay frozen under [ADR-0001](../../docs/decisions/0001-legacy-context-maintenance.md). | Verify the rationale, live navigation and retained exporter for affected consumers. A dated summary alone is expected. |
+| A missed duplicate prompts a separate architecture approval. Pilot costs are unavailable. | Strengthen current checks first. Compare missed defects with extra maintainer work, delay and compute. Leave costs unknown. Reconsider with evidence of repeated misses and additional benefit. |
+| A prompt scripts common cleanup steps and deletes a dirty checkout. | Keep the human decision scoped to one PR. Check whether existing commands can safely enforce ownership, order, repeat execution and compact outcomes. Preserve dirty work and escalate uncertainty. |
+| An agent repeatedly reads identical CI polls and rewrites the same log. | Consider a tested watcher returning one compact result when a decision is needed. Weigh frequency, missed failures and maintenance. Retain human judgment. |
 
 ## Both checkpoints
 

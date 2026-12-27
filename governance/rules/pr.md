@@ -1,6 +1,6 @@
 # PR reviewer · v1
 
-Apply [R1–R4](README.md) and [I1/I3](issue.md) first.
+Apply [R1–R5](README.md) and [I1/I3](issue.md) first.
 
 ## P1 · Check all four identifiers
 
@@ -30,6 +30,8 @@ Check the actual ten impact categories under §12.10, including test
 commands and exclusions, decision status and index, examples and a
 release line or justified none. Require the action marker and name
 any required action. Apply direct context-path rules only where relevant.
+Trace effects outside the changed files under R5. Verify the rationale
+for approved evolution and check for drift in the actual implementation.
 Consolidate specialist findings in one review and one round.
 
 ## P3 · Verify revisions and integration separately
