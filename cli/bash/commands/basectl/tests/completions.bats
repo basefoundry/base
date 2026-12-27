@@ -421,6 +421,10 @@ EOF
             COMP_CWORD=5; \
             _base_basectl_completion; \
             printf "readiness_reply=%s\n" "${COMPREPLY[*]}"; \
+            COMP_WORDS=(basectl gh issue readiness 123 --mode ""); \
+            COMP_CWORD=6; \
+            _base_basectl_completion; \
+            printf "mode_reply=%s\n" "${COMPREPLY[*]}"; \
             COMP_WORDS=(basectl gh issue start 123 -); \
             COMP_CWORD=5; \
             _base_basectl_completion; \
@@ -434,7 +438,8 @@ EOF
     [[ "$output" == *"--no-assignee"* ]]
     [[ "$output" == *"--size"* ]]
     [[ "$output" == *"issue_commands=list create start readiness"* ]]
-    [[ "$output" == *"readiness_reply=--repo --project-owner --project-number --format"* ]]
+    [[ "$output" == *"readiness_reply=--repo --project-owner --project-number --format --mode"* ]]
+    [[ "$output" == *"mode_reply=before-review before-start"* ]]
     [[ "$output" == *"start_reply=--category --title --repo -R"* ]]
     [[ "$output" != *"--type"* ]]
 }

@@ -33,3 +33,12 @@ A missing policy preserves the existing solo-maintainer default; it is not
 evidence that review is unimportant. A CODEOWNERS file identifies ownership,
 but code-owner approval is enforced only when the corresponding GitHub rule
 is enabled.
+
+## Attended Base review
+
+Use the [reviewer map](../governance/rules/README.md) at the trusted
+base revision to select the rules and prompt for each checkpoint.
+These are instructions for reviewing evidence. GitHub enforcement and
+team settings remain separate. Follow the [current review policy](github-workflow.md#review-policy)
+and [Base profile](governance/BASE-PROFILE.md) for authority and identity.
+Consumers do not need to install this directory.

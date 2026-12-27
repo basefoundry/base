@@ -1084,7 +1084,7 @@ _base_basectl_completion() {
                                 '(-R --repo)'{-R,--repo}'[Repository containing the issue]:repo:' \
                                 '--project[GitHub Project title]:title:' \
                                 '--project-owner[GitHub Project owner]:owner:' \
-                                '--no-project[Skip the Project status transition]' \
+                                '--no-project[Skip the Project status transition outside basefoundry/base]' \
                                 '--allow-cross-repo[Allow updating a Project not linked to the issue repository]' \
                                 '(-h --help)'{-h,--help}'[Show help text]'
                             ;;
@@ -1095,6 +1095,7 @@ _base_basectl_completion() {
                                 '--repo[GitHub repository]:repo:' \
                                 '--project-owner[GitHub Project owner]:owner:' \
                                 '--project-number[GitHub Project number]:number:' \
+                                '--mode[Base readiness check]:mode:(before-review before-start)' \
                                 '--format[Output format]:format:(text json)' \
                                 '(-h --help)'{-h,--help}'[Show help text]'
                             ;;
