@@ -161,6 +161,9 @@ BATS, the GitHub CLI, and ShellCheck. Use `basectl check --profile dev` or
 Shell files should pass ShellCheck. Python changes should pass the existing
 Python tests and lint workflows.
 
+For the two [generated workflows](docs/testing.md#comparing-generated-workflows),
+edit the template, reproduce the whole copy and compare from a trusted checkout.
+
 ## Code Standards
 
 Follow [STANDARDS.md](STANDARDS.md). In particular:
