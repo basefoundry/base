@@ -19,6 +19,7 @@ responsibility, not file size.
 | `base_dev` | Developer/SRE/AI/Linux-lab profile checks and profile reporting. | Uses setup diagnostics and platform helpers; see [Command Reference](command-reference.md). |
 | `base_export_context` | AI context-pack selection, assembly, and export. | Owns `export-context`; honors the context index and cache output location. |
 | `base_prompt` | Repository-owned prompt selection and rendering. | Owns `prompt`; does not implement an agent runtime. |
+| `base_gh_watch` | Bounded Actions monitoring and durable retry history. | Owns `basectl gh watch` only. |
 | `base_github_projects` | GitHub Project discovery, configuration, issue fields, readiness data, and REST/GraphQL transport. | Called by the Bash GitHub workflow layer; see [GitHub Workflow](github-workflow.md). |
 | `base_pr_policy` | Rendering manifest-declared PR sections and issue links. | Used by PR creation; rendering is not a merge-enforcement check. |
 | `base_release` | Release readiness, provenance, BOM validation, publication, dependency inputs, and downstream version bumps. | Owns release commands and BOM utilities; see [Release Process](release-process.md). |

@@ -8,6 +8,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Added
+
+- Stability compatibility: added `basectl gh watch`. Existing `gh pr checks` calls need no migration.
+- `basectl gh watch` bounds GitHub Actions waits and reports stops without
+  cancelling jobs. Retries require separate authorization. Breaking / action required: no.
+
 ## [1.11.0] - 2026-12-25
 
 ### Release process

@@ -2500,3 +2500,17 @@ EOF
         done
     done
 }
+
+@test "gh watch dispatches to the bounded watcher and validates limits before gh" {
+    local sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    run "$BASE_REPO_ROOT/bin/basectl" gh watch --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--authorized-retry-job"* ]]
+    [[ "$output" == *"90-minute"* ]]
+    for invalid in "--timeout 46" "--timeout 0" "--retries 2" "--release --timeout 91"; do
+        read -ra flags <<< "$invalid"
+        run "$BASE_REPO_ROOT/bin/basectl" gh watch --repo owner/repo --run 1 --sha "$sha" "${flags[@]}"
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"Invalid repository"* ]]
+    done
+}

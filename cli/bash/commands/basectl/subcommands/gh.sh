@@ -61,6 +61,7 @@ Usage:
   basectl gh pr create [--no-fixes] [gh options...]
   basectl gh pr status [gh options...]
   basectl gh pr checks [gh options...]
+  basectl gh watch --repo <owner/name> --run <id> --sha <full-sha> [--job <name>] [--release] [watch options]
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
@@ -1136,6 +1137,7 @@ base_gh_subcommand_main() {
     case "$area" in
         auth) base_gh_do_auth "$@" ;;
         issue) base_gh_load_issue_module && base_gh_issue_main "$@" ;;
+        watch) base_gh_load_module base_gh_watch_main gh_watch.sh "gh watch helper" && base_gh_watch_main "$@" ;;
         pr) base_gh_load_pr_module && base_gh_pr_main "$@" ;;
         project) base_gh_do_project "$@" ;;
         branch) base_gh_do_branch "$@" ;;

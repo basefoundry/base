@@ -80,6 +80,10 @@ generated release guide before preparing a release.
 
 ## Validation
 
+- For GitHub Actions waits, use [the bounded watcher](docs/github-workflow.md#watching-github-actions)
+  once per selected run. Do not poll with model calls or automatically restart
+  after a stop. Verify retry authority separately.
+
 - Run the narrowest relevant checks first, then broaden when shared behavior is
   touched.
 - For bug fixes, reproduce the symptom and identify the root cause before
