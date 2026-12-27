@@ -154,6 +154,23 @@ def test_cli_limits(tmp_path, monkeypatch, flags, seconds):
     assert calls[0][0].authorized_job is None
 
 
+@pytest.mark.parametrize("flags", [
+    ["--timeout", "46"], ["--timeout", "0"], ["--retries", "2"], ["--release", "--timeout", "91"],
+])
+def test_cli_rejects_invalid_limits_before_monitoring(tmp_path, monkeypatch, flags):
+    from base_cli.testing import invoke
+    from base_gh_watch import __main__ as cli
+
+    def unexpected_monitor(*_args):
+        pytest.fail("Invalid limits reached the monitor")
+
+    monkeypatch.setattr(cli, "monitor", unexpected_monitor)
+    args = ["--repo", "owner/repo", "--run", "1", "--sha", TARGET.sha, *flags]
+    result = invoke(cli.app, args, home=tmp_path)
+    assert result.exit_code == 2, result.output
+    assert "Invalid repository" in result.output
+
+
 def test_success_invalidated_during_job_read(ci):
     assert ci.run(RUN, jobs(JOB), {**QUEUED, "run_attempt": 2})[0]
 

@@ -2501,16 +2501,26 @@ EOF
     done
 }
 
-@test "gh watch dispatches to the bounded watcher and validates limits before gh" {
+@test "gh watch forwards invalid options and propagates the watcher's usage error" {
     local sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    run "$BASE_REPO_ROOT/bin/basectl" gh watch --help
+    run_basectl gh watch --help
     [ "$status" -eq 0 ]
     [[ "$output" == *"--authorized-retry-job"* ]]
     [[ "$output" == *"90-minute"* ]]
+
+    # The BATS job has no project venv. Exercise the real parser in test_monitor.py.
+    cat > "$TEST_MOCKBIN/base-wrapper" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@"
+exit 2
+EOF
+    chmod +x "$TEST_MOCKBIN/base-wrapper"
+    export BASE_GH_PYTHON_WRAPPER="$TEST_MOCKBIN/base-wrapper"
     for invalid in "--timeout 46" "--timeout 0" "--retries 2" "--release --timeout 91"; do
         read -ra flags <<< "$invalid"
-        run "$BASE_REPO_ROOT/bin/basectl" gh watch --repo owner/repo --run 1 --sha "$sha" "${flags[@]}"
-        [ "$status" -ne 0 ]
-        [[ "$output" == *"Invalid repository"* ]]
+        args=(--repo owner/repo --run 1 --sha "$sha" "${flags[@]}")
+        run_basectl gh watch "${args[@]}"
+        [ "$status" -eq 2 ]
+        [[ "$output" == "$(printf '%s\n' --project base base_gh_watch "${args[@]}")" ]]
     done
 }
