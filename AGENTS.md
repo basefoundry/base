@@ -4,6 +4,10 @@ This file gives coding agents the repository-specific rules for Base. It is a
 navigation layer over the existing contributor docs, not a replacement for
 them.
 
+Start with [the work loop](docs/governance/DESIGN.md#0-summary).
+Use the [contributor and agent map](docs/README.md#contributor-and-agent-map)
+to find the owner and current source for each task.
+
 ## Working Agreement
 
 - Follow `CONTRIBUTING.md` for workflow and `STANDARDS.md` for code standards.
