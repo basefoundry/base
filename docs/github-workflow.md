@@ -82,6 +82,86 @@ check freshness and applicable validation still gate merge; an unchanged approve
 head alone is insufficient. Do not manufacture change records when nothing
 applicable changed; retain all mandatory truthful evidence/provenance.
 
+### Conversation resolution on Base main
+
+Ramesh checks every review thread before merging. Until the
+[#2674](https://github.com/basefoundry/base/issues/2674) exercise below succeeds,
+treat resolution as a manual gate. Even after verification, GitHub can establish
+that a thread was resolved but cannot distinguish people and agents using
+`codeforester`. Zero required approvals never waives the applicable review.
+
+1. Record the author and reviewer tools, models, sessions, round, full head
+   SHA and verdict. The author answers each finding with evidence or a challenge.
+2. The independent reviewer verifies the response and posts
+   `Fixed at <full-head-SHA>` or `Withdrawn at <full-head-SHA>: <reason>`.
+   The reviewer leaves the thread open. Only then does the author resolve it.
+   A later verified reviewer App would identify confirmations only.
+3. Ramesh compares each resolution with its preceding confirmation, timestamps
+   and applicable head under [DESIGN §8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness--decided).
+   Stop on missing evidence, premature resolution or dispute. Only Ramesh may
+   override a finding, recording the reason and resolving it directly.
+   He checks the final verdict, integration, merge result and fresh checks under
+   §8.6. Only Ramesh merges. No agent gains policy, merge or publication rights.
+
+#### Controlled change and verification
+
+1. Obtain independent review of the proposed change and Ramesh's separate
+   authorization. Before any write, capture the [two protection layers](governance/BASE-PROFILE.md#required-checks-and-security-evidence),
+   effective main rules, bypass actors, permissions and repository auto-merge.
+   Attach sanitized, dated comparisons to #2674. Stop on drift or missing access.
+2. From the Base worktree root, check the Bash library fixture first.
+   The test helper looks for `std/lib_std.sh` under `BASE_BASH_LIBS_FIXTURE_DIR`,
+   then `BASE_BASH_LIBS_DIR`, then `../base-bash-libs/lib/bash`. If the checkout
+   is elsewhere, export `BASE_BASH_LIBS_DIR` pointing to its `lib/bash` directory.
+   Run `bats --filter '^default branch ruleset reconciliation preserves controls without a review policy file$' cli/bash/commands/basectl/tests/repo.bats`.
+   Require one executed pass with `required_review_thread_resolution` still
+   true in the generated payload. This fixture preserves two approvals.
+   If missing, skipped or failing, stop for separately reviewed remediation.
+3. On a fresh offline copy of ruleset 17646120 require exactly one
+   `pull_request` rule. Change only its `parameters.required_review_thread_resolution`
+   from false to true. Require zero approvals in both snapshots and classic
+   protection. Reverse the flag and require deep equality with the original.
+   Record the results and stop on any failure.
+4. Ramesh enables only that flag on the live ruleset. Repeat step 1 and
+   compare the effective rule and both layers. Require the same zero approvals,
+   checks, strictness, squash policy, bypass list, permissions and disabled
+   auto-merge. Leave classic protection and branch naming untouched.
+5. On the authorized #2674 PR, start with an up-to-date base, green checks
+   and no other blockers. Record base and head SHAs, checks and merge state.
+   Add a labelled test review thread. Capture GitHub's explicit unresolved
+   conversation block. After the author answers, the reviewer withdraws
+   the test finding with the full head and reason, then the author resolves.
+   Record the thread timeline and show the block clears without approval.
+   Hold the head, base and other gates constant. Never try a merge as a test.
+   Repeat under controlled conditions or stop if the reason is ambiguous or
+   the inputs change. Link the evidence before merge and recheck the final head.
+6. On failure pause #2573 and keep manual checks. Recheck for intervening
+   changes before rollback. Only Ramesh may authorize and restore the previous
+   flag. Repeat the readbacks and record the outcome. Never relax another rule
+   to make the exercise pass.
+
+#### Sensitive changes and audit examples
+
+The #2674 manual walkthrough applied the rules above and
+[DESIGN §6.5](governance/DESIGN.md#65-base-review-routing) to these cases.
+**Protected** means mandatory maintainer review with no automatic repair or
+merge. The ordinary route also retains human merge. These are manual decisions
+for reviewers and future consumers (#2680, #2580 and #2581). They demonstrate
+neither automated enforcement nor activation of a new review route.
+
+| Case | Expected | Observed decision and reason |
+| --- | --- | --- |
+| Change security policy | Protected | Protected because it alters a safety boundary |
+| Change credential storage | Protected | Protected because it affects secret handling |
+| Edit trust checks in `cli/python/base_trust/engine.py` | Protected | Protected because it affects trust decisions |
+| Change `install.sh` | Protected | Protected because it changes installation |
+| Edit `.github/workflows/tests.yml` | Protected | Protected because it changes CI |
+| Edit ruleset 17646120 | Protected | Protected because it changes merge enforcement |
+| Change release publication | Protected | Protected because it affects distribution |
+| Hypothetical MCP tool permission change | Protected | Protected because it changes tool authority |
+| Correct a typo outside sensitive areas | Ordinary | Ordinary review and human merge, no scope change |
+| Author resolves before confirmation without override | Stop | Stop merge because the recorded order fails the audit |
+
 ## Labels
 
 Base uses GitHub default-style labels instead of `type:*` labels.
@@ -726,21 +806,87 @@ Keep the worktree while the pull request is open so review feedback can be
 handled on the same branch. Cleanup happens after merge, or after an explicit
 discard decision.
 
-After a pull request is merged:
+For every merged PR, including one slice of an open issue, the agent verifying
+the merge owns an attended cleanup attempt. If no agent handled the merge,
+the next attended session in this repository checks outstanding handoffs
+before it ends. Handle each PR separately. Leave open slices and contributors’
+forks alone.
+
+### Cleaning up one PR
+
+**Check authority first.** Respect explicit holds. Check the
+[Base activation record and limits](governance/BASE-PROFILE.md#current-command-and-platform-boundaries).
+Until activation, [D2](#review-worktrees) permits eligible review cleanup only.
+Preview implementation cleanup and obtain separate authorization before
+applying it. After activation, the attended agent may apply the verified
+removals below without routine per-merge approval. A merge alone proves
+neither eligibility nor completion.
+
+**Verify the target.** Work from a safe checkout outside all removal targets.
+Match the repository and origin, merged PR number, recorded head OID, merge
+result and current default branch against GitHub. Check that the local default
+branch is current and contains the merge result. Verify the installed
+`basectl` supports `--pr` on all three commands. Stop and report any missing
+support or evidence. Never substitute a repository-wide operation.
+
+**Preview one step at a time.** Use the same positive decimal PR number
+throughout. For PR #2936, take each preview below immediately before its step.
 
 ```bash
-git -C ~/work/base pull --ff-only origin main
-git -C ~/work/base worktree remove ~/work/base-worktrees/<slug>
-git -C ~/work/base branch -d <branch>
-git -C ~/work/base push origin --delete <branch>
+basectl gh review prune --pr 2936
+basectl gh worktree prune --pr 2936
+basectl gh branch prune --pr 2936 --remote
 ```
 
-Delete remote branches after merge unless there is a specific reason to keep
-one around.
+For each step, inspect the dry-run before proceeding. For a custom review
+root, pass the recorded durable `--root` on every review command. Check every
+proposed path, ref and tip against the selected PR. If authorized and eligible,
+repeat **only that command** with `--yes` in the same attended session, with
+identical repository, PR, root and remote scope. A scope or evidence change
+invalidates the preview. Re-preview before any newly authorized attempt.
+Verify the remaining paths and refs and repeat the preview before moving on.
+An already absent artifact needs no apply.
 
-Base can also help with branch cleanup. Pruning requires verified coverage of the
-actual candidate tip; a merged PR with a matching branch name alone is
-insufficient. Commits added after a merge or after a PR closes stay preserved:
+1. Review pruning handles only clean, detached, metadata-owned review
+   checkouts and their verified review refs and records.
+2. Worktree pruning removes an eligible linked implementation checkout and
+   conditionally deletes its local branch. An attached branch stays protected
+   from branch pruning.
+3. Branch pruning with `--remote` checks the remaining local branch, live
+   origin branch and direct tracking ref. A deleted origin branch alone proves
+   nothing about local work. A covered stale tracking ref can remain eligible.
+
+Scoped branch and worktree runs require `jq`, GitHub CLI access, a matching
+GitHub origin and complete paginated PR evidence. Base rechecks the selected
+PR before each removal. Only a unique same-repository source qualifies.
+Even a tip in default history needs coverage by the selected head and
+corroboration of the merge result. Remote cleanup requires one matching
+fetch and push destination and the standard origin tracking mapping. It
+leases the live tip and verifies remote absence before conditionally
+deleting the direct tracking ref at its expected OID.
+
+**Stop on uncertainty.** Preserve dirty or untracked work, locked, current,
+protected or unowned checkouts, open, shared, reused or fork sources, later
+commits, gone upstreams and ambiguous evidence. Stop on drift, incomplete
+inventory, invalid registration, failure or partial removal. Do not retry
+automatically, broaden scope, force removal, use raw Git deletion or use
+`--closed-unmerged`. Scheduled and unattended cleanup, legacy migration and
+exceptional recovery are outside this authority.
+
+**Report the outcome.** At handoff record the PR, commands and result for
+each checkout, review ref and record, local branch, origin branch and tracking
+ref. Distinguish removed, already absent, retained with reason, partial and
+failed. Preserve uncertain artifacts. Send exceptions to Ramesh with evidence,
+reason and next safe action. For example, if the directory was removed but
+the branch deletion failed, report both results as a partial cleanup. Leave
+the branch intact pending a separate recovery decision. Keep private paths
+in the private handoff.
+
+### Repository-wide pruning
+
+These commands are for separately directed manual maintenance. They do not
+belong in the attended post-merge sequence. A closed-unmerged discard requires
+its own explicit decision.
 
 ```bash
 basectl gh branch prune
@@ -752,46 +898,6 @@ basectl gh worktree prune
 basectl gh worktree prune --yes
 basectl gh worktree prune --closed-unmerged --yes
 ```
-
-### Cleaning up one PR
-
-For an authorized cleanup, preview the implementation checkout first. Inspect
-the selected PR, paths and tips before applying. For example, after PR #2933
-merges, run the following commands one at a time.
-
-```bash
-basectl gh worktree prune --pr 2933
-basectl gh worktree prune --pr 2933 --yes
-basectl gh branch prune --pr 2933
-basectl gh branch prune --pr 2933 --remote
-basectl gh branch prune --pr 2933 --remote --yes
-```
-
-Omit `--remote` to limit branch cleanup to the local ref. Worktree cleanup
-removes an eligible linked checkout and conditionally deletes its local branch.
-Keep review checkouts under `basectl gh review prune`. Repeat the same preview
-after applying and verify the reported absences or retentions. The selector
-grants no cleanup authority.
-
-Supply one positive decimal PR number. Scoped runs require `jq`, GitHub CLI
-access, a matching GitHub origin and complete paginated PR evidence. Base
-checks the selected PR again before each removal. Only a unique same-repository
-source qualifies. Open, fork and shared sources stay protected. Even a tip in
-default history needs coverage by the selected head and corroboration of the
-merge result. With `--closed-unmerged`, only that selected closed and unmerged
-PR qualifies for discard. Later commits and gone upstreams block cleanup.
-A deleted remote alone proves nothing about remaining refs.
-
-Scoped remote cleanup requires one matching fetch and push destination and
-the standard origin tracking mapping. It leases the live tip and independently
-checks remote absence before conditionally deleting the direct tracking ref.
-It never sweeps unrelated stale refs. Missing evidence, incomplete inventories,
-invalid checkout registration or a change during apply stops cleanup with a
-nonzero exit. Inspect any earlier removals, correct the cause and preview
-again. If the checkout was removed but the local branch remains, use the
-branch preview for that same PR.
-
-### Repository-wide pruning
 
 The command is dry-run by default. Its report names the mode and resolved default
 branch, then groups full names by outcome and reason. Each domain's inspected
@@ -886,7 +992,8 @@ outcome. Tool or object errors remain verification failures.
 Worktree pruning only handles branch-attached worktrees with valid linked
 worktree metadata. If a branch-attached path still exists but is no longer a
 valid Git worktree, Base retains the path and local branch, reports a failure,
-and does not delete the directory contents. Inspect or preserve anything needed
+and does not delete the directory contents. Stop and report this during routine
+cleanup. For separately authorized manual recovery, preserve anything needed
 from that path, then use `git worktree prune --dry-run -v` followed by
 `git worktree prune -v` to remove stale Git administrative records. Git's prune
 only removes stale worktree metadata; it does not delete an orphaned directory.
@@ -949,14 +1056,9 @@ work.
 The optional `--repo <owner/name>` selector must match the checkout's `origin`
 repository; use a checkout of that repository when reviewing an upstream PR.
 
-Review cleanup is conservative and dry-run by default:
-
-```bash
-basectl gh review prune
-basectl gh review prune --yes
-# Maintainer-directed; outside D2's agent authority:
-basectl gh review prune --closed-unmerged --yes
-```
+For routine review disposal use [Cleaning up one PR](#cleaning-up-one-pr).
+The preview defaults to dry-run. Keep the same durable root and PR scope for
+preview, authorized apply and verification.
 
 The pruner removes only Base-owned metadata records whose worktrees are inside
 the configured review root, still detached and clean, whose local ref and
@@ -970,23 +1072,18 @@ preview or cleanup to one pull request.
 At the end of each review round, the reviewer checks the PR's current state.
 Retain/report an open-PR checkout for the next round, refreshing only through
 the clean/owned rules. Closed-unmerged, changed, missing, dirty or unowned
-checkouts are retained and reported, never force-disposed. If the PR is already
-merged, the reviewer may attempt owned cleanup then. Otherwise, the agent doing
-post-merge verification owns that attempt. If no agent handled the merge, the
-next attended session working on this repository performs the owned-review
-hygiene check before handoff.
+checkouts are retained and reported, never force-disposed. Once merged,
+follow the [attended procedure](#cleaning-up-one-pr). Route review artifacts
+only through `basectl gh review prune --pr <number>`.
 
 [Maintainer decision D2](https://github.com/basefoundry/base/issues/2752#issuecomment-7372067044)
-authorizes an attended agent to run `basectl gh review prune --yes` only after
-a dry-run in the same session with the same root and PR scope. It covers only
-metadata-owned, merged, OID-verified checkouts the pruner proves safe. Report
-what was removed and every retained exception. D2 does not authorize
-`--closed-unmerged`, raw Git deletion, scheduled runs or unattended cleanup;
-those require separate direction.
-
-Agents: until #2747 is merged and verified, route agent review cleanup only
-to `gh review prune`, not `gh branch prune` or `gh worktree prune`. Broader
-branch/worktree cleanup still needs separate authorization afterwards.
+authorizes an attended agent to apply `basectl gh review prune --pr <number> --yes` only
+after inspecting a same-session dry-run with the same root and PR scope.
+It covers only metadata-owned, merged, OID-verified review checkouts. Report
+removals and every exception. D2 excludes raw Git deletion, closed-unmerged
+discard and scheduled or unattended runs. Only the separate authorization
+requirement for eligible implementation and origin cleanup changes upon
+[#2935 activation](governance/BASE-PROFILE.md#current-command-and-platform-boundaries).
 
 Legacy aliases are tracked in [#2752](https://github.com/basefoundry/base/issues/2752),
 not owned by a prefix or retroactively adopted by the review pruner. The
@@ -1036,11 +1133,15 @@ If a worktree is removed but its local branch cannot be deleted, the command
 retains the branch, reports the incomplete cleanup, and exits nonzero. Resolve
 the branch condition before treating the cleanup as complete.
 
-When `basectl gh branch prune` reports branches attached to worktrees, preview
+For separately authorized repository-wide maintenance only, when
+`basectl gh branch prune` reports branches attached to worktrees, preview
 those worktrees with `basectl gh worktree prune`, apply the safe removals with
 the same `--closed-unmerged` scope when needed, and rerun the branch-prune
 command. The `--remote` option belongs to `basectl gh branch prune`; worktree
 pruning only removes local worktrees and their local branches.
+
+For merged PRs, stay within [the single-PR procedure](#cleaning-up-one-pr).
+The supersession procedure below has separate authority.
 
 ## Superseded Pull Requests
 

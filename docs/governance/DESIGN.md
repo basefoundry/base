@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.20 · 27 December 2026 · Owner: maintainer.
+Version 1.21 · 27 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -671,6 +671,14 @@ not establish a valid fresh merge result.
 Unless §6.5 authorizes a recorded self-review, every PR requires an independent current-head `Verdict: Approved at <full-head-SHA>` before maintainer merge. The existing-set issue transition in §6 never waives the PR loop. Extensions follow §6.2 step 6.
 
 Required approving reviews remain **0** during Stage 1 and through the later comment-only App pilot. Do not use formal App APPROVE or REQUEST_CHANGES reviews until a ruleset test and a new maintainer decision establish their behavior. The maintainer checks the current-head verdict or eligible §6.5 self-review, every finding response/resolution, current integration, the actual merge result and check freshness, required validation, documentation impact and any escalations, then performs the merge. Unchanged approved content does not excuse stale merge/check evidence. No agent merges or enables auto-merge. Required conversation resolution should be enabled through a separate, reviewed branch-policy change; until that change is live, it is a manual gate rather than an asserted GitHub enforcement. The required approval count must not be raised as a substitute.
+
+For Base, the agent verifying each merge owns the
+[attended cleanup attempt](../github-workflow.md#cleaning-up-one-pr), even
+when other slices remain open (§8.3). If no agent handled the merge, the
+next attended session checks outstanding cleanup before handoff. This duty
+grants no merge or issue-completion authority. The
+[Base profile](BASE-PROFILE.md#current-command-and-platform-boundaries)
+controls when verified removals may proceed without separate approval.
 
 <a id="87-project-fields-and-linked-prs--decided"></a>
 ### 8.7 Project fields and linked PRs
@@ -1537,8 +1545,9 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
-| 1.20, 27 December 2026 | [Issue amendments](https://github.com/basefoundry/base/issues/2862#issuecomment-8118439011) separate change detection from approval continuity and bind reviews to both revisions. |
-| 1.19, 27 December 2026 | [Reviewer independence](https://github.com/basefoundry/base/issues/2858#issuecomment-8118437905) follows each artifact’s authorship history. |
+| 1.21, 27 December 2026 | [Issue amendments](https://github.com/basefoundry/base/issues/2862#issuecomment-8118439011) separate change detection from approval continuity and bind reviews to both revisions. |
+| 1.20, 27 December 2026 | [Reviewer independence](https://github.com/basefoundry/base/issues/2858#issuecomment-8118437905) follows each artifact’s authorship history. |
+| 1.19, 27 December 2026 | [#2935](https://github.com/basefoundry/base/issues/2935) adds the attended post-merge duty in §8.6. Expanded removal authority depends on both activation events in the Base profile. |
 | 1.18, 26 December 2026 | #2932 defines the limited Base documentation route under §14.5. Required context names and review authority stay unchanged. |
 | 1.17, 26 December 2026 | #2928 records the prospective Base exception in §6.5 under #2924. Independent review continues pending activation. |
 | 1.16, 23 December 2026 | #2671 S2 records the [accepted O10 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [maintainer acceptance/direction](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448): Community Support and Contributions, one Base lifecycle, retained paths/anchors and unchanged fork gates. Bounded resolution only; slice/package completion remains maintainer-owned. |

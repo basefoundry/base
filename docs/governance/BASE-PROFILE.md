@@ -191,6 +191,17 @@ Its strict required-status-check flag is false; legacy branch protection reports
 strict true with no named contexts. Neither snapshot replaces the independent
 review/manual integration gates in DESIGN §§8.5–8.6.
 
+The 27 December 2026 preflight for #2674 found thread resolution off in
+both active default branch ruleset 17646120 and classic main protection.
+Both required zero approvals. The ruleset allowed squash only with no bypass
+actors. Classic protection enforced admin coverage and stale-review dismissal.
+Repository auto-merge was disabled. Branch naming ruleset 18969101 is separate.
+Only the default branch ruleset's thread flag is in scope. Follow the
+[controlled change and thread audit](../github-workflow.md#conversation-resolution-on-base-main)
+and check [#2674](https://github.com/basefoundry/base/issues/2674) for dated
+readbacks and an actual PR exercise before relying on GitHub enforcement.
+Keep zero approvals and maintainer-only merge throughout.
+
 `tests.yml` always reports the aggregate. Require successful classification,
 `stability-compatibility` and `security` on both routes. Full validation requires
 `python` (the matrix), `bats` and `integration` to succeed and `documentation`
@@ -239,6 +250,31 @@ estimates, exact targets and proof boundaries; governance samples do not replace
 controller/test-bed/independent-adopter claims.
 
 ## Current command and platform boundaries
+
+**Attended cleanup after merge.** Base requires the
+[PR-scoped procedure](../github-workflow.md#cleaning-up-one-pr) for every
+merge. Use `basectl gh review prune`, `basectl gh worktree prune` and
+`basectl gh branch prune --remote`, each with the same `--pr <number>`.
+[Verified selectors](https://github.com/basefoundry/base/issues/2935#issuecomment-8118784914)
+supply the mechanism. The 27 December 2026 decision on
+[#2935](https://github.com/basefoundry/base/issues/2935) sets the following limits.
+
+- Check #2935 for the independently reviewed S1 governance PR merge and
+  Ramesh’s dated explicit acceptance of standing cleanup authority. Record
+  both events and the later effective point there. Until both are evidenced,
+  [D2](https://github.com/basefoundry/base/issues/2752#issuecomment-7372067044)
+  permits only eligible review disposal. Implementation, origin and tracking
+  removals require separate authorization. Ready, CI and agreement on the
+  procedure cannot substitute for acceptance.
+- From the later event, an attended agent may also apply verified merged-only
+  removals of the selected implementation checkout, local branch, repository
+  origin branch and direct tracking ref without per-merge permission. All
+  preview, identity, coverage, lease, hold and reporting rules still apply.
+  Ramesh owns exception decisions. Preserve uncertain artifacts and hand off
+  the PR, evidence, reason and next safe action without automatic retries.
+- On unsafe behavior, suspend expanded authority immediately, preserve
+  evidence and revert to D2 plus separate authorization for other removals.
+  Escalate to Ramesh before resuming.
 
 `basectl export-context [project]` bundles tracked `.ai-context/` as Markdown/ZIP,
 supports `--project`, `--workspace`, `--format`, `--output`, `--print` and
