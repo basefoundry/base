@@ -10,6 +10,7 @@
 
 - [Issue, branch, PR and review rules](../docs/github-workflow.md), including
   [superseded-PR cleanup](../docs/github-workflow.md#superseded-pull-requests).
+- [Issue fingerprint for authors and reviewers](../docs/github-workflow.md#issue-fingerprint).
 - [Governance design](../docs/governance/DESIGN.md),
   [Base profile](../docs/governance/BASE-PROFILE.md) and
   [delivery plan](../docs/governance/IMPLEMENTATION-PLAN.md).

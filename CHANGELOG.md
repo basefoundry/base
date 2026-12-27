@@ -8,6 +8,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Added
+
+- Compare supported issue contracts with the shared Python
+  [v1 fingerprint](docs/github-workflow.md#issue-fingerprint). Preserve old
+  review records and verify continuity before switching versions.
+  Breaking / action required: no.
+
 ## [1.11.0] - 2026-12-25
 
 ### Release process

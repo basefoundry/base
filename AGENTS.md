@@ -35,6 +35,10 @@ Then self-review every issue and PR, reassess the actual diff and request
 independent review under [DESIGN §6.5](docs/governance/DESIGN.md#65-base-review-routing).
 Stop on uncertainty. Preserve provenance and maintainer Ready/Done/merge authority.
 
+Use the [shared issue fingerprint](docs/github-workflow.md#issue-fingerprint)
+for supported v1 contracts in both author and reviewer sessions. Preserve
+prior verdicts and check continuity before changing versions.
+
 Before implementation, complete the [pre-edit workflow
 gate](docs/github-workflow.md#pre-edit-workflow-gate) and use the
 issue-backed worktree for internal implementation; the linked guide defines

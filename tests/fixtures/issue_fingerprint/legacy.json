@@ -1,0 +1,17 @@
+{
+  "body": "## Goal\nFix\n## Background\nOld\n## Scope\nUI\n## Acceptance Criteria\nGreen\n## Validation\nTest\n## Non-Goals\nAPI",
+  "expected": {
+    "form": "legacy",
+    "sections": {
+      "Goal": "Fix\n",
+      "Scope": "UI\n",
+      "Acceptance Criteria": "Green\n",
+      "Non-Goals": "API"
+    },
+    "slices": [],
+    "type": "Bug",
+    "version": "v1"
+  },
+  "canonical": "{\"form\":\"legacy\",\"sections\":{\"Acceptance Criteria\":\"Green\\n\",\"Goal\":\"Fix\\n\",\"Non-Goals\":\"API\",\"Scope\":\"UI\\n\"},\"slices\":[],\"type\":\"Bug\",\"version\":\"v1\"}",
+  "digest": "v1:sha256:11fa9be3abc6ecb1bdc09a7cb19a029e29fd7ed0de484c75eab5381ebb6ffbae"
+}
