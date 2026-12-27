@@ -222,6 +222,31 @@ controller/test-bed/independent-adopter claims.
 
 ## Current command and platform boundaries
 
+**Attended cleanup after merge.** Base requires the
+[PR-scoped procedure](../github-workflow.md#cleaning-up-one-pr) for every
+merge. Use `basectl gh review prune`, `basectl gh worktree prune` and
+`basectl gh branch prune --remote`, each with the same `--pr <number>`.
+[Verified selectors](https://github.com/basefoundry/base/issues/2935#issuecomment-8118784914)
+supply the mechanism. The 27 December 2026 decision on
+[#2935](https://github.com/basefoundry/base/issues/2935) sets the following limits.
+
+- Check #2935 for the independently reviewed S1 governance PR merge and
+  Ramesh’s dated explicit acceptance of standing cleanup authority. Record
+  both events and the later effective point there. Until both are evidenced,
+  [D2](https://github.com/basefoundry/base/issues/2752#issuecomment-7372067044)
+  permits only eligible review disposal. Implementation, origin and tracking
+  removals require separate authorization. Ready, CI and agreement on the
+  procedure cannot substitute for acceptance.
+- From the later event, an attended agent may also apply verified merged-only
+  removals of the selected implementation checkout, local branch, repository
+  origin branch and direct tracking ref without per-merge permission. All
+  preview, identity, coverage, lease, hold and reporting rules still apply.
+  Ramesh owns exception decisions. Preserve uncertain artifacts and hand off
+  the PR, evidence, reason and next safe action without automatic retries.
+- On unsafe behavior, suspend expanded authority immediately, preserve
+  evidence and revert to D2 plus separate authorization for other removals.
+  Escalate to Ramesh before resuming.
+
 `basectl export-context [project]` bundles tracked `.ai-context/` as Markdown/ZIP,
 supports `--project`, `--workspace`, `--format`, `--output`, `--print` and
 `--list-files`, and defaults to the cache root. Today `--output` may be inside
