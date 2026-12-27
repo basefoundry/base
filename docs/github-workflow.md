@@ -84,7 +84,11 @@ that a thread was resolved but cannot distinguish people and agents using
    authorization. Before any write, capture the [two protection layers](governance/BASE-PROFILE.md#required-checks-and-security-evidence),
    effective main rules, bypass actors, permissions and repository auto-merge.
    Attach sanitized, dated comparisons to #2674. Stop on drift or missing access.
-2. Run `bats --filter '^default branch ruleset reconciliation preserves controls without a review policy file$' cli/bash/commands/basectl/tests/repo.bats`.
+2. From the Base worktree root, check the Bash library fixture first.
+   The test helper looks for `std/lib_std.sh` under `BASE_BASH_LIBS_FIXTURE_DIR`,
+   then `BASE_BASH_LIBS_DIR`, then `../base-bash-libs/lib/bash`. If the checkout
+   is elsewhere, export `BASE_BASH_LIBS_DIR` pointing to its `lib/bash` directory.
+   Run `bats --filter '^default branch ruleset reconciliation preserves controls without a review policy file$' cli/bash/commands/basectl/tests/repo.bats`.
    Require one executed pass with `required_review_thread_resolution` still
    true in the generated payload. This fixture preserves two approvals.
    If missing, skipped or failing, stop for separately reviewed remediation.
