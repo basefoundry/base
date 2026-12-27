@@ -1292,6 +1292,32 @@ pruning only removes local worktrees and their local branches.
 For merged PRs, stay within [the single-PR procedure](#cleaning-up-one-pr).
 The supersession procedure below has separate authority.
 
+### Agent configuration in review checkouts
+
+On create and refresh, `basectl gh review fetch` warns if the pull request
+changes known agent files or if Base cannot check the changes. In either
+case, take the same precautions. Review rules come from the base branch.
+Do not grant workspace trust for the repository. Claude Code trust covers
+every worktree, including future review checkouts.
+
+Do not start any agent session in the checkout. Claude Code loads instructions
+at launch there. Starting above the checkout is insufficient. The first read
+of **any** checkout file, even `README.md`, can load its instructions.
+Inspect **all** review files as Git blobs from a trusted base-branch checkout
+or workspace with `git show <head-oid>:<path>` without filters. You can still
+run commands from outside the checkout, subject to the usual trust checks.
+For Claude Code sessions started above the review root, the user-level
+`claudeMdExcludes` setting can exclude review instructions. Base neither sets
+nor requires it.
+
+In an isolated linked-worktree probe without repository trust, Codex CLI
+0.136.0 included `AGENTS.md` and a nested `AGENTS.override.md` in its startup
+prompt. A project `.codex/config.toml` developer instruction did not appear.
+Other settings, session modes and first-read behavior remain unverified.
+
+A silent comparison only covers known paths. It cannot detect instructions
+hidden in ordinary files or establish trust in manifest commands.
+
 ## Superseded Pull Requests
 
 A pull request closed because another pull request supersedes it has a
