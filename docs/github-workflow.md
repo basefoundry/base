@@ -700,7 +700,7 @@ When an issue is tracked in the repo-named Project, use the standard Base
 Project metadata. Priority and effort locations depend on the repository's
 `.github/base-project.yml` `project.field_source` setting:
 
-- `Status`: `Triage`, `Backlog`, `Ready`, `In Progress`, `In Review`, `Done`
+- `Status`: `Backlog`, `Triage`, `Ready`, `In Progress`, `In Review`, `Done`
 - `Area`: the active shared options and any repository-specific extras in
   [`.github/base-project.yml`](../.github/base-project.yml). Use the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and
@@ -719,6 +719,16 @@ Project metadata. Priority and effort locations depend on the repository's
   copied back to standard Project `Priority` and `Size`, falling back to
   `Legacy priority` and `Legacy size` only when the corresponding standard
   field is absent; Risk tier and dates continue to use issue fields.
+
+Backlog holds queued work. Triage is internal planning. Requests for help
+use [Community Support and Contributions](community-triage.md). Ready means
+the maintainer has approved the current issue contract. Start implementation
+only with direction. Mark In Progress when work begins on a planned slice.
+A draft PR alone cannot move the issue to In Review. Every slice needs a
+non-draft PR or other reviewable evidence. Done requires a merge or an
+approved terminal disposition for every slice and all required evidence.
+See [Status ownership](governance/DESIGN.md#52-status-derivation-and-ownership)
+and [how shared defaults apply](repo-baseline.md#status-options).
 
 Project-field lookups always exclude organization issue fields displayed in a
 Project. For Priority and Size, each role resolves independently: a genuine
@@ -1867,7 +1877,7 @@ for multi-PR issues; see
 
 Recommended metadata depends on `project.field_source`:
 
-- `Status`: Triage, Backlog, Ready, In Progress, In Review, Done
+- `Status`: Backlog, Triage, Ready, In Progress, In Review, Done
 - `Area`: shared options plus repository-specific extras, listed in full in
   [`.github/base-project.yml`](../.github/base-project.yml). See the
   [shared purposes](../cli/python/base_github_projects/project_model.py) and

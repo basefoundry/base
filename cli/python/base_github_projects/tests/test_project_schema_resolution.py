@@ -352,3 +352,57 @@ def test_graphql_fallback_reuses_one_validated_resolution(
     output = capsys.readouterr().out
     assert output.count("Config:") == 1
     assert "(REST fallback)" in output
+
+
+def test_status_creation_and_published_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = (
+        ("Backlog", "BLUE", "Queued work."),
+        ("Triage", "GRAY", "Internal analysis and readiness work."),
+        ("Ready", "GREEN", "Current issue contract approved by the maintainer."),
+        ("In Progress", "YELLOW", "Authorized implementation is underway for at least one planned slice."),
+        ("In Review", "ORANGE", "Every planned slice has a non-draft pull request or other reviewable evidence."),
+        ("Done", "PURPLE", "Every slice is merged or has a maintainer-approved terminal disposition."),
+    )
+    calls = []
+    monkeypatch.setattr(engine, "run_graphql", lambda query, variables: calls.append(variables))
+    engine.create_single_select_field("project", engine.BASE_PROJECT_SCHEMA.field_by_name("Status"))
+    assert calls == [{
+        "projectId": "project",
+        "name": "Status",
+        "options": [{"name": name, "color": color, "description": text} for name, color, text in expected],
+    }]
+    docs = Path(__file__).resolve().parents[4] / "docs"
+    order = ", ".join(name for name, _, _ in expected)
+    for filename, count in (("github-workflow.md", 2), ("repo-baseline.md", 1)):
+        lines = (docs / filename).read_text(encoding="utf-8").splitlines()
+        assert [line.replace("`", "") for line in lines if line.startswith("- `Status`:")] == [
+            f"- Status: {order}"
+        ] * count
+
+
+def test_configure_preserves_existing_status_options(monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = engine.BASE_PROJECT_SCHEMA.field_by_name("Status")
+    schema = engine.ProjectSchema(fields=(spec,))
+    inherited = tuple(
+        replace(option, description="Local description", option_id=f"id-{i}")
+        for i, option in enumerate(reversed(spec.options))
+    ) + (engine.SelectOption("Deferred", "GRAY", "Custom option", "custom"),)
+    field = engine.ProjectField("status-id", "Status", "SINGLE_SELECT", inherited)
+    assert not project_schema.compare_schema((field,), schema)
+    assert not project_schema.configuration_plan(project_exists=True, fields=(field,), schema=schema)
+
+    incomplete = replace(field, options=inherited[1:])
+    findings = project_schema.compare_schema((incomplete,), schema)
+    assert [(f.name, f.status) for f in findings] == [("Status", "missing-option")]
+    actions = project_schema.configuration_plan(project_exists=True, fields=(incomplete,), schema=schema)
+    assert [(a.name, a.action) for a in actions] == [("Status", "update-field")]
+    calls = []
+    monkeypatch.setattr(engine, "run_graphql", lambda query, variables: calls.append(variables))
+    engine.update_single_select_field(incomplete, spec)
+    assert calls == [{
+        "fieldId": "status-id",
+        "options": [
+            {"id": opt.option_id, "name": opt.name, "color": opt.color, "description": opt.description}
+            for opt in incomplete.options
+        ] + [{"name": "Done", "color": "PURPLE", "description": spec.options[-1].description}],
+    }]
