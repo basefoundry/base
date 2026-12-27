@@ -55,6 +55,10 @@ if [[ "$1" == "issue" && "$2" == "view" ]]; then
     fi
 fi
 if [[ "$1" == "api" ]]; then
+    if [[ "$2" == "repos/basefoundry/consumer/contents/.github/base-project.yml" ]]; then
+        printf 'gh: Not Found (HTTP 404)\n' >&2
+        exit 1
+    fi
     if [[ "$*" == *"users/basefoundry"* ]]; then
         printf 'Organization\n'
         exit 0
@@ -65,9 +69,9 @@ if [[ "$1" == "api" ]]; then
     fi
     if [[ "$*" == *projectsV2/*/items* ]]; then
         if [[ "${BASE_GH_TEST_PROJECT_MISSING:-0}" == "1" ]]; then
-            printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":{"name":{"raw":"P2"}}},{"id":"size-id","name":"Size","value":null},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":null}]}]]'
+            printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/consumer"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":{"name":{"raw":"P2"}}},{"id":"size-id","name":"Size","value":null},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":null}]}]]'
         else
-            printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/base"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":{"name":{"raw":"P2"}}},{"id":"size-id","name":"Size","value":{"name":{"raw":"M"}}},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":{"name":{"raw":"Contract Hardening"}}}]}]]'
+            printf '%s\n' '[[{"content":{"number":123,"repository":{"full_name":"basefoundry/consumer"}},"fields":[{"id":"status-id","name":"Status","value":{"name":{"raw":"Ready"}}},{"id":"priority-id","name":"Priority","value":{"name":{"raw":"P2"}}},{"id":"size-id","name":"Size","value":{"name":{"raw":"M"}}},{"id":"area-id","name":"Area","value":{"name":{"raw":"CLI"}}},{"id":"initiative-id","name":"Initiative","value":{"name":{"raw":"Contract Hardening"}}}]}]]'
         fi
         exit 0
     fi
@@ -235,7 +239,7 @@ EOF
     write_complete_inspection_issue_body
 
     run_inspection_basectl_with_env BASE_GH_TEST_EMPTY_METADATA 1 \
-        gh issue readiness 00123 --repo basefoundry/base \
+        gh issue readiness 00123 --repo basefoundry/consumer \
         --project-owner basefoundry --project-number 010 --format json
 
     [ "$status" -eq 0 ]
@@ -265,10 +269,10 @@ EOF
     export BASE_GH_PROJECT_WRAPPER="$TEST_MOCKBIN/project-wrapper"
     write_complete_inspection_issue_body
 
-    run_inspection_basectl gh issue readiness 123 --repo basefoundry/base
+    run_inspection_basectl gh issue readiness 123 --repo basefoundry/consumer
     text_status="$status"
 
-    run_inspection_basectl gh issue readiness 123 --repo basefoundry/base --format json
+    run_inspection_basectl gh issue readiness 123 --repo basefoundry/consumer --format json
 
     [ "$status" -eq "$text_status" ]
     [ "$status" -eq 1 ]
@@ -276,7 +280,7 @@ EOF
         '.status == "warn" and .error == null and .data.readiness == "partial" and .data.project.status == "skipped"'
 
     run_inspection_basectl_with_env BASE_GH_TEST_PROJECT_MISSING 1 \
-        gh issue readiness 123 --repo basefoundry/base \
+        gh issue readiness 123 --repo basefoundry/consumer \
         --project-owner basefoundry --project-number 10 --format json
 
     [ "$status" -eq 1 ]
@@ -290,14 +294,14 @@ EOF
     write_inspection_issue_gh_mock
     write_complete_inspection_issue_body
 
-    run_inspection_basectl gh issue readiness nope --format json --repo basefoundry/base
+    run_inspection_basectl gh issue readiness nope --format json --repo basefoundry/consumer
 
     [ "$status" -eq 2 ]
     [ -z "$stderr" ]
     assert_json "$output" '.error.type == "usage_error" and .data == {}'
 
     BASE_GH_TEST_FAIL_ISSUE_VIEW=1 run_inspection_basectl \
-        gh issue readiness 123 --repo basefoundry/base --format json
+        gh issue readiness 123 --repo basefoundry/consumer --format json
 
     [ "$status" -eq 7 ]
     [[ "$stderr" == *"GitHub command failed"* ]]

@@ -10,6 +10,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- Check Base issue contracts before review and enforce the
+  [start preflight](docs/github-workflow.md#base-issue-preflight) before
+  changing Project status. Other repositories keep their previous behavior.
+  Breaking / action required: yes. Resolve reported evidence gaps before
+  starting Base work. Project bypass flags no longer apply to Base.
+
 - `basectl gh review fetch` warns when a pull request changes agent
   configuration or Base cannot verify the comparison. See
   [review precautions](docs/github-workflow.md#agent-configuration-in-review-checkouts).
