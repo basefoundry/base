@@ -89,7 +89,6 @@ def poll(api, report):
             continue
         try:
             if inspect_run(api, api.run(), report):
-                history.remaining()
                 return
         except Backoff as exc:
             delay = max(delay, exc.args[0])

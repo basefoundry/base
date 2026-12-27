@@ -175,3 +175,20 @@ def test_uncertain_evidence(ci):
     assert ci.run(FAILED, jobs({**CANCELLED, "runner_id": 1}), target=AUTHORIZED)[0]
     assert ci.run(FAILED, jobs({**CANCELLED, "steps": ["started"]}), target=AUTHORIZED)[0]
     assert ci.writes == 0
+
+
+def test_deadline_after_verification_preserves_success(ci, monkeypatch):
+    from base_gh_watch import monitor as watcher
+
+    inspect = watcher.inspect_run
+
+    def finish_at_deadline(api, run, report):
+        verified = inspect(api, run, report)
+        if verified:
+            # Simulate a scheduling delay after the final in-budget read and verification.
+            ci.clock.sleep(1)
+        return verified
+
+    monkeypatch.setattr(watcher, "inspect_run", finish_at_deadline)
+    code, report = ci.run(RUN, jobs(JOB), RUN, seconds=1)
+    assert code == 0 and report["reason"] == "verified success"
