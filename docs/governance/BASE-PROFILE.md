@@ -74,6 +74,24 @@ decision. App unavailability after the verified switch requires pause/escalation
 never an author session, general workflow token or shared machine-user substitute.
 The profile does not claim the production App has passed that switch gate.
 
+### Verifying issue edits on a shared account
+
+For a decision under [DESIGN §5.4](DESIGN.md#54-returning-to-triage),
+link Ramesh’s direct instruction and record the date, author, starting body
+digest, Type, exact diff, rationale, impact, affected PRs and chosen path.
+Use an attributable confirmation from Ramesh for that specific revision and
+diff. If the original channel is private, preserve the evidence there and
+obtain a public-safe confirmation. A shared login, agent summary, reviewer
+agreement or silence alone cannot authenticate his decision. Reconfirm
+directly if uncertain.
+
+Before relying on the edit, compare the applied diff, record the resulting
+body digest and check both contract fingerprints. A body digest identifies
+the text including non-contract edits. #2842 owns the shared fingerprint
+format. If the revision drifted, stop and have Ramesh reconcile the actual
+change. Record separate authorization for a round restart and for resumption
+when applicable.
+
 ## Status writers and audit
 
 During the Stage 1 pilot, account for every existing writer and record unexpected

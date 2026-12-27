@@ -43,7 +43,7 @@ the independent verdict. Keep current revision evidence, validation, mandatory
 maintainer checks and human decisions on either route. Stop on uncertainty
 and restore attended independent review on drift.
 
-New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A fingerprint-equivalent contract/Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
+New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A material contract change, Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
 
 Under the default route every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
 
@@ -57,6 +57,22 @@ their verdict, record the role change and hand off all findings to a fresh
 eligible reviewer. For an author transfer, link maintainer authorization,
 both identities and the reason. Check every prior material contributor on
 that artifact. If none of the available reviewers qualify, escalate or wait.
+
+For an issue edit follow [DESIGN §5.4](governance/DESIGN.md#54-returning-to-triage)
+and the [shared-account check](governance/BASE-PROFILE.md#verifying-issue-edits-on-a-shared-account).
+Propose changes in Backlog. In Triage the authorized author may incorporate
+agreed decisions within scope. From Ready onward get Ramesh’s approval of
+the exact diff and review path first. Preserve Done bodies.
+
+For example, if new acceptance evidence is required at an unchanged head,
+stop all slices, return the issue to Triage and draft every open PR. Record
+the decision, both revisions, slice, head and test impact on each PR. After
+independent issue review, renewed Ready and explicit direction, assess
+each slice before restarting work. Record In Progress, obtain current PR
+review under [§8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness)
+and apply the every-slice In Review gate as soon as all slices are reviewable.
+A verified typo correction instead keeps approvals and counts via a linked
+continuity record. Pause on challenge. See the [worked cases](governance/IMPLEMENTATION-PLAN.md#issue-edit-and-resumption-cases).
 
 Review validity and merge readiness are separate. Unrelated target-branch changes
 alone do not invalidate unchanged approved content. Verify the actual current
