@@ -13,6 +13,7 @@ source "$BASE_HOME/cli/bash/commands/basectl/subcommands/github_policy.sh"
 # shellcheck source=cli/bash/commands/basectl/subcommands/inspection_json.sh
 source "$BASE_HOME/cli/bash/commands/basectl/subcommands/inspection_json.sh"
 source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh_branch_worktree.sh"
+source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh_prune_scope.sh"
 # shellcheck source=cli/bash/commands/basectl/subcommands/gh_review.sh
 source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh_review.sh"
 
@@ -68,8 +69,8 @@ Usage:
   basectl gh project issue set-fields <number> --project <title> [--owner <login>] [--repo <owner/name>] [--config <path>] [--no-defaults] [--allow-cross-repo] [field options...]
   basectl gh project issue copy-fields --project <title> --direction <project-to-issue|issue-to-project> [--write --export <path>]
   basectl gh branch stale [--days <days>] [--format <text|json>]
-  basectl gh branch prune [--dry-run] [--yes] [--remote] [--closed-unmerged]
-  basectl gh worktree prune [--dry-run] [--yes] [--closed-unmerged]
+  basectl gh branch prune [--dry-run] [--yes] [--remote] [--closed-unmerged] [--pr <number>]
+  basectl gh worktree prune [--dry-run] [--yes] [--closed-unmerged] [--pr <number>]
   basectl gh review fetch <number> --name <slug> [--repo <owner/name>] [--root <path>] [--refresh]
   basectl gh review prune [--dry-run] [--yes] [--closed-unmerged] [--pr <number>] [--root <path>]
 
@@ -494,7 +495,7 @@ base_gh_branch_usage() {
     cat <<'EOF'
 Usage:
   basectl gh branch stale [--days <days>] [--format <text|json>]
-  basectl gh branch prune [--dry-run] [--yes] [--remote] [--closed-unmerged]
+  basectl gh branch prune [--dry-run] [--yes] [--remote] [--closed-unmerged] [--pr <number>]
 
 Purpose:
   Inspect stale branches and prune merged local or GitHub branches.
@@ -505,7 +506,7 @@ Note:
 
 Options:
   stale: --days <days>, --format <text|json>
-  prune: --dry-run, --yes, --remote, --closed-unmerged
+  prune: --dry-run, --yes, --remote, --closed-unmerged, --pr <number>
   -h, --help     Show this help text.
 EOF
 }
@@ -544,6 +545,7 @@ Options:
   --dry-run          Preview branches that would be deleted (default).
   --yes              Delete selected branches after preview.
   --remote           Also clean selected GitHub branches and stale origin refs.
+  --pr <number>      Limit cleanup to one verified PR with a unique source branch.
   --closed-unmerged  Include only tips covered by a closed PR's recorded head.
                      Commits beyond that head are retained.
   -h, --help         Show this help text.
@@ -558,7 +560,7 @@ EOF
 base_gh_worktree_usage() {
     cat <<'EOF'
 Usage:
-  basectl gh worktree prune [--dry-run] [--yes] [--closed-unmerged]
+  basectl gh worktree prune [--dry-run] [--yes] [--closed-unmerged] [--pr <number>]
 
 Purpose:
   Prune safe merged worktrees and explicitly selected closed-unmerged worktrees.
@@ -571,6 +573,7 @@ Note:
 Options:
   --dry-run          Preview worktrees that would be removed (default).
   --yes              Remove selected worktrees after preview.
+  --pr <number>      Limit cleanup to one verified PR with a unique source branch.
   --closed-unmerged  Include only clean worktrees covered by a closed PR head.
                      Commits beyond that head are retained; remote branches remain.
   -h, --help         Show this help text.

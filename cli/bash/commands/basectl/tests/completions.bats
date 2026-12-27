@@ -279,6 +279,10 @@ EOF
             COMP_CWORD=3; \
             _base_basectl_completion; \
             printf "gh_worktree_commands=%s\n" "${COMPREPLY[*]}"; \
+            COMP_WORDS=(basectl gh branch prune --); \
+            COMP_CWORD=4; \
+            _base_basectl_completion; \
+            printf "gh_branch_prune_options=%s\n" "${COMPREPLY[*]}"; \
             COMP_WORDS=(basectl gh worktree prune --); \
             COMP_CWORD=4; \
             _base_basectl_completion; \
@@ -360,7 +364,8 @@ EOF
     [[ "$output" == *"gh_project_configure_options=--project --owner --schema --config --copy-fields-from --initiative-option --repo --replace-project --dry-run"* ]]
     [[ "$output" == *"gh_project_issue_set_fields_options=--repo --project --owner --config --no-defaults --allow-cross-repo --status --priority --area --initiative --size --effort --risk-tier --start-date --target-date --dry-run"* ]]
     [[ "$output" == *"gh_worktree_commands=prune"* ]]
-    [[ "$output" == *"gh_worktree_prune_options=--dry-run --yes --closed-unmerged"* ]]
+    [[ "$output" == *"gh_branch_prune_options=--dry-run --yes --remote --closed-unmerged --pr"* ]]
+    [[ "$output" == *"gh_worktree_prune_options=--dry-run --yes --closed-unmerged --pr"* ]]
     [[ "$output" == *"gh_review_commands=fetch prune"* ]]
     [[ "$output" == *"gh_review_fetch_options=--name --repo --root --refresh --help"* ]]
     [[ "$output" == *"gh_review_prune_options=--dry-run --yes --closed-unmerged --pr --root --help"* ]]

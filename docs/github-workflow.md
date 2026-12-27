@@ -728,6 +728,46 @@ basectl gh worktree prune --yes
 basectl gh worktree prune --closed-unmerged --yes
 ```
 
+### Cleaning up one PR
+
+For an authorized cleanup, preview the implementation checkout first. Inspect
+the selected PR, paths and tips before applying. For example, after PR #2933
+merges, run the following commands one at a time.
+
+```bash
+basectl gh worktree prune --pr 2933
+basectl gh worktree prune --pr 2933 --yes
+basectl gh branch prune --pr 2933
+basectl gh branch prune --pr 2933 --remote
+basectl gh branch prune --pr 2933 --remote --yes
+```
+
+Omit `--remote` to limit branch cleanup to the local ref. Worktree cleanup
+removes an eligible linked checkout and conditionally deletes its local branch.
+Keep review checkouts under `basectl gh review prune`. Repeat the same preview
+after applying and verify the reported absences or retentions. The selector
+grants no cleanup authority.
+
+Supply one positive decimal PR number. Scoped runs require `jq`, GitHub CLI
+access, a matching GitHub origin and complete paginated PR evidence. Base
+checks the selected PR again before each removal. Only a unique same-repository
+source qualifies. Open, fork and shared sources stay protected. Even a tip in
+default history needs coverage by the selected head and corroboration of the
+merge result. With `--closed-unmerged`, only that selected closed and unmerged
+PR qualifies for discard. Later commits and gone upstreams block cleanup.
+A deleted remote alone proves nothing about remaining refs.
+
+Scoped remote cleanup requires one matching fetch and push destination and
+the standard origin tracking mapping. It leases the live tip and independently
+checks remote absence before conditionally deleting the direct tracking ref.
+It never sweeps unrelated stale refs. Missing evidence, incomplete inventories,
+invalid checkout registration or a change during apply stops cleanup with a
+nonzero exit. Inspect any earlier removals, correct the cause and preview
+again. If the checkout was removed but the local branch remains, use the
+branch preview for that same PR.
+
+### Repository-wide pruning
+
 The command is dry-run by default. Its report names the mode and resolved default
 branch, then groups full names by outcome and reason. Each domain's inspected
 total equals removed (would-remove in preview) + retained + partial + failed.
