@@ -706,9 +706,16 @@ The first drift-check design is per document kind: intent is reviewed against th
 Findings cite evidence and become issues; checks never rewrite policy silently.
 Until automation exists, the PR reviewer performs the same checks manually.
 
-Manual-before-generated is per artifact. #2839 implements markers/comparison
-and fixtures; #2678 reuses existing documentation tests, and hosted enforcement
-waits for #2683. No generator is implied by this map.
+Manual maintenance continues per artifact until generation and comparison
+exist. #2839 supplies a [local warning-only comparison](../testing.md#comparing-generated-workflows)
+for Base's issue-branch-policy and project-intake workflow copies. The JSON
+sidecar records provenance. The trusted `compare_workflows` function in
+`tests/generated_artifacts.py` can supply evidence to the future #2676 shared
+runner. #2678 reuses existing documentation tests without generating files.
+Fixtures exercise the helper without enabling a hosted drift check. Hosted
+rollout requires separate authorization after #2683, with trusted publication
+separate from candidate data. Blocking requires per-rule evidence and approval
+under [DESIGN §§14.2–14.4](DESIGN.md#142-warn-first-revert-later--decided).
 
 ## 9. Deferred scope and non-goals
 
