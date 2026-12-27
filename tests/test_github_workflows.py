@@ -21,7 +21,7 @@ DOWNSTREAM_VERSION_BUMPS_WORKFLOW = WORKFLOW_DIR / "downstream-version-bumps.yml
 RELEASE_TRAIN_POLICY_WORKFLOW = WORKFLOW_DIR / "release-train-policy.yml"
 TESTS_WORKFLOW = WORKFLOW_DIR / "tests.yml"
 BASE_PROJECT_CONFIG = REPO_ROOT / ".github" / "base-project.yml"
-IMPLEMENTATION_ISSUE_TEMPLATE = REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / "implementation.yml"
+PLANNED_WORK_TEMPLATE = REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / "planned_work.yml"
 FULL_COMMIT_SHA_ACTION_REF = re.compile(r"^[^@]+@[0-9a-f]{40}$")
 BASE_BASH_LIBS_GA_COMMIT = "1333c0e7e4c3004663cda635e04965cb9d76511d"
 
@@ -570,24 +570,11 @@ def test_copilot_setup_steps_are_bounded_to_cloud_agent_setup() -> None:
     assert "secrets." not in run_commands
 
 
-def test_implementation_issue_template_is_copilot_ready_and_project_aligned() -> None:
-    template = load_yaml_mapping(IMPLEMENTATION_ISSUE_TEMPLATE)
-    project_config = load_yaml_mapping(BASE_PROJECT_CONFIG)["project"]
-    fields = {
-        field["id"]: field
-        for field in template["body"]
-        if isinstance(field, dict) and "id" in field
-    }
-
-    assert template["name"] == "Implementation issue"
-    assert template["labels"] == ["enhancement"]
-    assert "assignees" not in template
-    assert {"goal", "background", "scope", "acceptance_criteria", "validation", "non_goals"} <= fields.keys()
-    assert fields["priority"]["attributes"]["options"] == ["Urgent", "High", "Medium", "Low"]
-    assert fields["effort"]["attributes"]["options"] == ["Tiny", "Small", "Medium", "Large"]
-    assert fields["area"]["attributes"]["options"] == project_config["areas"]
-    assert fields["initiative"]["attributes"]["options"] == project_config["initiatives"]
-    assert "assign this issue to Copilot" in fields["agent_assignment"]["attributes"]["description"]
+def test_planned_work_leaves_category_and_metadata_to_triage() -> None:
+    template = load_yaml_mapping(PLANNED_WORK_TEMPLATE)
+    assert not {"labels", "assignees", "projects", "type"} & template.keys()
+    fields = {field["id"] for field in template["body"] if "id" in field}
+    assert not {"priority", "effort", "area", "initiative", "agent_assignment"} & fields
 
 
 def test_base_project_config_uses_organization_issue_field_defaults() -> None:
@@ -601,17 +588,8 @@ def test_base_project_config_uses_organization_issue_field_defaults() -> None:
 
 def test_agentic_coding_platform_initiative_is_documented() -> None:
     project_config = load_yaml_mapping(BASE_PROJECT_CONFIG)["project"]
-    implementation_template = load_yaml_mapping(IMPLEMENTATION_ISSUE_TEMPLATE)
     workflow_docs = (REPO_ROOT / "docs" / "github-workflow.md").read_text(encoding="utf-8")
-    initiative_fields = [
-        field
-        for field in implementation_template["body"]
-        if isinstance(field, dict) and field.get("id") == "initiative"
-    ]
-
     assert "Agentic Coding Platform" in project_config["initiatives"]
-    assert len(initiative_fields) == 1
-    assert "Agentic Coding Platform" in initiative_fields[0]["attributes"]["options"]
     assert "Agentic Coding Platform" in workflow_docs
     assert "agent-ready repo baselines" in workflow_docs
 
