@@ -231,6 +231,60 @@ check freshness and applicable validation still gate merge; an unchanged approve
 head alone is insufficient. Do not manufacture change records when nothing
 applicable changed; retain all mandatory truthful evidence/provenance.
 
+### Inspect a reviewed revision before merge
+
+From a trusted full Base checkout with the reviewed and current objects already
+available, use this optional [P3](../governance/rules/pr.md#p3-verify-revisions-and-integration-separately)
+inspection. Obtain PR objects separately with [review fetch](#review-worktrees).
+Never run the inspection from a PR checkout or pipe a submitted comment into it.
+
+```bash
+./bin/basectl gh pr review-evidence 2966 --trusted-record --format json < trusted-review.json
+```
+
+This historical example illustrates the record shape. A merged PR cannot be
+used for a live check. For an open PR, independently verify the reviewer,
+exclusions, exact verdict and revision, history, issue discussion, disputes
+and current holds. Use the latest PR `updatedAt` from that inspection and
+the review ID from the GitHub review link. The operator supplies the trust
+decision. A login and a verdict string cannot establish independence.
+
+```json
+{
+  "repository": "basefoundry/base", "pr": 2966, "issue": 2669, "slice": "S1",
+  "fingerprint": "v1:sha256:2ed2de1a2e1a45c6ba0197656a8ee9760e8b2d11dcc3a8ce5174a6dde9c952d4",
+  "base": "550005be6ba4f02c34e629370276d262d1d1f4cb",
+  "head": "8be95dee4f2536727cc11eea10fba920ed266c68",
+  "review": 6522712952, "updated_at": "<current PR updatedAt>", "disposition": "reviewed"
+}
+```
+
+Use `hold` for any hold or dispute and `none` if no review qualifies.
+In either case set `review`, `head` and `base` to JSON null. Only use
+`reviewed` for an independently verified record. The command requires
+the latest unedited shared-account COMMENT review to match the trusted
+ID, approval line, head, base, issue, slice and current fingerprint. It
+supports a sole `Fixes #N` or `Part of #N` owner and one explicit slice
+in the PR's `## Issue` section. Check other formats and lightweight
+continuity chains manually. Never replace an old fingerprint in a verdict.
+
+With unchanged content, target movement alone preserves review. For a
+changed head the inspector requires identical non-merge commits in order,
+an unchanged range-diff, a first-parent chain of base updates with advancing
+base parents, empty remerge patches and matching merge trees. Unsupported
+Git or uncertain history requires a full review. Git runs against local
+objects through a temporary bare repository without checkout filters,
+repository helpers, hooks or network fetches.
+
+For [#2966](https://github.com/basefoundry/base/pull/2966), comparing
+the first approval to the final head checks all five merges in one call.
+It cannot supply any of the five independent re-verifications. The reviewer
+still verifies the full head, contract and evidence under §§8.5–8.6.
+Ramesh checks holds, provenance, resolution order, integration, validation
+and current required checks before a personal merge. A green rollup is
+only an observation on the stated merge result. See [output and exit
+states](inspection-json.md#gh-pr-review-evidence).
+
 ### Conversation resolution on Base main
 
 Check every review thread before merging. For a [delegated merge](#delegated-ready-and-merge)

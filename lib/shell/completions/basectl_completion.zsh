@@ -1109,12 +1109,12 @@ _base_basectl_completion() {
                 pr)
                     if [[ "${words[4]:-}" == create ]]; then
                         _arguments '2:gh area:(auth issue pr branch worktree project review watch)' \
-                            '3:pr command:(create status checks ready merge protected-paths)' \
+                            '3:pr command:(create status checks ready merge protected-paths review-evidence)' \
                             '--no-fixes[Do not add an issue-closing line derived from the branch]' \
                             '(-h --help)'{-h,--help}'[Show help text]'
                     else
                         _arguments '2:gh area:(auth issue pr branch worktree project review watch)' \
-                            '3:pr command:(create status checks ready merge protected-paths)' \
+                            '3:pr command:(create status checks ready merge protected-paths review-evidence)' \
                             '(-h --help)'{-h,--help}'[Show help text]'
                     fi
                     ;;

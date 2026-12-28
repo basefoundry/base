@@ -890,7 +890,7 @@ _base_basectl_completion() {
                     ;;
                 pr)
                     if ((COMP_CWORD == 3)); then
-                        _base_basectl_completion_compgen "create status checks ready merge protected-paths" "$cur"
+                        _base_basectl_completion_compgen "create status checks ready merge protected-paths review-evidence" "$cur"
                     elif [[ "${COMP_WORDS[3]:-}" == create ]]; then
                         _base_basectl_completion_compgen "--no-fixes -h --help" "$cur"
                     else
