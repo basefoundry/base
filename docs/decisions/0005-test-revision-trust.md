@@ -4,7 +4,7 @@
 - Date: 2026-12-29
 - Area: Security & Trust
 - Originating issue: [#2642](https://github.com/basefoundry/base/issues/2642)
-- Originating PR: #2642 S1, link pending creation
+- Originating PR: [#3011](https://github.com/basefoundry/base/pull/3011)
 - Affected design documents: [Security and Trust](../design/security-and-trust.md), [Trust Identity](../manifest-command-trust.md#trust-identity)
 - Supersedes: None
 - Superseded by: None
