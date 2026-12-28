@@ -256,10 +256,25 @@ that a thread was resolved but cannot distinguish people and agents using
 
 #### Controlled change and verification
 
+[PR #2946](https://github.com/basefoundry/base/pull/2946) merged after the
+[hold](https://github.com/basefoundry/base/pull/2946#pullrequestreview-6521829199)
+and closed [#2674](https://github.com/basefoundry/base/issues/2674) without
+proving live enforcement. Preserve that record. Reconcile the hold, closure
+and outstanding criteria with Ramesh on [#2973](https://github.com/basefoundry/base/issues/2973).
+Record any separate corrective work there. Do not infer who merged from the
+shared account.
+
+Use the #2973 S1 runbook PR as the proposed replacement. Mark it **HOLD —
+do not merge**. Record its URL, base and head on #2973. Ramesh must explicitly
+accept this substitution, review security and authorize the change for that
+specific PR. The earlier authorization does not transfer. Keep #2573 sampling
+on hold until Ramesh accepts the evidence.
+
 1. Obtain independent review of the proposed change and Ramesh's separate
-   authorization. Before any write, capture the [two protection layers](governance/BASE-PROFILE.md#required-checks-and-security-evidence),
+   authorization above. Before any protection change, capture the [two protection layers](governance/BASE-PROFILE.md#required-checks-and-security-evidence),
    effective main rules, bypass actors, permissions and repository auto-merge.
-   Attach sanitized, dated comparisons to #2674. Stop on drift or missing access.
+   Attach sanitized, dated comparisons to #2973 and link them from the held
+   PR. Stop on drift or missing access.
 2. From the Base worktree root, check the Bash library fixture first.
    The test helper looks for `std/lib_std.sh` under `BASE_BASH_LIBS_FIXTURE_DIR`,
    then `BASE_BASH_LIBS_DIR`, then `../base-bash-libs/lib/bash`. If the checkout
@@ -277,19 +292,28 @@ that a thread was resolved but cannot distinguish people and agents using
    compare the effective rule and both layers. Require the same zero approvals,
    checks, strictness, squash policy, bypass list, permissions and disabled
    auto-merge. Leave classic protection and branch naming untouched.
-5. On the authorized #2674 PR, start with an up-to-date base, green checks
+5. On the authorized replacement PR, start with a current base, green checks
    and no other blockers. Record base and head SHAs, checks and merge state.
    Add a labelled test review thread. Capture GitHub's explicit unresolved
    conversation block. After the author answers, the reviewer withdraws
    the test finding with the full head and reason, then the author resolves.
-   Record the thread timeline and show the block clears without approval.
+   Have Ramesh audit the sequence. Record the thread timeline and show
+   that the block clears without an approval or any other gate changing.
    Hold the head, base and other gates constant. Never try a merge as a test.
    Repeat under controlled conditions or stop if the reason is ambiguous or
-   the inputs change. Link the evidence before merge and recheck the final head.
-6. On failure pause #2573 and keep manual checks. Recheck for intervening
-   changes before rollback. Only Ramesh may authorize and restore the previous
+   the inputs change. Link the evidence and obtain Ramesh’s acceptance
+   before he releases the hold. Repeat final review and integration checks
+   on the live head. Ramesh retains the merge decision for this exercise.
+6. On failure or uncertainty retain both holds and manual checks.
+   Recheck for intervening changes before rollback. Only Ramesh may
+   authorize and restore the previous
    flag. Repeat the readbacks and record the outcome. Never relax another rule
    to make the exercise pass.
+7. After merge, record S2 on #2973. Read back effective main rules, both
+   protection layers and the merge commit. Confirm the PR link and that
+   #2973 remains open for Ramesh to accept the post-merge evidence. Link the
+   accepted record from #2573 and the #2924 activation checklist. Recheck
+   immediately before sampling. Drift or a missing record stops the sample.
 
 #### Sensitive changes and audit examples
 
