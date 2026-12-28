@@ -359,6 +359,66 @@ BASE_INTEGRATION_PYTHON="$HOME/.base.d/base/.venv/bin/python" \
   bats tests/integration/base_workflows.bats
 ```
 
+## Comparing generated workflows
+
+Base copies two workflow templates byte for byte. The
+[sidecar](../governance/generated-artifacts.json) declares the whole-file scope,
+source, output, writer and versioned reproduction procedure for each pair.
+The writers in [repo.sh](../cli/bash/commands/basectl/subcommands/repo.sh)
+implement `copy-v1` by streaming the template without substitutions.
+
+| Authoritative template | Generated Base workflow |
+| --- | --- |
+| `templates/issue-branch-policy.yml` | `.github/workflows/issue-branch-policy.yml` |
+| `templates/project-intake.yml` | `.github/workflows/project-intake.yml` |
+
+Edit the template first. Reproduce the corresponding workflow by copying that
+entire file unchanged, including line endings. Review both paths together.
+Other files and mixed manual/generated sections stay outside this comparison.
+Keep reviewing manual sources against implementation until each has its own
+generator and check under [DESIGN §12.8](governance/DESIGN.md#128-reference-and-release-notes--decided).
+
+### Local comparison
+
+Use a trusted Base checkout containing the reviewed helper. Choose a separate,
+stable, read-only candidate snapshot under a trusted parent directory. Use an
+unprivileged account without credentials and a trusted Python 3.10+ interpreter
+on macOS or Linux. Start in the trusted checkout. Replace the example absolute
+path with the candidate root. Never run the candidate's copy of the helper.
+
+```bash
+python3 -I -S -B tests/generated_artifacts.py /absolute/path/to/candidate
+```
+
+Isolated startup excludes candidate imports, site initialization and bytecode
+writes. The trusted [helper](../tests/generated_artifacts.py) accepts only its
+fixed declarations. It reads UTF-8 JSON up to 4 KiB and compares each raw file
+up to 1 MiB. It uses no candidate command, Git operation, network request or
+file write. The allowlist does not follow instructions in submitted data.
+
+- `match` on stdout means the template and workflow bytes agree. Review their
+  behavior and the writer separately. Matching bytes establish neither safety
+  nor who edited them.
+- `WARNING drift` on stderr identifies the pair to inspect. Check the proposed
+  source and reproduce the copy in your authoring checkout.
+- `WARNING incomplete` means comparison could not establish consistency.
+  Check the sidecar against the trusted declaration, then check access, sizes
+  and file types. Use nonempty regular files without symbolic or hard links.
+  Missing or ambiguous provenance invalidates both pairs. Repeated reads can
+  detect instability but cannot guarantee a snapshot against concurrent writers.
+
+For example, changing only the intake template should report a match for branch
+policy and a drift warning for intake. Findings exit zero. Inspect both records,
+as exit status alone cannot establish a match. Invalid argument count exits 2.
+Run `python3 -m pytest -q tests/test_generated_artifacts.py` for the synthetic
+fork and reader fixtures.
+
+This comparison is local and advisory. Existing workflow tests still apply.
+For rollback, resume manual byte comparison and revert the marker, helper,
+fixtures and guidance together. No deployed state changes. See
+[the implementation plan](governance/IMPLEMENTATION-PLAN.md#8-document-ownership-release-notes-and-stage-end-control)
+for shared checks and hosted rollout boundaries.
+
 ## Contract Checks
 
 Contract checks are the narrow review-hardening layer for documented behavior

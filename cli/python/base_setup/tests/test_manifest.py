@@ -20,6 +20,14 @@ class ManifestParsingTests(unittest.TestCase):
 
             return read_manifest(manifest_path)
 
+    def test_base_pr_template_policy(self) -> None:
+        root = Path(__file__).resolve().parents[4]
+        policy = read_manifest(root / "base_manifest.yaml").github.pr
+        self.assertEqual(policy.template, ".github/pull_request_template.md")
+        self.assertEqual(policy.required_sections.paths[".ai-context/**"], ("AI Context Impact",))
+        self.assertEqual(policy.required_sections.labels["needs-demo"], ("Impact and evidence",))
+        self.assertEqual(policy.required_sections.labels["security"], ("Risk, rollback and reviewer notes",))
+
     def test_read_manifest_uses_mapping_loader(self) -> None:
         manifest_path = Path("base_manifest.yaml")
 

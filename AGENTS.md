@@ -4,6 +4,10 @@ This file gives coding agents the repository-specific rules for Base. It is a
 navigation layer over the existing contributor docs, not a replacement for
 them.
 
+Start with [the work loop](docs/governance/DESIGN.md#0-summary).
+Use the [contributor and agent map](docs/README.md#contributor-and-agent-map)
+to find the owner and current source for each task.
+
 ## Working Agreement
 
 - Follow `CONTRIBUTING.md` for workflow and `STANDARDS.md` for code standards.
@@ -103,6 +107,9 @@ generated release guide before preparing a release.
   changing code. Prefer one focused hypothesis and one focused fix at a time.
 - Do not claim work is fixed or complete without fresh verification output from
   the current checkout or worktree.
+- For [generated workflows](docs/testing.md#comparing-generated-workflows),
+  edit the authoritative template, reproduce its copy and compare from a
+  separate trusted checkout. Never execute a submitted generator.
 - For documentation-only changes, run `git diff --check`.
 - For general Base changes, run `basectl test base` and `git diff --check`.
 - For shell changes, include the relevant BATS tests and ShellCheck when

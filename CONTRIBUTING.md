@@ -170,6 +170,9 @@ BATS, the GitHub CLI, and ShellCheck. Use `basectl check --profile dev` or
 Shell files should pass ShellCheck. Python changes should pass the existing
 Python tests and lint workflows.
 
+For the two [generated workflows](docs/testing.md#comparing-generated-workflows),
+edit the template, reproduce the whole copy and compare from a trusted checkout.
+
 ## Code Standards
 
 Follow [STANDARDS.md](STANDARDS.md). In particular:
@@ -228,5 +231,12 @@ Before opening a PR:
   merge. Every multi-slice PR (including the last), and a single PR requiring
   merged-change evidence, uses `Part of #<issue>` plus `--no-fixes` when using
   `basectl gh pr create`. `Refs` is non-owning traceability only.
-- `Demo Impact` is meaningful for `needs-demo` work, or explicitly says
-  `None.` when no demo update is needed.
+- Use the [shared PR template](.github/pull_request_template.md) for GitHub
+  and Base CLI drafts. Map the slice to its acceptance criteria. Fill all ten
+  [impact categories](docs/github-workflow.md#pr-body-sections) with evidence
+  or a reasoned `No impact`. Put tests in 6 and `needs-demo` details in 7.
+- Include a release note or reasoned `none` with `Breaking / action required:
+  yes` or `no` and any user action. Identify the rollback and review starting
+  point. State what was unverified and link the author’s review evidence.
+- Name one accountable Author and retain all Assisted-by credits. Preserve
+  handoffs. Keep session IDs and reviewer verdicts in separate records.

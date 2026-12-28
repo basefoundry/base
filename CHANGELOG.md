@@ -10,14 +10,15 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
-- Stability compatibility: added `basectl gh watch`. Existing `gh pr checks` calls need no migration.
-- `basectl gh watch` bounds GitHub Actions waits and reports stops without
-  cancelling jobs. Retries require separate authorization. Breaking / action required: no.
 - Check Base issue contracts before review and enforce the
   [start preflight](docs/github-workflow.md#base-issue-preflight) before
   changing Project status. Other repositories keep their previous behavior.
   Breaking / action required: yes. Resolve reported evidence gaps before
   starting Base work. Project bypass flags no longer apply to Base.
+
+- Stability compatibility: added `basectl gh watch`. Existing `gh pr checks` calls need no migration.
+- `basectl gh watch` bounds GitHub Actions waits and reports stops without
+  cancelling jobs. Retries require separate authorization. Breaking / action required: no.
 
 - `basectl gh review fetch` warns when a pull request changes agent
   configuration or Base cannot verify the comparison. See
