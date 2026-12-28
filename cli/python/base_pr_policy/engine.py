@@ -30,9 +30,7 @@ class PrPolicyInputs:
 def render_pr_body(policy: GithubPrConfig, inputs: PrPolicyInputs) -> str:
     body = _template_body(policy, inputs).rstrip()
     section_names = required_section_names(policy, labels=inputs.labels, paths=inputs.paths)
-    # Preserve offsets into the original template. Instructions inside comments
-    # must neither claim an issue nor receive the generated association.
-    visible = re.sub(r"<!--.*?-->", lambda m: " " * len(m[0]), body, flags=re.DOTALL)
+    visible = _visible_template(body)
     existing_sections = _existing_section_names(visible)
     issue_link_added = _has_issue_link(visible, inputs.issue_number)
     if inputs.issue_number is not None and not issue_link_added:
@@ -168,6 +166,26 @@ def _template_body(policy: GithubPrConfig, inputs: PrPolicyInputs) -> str:
         return template_path.read_text(encoding="utf-8")
     except OSError as exc:
         raise PrPolicyError(f"{template_path}: unable to read PR template: {exc}") from exc
+
+
+def _visible_template(body: str) -> str:
+    """Mask comments and fenced examples while keeping Issue insertion offsets."""
+    # Match whichever opens first. Comments inside examples are literal, and
+    # fences inside comments must not hide the rest of the template.
+    opening = re.compile(r"<!--(?s:.*?)-->|^ {0,3}(`{3,}(?=[^`\n]*$)|~{3,})", re.MULTILINE)
+    closing = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*\r?$", re.MULTILINE)
+    parts = []
+    pos = 0
+    while match := opening.search(body, pos):
+        parts.append(body[pos:match.start()])
+        pos = match.end()
+        if fence := match[1]:
+            ends = closing.finditer(body, pos)
+            pos = next((end.end() for end in ends if end[1].startswith(fence)), len(body))
+        # Keep fences non-whitespace so a link cannot span an example.
+        parts.append(("x" if fence else " ") * (pos - match.start()))
+    parts.append(body[pos:])
+    return "".join(parts)
 
 
 def _existing_section_names(body: str) -> set[str]:

@@ -209,3 +209,42 @@ def test_hidden_issue_section_cannot_capture_the_default_association() -> None:
     policy = GithubPrConfig(required_sections=GithubPrRequiredSectionsConfig(default=("Issue",)))
     body = render_pr_body(policy, PrPolicyInputs(issue_number=403, template_body=prompt))
     assert body == prompt + "\n\n## Issue\n\nFixes #403\n"
+
+
+@pytest.mark.parametrize("fence", ["```", "~~~", "````", "~~~~"])
+def test_render_pr_body_ignores_fenced_examples(fence: str) -> None:
+    policy = GithubPrConfig(required_sections=GithubPrRequiredSectionsConfig(default=("Validation",)))
+    nested = f"{fence[:3]}\n" if len(fence) > 3 else ""
+    example = f"{fence}markdown\n{nested}## Validation\nFixes #42\n{fence}"
+    body = render_pr_body(policy, PrPolicyInputs(issue_number=42, template_body=example))
+    assert body == example + "\n\n## Validation\n\nFixes #42\n"
+
+    actual = example + "\n\n##  VaLiDaTiOn ###\nPart   OF #42"
+    assert render_pr_body(policy, PrPolicyInputs(issue_number=42, template_body=actual)) == actual + "\n"
+    assert render_pr_body(GithubPrConfig(), PrPolicyInputs(template_body=example)) == example + "\n"
+
+
+def test_render_pr_body_skips_fenced_issue_heading() -> None:
+    policy = GithubPrConfig(required_sections=GithubPrRequiredSectionsConfig(default=("Issue",)))
+    example = "   ~~~md\n```\n~~~ trailing text\n## Issue\n  ~~~~"
+    body = render_pr_body(policy, PrPolicyInputs(issue_number=42, template_body=example))
+    assert body == example + "\n\n## Issue\n\nFixes #42\n"
+
+
+def test_render_pr_body_preserves_active_issue_offset_after_examples() -> None:
+    template = "<!--\n~~~\n-->\n```md\n## Issue\n<!--\n```\n## Issue\n<!-- prompt -->"
+    body = render_pr_body(GithubPrConfig(), PrPolicyInputs(issue_number=42, template_body=template))
+    assert body == template.replace("\n<!-- prompt -->", "\n\nFixes #42\n<!-- prompt -->") + "\n"
+
+
+@pytest.mark.parametrize("example", ["```inline```", "    ~~~"])
+def test_non_fences_keep_active_text(example: str) -> None:
+    template = example + "\n## Validation\nFixes #42"
+    policy = GithubPrConfig(required_sections=GithubPrRequiredSectionsConfig(default=("Validation",)))
+    assert render_pr_body(policy, PrPolicyInputs(issue_number=42, template_body=template)) == template + "\n"
+
+
+def test_issue_reference_cannot_span_a_fenced_example() -> None:
+    template = "Fixes\n```\nexample\n```\n#42"
+    body = render_pr_body(GithubPrConfig(), PrPolicyInputs(issue_number=42, template_body=template))
+    assert body == template + "\n\nFixes #42\n"
