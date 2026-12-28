@@ -56,7 +56,7 @@ def test_matching_record_passes_and_is_shown(issue):
     ("Feature #42", "Task #42", "heading"), ("#42 ·", "#43 ·", "heading"), ("Medium risk", "Low risk", "heading"),
     ("Basis: review", "Basis: other", "verdict"), ("Checks: checks", "Checks: gone", "checks"),
     ("v1:sha256:", "v1:sha256:0", "fingerprint"), ("ready, ", "older, ", "Ready event"),
-    ("Basis: review\n", "", "Basis"), ("Checks: checks", "Checks: checks\nChecks: checks", "Checks"),
+    ("Basis: review\n", "", "Basis"), ("Checks: checks", "Checks: checks\nChecks: checks", "exactly as documented"),
     (RECORDED, "abc1234", "full main revision"),
 ])
 def test_stale_or_conflicting_record_stops(issue, old, new, message):
@@ -139,7 +139,11 @@ def edit_output(issue, *path, value=None, remove=False):
     (("data", "project", "owner"), "other"), (("data", "project", "fields", "status"), "Ready"),
     (("data", "project", "fields", "area"), None), (("data", "project", "fields", "priority"), ""),
     (("data", "project", "fields", "effort"), None), (("data", "project", "fields", "field_source"), None),
-    (("data", "project", "fields", "extra"), "x"),
+    (("data", "project", "fields", "extra"), "x"), (("data", "assignees"), "owner"), (("data", "assignees"), [""]),
+    (("data", "assignees"), {"owner": 1}), (("data", "labels"), [1]), (("data", "open_dependencies"), {}),
+    (("data", "project", "fields", "area"), {"name": "CLI"}), (("data", "project", "fields", "effort"), ["Small"]),
+    (("data", "project", "fields", "priority"), 1), (("data", "project", "fields", "start_date"), 20261001),
+    (("schema_version",), True), (("data", "issue_number"), 42.0), (("data", "project", "requested"), 1),
 ])
 def test_checks_must_be_a_passing_result_for_this_issue(issue, path, value):
     edit_output(issue, *path, value=value)
@@ -180,6 +184,31 @@ def test_unclear_reviewed_risk_uses_the_high_gate(issue, heading):
     assert any("gate for this risk requires Ramesh" in finding for finding in findings(issue))
 
 
+REAL_HIGH = "__Feature #42 · High risk__\n\nPrevious assessment:\n"
+
+
+@pytest.mark.parametrize("start", [
+    REAL_HIGH + "<pre>\nFeature #42 · Medium risk\n</pre>\n", REAL_HIGH + "<pre>\n\nFeature #42 · Medium risk\n",
+    REAL_HIGH + "\nFeature #42 · Medium risk\n", "<!--\n\nFeature #42 · Medium risk\n",
+    "> Previous assessment:\nFeature #42 · Medium risk\n", "~~~\n\nFeature #42 · Medium risk\n",
+    "**Feature #42** · high RISK\n\nFeature #42 · Medium risk\n", "Feature #42 · Medium risk\n\n",
+])
+def test_only_the_attribution_block_states_the_reviewed_risk(issue, start):
+    review = issue["comments"][0]
+    review["body"] = start + review["body"].split("\n", 1)[1]
+    assert any("gate for this risk requires Ramesh" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("before", ["# Independent issue review\n", "### Review · round 1\n\nPosted unchanged.\n\n",
+                                    "#  Odd   heading ##\n\n"])
+@pytest.mark.parametrize("delegated", [True, False])
+def test_ordinary_review_headings_do_not_block_a_start(issue, before, delegated):
+    issue["comments"][0]["body"] = before + issue["comments"][0]["body"]
+    if not delegated:
+        issue["comments"].pop()
+    assert not findings(issue)
+
+
 @pytest.mark.parametrize("copy", ["```\n{}\n```", "<!-- {} -->", "> {}"])
 def test_a_quoted_heading_is_not_the_reviewed_risk(issue, copy):
     review = issue["comments"][0]
@@ -194,25 +223,43 @@ def test_planning_fields_can_change_after_ready(issue):
     assert not findings(issue)
 
 
-def test_a_dependency_that_closed_after_the_checks_is_accepted(issue):
+def close_dependency_after_checks(issue, kind):
     issue["dependencies"] = [{"state": "OPEN", "number": 6, "repository": {"nameWithOwner": delegation.REPO}}]
-    issue["body"] = BODY.replace("CLI exit status.", "Blocked by #6 (implementation): contract.")
+    issue["body"] = BODY.replace("CLI exit status.", f"Blocked by #6 ({kind}): contract.")
     digest = fingerprint("Feature", issue["body"])
+    issue["dependencies"][0]["state"] = "OPEN" if kind == "implementation" else "CLOSED"
     issue["comments"][1]["body"] = readiness_output(issue)
+    if kind == "review":  # A result that the command could not have printed as passing.
+        edit_output(issue, "data", "open_dependencies", value=["basefoundry/base#6"])
     for comment in issue["comments"]:
         comment["body"] = comment["body"].replace(fingerprint("Feature", BODY), digest)
     issue["dependencies"][0]["state"] = "CLOSED"
-    assert not findings(issue)
+
+
+@pytest.mark.parametrize("kind", ["implementation", "review"])
+def test_a_closed_dependency_is_judged_by_its_state_at_the_checks(issue, kind):
+    close_dependency_after_checks(issue, kind)
+    assert bool(findings(issue)) == (kind == "review")
 
 
 @pytest.mark.parametrize("extra", [
     "Delegated Ready for Feature #43 · High risk", "> Delegated Ready for Feature #42 · Medium risk",
-    "delegated ready for feature #42",
+    "delegated ready for feature #42", "__Delegated Ready for Feature #43 · High risk__", "Note: checked twice.", "",
 ])
-def test_a_record_has_one_heading(issue, extra):
+def test_a_record_has_only_the_documented_lines(issue, extra):
     record = issue["comments"][-1]
     record["body"] = record["body"].replace("\n", f"\n{extra}\n", 1)
-    assert any("repeated heading" in finding for finding in findings(issue))
+    assert any("exactly as documented" in finding for finding in findings(issue))
+    record["body"] = record["body"].replace(f"\n{extra}\n", "\n", 1) + f"\n{extra or 'x'}"
+    assert any("no other lines" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("heading", ["__{}__", "<b>{}</b>", "> **{}**"])
+def test_a_decorated_record_is_not_ignored(issue, heading):
+    record = issue["comments"][-1]
+    first, rest = record["body"].split("\n", 1)
+    record["body"] = f"{heading.format(first)}\n{rest}"
+    assert any("heading" in finding for finding in findings(issue))
 
 
 @pytest.mark.parametrize("change", ["decision with a revision", "marker with another direction"])
@@ -300,32 +347,46 @@ def start_options():
 AT_READY = "c" * 40
 
 
+def spoil_evidence(issue, change):
+    review, checks, record = issue["comments"]
+    fields = ("data", "project", "fields")
+    outputs = {
+        "failed checks": [(("data", "findings"), ["Set a native assignee."])],
+        "no assignee": [(("data", "assignees"), [])],
+        "text assignees": [(("data", "assignees"), "owner"), (("data", "labels"), "enhancement")],
+        "mapped area": [((*fields, "area"), {"name": "CLI"})],
+    }
+    headings = {
+        "high risk review": "Feature #42 · High risk · Medium effort",
+        "quoted risk": "### Feature #42 · High risk\n```\nFeature #42 · Medium risk\n```",
+        "copied risk": REAL_HIGH + "<pre>\nFeature #42 · Medium risk\n</pre>",
+    }
+    second = {"two headings": "Delegated Ready for Feature #43 · High risk",
+              "bold heading": "__Delegated Ready for Feature #43 · High risk__"}
+    for path, value in outputs.get(change, []):
+        edit_output(issue, *path, value=value)
+    if change in headings:
+        review["body"] = review["body"].replace("Feature #42 · Medium risk", headings[change])
+    elif change in second:
+        record["body"] = record["body"].replace("\n", f"\n{second[change]}\n", 1)
+    elif change == "two results":
+        checks["body"] *= 2
+    elif change == "missing field":
+        edit_output(issue, *fields, "area", remove=True)
+    elif change == "review dependency":
+        close_dependency_after_checks(issue, "review")
+    elif change == "temporary decision":
+        record["body"] = record["body"].replace(DIRECTION, delegation.TEMPORARY_DIRECTION)
+
+
 @pytest.mark.parametrize("closed_at", [None, RECORDED, AT_READY, MAIN, "opened later", "failed checks", "two results",
                                        "high risk review", "temporary decision", "no history", "no assignee",
-                                       "missing field", "quoted risk", "two headings"])
+                                       "missing field", "quoted risk", "two headings", "copied risk", "bold heading",
+                                       "text assignees", "mapped area", "review dependency"])
 def test_start_reads_gates_from_main_and_never_writes_when_closed(issue, monkeypatch, capsys, closed_at):
     direction = issue.pop("delegation")["direction"]
     ready_at = issue["events"][0]["createdAt"]
-    if closed_at == "failed checks":
-        edit_output(issue, "data", "findings", value=["Set a native assignee."])
-    elif closed_at == "two results":
-        issue["comments"][1]["body"] *= 2
-    elif closed_at == "high risk review":
-        issue["comments"][0]["body"] = issue["comments"][0]["body"].replace(
-            "· Medium risk", "· High risk · Medium effort")
-    elif closed_at == "no assignee":
-        edit_output(issue, "data", "assignees", value=[])
-    elif closed_at == "missing field":
-        edit_output(issue, "data", "project", "fields", "area", remove=True)
-    elif closed_at == "quoted risk":
-        issue["comments"][0]["body"] = issue["comments"][0]["body"].replace(
-            "Feature #42 · Medium risk", "### Feature #42 · High risk\n```\nFeature #42 · Medium risk\n```")
-    elif closed_at == "two headings":
-        issue["comments"][-1]["body"] = issue["comments"][-1]["body"].replace(
-            "\n", "\nDelegated Ready for Feature #43 · High risk\n", 1)
-    elif closed_at == "temporary decision":
-        issue["comments"][-1]["body"] = issue["comments"][-1]["body"].replace(
-            DIRECTION, delegation.TEMPORARY_DIRECTION)
+    spoil_evidence(issue, closed_at)
     writes, console = [], Terminal()
 
     def api(path):

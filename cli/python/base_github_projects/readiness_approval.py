@@ -6,7 +6,6 @@ import hashlib
 import re
 
 from .issue_fingerprint import fingerprint
-from .issue_structure import visible_prose
 from .readiness_delegation import delegation_evidence, read_sources, trusted_channel
 from .readiness_github import EvidenceError, Row
 
@@ -70,6 +69,29 @@ def _roles(text: str, body: str) -> Row:
     return identities
 
 
+def reviewed_risk(text: str, subject: str) -> str | None:
+    """Return the tier that the review's own attribution block states, or None when unclear.
+
+    The block is "Feature #123 · High risk", then the Author and Reviewer lines, with a blank
+    line or a section heading before it. Nothing here interprets Markdown. HTML or a code fence
+    before the block, or another tier for this issue on any line, leaves the tier unknown.
+    """
+    lines = text.replace("\r\n", "\n").split("\n")
+    tier = None
+    for index, line in enumerate(lines[:-2]):
+        match = re.fullmatch(rf"{subject} · (Low|Medium|High)(?: risk)?[ \t]*", line)
+        if match and lines[index + 1].startswith("Author") and lines[index + 2].startswith("Reviewer"):
+            before = lines[:index]
+            separate = not before or not before[-1].strip() or re.match(r"#{1,6} ", before[-1])
+            if tier or not separate or re.search(r"<|```|~~~", "\n".join(before)):
+                return None
+            tier = match[1]
+    number = subject.split("#")[1]
+    stated = {word.casefold() for line in lines for rest in re.findall(rf"#{number}(?!\d)(.*)", line)
+              for word in re.findall(r"(?<![a-z])(?:low|medium|high)(?![a-z])", rest, re.I)}
+    return tier if tier and stated == {tier.casefold()} else None
+
+
 def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     comments = issue["comments"]
     candidates = [c for c in comments if re.search(r"^Verdict:", c["body"], re.M | re.I)]
@@ -93,14 +115,8 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     kind = issue["issueType"]["name"]
     if not re.search(rf"^{kind} #{issue['number']}\b", text, re.M):
         raise EvidenceError("Reconcile the verdict issue number and native Type.")
-    # The heading is "Feature #123 · High risk", outside examples and hidden text. Any other
-    # wording or decoration leaves the tier unknown.
-    subject = rf"{kind} #{issue['number']}"
-    headings = [line for line in visible_prose(text).splitlines() if re.match(rf"\W*{subject}\b", line)]
-    tiers = {match[1] if match else None for match in
-             (re.fullmatch(rf"{subject} · (Low|Medium|High)(?: risk)?\s*", line) for line in headings)}
     return {"verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
-            "reviewed_risk": tiers.pop() if len(tiers) == 1 else None,
+            "reviewed_risk": reviewed_risk(text, f"{kind} #{issue['number']}"),
             **_roles(text, issue["body"])}
 
 

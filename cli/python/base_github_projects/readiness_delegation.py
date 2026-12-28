@@ -28,28 +28,31 @@ TEMPORARY_RELEASE = "v1.12.0"
 # number for the release preparation issue, so Ramesh sets that Ready himself.
 TEMPORARY_ISSUES = {2975, 2976, 2982, 2988, 2990}
 _COMMENT_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/(?:issues|pull)/\d+#issuecomment-(\d+)")
-_HEADING = re.compile(r"^\W*Delegated Ready for\b", re.M | re.I)
+_TAG = re.compile(r"<[^<>\n]*>")
+_HEADING = re.compile(r"^(?:[^\w\n]|_)*Delegated Ready for\b", re.M | re.I)
 _FIELDS = ("Direction", "Gates read at", "Basis", "Checks", "Fingerprint", "Ready event")
 
 
 def find_record(issue: Row, since: str) -> Row | None:
     """Return the only record since the verdict. Earlier ones belong to an earlier review."""
     records = [c for c in issue["comments"] if c["createdAt"] >= since
-               and _HEADING.search(c["body"])]
+               and _HEADING.search(_TAG.sub("", c["body"]))]
     if len(records) > 1:
         raise EvidenceError("Reconcile repeated delegated Ready records.")
     return records[0] if records else None
 
 
 def parse_record(comment: Row) -> Row:
-    if len(_HEADING.findall(comment["body"])) != 1:
-        raise EvidenceError("Reconcile the repeated heading in the delegated Ready record.")
+    """Accept only the documented lines, in their order and with nothing else."""
+    lines = comment["body"].replace("\r\n", "\n").rstrip().split("\n")
     values = {}
-    for name in _FIELDS:
-        found = re.findall(rf"^{name}: (\S.*?)\s*$", comment["body"], re.M)
-        if len(found) != 1:
-            raise EvidenceError(f"Reconcile the missing or repeated {name} line in the delegated Ready record.")
-        values[name] = found[0]
+    for index, name in enumerate(_FIELDS, 1):
+        match = re.fullmatch(rf"{name}: (\S.*?)[ \t]*", lines[index]) if index < len(lines) else None
+        if not match:
+            raise EvidenceError(f"Write the delegated Ready record exactly as documented. Check the {name} line.")
+        values[name] = match[1]
+    if len(lines) != len(_FIELDS) + 1:
+        raise EvidenceError("Write the delegated Ready record exactly as documented, with no other lines.")
     if values["Gates read at"] != TEMPORARY and not re.fullmatch(r"[0-9a-f]{40}", values["Gates read at"]):
         raise EvidenceError("Name the full main revision that the delegated Ready record used.")
     if (values["Gates read at"] == TEMPORARY) != (values["Direction"] == TEMPORARY_DIRECTION):

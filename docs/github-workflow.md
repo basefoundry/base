@@ -402,7 +402,7 @@ matches a protected path, and the merge goes to Ramesh.
 #### Records
 
 Post one comment for each action, and do not edit it afterwards. Write each line
-exactly as shown, because the start command reads them. `Direction` and `Checks`
+exactly as shown and add nothing else, because the start command reads them. `Direction` and `Checks`
 are full comment URLs, and `Checks` is on the same issue. For a delegated Ready:
 
 ```text

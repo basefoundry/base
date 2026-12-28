@@ -107,6 +107,14 @@ def evaluate(issue: Row, mode: str) -> Row:
                 "open_dependencies": pending, "findings": errors, "evidence": evidence}
 
 
+def _recorded_types_match(data: Row) -> bool:
+    """The command prints lists of names, and text or null for each Project field."""
+    lists = [data[key] for key in ("assignees", "labels", "open_dependencies")]
+    return (all(isinstance(names, list) for names in lists)
+            and all(isinstance(name, str) and name.strip() for names in lists for name in names)
+            and all(value is None or isinstance(value, str) for value in data["project"]["fields"].values()))
+
+
 def recorded_checks_passed(issue: Row, evidence: Row) -> bool:
     """Judge the recorded result by the rules that produce it.
 
@@ -121,17 +129,18 @@ def recorded_checks_passed(issue: Row, evidence: Row) -> bool:
     try:
         data = output["data"]
         fields, pending = data["project"]["fields"], data["open_dependencies"]
-        if (fields.keys() != issue["fields"].keys() or fields["status"] != "Triage"
-                or any(fields[key] != issue["fields"][key] for key in ("field_source", "risk_tier"))
-                or not all(isinstance(name, str) for name in data["assignees"] + data["labels"])):
+        if (not _recorded_types_match(data) or fields.keys() != issue["fields"].keys() or fields["status"] != "Triage"
+                or any(fields[key] != issue["fields"][key] for key in ("field_source", "risk_tier"))):
             return False
-        known = [f'{d["repository"]["nameWithOwner"]}#{d["number"]}' for d in issue["dependencies"]]
+        # A dependency that was open then can be closed now, so judge it by its state then.
+        dependencies = [{**d, "state": "OPEN" if f'{d["repository"]["nameWithOwner"]}#{d["number"]}' in pending
+                         else "CLOSED"} for d in issue["dependencies"]]
         earlier = {**issue, "body": body_at_ready(issue, evidence["ready_at"]), "fields": fields,
-                   "assignees": data["assignees"], "labels": data["labels"]}
+                   "assignees": data["assignees"], "labels": data["labels"], "dependencies": dependencies}
         expected = evaluate(earlier, "before-review")
-        # A dependency that was open then can be closed now.
-        expected["open_dependencies"] = [key for key in known if key in pending]
-        return not expected["findings"] and output == json.loads(json_output(expected, []))
+        # Compare as text, because Python treats true, 1 and 1.0 as equal.
+        return not expected["findings"] and (json.dumps(output, sort_keys=True)
+                                             == json.dumps(json.loads(json_output(expected, [])), sort_keys=True))
     except (KeyError, TypeError, AttributeError, ValueError, EvidenceError):
         return False
 
