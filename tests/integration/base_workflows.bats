@@ -1096,14 +1096,14 @@ assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified
 }
 
 @test "revision-bound test and workspace test require matching controller and target plans" {
-    local workspace_manifest="$TEST_TMPDIR/revision.yaml" pin
+    local workspace_manifest="$TEST_TMPDIR/revision.yaml" pin target="$TEST_WORKSPACE/demo"
     init_git_repo "$TEST_BASE_HOME"
     git -C "$TEST_BASE_HOME" add bin/basectl
     git -C "$TEST_BASE_HOME" commit -qm 'Controller fixture'
-    init_git_repo "$TEST_PROJECT_ROOT"
-    printf '.venv/\n' > "$TEST_PROJECT_ROOT/.gitignore"
-    commit_all "$TEST_PROJECT_ROOT"
-    git -C "$TEST_PROJECT_ROOT" switch --detach -q
+    init_git_repo "$target"
+    printf '.venv/\n' > "$target/.gitignore"
+    commit_all "$target"
+    git -C "$target" switch --detach -q
     printf 'schema_version: 1\nworkspace:\n  name: tests\nrepos:\n  - name: demo\n' > "$workspace_manifest"
 
     run_basectl_separate_stderr trust status demo --format json
@@ -1123,7 +1123,7 @@ assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified
     [ "$status" -eq 0 ]
     [ -s "$TEST_STATE_DIR/fake-test.out" ]
     mv "$TEST_STATE_DIR/fake-test.out" "$TEST_STATE_DIR/workspace.out"
-    printf 'dirty\n' > "$TEST_PROJECT_ROOT/untracked"
+    printf 'dirty\n' > "$target/untracked"
     run_basectl test demo
     [ "$status" -eq 1 ]
     [[ "$output" == *worktree_dirty* ]]

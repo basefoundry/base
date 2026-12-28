@@ -645,8 +645,6 @@ def print_workspace_test_preflight(
     for index, target in enumerate(targets, start=1):
         project = target.project_name or target.name
         preflight = preflights[target.name]
-        if preflight.trust:
-            print(f"      trust: {preflight.trust['reason']} · identity {preflight.trust['identity_sha256']}")
         if preflight.status == "allowed":
             print(f"  [{index}/{len(targets)}] ALLOW project '{project}' (trust=allowed)")
             print(f"      command: {preflight.command}")
@@ -659,6 +657,8 @@ def print_workspace_test_preflight(
             print(f"      reason: {preflight.detail}")
         else:
             print(f"  [{index}/{len(targets)}] SKIP project '{project}': {preflight.detail}")
+        if preflight.trust:
+            print(f"      trust: {preflight.trust['reason']} · identity {preflight.trust['identity_sha256']}")
 
 
 def print_workspace_test_start(

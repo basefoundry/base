@@ -640,8 +640,8 @@ _base_basectl_completion() {
                         ;;
                     allow)
                         _base_basectl_completion_project_or_options \
-                            "--workspace --project --identity-sha256 --manifest-sha256 --test-requirements-sha256 --other-commands -v -h --help" "$cur" \
-                            "--workspace --project --identity-sha256 --manifest-sha256 --test-requirements-sha256" 3
+                            "--workspace --project --manifest-sha256 --test-requirements-sha256 --identity-sha256 --other-commands -v -h --help" "$cur" \
+                            "--workspace --project --manifest-sha256 --test-requirements-sha256 --identity-sha256" 3
                         ;;
                     revoke)
                         _base_basectl_completion_project_or_options \

@@ -1356,7 +1356,7 @@ GIT
 }
 
 @test "test_refresh_invalidates_revision_approval after gh review fetch --refresh" {
-    local repo review_root worktree metadata old_head revision_fixture=true pythonpath
+    local repo review_root="" worktree="" metadata old_head revision_fixture=true pythonpath
     local python="${BASE_INTEGRATION_PYTHON:-$HOME/.base.d/base/.venv/bin/python}"
     [[ -x "$python" ]] || python="$(command -v python3)"
     pythonpath="$(base_cli_test_pythonpath)"
