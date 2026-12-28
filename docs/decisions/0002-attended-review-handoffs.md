@@ -1,6 +1,7 @@
 # ADR-0002 — Separate attended handoffs from identity and hosting
 
-- Status: Proposed
+- Status: Accepted
+- Acceptance: [Ramesh, 28 December 2026](https://github.com/basefoundry/base/pull/2985#issuecomment-8136919507)
 - Date: 2026-12-28
 - Area: Development Governance
 - Originating issue: [#2938](https://github.com/basefoundry/base/issues/2938)

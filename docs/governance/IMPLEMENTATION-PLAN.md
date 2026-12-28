@@ -608,7 +608,7 @@ The dependency/release sequence is especially important:
 
 - #2682 (warn-only checker) ships in 1.13; #2683 pins the released artifact in 1.14.
 - #2684 (Base profile adoption) starts after 1.14 ships and is the first 1.15 adoption; the remaining repositories adopt in 1.15.
-- Remove #2666 as a blocker of #2675: under DESIGN §§11.5 and 12.13, package 10 inventories documents and package 23 reorganizes them; neither depends on #2666, which owns the ADR template/index and durable-decision migration in 1.12. Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the manual PR pilot. Retain #2684 as a blocker of #2689; #2690 waits for #2685. Step 7 records and reviews these relationship changes before any link is edited.
+- Remove #2666 as a blocker of #2675: under DESIGN §§11.5 and 12.13, package 10 inventories documents and package 23 reorganizes them; neither depends on #2666, which owns the ADR template/index and durable-decision migration in 1.12. Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the #2573 attended PR pilot. Retain #2684 as a blocker of #2689; #2690 waits for #2685. Step 7 records and reviews these relationship changes before any link is edited.
 - #2686/#2687 are superseded, closed generation proposals. #2875 owns later compatibility-reviewed export-command retirement; #2688 cleanup waits for released/verified retirement and needed asset migrations. This does not delay #2860 maintenance relief in 1.11.
 - #2677–#2679 may be developed and run locally before pinning, but hosted CI use waits for #2683. They share the same area map and runner.
 - The separate metrics-report issue retains #2583's original scope and depends on #2581/#2602.
