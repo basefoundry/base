@@ -64,7 +64,7 @@ def _expected(kind):
         "base": _BASE, "rules": "v1@" + _BASE,
     }
     if kind == "pr":
-        pin.update(pr=901002, owner=901001, slice="S1", head="ab" * 20)
+        pin.update(pr=901002, owner=901001, slice="S1", head="0123456789" "abcdeffedc" "ba98765432" "10a1b2c3d4")
     return pin
 
 

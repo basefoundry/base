@@ -20,7 +20,7 @@
       "pr": 901002,
       "owner": 901001,
       "slice": "S1",
-      "head": "abababababababababababababababababababab"
+      "head": "0123456789abcdeffedcba9876543210a1b2c3d4"
     }
   },
   "cases": {
