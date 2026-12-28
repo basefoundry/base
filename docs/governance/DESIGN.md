@@ -315,8 +315,11 @@ Use the [shared fingerprint contract](../github-workflow.md#issue-fingerprint)
 for supported common and legacy layouts. Authors and reviewers call
 `base_github_projects.issue_fingerprint.fingerprint(issue_type, body)` on
 the same revision. Keep the one-off #2803 recipe separate. A digest alone
-does not establish readiness. File lists and validation commands outside
-the protected sections, comments and machine-owned metadata are excluded.
+does not establish readiness. Within protected text, v1 keeps inline paths,
+commands and Markdown comments. It excludes the named H4 blocks
+`File lists`, `Validation commands` and `Machine-owned metadata`.
+GitHub discussion comments and external fields other than Type are
+outside the input.
 
 The [Base preflight](../github-workflow.md#base-issue-preflight) already
 uses v1. Advisory intake automation remains with #2571.
