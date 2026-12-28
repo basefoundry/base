@@ -38,10 +38,10 @@ review until [activation](docs/governance/IMPLEMENTATION-PLAN.md#activation-and-
 Then self-review every issue and PR, reassess the actual diff and request
 independent review under [DESIGN §6.5](docs/governance/DESIGN.md#65-base-review-routing).
 Stop on uncertainty. Preserve provenance and maintainer authority. Set Ready or
-merge only for an issue Ramesh named in a current batch, when the gates in
-[DESIGN §14.7](docs/governance/DESIGN.md#147-human-approval-gates) allow it, and
-follow [the steps](docs/github-workflow.md#delegated-ready-and-merge). Otherwise
-ask him. Never set Done, override a finding, change a gate or release.
+merge only for an issue Ramesh named, by following
+[the steps](docs/github-workflow.md#delegated-ready-and-merge) for the gates in
+[DESIGN §14.7](docs/governance/DESIGN.md#147-human-approval-gates) or for his
+temporary v1.12.0 decision. Otherwise ask him. Never set Done, override a finding, change a gate or release.
 
 For attended reviews, use the [versioned reviewer map](governance/rules/README.md)
 from the trusted base, including the issue or PR prompt and its rules.

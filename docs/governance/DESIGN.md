@@ -1482,16 +1482,16 @@ on, and its parents must be the current main and head. It runs from a trusted
 checkout of main, never from the PR. Its result names the repository, the PR, the
 base, head and merge revisions and the main revision of the list, and the agent merges
 that same head. A match, a missing list, an incomplete list of changed files, a
-merge revision that is missing or does not match the required checks, a revision that moves during the check or a failed check stops the merge. A clean
-result does not prove that a change is safe. Reviewers still judge protected
+merge revision that is missing or does not match the required checks, a revision
+that moves during the check or a failed check stops the merge. A clean result does not prove that a change is safe. Reviewers still judge protected
 effects that no path shows, such as credential handling added to an ordinary
 file. Until the list and the check exist, no gate may be set to `false`.
 
 **Record.** Each delegated Ready or merge leaves one comment that is not edited
 afterwards. It links the batch direction, the main revision the gates were read
-from and the verdict. For Ready it names the issue, Type, fingerprint and Ready
-event. For a merge it links the checks and the protected paths result and lists
-the resolved threads. Until the review of the relaxed rules, the maintainer audits
+from, the verdict and the checks. For Ready it names the issue, Type, fingerprint
+and Ready event. For a merge it also links the protected paths result, names any
+governance match that the exception allowed and lists the resolved threads. Until the review of the relaxed rules, the maintainer audits
 them after the merge. If a thread was resolved too early or evidence is missing,
 delegation stops at once, and a fresh independent review advises the maintainer
 whether to keep or revert the change.

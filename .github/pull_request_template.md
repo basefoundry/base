@@ -6,7 +6,8 @@
 
 <!-- Name one owner and its planned slice (S1, S2, …). Use Fixes #N only for
 a single PR with all acceptance evidence available before merge. Use Part of #N
-for every multi-slice PR, including the last, or for after-merge acceptance.
+for every multi-slice PR, including the last, for after-merge acceptance, or
+when an agent will merge.
 Refs #N is only for related work. Check the actual link before submission. -->
 
 ## Plan and acceptance trace

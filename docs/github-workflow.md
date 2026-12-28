@@ -296,47 +296,93 @@ neither automated enforcement nor activation of a new review route.
 
 ### Delegated Ready and merge
 
-Ramesh can hand Ready and merge to an agent for issues that he names.
-[DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates) has the full rules,
-and the [Base profile](governance/BASE-PROFILE.md#human-approval-gates) lists what
-always needs him. Follow these steps, and stop and ask him if any step fails.
+Ramesh can hand Ready and merge to an agent for issues that he names. An agent
+acts only under one of the two procedures below. If a step fails or cannot be
+verified, stop and ask him. The [Base profile](governance/BASE-PROFILE.md#human-approval-gates)
+lists what always needs him.
+
+A delegated PR always uses `Part of #N`, even when it is the only PR for its
+issue. Create it with `basectl gh pr create --no-fixes`. `Fixes` would close the
+issue and set Done, which stays with Ramesh.
+
+#### Under the gates
+
+[DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates) has the full rules.
+Every step must hold.
 
 Before either action:
 
 1. Read `governance.human_approval_required` in `base_manifest.yaml` on current
-   main, never in the PR. A missing or unclear gate means that Ramesh acts.
-2. Find the direction in which Ramesh named this issue. Check that it has not
+   main, never in the PR.
+2. Pick the gate for the action and the actual risk. Unknown or disputed risk is
+   High. Continue only if that gate is `false`. If it is `true`, missing or
+   unclear, Ramesh acts.
+3. Find the direction in which Ramesh named this issue. Check that it has not
    ended and that he has not said stop.
-3. Pick the gate for the actual risk. Unknown or disputed risk is High.
+4. Check the work against the always-Ramesh list. Governance work is allowed only
+   under the [governance exception](governance/DESIGN.md#147-human-approval-gates):
+   he named the issue, the review of the relaxed rules is not complete, and the
+   work touches nothing else on that list.
 
 To set Ready:
 
-1. Check that the latest independent verdict says Ready at the live fingerprint,
-   and that no finding, question or human decision is open.
-2. Check that the planned work needs nothing on the always-Ramesh list.
-3. Set the Status to Ready and post the record below.
+1. Check that the latest verdict is independent and says Ready at the live
+   fingerprint. A self-review does not qualify.
+2. Check that no finding, question or human decision is open.
+3. Run `basectl gh issue readiness N` and check that it passes.
+4. Set the Status to Ready and post the record.
 
 To merge:
 
-1. Check that an independent reviewer approved the exact current head and that
-   each thread was confirmed before it was resolved.
-2. Check that the PR says `Part of #N` and would close no issue through its body,
+1. Check that the PR is not an external contribution. Ramesh merges those.
+2. Check that an independent reviewer approved the exact current head. A
+   self-review does not qualify.
+3. Check that no finding or thread is open, and that each thread was confirmed or
+   withdrawn before it was resolved.
+4. Check that no hold exists.
+5. If the PR contains a decision record, check that Ramesh explicitly accepted it.
+6. Check that the PR says `Part of #N` and would close no issue through its body,
    its commits or a linked issue.
-3. Refresh the merge result and the required checks.
-4. Run the protected paths check from a trusted checkout of main. It arrives with
-   #2988 S3. Until then no gate may be set to `false`.
-5. Merge that same head and post the record. Ramesh sets Done.
+7. Refresh the merge result and check that the required checks pass on it.
+8. Run the protected paths check from a trusted checkout of main. It arrives with
+   #2988 S3, and no gate may be `false` before then. Continue only on no match, or
+   on governance paths alone under the governance exception.
+9. Merge that same head and post the record. Ramesh sets Done.
 
-Post one comment for each action, and do not edit it afterwards:
+#### Under the temporary v1.12.0 decision
+
+Ramesh's [decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728)
+is a separate authority. It does not use the gates or the protected paths check.
+It covers only the issues it names, and it ends when v1.12.0 is published or at
+23:59 IST on 29 December 2026, whichever comes first.
+
+- **Ready:** the current independent verdict says Ready, and no finding or question
+  is open.
+- **Merge:** an independent reviewer approved the exact head, required checks pass
+  on the current merge result, and no finding, thread or hold is open. Check the
+  thread order and list the threads, because he [audits them afterwards](https://github.com/basefoundry/base/issues/2988#issuecomment-8141164449).
+  Use `Part of #N`.
+- **Still his:** decision records, the PR that turns on the gates, publication, and
+  any change to workflows, rulesets, credentials, security, trust, installers or
+  MCP paths. Read the changed files yourself to check this, because the protected
+  paths check does not exist yet.
+
+#### Records
+
+Post one comment for each action, and do not edit it afterwards. For a delegated
+Ready:
 
 ```text
 Delegated Ready for Feature #123 · Medium risk
 Direction: <link to the direction that names this issue>
 Gates read at: <full main SHA>
 Basis: <link to the independent verdict>
+Checks: basectl gh issue readiness passed, <time>
 Fingerprint: v1:sha256:<digest>
 Ready event: <ID and time of the Status change>
 ```
+
+For a delegated merge:
 
 ```text
 Delegated merge for #123 S1 · PR #124 · Medium risk
@@ -345,13 +391,16 @@ Gates read at: <full main SHA>
 Basis: <link to the independent approval>
 Head: <full head SHA>
 Checks: <links to the required checks on the current merge result>
-Protected paths: no match, list at <full main SHA>
+Protected paths: <no match, or governance match on PATHS allowed by DIRECTION>, <link to the full result>
 Resolved threads: <links, or none>
 ```
 
-Under Ramesh's temporary [v1.12.0 decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728),
-write `Gates read at: not used, temporary direction` instead of a SHA. That
-decision has its own conditions and end date.
+Under the temporary decision, write these two lines instead and keep the rest:
+
+```text
+Gates read at: not used, temporary v1.12.0 decision
+Protected paths: no automated check, changed files read by the merging agent, <findings>
+```
 
 ## Labels
 
@@ -1760,9 +1809,9 @@ Use the [shared template](#pr-body-sections). Include all of the following:
 - a short summary of the change
 - the validation commands that were run
 - Exactly one owning `Fixes #<issue>` when a single PR has all acceptance
-  evidence before merge
-- `Part of #<issue>` when the merge should keep the issue open: multi-PR slices
-  and one-PR issues whose acceptance needs the merged change (see
+  evidence before merge and Ramesh will merge it
+- `Part of #<issue>` when the merge should keep the issue open: multi-PR slices,
+  every [delegated merge](#delegated-ready-and-merge) and one-PR issues whose acceptance needs the merged change (see
   [Projects](#projects))
 - demo details in category 7 for `needs-demo` work
 
@@ -1788,7 +1837,7 @@ When a PR is opened for an issue, inherit metadata selectively:
 - Assign the PR to the implementer when assignment is useful for review
   queues.
 - Declare the sole owner with `Fixes #<issue>` for single-PR acceptance available
-  before merge, otherwise `Part of #<issue>` for the owning issue.
+  before a merge by Ramesh, otherwise `Part of #<issue>` for the owning issue.
 - Use `Refs #<issue>` only for other, non-owning traceability; it never counts
   toward delivery, closure or Status.
 
@@ -1834,8 +1883,8 @@ Refs #130 — related evidence only
 ```
 
 For a single PR with acceptance evidence available before merge, use `Fixes #123`.
-Every multi-slice PR, including the last, and a single PR requiring merged-change
-acceptance use `Part of`. `Refs` never supplies partial delivery of the owner.
+Every multi-slice PR, including the last, a single PR requiring merged-change
+acceptance and every [delegated merge](#delegated-ready-and-merge) use `Part of`. `Refs` never supplies partial delivery of the owner.
 See [DESIGN §§8.1–8.3](governance/DESIGN.md#81-issue-to-pr-relationship).
 
 ### PR Body Sections
@@ -1848,8 +1897,8 @@ post-merge acceptance. Choose the intent **before** opening the PR.
 
 To prepare an explicit body, copy the template, complete every section
 and set the owner and slice. Use `Fixes #123` for pre-merge acceptance of
-the only slice. For every multi-slice PR or a single PR needing post-merge
-acceptance, use `Part of #123` with the slice and submit the authored body:
+the only slice. For every multi-slice PR, a single PR needing post-merge
+acceptance or a PR that an agent will merge, use `Part of #123` with the slice and submit the authored body:
 
 ```bash
 basectl gh pr create --no-fixes --body-file path/to/completed-body.md

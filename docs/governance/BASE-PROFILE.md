@@ -132,7 +132,8 @@ stay private. No local or repository evidence files are required.
 [DESIGN §14.7](DESIGN.md#147-human-approval-gates) defines when an agent may set
 Ready or merge. Base's gates live in its own `base_manifest.yaml`, under
 `governance.human_approval_required`. While that section is absent, every gate
-counts as `true` and both actions stay with Ramesh. Read the file on current
+counts as `true` and both actions stay with Ramesh, except under his temporary
+v1.12.0 decision ([DESIGN §14.3](DESIGN.md#143-override)). Read the file on current
 main to see the mode. No document states it.
 
 **What always needs Ramesh in Base**
@@ -144,11 +145,18 @@ main to see the mode. No document states it.
 | Installers | `install.sh`, `bootstrap.sh`, setup and update paths |
 | MCP | Any change to the tools or permissions an MCP server offers |
 | Gates and protected paths | `governance.human_approval_required`, the protected paths list |
+| Governance | `docs/governance/`, `governance/`, `AGENTS.md`, with the exception below |
+| External contributions | The merge of a PR from outside the project |
 | Decisions | Decision records, risk reductions, exceptions, overrides, Done |
 | Releases | Every publication, tag and release artifact |
 
 The examples help a reviewer. The protected paths list from #2988 S3 is the exact
 list. Until it exists, no gate may be set to `false`.
+
+**Governance exception.** Until Ramesh completes the #2989 review, naming a
+governance issue in a batch counts as his approval to set it Ready and merge its
+PR. It never covers work that also touches another row in this table. After that
+review, all governance work needs his own approval again.
 
 **How to stop.** Ramesh says "stop delegation" in any channel. Agents stop before
 the next Ready or merge, leave unfinished work as it is and report what is open.
@@ -158,6 +166,12 @@ The stop holds until he gives a new direction.
 merges it. Check the gates on main afterwards. Work that was already merged stays
 merged. If a delegated merge caused harm, revert it through the normal PR loop
 and record it on [#2989](https://github.com/basefoundry/base/issues/2989).
+
+**Trust after a gate change.** Changing a gate changes the manifest digest, so an
+existing local trust approval stops matching, even with a compatible Base version.
+Review the manifest and approve it again as described in
+[Upgrading Base](../upgrading.md#readiness-trust-and-recovery) before running
+`basectl test base` or other manifest commands.
 
 **What this does not do.** Agents and Ramesh share `codeforester`, so GitHub
 cannot tell them apart and does not enforce the gates. This is a limit on what an

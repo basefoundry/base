@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import subprocess
 
 import yaml
 
@@ -92,7 +93,7 @@ _REPLACED_RULES = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
     rf"\b{_MAINTAINER} sets ready (?:for|on) every\b",
     rf"\b{_MAINTAINER} (?:retains|owns|keeps)[^.;|]*\bready\b[^.;|]*\bmerge\b",
     rf"\b{_MAINTAINER} owns every ready\b",
-    rf"\ba human maintainer (?:merges|must merge)\b",
+    r"\ba human maintainer (?:merges|must merge)\b",
     r"\bmaintainer-only (?:merge|ready)\b",
     r"\bmaintainer ready/done/merge authority\b",
     r"(?<!repair )(?<!fix )\bno agents? (?:(?:may|can|must|should|ever) )*(?:merges?|sets? ready)\b",
@@ -117,12 +118,11 @@ def _replaced_rule_claims(text: str) -> list[str]:
 
 
 def _current_guidance() -> dict[str, str]:
-    paths = [path for path in REPO_ROOT.rglob("*.md")
-             if not any(part in {".git", ".venv", "node_modules"} for part in path.parts)]
-    paths.append(REPO_ROOT / "cli/python/base_github_projects/issue_readiness.py")
-    names = {path.relative_to(REPO_ROOT).as_posix(): path for path in paths}
-    return {name: path.read_text(encoding="utf-8") for name, path in names.items()
-            if not name.startswith(_HISTORICAL_GUIDANCE)}
+    listed = subprocess.run(["git", "ls-files", "-z", "*.md"], cwd=REPO_ROOT, check=True, capture_output=True)
+    names = [*listed.stdout.decode("utf-8").rstrip("\0").split("\0"),
+             "cli/python/base_github_projects/issue_readiness.py"]
+    return {name: (REPO_ROOT / name).read_text(encoding="utf-8") for name in names
+            if not name.startswith(_HISTORICAL_GUIDANCE) and (REPO_ROOT / name).is_file()}
 
 
 def test_current_guidance_does_not_restore_the_replaced_ready_and_merge_rules() -> None:
@@ -145,6 +145,7 @@ def test_replaced_rule_check_recognizes_the_old_rules_and_allows_the_new_ones() 
         "An agent may merge only when all of these are true:",
         "The maintainer separately approves that revision and merges it.",
         "| **Maintainer only** | Reserved for the maintainer. |",
+        "Ramesh approves and merges a pull request that changes a gate.",
     ):
         assert not _replaced_rule_claims(allowed), allowed
 
@@ -163,3 +164,31 @@ def test_guidance_states_the_gate_rule_once_and_links_to_it() -> None:
     for path in ("AGENTS.md", "docs/github-workflow.md", "docs/governance/BASE-PROFILE.md",
                  "governance/rules/README.md"):
         assert "DESIGN.md#147-human-approval-gates" in (REPO_ROOT / path).read_text(encoding="utf-8"), path
+
+
+def test_delegated_steps_require_every_condition_and_refuse_the_rest() -> None:
+    workflow = (REPO_ROOT / "docs/github-workflow.md").read_text(encoding="utf-8")
+    section = " ".join(workflow.split("### Delegated Ready and merge", 1)[1].split("\n## ", 1)[0].split())
+    gates, temporary = section.split("#### Under the temporary v1.12.0 decision", 1)
+    for step in (
+        "Continue only if that gate is `false`", "If it is `true`, missing or unclear, Ramesh acts",
+        "not an external contribution", "no hold exists", "Ramesh explicitly accepted it",
+        "touches nothing else on that list", "would close no issue",
+        "Continue only on no match, or on governance paths alone",
+    ):
+        assert step in gates, step
+    for step in ("does not use the gates or the protected paths check", "29 December 2026",
+                 "decision records", "no automated check"):
+        assert step in temporary, step
+
+
+def test_every_authoring_guide_uses_part_of_for_a_delegated_merge() -> None:
+    for path, phrase in (
+        ("docs/governance/DESIGN.md", "always uses `Part of #N`, even for a single-PR issue"),
+        ("docs/github-workflow.md", "even when it is the only PR for its issue"),
+        ("docs/governance/IMPLEMENTATION-PLAN.md", "every delegated merge (DESIGN §14.7) use `Part of #N`"),
+        ("CONTRIBUTING.md", "any PR that an agent will merge"),
+        ("governance/rules/pr.md", "for every [delegated merge]"),
+        (".github/pull_request_template.md", "when an agent will merge"),
+    ):
+        assert phrase in " ".join((REPO_ROOT / path).read_text(encoding="utf-8").split()), path
