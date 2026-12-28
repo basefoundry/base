@@ -12,6 +12,14 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Release process
 
+- The v1.12.0 upgrade changes `base_manifest.yaml`, so an earlier approval to run
+  Base's tests from source can stop applying.
+  Breaking / action required: yes, for Base contributors. After upgrading, run
+  `basectl trust status base`. Review any changes it reports and approve them if
+  required before running `basectl test base`. Upgrading does not approve them. See
+  [readiness and trust](docs/upgrading.md#readiness-trust-and-recovery).
+  Corrected after publication: the v1.12.0 GitHub Release omits this entry.
+
 - Base 1.12.0 selects base-bash-libs 2.3.0, an immutable release. base-cli
   0.5.1, base-demo 0.2.1, base-cli-demo 0.2.0 and base-bash-libs-demo 0.1.2 are
   unchanged under a [1.12.0-only exception](docs/release-train.md#base-1120-legacy-carry-28-december-2026).
@@ -121,7 +129,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   you have authority for the cleanup, then preview, verify and report it.
 
 - `basectl gh pr create` and GitHub now draft Base pull requests from the same
-  template. Breaking / action required: no.
+  template, and its required sections changed.
+  Breaking / action required: yes, for Base contributors. Update existing drafts
+  and custom automation to the current
+  [template](.github/pull_request_template.md), including the
+  [conditional sections](base_manifest.yaml) for labels and changed paths.
+  Corrected after publication: the v1.12.0 GitHub Release says no action is
+  required.
 
 - New Project Status fields start with Backlog and separate planning, approved
   work and review. Existing Projects keep their options.
