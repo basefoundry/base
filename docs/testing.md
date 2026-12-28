@@ -9,6 +9,19 @@ workflow. Concurrency is scoped to the pull-request number, or to the Git ref
 for default-branch runs, so a newer commit cancels only the superseded run for
 the same change.
 
+## Monitoring CI
+
+For a queued PR, pass the known Actions run ID and the expected full head.
+For a release job, select the release budget and exact job name. For example:
+
+```bash
+basectl gh watch --repo basefoundry/base --run "$PR_RUN" --sha "$PR_HEAD"
+basectl gh watch --repo basefoundry/base --run "$BOM_RUN" --sha "$CANDIDATE" --release --job "$BOM_JOB" --retries 0
+```
+
+Follow [retry ownership and recovery](github-workflow.md#retry-ownership-and-recovery).
+Test retry behavior with stub responses and a fake clock, never live reruns.
+
 ## Documentation-only pull requests
 
 The default route is `full`. Only a same-repository PR to Base main can use

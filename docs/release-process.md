@@ -282,6 +282,11 @@ mutable source checkout as release evidence; those remain governed by the
 
 ## Base Release Checklist
 
+For CI and downstream follow-through, use [the bounded watcher](github-workflow.md#watching-github-actions)
+with `--release`, the exact run ID and expected full SHA. Use `--retries 0`
+for publication and other side-effecting operations. Reconcile uncertain
+results before proceeding. A watcher result cannot replace release evidence.
+
 **Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
 waives further independent issue/PR review rounds and the elapsed-time bake for
 the remaining named release work. Final automated, artifact and compatibility

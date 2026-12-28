@@ -357,7 +357,7 @@ EOF
     [[ "$output" == *"repo_configure_options=--repo --no-protect-default-branch --project --project-owner --project-schema --initiative-option --copy-project-fields-from --replace-project --no-project --release --dry-run"* ]]
     [[ "$output" == *"repo_agent_guidance_options=--repo --issue --category --repo-name --default-branch --validation-command --pr --dry-run"* ]]
     [[ "$output" == *"repo_installer_template_options=--print --stdout --repo --issue --category --pr --dry-run"* ]]
-    [[ "$output" == *"gh_areas=auth issue pr branch worktree project review"* ]]
+    [[ "$output" == *"gh_areas=auth issue pr branch worktree project review watch"* ]]
     [[ "$output" == *"gh_auth_commands=status refresh"* ]]
     [[ "$output" == *"gh_auth_refresh_options=--hostname --scope --scopes --clipboard --help"* ]]
     [[ "$output" == *"gh_project_commands=doctor views configure issue"* ]]

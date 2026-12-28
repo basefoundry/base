@@ -131,6 +131,10 @@ such command directories exist. Optional utility CLIs such as `caff` and
   is set, it takes precedence and must be unset or rotated at its source.
   Prefer this command for Base repository GitHub workflows when it supports the
   task.
+  `basectl gh watch --repo OWNER/REPO --run ID --sha FULL_SHA` observes CI for
+  45 minutes (90 with `--release`). Use `--timeout` to shorten the window.
+  Inspect the single JSON handoff on nonzero exit and [verify retry ownership](../../../../docs/github-workflow.md#retry-ownership-and-recovery)
+  before considering a retry.
   `basectl gh review fetch <number> --name <slug>` creates a detached,
   namespaced review checkout without a local `pr-*` branch, and
   `basectl gh review prune` previews or removes only verified safe review
