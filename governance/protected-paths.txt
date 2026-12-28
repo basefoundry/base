@@ -1,0 +1,81 @@
+# Paths that always need Ramesh, whatever the human approval gates say.
+# Changing this file needs his explicit approval of that exact pull request.
+#
+# Each line is "<area> <path>". A path that ends in / covers everything below it.
+# Any other path is one exact file. Lines that start with # are comments.
+# "basectl gh pr protected-paths <number>" compares a pull request with this file
+# on current main. See docs/github-workflow.md#protected-paths-check.
+#
+# "governance" is the only area that a named batch can cover, and only until the
+# #2989 review. A path can be listed under more than one area.
+#
+# No path can show every protected effect. Reviewers still judge a ruleset edited
+# on GitHub, secret handling added to an ordinary file and any MCP permission.
+# Base has no MCP server today. Add its paths under "mcp" when it gets one.
+
+gates governance/protected-paths.txt
+gates base_manifest.yaml
+gates cli/bash/commands/basectl/subcommands/gh_changed_paths.sh
+gates cli/bash/commands/basectl/subcommands/gh_protected_paths.sh
+
+workflows .github/workflows/
+workflows .github/CODEOWNERS
+workflows templates/base-review-policy.yml
+workflows templates/issue-branch-policy.yml
+workflows templates/project-intake.yml
+workflows tests/ci_route.py
+
+rulesets cli/bash/commands/basectl/subcommands/github_policy.sh
+rulesets cli/bash/commands/basectl/subcommands/repo_github_settings.sh
+
+security SECURITY.md
+security docs/ci-supply-chain-policy.md
+security docs/remote-installer-policy.md
+security tests/scan-secrets.sh
+
+trust cli/bash/commands/basectl/subcommands/trust.sh
+trust cli/python/base_setup/manifest_trust.py
+trust cli/python/base_setup/manifest_trust_guidance.py
+trust cli/python/base_trust/
+trust docs/manifest-command-trust.md
+
+installers bootstrap.sh
+installers install.sh
+installers cli/bash/commands/basectl/subcommands/repo_installer_template.sh
+installers cli/bash/commands/basectl/subcommands/setup.sh
+installers cli/bash/commands/basectl/subcommands/setup_common.sh
+installers cli/bash/commands/basectl/subcommands/setup_linux_debian.sh
+installers cli/bash/commands/basectl/subcommands/setup_macos_homebrew.sh
+installers cli/bash/commands/basectl/subcommands/setup_profiles.sh
+installers cli/bash/commands/basectl/subcommands/setup_project_artifacts.sh
+installers cli/bash/commands/basectl/subcommands/setup_venv.sh
+installers cli/bash/commands/basectl/subcommands/uninstall.sh
+installers cli/bash/commands/basectl/subcommands/update.sh
+installers cli/bash/commands/basectl/subcommands/update_profile.sh
+installers cli/python/base_setup/remote_installers.py
+installers cli/python/base_uninstall/
+installers lib/base/homebrew_install.sh
+installers templates/project-install.sh
+
+releases .release/
+releases DEVELOPMENT_VERSION
+releases VERSION
+releases bin/base-release-bom
+releases bin/base-release-bom-row
+releases bin/base-release-inputs-verify
+releases cli/bash/commands/basectl/subcommands/release.sh
+releases cli/python/base_release/
+releases docs/release-process.md
+releases docs/release-stabilization-policy.md
+releases tools/release_train_check.py
+releases tools/version_consistency_check.py
+
+governance AGENTS.md
+governance CLAUDE.md
+governance CONTRIBUTING.md
+governance docs/decisions/
+governance docs/github-workflow.md
+governance docs/governance.md
+governance docs/governance/
+governance docs/review-governance.md
+governance governance/

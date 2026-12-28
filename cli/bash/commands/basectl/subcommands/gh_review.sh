@@ -4,6 +4,9 @@
 _base_gh_review_sourced=1
 readonly _base_gh_review_sourced
 
+# shellcheck source=cli/bash/commands/basectl/subcommands/gh_changed_paths.sh
+source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh_changed_paths.sh"
+
 BASE_GH_REVIEW_REF_PREFIX="refs/base-review/pr"
 BASE_GH_REVIEW_ID_PATTERN='^pr-[1-9][0-9]*-[a-z0-9]+(-[a-z0-9]+)*$'
 BASE_GH_REVIEW_SLUG_PATTERN='^[a-z0-9]+(-[a-z0-9]+)*$'
@@ -478,35 +481,18 @@ base_gh_review_agent_path() {
     esac
 }
 
-# Parse Git's NUL-delimited records before displaying anything. C locale makes
-# printf %q escape even non-ASCII control bytes and invalid UTF-8.
+# Called for each changed path. Uses the caller's count and changes.
+base_gh_review_collect_agent_change() {
+    base_gh_review_agent_path "$2" || base_gh_review_agent_path "$3" || return 0
+    ((++count))
+    ((count <= 20)) || return 0
+    base_gh_changed_paths_format 'changes[count-1]' "$@"
+}
+
 base_gh_review_agent_changes() {
-    local LC_ALL=C status path destination count=0 records=0 expected="$1"
+    local LC_ALL=C count=0 expected="$1"
     local -a changes=()
-    while IFS= read -r -d '' status; do
-        IFS= read -r -d '' path && [[ -n "$path" ]] || return 1
-        destination=''
-        case "$status" in
-            R[0-9]*)
-                IFS= read -r -d '' destination && [[ -n "$destination" ]] || return 1
-                ;;
-            A|M|D|T) ;;
-            *) return 1 ;;
-        esac
-        ((++records))
-        if ! base_gh_review_agent_path "$path" && ! base_gh_review_agent_path "$destination"; then
-            continue
-        fi
-        ((++count))
-        if ((count <= 20)); then
-            if [[ -n "$destination" ]]; then
-                printf -v 'changes[count-1]' 'R %q -> %q' "$path" "$destination"
-            else
-                printf -v 'changes[count-1]' '%s %q' "$status" "$path"
-            fi
-        fi
-    done
-    [[ -z "$status" && ( -z "$expected" || "$records" == "$expected" ) ]] || return 1
+    base_gh_changed_paths_read base_gh_review_collect_agent_change "$expected" || return 1
     ((count)) || return 0
     printf 'WARNING: agent configuration changes from the pull request:\n'
     printf '  %s\n' "${changes[@]}"
@@ -534,9 +520,7 @@ base_gh_review_agent_warning() {
     else
         expected="$(jq -r '.changed_files // empty' <<< "$pr_json")"
         if ! changes="$(
-            git diff --no-relative --no-ext-diff --no-textconv --ignore-submodules=none \
-                --name-status -z -M "$ancestor" "$head" -- 2>/dev/null |
-                base_gh_review_agent_changes "$expected"
+            base_gh_changed_paths_diff "$ancestor" "$head" | base_gh_review_agent_changes "$expected"
             ((PIPESTATUS[0] == 0 && PIPESTATUS[1] == 0))
         )"; then
             reason='failed or incomplete file comparison'

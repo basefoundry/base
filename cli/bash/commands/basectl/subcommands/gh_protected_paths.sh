@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+
+[[ -n "${_base_gh_protected_paths_sourced:-}" ]] && return 0
+_base_gh_protected_paths_sourced=1
+readonly _base_gh_protected_paths_sourced
+
+readonly _BASE_GH_PROTECTED_PATHS_LIST='governance/protected-paths.txt'
+readonly _BASE_GH_PROTECTED_PATHS_CHECK='Core product validation'
+
+base_gh_protected_paths_usage() {
+    cat <<'EOT'
+Usage:
+  ./bin/basectl gh pr protected-paths <number>
+
+Purpose:
+  Check whether a pull request changes a path that always needs the maintainer.
+  Run it from a clean checkout of current main, with that checkout's own basectl.
+
+Options:
+  -h, --help  Show this help text.
+
+Result:
+  0  No match. This does not prove that the change is safe.
+  1  The check could not be completed. Ask the maintainer.
+  2  The command was used incorrectly.
+  3  A protected path matched. The result says whether only governance paths
+     matched.
+
+The command writes nothing to GitHub and changes no branch or file.
+EOT
+}
+
+base_gh_protected_paths_stop() {
+    base_gh_error "Protected paths check stopped: $1 Do not merge on this result. Ask the maintainer."
+    return 1
+}
+
+base_gh_protected_paths_running_root() {
+    cd "$BASE_HOME" 2>/dev/null && pwd -P
+}
+
+# Print main, head and merge as origin has them now, one per line.
+base_gh_protected_paths_live_revisions() {
+    local number="$1" branch="$2" listing name revision found
+
+    listing="$(git ls-remote origin "refs/heads/$branch" "refs/pull/$number/head" "refs/pull/$number/merge" 2>/dev/null)" || return 1
+    for name in "refs/heads/$branch" "refs/pull/$number/head" "refs/pull/$number/merge"; do
+        found="$(awk -F '\t' -v name="$name" '$2 == name { print $1 }' <<< "$listing")"
+        [[ "$found" =~ ^[0-9a-f]{40}$ ]] || return 1
+        revision+="$found"$'\n'
+    done
+    printf '%s' "$revision"
+}
+
+# Fill the caller's list_areas and list_paths.
+base_gh_protected_paths_read_list() {
+    local revision="$1" content line area path protects_itself=0
+
+    content="$(git show "$revision:$_BASE_GH_PROTECTED_PATHS_LIST" 2>/dev/null)" || return 1
+    while IFS= read -r line; do
+        [[ -z "$line" || "$line" == '#'* ]] && continue
+        [[ "$line" =~ ^(workflows|rulesets|credentials|security|trust|installers|mcp|gates|releases|governance)\ ([^/[:space:]][^[:space:]]*)$ ]] || return 1
+        area="${BASH_REMATCH[1]}"
+        path="${BASH_REMATCH[2]}"
+        case "/$path/" in
+            */../*|*/./*) return 1 ;;
+        esac
+        list_areas+=("$area")
+        list_paths+=("$path")
+        [[ "$area $path" == "gates $_BASE_GH_PROTECTED_PATHS_LIST" ]] && protects_itself=1
+    done <<< "$content"
+    ((protects_itself))
+}
+
+# Called for each changed path. Prints one line for each protected area it is in.
+base_gh_protected_paths_match() {
+    local status="$1" path="$2" destination="$3" name entry shown index
+    local -A printed=()
+
+    base_gh_changed_paths_format shown "$status" "$path" "$destination"
+    for index in "${!list_paths[@]}"; do
+        entry="${list_paths[index]}"
+        for name in "$path" "$destination"; do
+            [[ -n "$name" ]] || continue
+            # A file that replaces a protected folder also matches.
+            if [[ "$name" == "$entry" || "$name/" == "$entry" || ( "$entry" == */ && "$name" == "$entry"* ) ]] &&
+                [[ -z "${printed[${list_areas[index]}]:-}" ]]; then
+                printed["${list_areas[index]}"]=1
+                printf '%s: %s\n' "${list_areas[index]}" "$shown"
+            fi
+        done
+    done
+}
+
+base_gh_protected_paths_compare() {
+    local LC_ALL=C
+
+    base_gh_changed_paths_diff "$1" "$2" | base_gh_changed_paths_read base_gh_protected_paths_match "${3:-}"
+    ((PIPESTATUS[0] == 0 && PIPESTATUS[1] == 0))
+}
+
+# Print the ID of the newest required check for the head when it passed.
+base_gh_protected_paths_check_id() {
+    local repo="$1" head="$2"
+
+    gh api "repos/$repo/commits/$head/check-runs?check_name=${_BASE_GH_PROTECTED_PATHS_CHECK// /%20}&filter=latest&per_page=100" 2>/dev/null |
+        jq -er --arg name "$_BASE_GH_PROTECTED_PATHS_CHECK" --arg head "$head" '
+            select(.total_count == (.check_runs | length))
+            | [.check_runs[] | select(.name == $name and .app.slug == "github-actions" and .head_sha == $head)]
+            | max_by(.id) | select(.status == "completed" and .conclusion == "success") | .id'
+    ((PIPESTATUS[0] == 0 && PIPESTATUS[1] == 0))
+}
+
+# The Tests workflow prints the revisions that each job used in its log.
+base_gh_protected_paths_tested_revision() {
+    local repo="$1" job="$2" log
+
+    log="$(gh run view --repo "$repo" --job "$job" --log 2>/dev/null)" || return 1
+    LC_ALL=C sed -n 's/^.*Z   CI_REVISION: \([^[:space:]]*\)[[:space:]]*$/\1/p' <<< "$log" | LC_ALL=C sort -u
+}
+
+base_gh_protected_paths_run() {
+    local number="$1" repo root pr_json branch revisions main head merge ancestor expected job tested
+    local parents pr_matches merge_matches matches result
+    local -a list_areas=() list_paths=()
+    local -x GIT_NO_REPLACE_OBJECTS=1
+
+    base_gh_require_git_repo || return 1
+    base_gh_require_command gh || return 1
+    base_gh_require_command jq || return 1
+    root="$(cd "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null && pwd -P)"
+    [[ -n "$root" && "$(base_gh_protected_paths_running_root)" == "$root" ]] ||
+        { base_gh_protected_paths_stop "run this checkout's own command, ./bin/basectl, from its root."; return 1; }
+    [[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" == false ]] ||
+        { base_gh_protected_paths_stop 'this checkout does not have the full history.'; return 1; }
+    repo="$(base_gh_infer_github_repo)" ||
+        { base_gh_protected_paths_stop 'could not identify the GitHub repository from origin.'; return 1; }
+
+    pr_json="$(gh api "repos/$repo/pulls/$number" 2>/dev/null)" || pr_json=''
+    if ! branch="$(jq -er --arg repo "$repo" --argjson number "$number" '
+            select(.number == $number and .state == "open" and .base.repo.full_name == $repo
+                and .base.ref == .base.repo.default_branch) | .base.ref' <<< "$pr_json")" ||
+        ! expected="$(jq -er '.changed_files | select(type == "number" and . > 0)' <<< "$pr_json")"; then
+        base_gh_protected_paths_stop "could not read #$number as an open pull request into the default branch of $repo."
+        return 1
+    fi
+    revisions="$(base_gh_protected_paths_live_revisions "$number" "$branch")" ||
+        { base_gh_protected_paths_stop 'GitHub has no current merge revision. There may be a conflict.'; return 1; }
+    { read -r main; read -r head; read -r merge; } <<< "$revisions"
+    [[ "$(jq -r '.head.sha' <<< "$pr_json")" == "$head" ]] ||
+        { base_gh_protected_paths_stop 'the pull request moved while it was read.'; return 1; }
+    [[ "$(git rev-parse HEAD 2>/dev/null)" == "$main" ]] ||
+        { base_gh_protected_paths_stop "this checkout is not at current $branch ($main)."; return 1; }
+    [[ -z "$(git status --porcelain 2>&1)" ]] ||
+        { base_gh_protected_paths_stop 'this checkout has local changes.'; return 1; }
+    git fetch --quiet --no-write-fetch-head --no-tags --no-recurse-submodules --refmap= \
+        origin "$main" "$head" "$merge" >/dev/null 2>&1 ||
+        { base_gh_protected_paths_stop 'could not fetch the pull request revisions.'; return 1; }
+
+    parents="$(git show -s --format=%P "$merge" 2>/dev/null)"
+    [[ "$parents" == "$main $head" ]] ||
+        { base_gh_protected_paths_stop "the merge revision was not made from current $branch and the current head."; return 1; }
+    ancestor="$(git merge-base --all "$main" "$head" 2>/dev/null)" && [[ "$ancestor" =~ ^[0-9a-f]{40}$ ]] ||
+        { base_gh_protected_paths_stop 'could not find one merge base.'; return 1; }
+    base_gh_protected_paths_read_list "$main" ||
+        { base_gh_protected_paths_stop "$_BASE_GH_PROTECTED_PATHS_LIST is missing or invalid on $branch."; return 1; }
+
+    pr_matches="$(base_gh_protected_paths_compare "$ancestor" "$head" "$expected")" ||
+        { base_gh_protected_paths_stop "the pull request's list of changed files is incomplete."; return 1; }
+    merge_matches="$(base_gh_protected_paths_compare "$main" "$merge")" ||
+        { base_gh_protected_paths_stop 'could not compare the merge result.'; return 1; }
+
+    job="$(base_gh_protected_paths_check_id "$repo" "$head")" ||
+        { base_gh_protected_paths_stop "the required check '$_BASE_GH_PROTECTED_PATHS_CHECK' has not passed on this head."; return 1; }
+    tested="$(base_gh_protected_paths_tested_revision "$repo" "$job")" &&
+        [[ "$tested" == "$repo:pull_request:$main:$head:$merge" ]] ||
+        { base_gh_protected_paths_stop 'the required check ran on a different merge revision.'; return 1; }
+    [[ "$(base_gh_protected_paths_live_revisions "$number" "$branch")" == "$revisions" ]] ||
+        { base_gh_protected_paths_stop "$branch, the head or the merge revision moved during the check."; return 1; }
+
+    matches="$(printf '%s\n%s\n' "$pr_matches" "$merge_matches" | LC_ALL=C sort -u | sed '/^$/d')"
+    if [[ -z "$matches" ]]; then
+        result='no match'
+    elif grep -qv '^governance: ' <<< "$matches"; then
+        result='protected match'
+    else
+        result='governance match only'
+    fi
+    cat <<EOT
+Protected paths check for $repo #$number
+Result: $result
+Main and list revision: $main
+Head: $head
+Merge revision: $merge
+Required check: https://github.com/$repo/runs/$job ran on this merge revision
+EOT
+    if [[ -n "$matches" ]]; then
+        printf 'Matches:\n'
+        printf '  %s\n' "${matches//$'\n'/$'\n'  }"
+        return 3
+    fi
+}
+
+base_gh_protected_paths_main() {
+    if base_gh_args_request_help "$@"; then
+        base_gh_protected_paths_usage
+        return 0
+    fi
+    if (($# != 1)) || ! base_gh_review_validate_number "$1"; then
+        base_gh_usage_error base_gh_protected_paths_usage 'Give one pull request number.'
+        return 2
+    fi
+    base_gh_protected_paths_run "$1"
+}

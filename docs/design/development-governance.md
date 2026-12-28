@@ -192,6 +192,8 @@ requires a reason. New tracked paths must resolve without adding another catalog
 | `cli/bash/commands/basectl/subcommands/gh_issue_readiness.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh_issue.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh_pr.sh` | Development Governance | Functional responsibility. |
+| `cli/bash/commands/basectl/subcommands/gh_changed_paths.sh` | Development Governance | Functional responsibility. |
+| `cli/bash/commands/basectl/subcommands/gh_protected_paths.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh_review.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/github_policy.sh` | Development Governance | Functional responsibility. |

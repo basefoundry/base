@@ -10,6 +10,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- `basectl gh pr protected-paths` checks whether a Base pull request changes a path
+  that always needs the maintainer. See the
+  [protected paths check](docs/github-workflow.md#protected-paths-check).
+  Breaking / action required: no.
+
 - Base's governance rules now define when an agent may set Ready or merge for
   issues that the maintainer names. See the
   [human approval gates](docs/governance/DESIGN.md#147-human-approval-gates).

@@ -319,9 +319,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    Governance work is allowed only when he named the issue, the review of the
    relaxed rules is not complete, and the work touches nothing else that is
    reserved. Preparing a decision record is allowed. Accepting it is his.
-5. For a merge, run the protected paths check from a trusted checkout of main. It
-   arrives with #2988 S3, and no gate may be `false` before then. Continue only on
-   no match, or on governance paths alone under step 4.
+5. For a merge, run the [protected paths check](#protected-paths-check). Continue
+   only on no match, or on governance paths alone under step 4.
 
 #### If you act under the temporary v1.12.0 decision
 
@@ -332,7 +331,11 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 3. Check that the work is not one of the things it keeps for him: accepting a
    decision record, the PR that turns on the gates, publication, and any change to
    the protected paths list, workflows, rulesets, credentials, security, trust,
-   installers or MCP paths. The protected paths check does not exist yet, so read every changed file yourself.
+   installers or MCP paths. For a merge, run the
+   [protected paths check](#protected-paths-check) and also read every changed
+   file yourself. A match on anything in this step goes to Ramesh. The decision
+   also names the release preparation issue, so a `releases` match alone does not
+   stop that merge. Publication stays with him.
 
 #### Common checks to set Ready
 
@@ -374,6 +377,32 @@ checks pass on the new merge result, but the earlier paths result is out of date
 Step 8 fails, so read the gates and run the paths check again. The new result
 matches a protected path, and the merge goes to Ramesh.
 
+#### Protected paths check
+
+The check compares a PR with
+[`governance/protected-paths.txt`](../governance/protected-paths.txt) on current
+main. It is read-only. Run it from a clean checkout of current main, with that
+checkout's own command and never from the PR:
+
+```bash
+./bin/basectl gh pr protected-paths 124
+```
+
+It compares the PR's own changes, and the changes from main to the merge revision
+that the required checks ran on. Both names of a renamed file count.
+
+| Result | Exit | What to do |
+| --- | --- | --- |
+| `no match` | 0 | Continue with the other checks. This does not prove the change is safe. |
+| `governance match only` | 3 | Continue only if the governance exception covers the work. |
+| `protected match` | 3 | Ramesh decides. |
+| Stopped with a reason | 1 | Do not merge on it. Fix the reason and run it again, or ask Ramesh. |
+
+It stops when main, the head or the merge revision moved, when there is a conflict,
+when `Core product validation` has not passed on that merge revision, or when the
+list is missing or invalid. Post the full output as a comment and link it from the
+merge record.
+
 #### Records
 
 Post one comment for each action, and do not edit it afterwards. For a delegated
@@ -412,7 +441,7 @@ Gates read at: not used, temporary v1.12.0 decision
 A merge record also replaces the protected paths line:
 
 ```text
-Protected paths: no automated check, changed files read by the merging agent, <findings>
+Protected paths: <no match, or governance match on PATHS>, <link to the full result>, changed files read by the merging agent, <findings>
 ```
 
 ## Labels
