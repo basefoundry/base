@@ -1645,6 +1645,11 @@ boundary and should be handled through the explicit Git command after review.
 
 ## Review Worktrees
 
+A refresh to a different head invalidates [test approval](manifest-command-trust.md#trust-identity)
+even at the same checkout path. Reviewers still inspect without executing submitted code.
+Only a separately authorized operator may review and approve a new test identity from
+a trusted external controller.
+
 Review-only checkouts use a separate, detached namespace so a reviewer never
 has to create a local `pr-*` branch merely to inspect a pull request. Create one
 with:

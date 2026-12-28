@@ -11,6 +11,10 @@ write_manifest_trust_python() {
 # Bash 3 reads BASH_ENV before assigning script arguments.
 source "${BASH_ENV:?}"
 if [[ "${1:-}" == "-m" && "${2:-}" == "base_trust" && "${3:-}" == "require" && "${4:-}" == "demo" ]]; then
+    if [[ "${*: -2}" == "--test-plan --dry-run" ]]; then
+        printf 'Test trust: not_allowed · identity 0123456789abcdef\n'
+        exit 0
+    fi
     if [[ "${BASE_TEST_TRUST_ALLOWED:-0}" == "1" ]]; then
         exit 0
     fi
@@ -221,6 +225,7 @@ EOF
         "$BASE_REPO_ROOT/bin/basectl" test demo --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" == *"[DRY-RUN] Would run tests for project demo"* ]]
+    [[ "$output" == *"Test trust: not_allowed"* ]]
 
     run env \
         HOME="$TEST_HOME" \

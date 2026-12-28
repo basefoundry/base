@@ -18,6 +18,12 @@ Trust records bind approval to the relevant project identity and declared comman
 
 ## How it works
 
+For tests in linked, detached or stack targets, the trusted controller outside
+the target computes the [revision identity](../../cli/python/base_trust/revision.py).
+The [launch checks](../../cli/python/base_projects/test_preflight.py) compare that
+identity and resolved plan again before execution. See
+[ADR-0005](../decisions/0005-test-revision-trust.md) for the compatibility boundary.
+
 [`base_trust/engine.py`](../../cli/python/base_trust/engine.py) exposes status, allow, revoke and require resolution. [`manifest_trust.py`](../../cli/python/base_setup/manifest_trust.py) computes trust identity and owns the local allow-record store; [`trust_store.py`](../../cli/python/base_trust/trust_store.py) provides compatibility re-exports. [Manifest Command Trust](../manifest-command-trust.md) defines the exact hash inputs and command-specific enforcement.
 
 ## Contracts

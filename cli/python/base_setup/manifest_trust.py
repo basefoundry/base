@@ -14,6 +14,7 @@ from base_setup.git_remote_parse import parse_origin_remote
 from base_setup.manifest import BaseManifest
 from base_setup.manifest import read_manifest
 from base_setup.test_requirements import requirements_file_digest
+from base_trust.revision import REVISION_WARNING, Revision, inspect_revision, revision_change_reason
 
 SCHEMA_VERSION = 1
 ALLOWED_COMMANDS = ["test", "run", "build", "demo", "activate"]
@@ -37,7 +38,18 @@ TRUST_SCOPE = {
 }
 
 
-def trust_scope_payload() -> dict[str, object]:
+def trust_scope_payload(revision: Revision | None = None) -> dict[str, object]:
+    if revision:
+        return {
+            **TRUST_SCOPE,
+            "approval_basis": "revision_v2",
+            "commands": ["test"],
+            "referenced_script_changes_invalidate": True,
+            "direct_executable_file_changes_invalidate": True,
+            "git_head_changes_invalidate": True,
+            "working_tree_changes_invalidate": True,
+            "warning": REVISION_WARNING,
+        }
     return dict(TRUST_SCOPE)
 
 
@@ -52,6 +64,8 @@ class ManifestCommandTrustIdentity:
     git_root: Path | None = None
     origin: str | None = None
     head: str | None = None
+    revision: Revision | None = None
+    other_commands: bool = False
 
     def project_payload(self) -> dict[str, str]:
         payload = {
@@ -97,13 +111,25 @@ class ManifestCommandTrustStore:
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError):
             return None
-        if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
+        if not isinstance(payload, dict):
             return None
-        if identity_key_from_record(payload) != identity.identity_key:
+        if identity.revision:
+            if (identity.revision.refusal or payload.get("schema_version") != 2
+                    or payload.get("allowed_commands") != ["test"]
+                    or payload.get("revision") != identity.revision.fields
+                    or payload.get("project") != identity.project_payload()):
+                return None
+            return payload
+        commands = payload.get("allowed_commands", ALLOWED_COMMANDS)
+        scope_matches = isinstance(commands, list) and (identity.other_commands or "test" in commands)
+        if (payload.get("schema_version") != SCHEMA_VERSION or "revision" in payload or not scope_matches
+                or identity_key_from_record(payload) != identity.identity_key):
             return None
         return payload
 
     def status(self, identity: ManifestCommandTrustIdentity) -> TrustStatus:
+        if identity.revision and identity.revision.refusal:
+            return TrustStatus("blocked", identity.revision.refusal, identity)
         record = self.read_record(identity)
         if record is not None:
             return TrustStatus(status="allowed", reason="allowed", identity=identity, record=record)
@@ -122,12 +148,13 @@ class ManifestCommandTrustStore:
     def find_changed_record(self, identity: ManifestCommandTrustIdentity) -> dict[str, Any] | None:
         if not self.root.is_dir():
             return None
+        fallback = None
         for path in sorted(self.root.glob("*.json")):
             try:
                 payload = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError):
                 continue
-            if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
+            if not isinstance(payload, dict) or payload.get("schema_version") not in (1, 2):
                 continue
             project = payload.get("project")
             if not isinstance(project, dict):
@@ -135,8 +162,11 @@ class ManifestCommandTrustStore:
             if project.get("root") == str(identity.project_root) and project.get("manifest") == str(
                 identity.manifest_path
             ):
-                return payload
-        return None
+                if payload["schema_version"] == (2 if identity.revision else 1):
+                    return payload
+                if identity.revision:
+                    fallback = payload
+        return fallback
 
     def allow(
         self,
@@ -145,8 +175,10 @@ class ManifestCommandTrustStore:
         base_version: str | None,
         allowed_at: str | None = None,
     ) -> Path:
+        if identity.revision and identity.revision.refusal:
+            raise ValueError(identity.revision.refusal)
         path = self.record_path(identity)
-        payload = {
+        payload: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "allowed_at": allowed_at or format_timestamp(utc_now()),
             "allowed_by": "local-user",
@@ -154,6 +186,10 @@ class ManifestCommandTrustStore:
             "project": identity.project_payload(),
             "allowed_commands": ALLOWED_COMMANDS,
         }
+        if identity.other_commands:
+            payload["allowed_commands"] = [name for name in ALLOWED_COMMANDS if name != "test"]
+        if identity.revision:
+            payload.update(schema_version=2, allowed_commands=["test"], revision=identity.revision.fields)
         write_json_atomic(path, payload)
         return path
 
@@ -209,19 +245,31 @@ def manifest_command_surfaces_from_manifest(manifest: BaseManifest) -> tuple[str
     return tuple(surfaces)
 
 
-def compute_trust_identity_for_manifest(manifest_path: Path) -> ManifestCommandTrustIdentity:
+def compute_trust_identity_for_manifest(manifest_path: Path, *, test: bool = True) -> ManifestCommandTrustIdentity:
     manifest = read_manifest(manifest_path.expanduser().resolve())
-    return compute_trust_identity(manifest)
+    return compute_trust_identity(manifest, test=test)
 
 
-def compute_trust_identity(manifest: BaseManifest) -> ManifestCommandTrustIdentity:
+def compute_trust_identity(manifest: BaseManifest, *, test: bool = True) -> ManifestCommandTrustIdentity:
     canonical_manifest = manifest.path.resolve()
     project_root = canonical_manifest.parent.resolve()
     manifest_sha256 = sha256_file(canonical_manifest)
     requirements_sha256 = requirements_file_digest(manifest)
-    git_root = git_repository_root(project_root)
-    origin = git_origin(project_root)
-    head = git_head(project_root)
+    revision = None
+    if manifest.test is not None:
+        revision = inspect_revision(manifest, manifest_sha256, requirements_sha256,
+                                    stack="BASE_TEST_STACK" in os.environ)
+    other_commands = not test and revision is not None
+    if other_commands:
+        revision = None
+    if revision:
+        git_root = project_root
+        origin = None
+        head = revision.fields.get("head")
+    else:
+        git_root = git_repository_root(project_root)
+        origin = git_origin(project_root)
+        head = git_head(project_root)
     identity_key = compute_identity_key(project_root, canonical_manifest, manifest_sha256, requirements_sha256)
     return ManifestCommandTrustIdentity(
         project_name=manifest.project_name,
@@ -229,7 +277,9 @@ def compute_trust_identity(manifest: BaseManifest) -> ManifestCommandTrustIdenti
         manifest_path=canonical_manifest,
         manifest_sha256=manifest_sha256,
         test_requirements_sha256=requirements_sha256,
-        identity_key=identity_key,
+        identity_key=revision.key if revision else identity_key,
+        revision=revision,
+        other_commands=other_commands,
         git_root=git_root,
         origin=origin,
         head=head,
@@ -277,6 +327,8 @@ def trust_change_reason(identity: ManifestCommandTrustIdentity, record: dict[str
         return "manifest_changed"
     if project.get("test_requirements_sha256") != identity.test_requirements_sha256:
         return "test_requirements_changed"
+    if identity.revision:
+        return revision_change_reason(identity.revision, record.get("revision"))
     return "manifest_changed"
 
 

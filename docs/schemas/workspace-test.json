@@ -51,6 +51,15 @@
         "stdout": {"type": "string"},
         "stderr": {"type": "string"},
         "command": {"type": "string"},
+        "trust_preflight": {
+          "type": "object",
+          "required": ["identity_sha256", "reason"],
+          "properties": {
+            "identity_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "reason": {"type": "string"},
+            "revision": {"type": "object"}
+          }
+        },
         "trust_status": {"enum": ["allowed", "blocked"]},
         "executed": {"type": "boolean"},
         "duration_seconds": {"type": "number", "minimum": 0}

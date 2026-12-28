@@ -1094,3 +1094,41 @@ assert all(c["status"] == "warn" and c["details"]["verification"] == "unverified
     [[ "$output" == *"basectl setup demo --recreate-venv"* ]]
     cmp "$venv_dir/pyvenv.cfg" "$venv_dir/pyvenv.cfg.original"
 }
+
+@test "revision-bound test and workspace test require matching controller and target plans" {
+    local workspace_manifest="$TEST_TMPDIR/revision.yaml" pin
+    init_git_repo "$TEST_BASE_HOME"
+    git -C "$TEST_BASE_HOME" add bin/basectl
+    git -C "$TEST_BASE_HOME" commit -qm 'Controller fixture'
+    init_git_repo "$TEST_PROJECT_ROOT"
+    printf '.venv/\n' > "$TEST_PROJECT_ROOT/.gitignore"
+    commit_all "$TEST_PROJECT_ROOT"
+    git -C "$TEST_PROJECT_ROOT" switch --detach -q
+    printf 'schema_version: 1\nworkspace:\n  name: tests\nrepos:\n  - name: demo\n' > "$workspace_manifest"
+
+    run_basectl_separate_stderr trust status demo --format json
+    [ "$status" -eq 0 ]
+    pin="$(jq -er '.revision.identity_sha256' <<< "$output")"
+    run_basectl trust allow demo --identity-sha256 "$pin"
+    [ "$status" -eq 0 ]
+    BASE_TEST_EXPECTED_PLAN=stale run_basectl test demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *plan_changed* ]]
+    [ ! -e "$TEST_STATE_DIR/fake-test.out" ]
+    run_basectl test demo
+    [ "$status" -eq 0 ]
+    [ -s "$TEST_STATE_DIR/fake-test.out" ]
+    mv "$TEST_STATE_DIR/fake-test.out" "$TEST_STATE_DIR/direct.out"
+    run_basectl workspace test --workspace "$TEST_WORKSPACE" --manifest "$workspace_manifest"
+    [ "$status" -eq 0 ]
+    [ -s "$TEST_STATE_DIR/fake-test.out" ]
+    mv "$TEST_STATE_DIR/fake-test.out" "$TEST_STATE_DIR/workspace.out"
+    printf 'dirty\n' > "$TEST_PROJECT_ROOT/untracked"
+    run_basectl test demo
+    [ "$status" -eq 1 ]
+    [[ "$output" == *worktree_dirty* ]]
+    run_basectl_separate_stderr workspace test --workspace "$TEST_WORKSPACE" --manifest "$workspace_manifest" --format json
+    [ "$status" -eq 1 ]
+    jq -e '.execution_started == false and .projects[0].trust_preflight.reason == "worktree_dirty"' <<< "$output"
+    [ ! -e "$TEST_STATE_DIR/fake-test.out" ]
+}
