@@ -59,6 +59,24 @@ class BasePromptTests(unittest.TestCase):
         self.assertIn("How original is Base?", stdout)
         self.assertIn("How useful is Base, and for whom?", stdout)
         self.assertIn("Do not update files unless explicitly asked.", stdout)
+        review = " ".join(stdout.split())
+        for phrase in (
+            "After distribution is verified",
+            "one short release tracker comment",
+            "changed capabilities, the largest source of human effort",
+            "rotating older capability",
+            "Does the original need persist?",
+            "What would we build today?",
+            "guarantees and maintenance costs",
+            "dated official sources",
+            "access, platform and permission limits",
+            "documented features from tested equivalence",
+            "with and without Base, including a failure case",
+            "missing data and untested claims",
+            "leave the decision to the maintainer",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, review)
 
     def test_product_self_review_prompt_can_write_to_output_path(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

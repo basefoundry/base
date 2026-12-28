@@ -1462,6 +1462,8 @@ Gate checks detect immediate violations. Periodic audits identify recurring
 patterns and propose new checks. Every correction becomes an issue and passes
 the same analysis/approval gates as other work; no process silently rewrites its
 own rules. Review monthly which rules caught nothing and may merit retirement.
+Separately, the [Base Release Checklist](../release-process.md#base-release-checklist)
+includes a post-rollout review of product capabilities.
 
 For each proposed or expanded control, compare the failure it addresses
 with what existing checks already catch. Could a simpler or combined check

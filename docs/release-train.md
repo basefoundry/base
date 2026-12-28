@@ -155,6 +155,10 @@ contract and workflow invocation:
 9. Close the release issue and milestone only after the public readback is
    complete. Preserve the evidence paths in the release issue.
 
+After distribution is verified, use the existing release issue for the
+[post-rollout relevance review](product-assessment.md#post-rollout-relevance-review).
+The comment and any follow-up work leave closure and the next train independent.
+
 The `legacy_mutable` marker is a narrow migration aid for releases published
 before GitHub immutability was enabled. Neither the original one-train wording
 nor retention until the next component release authorizes repeated carries.

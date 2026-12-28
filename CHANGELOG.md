@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- The release checklist and `basectl prompt product-self-review` now include a
+  [post-rollout relevance review](docs/product-assessment.md#post-rollout-relevance-review).
+  Breaking / action required: no.
+
 - Check Base issue contracts before review and enforce the
   [start preflight](docs/github-workflow.md#base-issue-preflight) before
   changing Project status. Other repositories keep their previous behavior.
