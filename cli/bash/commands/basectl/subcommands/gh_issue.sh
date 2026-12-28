@@ -66,7 +66,8 @@ Purpose:
   For basefoundry/base, obtain explicit maintainer direction before starting.
   The before-start gate checks Ready and approval evidence, then the start
   command verifies In Progress and Start date before printing the handoff.
-  The maintainer must personally confirm the evidence at a terminal.
+  An eligible personal Ready starts without a prompt. Delegation or doubt
+  requires attended verification. Use readiness for inspection.
 
 Options:
   --repo, -R <owner/name>  Repository containing the issue. Selection order is
@@ -133,8 +134,8 @@ Purpose:
   Check readiness without changing the issue. For basefoundry/base, validate
   the contract, Project fields and dependencies before review. Before start,
   also require maintainer Ready and current review evidence. A pass does not
-  authorize work. A maintainer must confirm shared-account evidence at a
-  terminal. Other repositories retain optional Project validation.
+  authorize work. Neither mode prompts. Only start can request confirmation.
+  Other repositories retain optional Project validation.
 
 Options:
   --mode <before-review|before-start>  Base only. Defaults to before-review.

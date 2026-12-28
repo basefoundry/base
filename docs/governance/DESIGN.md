@@ -539,6 +539,13 @@ Verify the §6.1 role record against the current author and history. A reviewer 
 
 The maintainer owns the Ready transition. An agent may set Ready only for an issue in a named batch, when the gate in [§14.7](#147-human-approval-gates) allows it and every condition there holds. Agents record Triage, In Progress and In Review only as authorized by §5.2. They never set Done or post overrides. Later automation may apply the same deterministic gate after its writer is decided. A materially changed contract returns to Triage under §5.4. Expired approval requires renewed review for issues outside §6's existing set; expiry alone does not re-review that set. Its maintainer Ready is preserved only under the stated transition, never inferred from silence or relabelled an independent verdict.
 
+For the §5.2 transition, [ADR-0004](../decisions/0004-personal-ready.md)
+preserves separate implementation direction. An eligible personal Ready
+needs no repeat confirmation. Delegated or uncertain evidence needs the
+[attended procedure](BASE-PROFILE.md#attended-confirmation-for-issue-start).
+The §13 record distinguishes reliance on policy from an attended answer
+and identifies the event, contract, review basis and any delegation record.
+
 ### 6.5 Base review routing
 
 [Decision #2924](https://github.com/basefoundry/base/issues/2924#issuecomment-8098080069)

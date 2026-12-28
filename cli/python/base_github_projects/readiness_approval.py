@@ -6,7 +6,8 @@ import hashlib
 import re
 
 from .issue_fingerprint import fingerprint
-from .readiness_github import EvidenceError, Row
+from .issue_structure import visible_prose
+from .readiness_github import EvidenceError, Row, _project
 
 CUTOVER = "2026-12-09T12:10:52Z"
 STATUS = "ProjectV2ItemStatusChangedEvent"
@@ -40,8 +41,14 @@ def _ready(issue: Row) -> Row:
     if not statuses or statuses[-1]["status"] != "Ready":
         raise EvidenceError("Verify the most recent Project #10 Ready transition.")
     event = statuses[-1]
+    if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", event["createdAt"])
+            or not event.get("id") or not event.get("project") or not _project(event)
+            or any(e["createdAt"] >= event["createdAt"] for e in statuses[:-1])):
+        raise EvidenceError("Reconcile ambiguous Ready history on Project #10.")
     if event["wasAutomated"] is not False or (event["actor"] or {}).get("login") != "codeforester":
         raise EvidenceError("Reconcile the automated or unattributed Ready event.")
+    if datetime.fromisoformat(event["createdAt"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+        raise EvidenceError("Reconcile the future Ready timestamp.")
     return event
 
 
@@ -61,7 +68,7 @@ def _single(pattern: str, text: str, name: str) -> str:
 def _roles(text: str, body: str) -> Row:
     identities = {}
     for label in ("Author", "Reviewer"):
-        match = _single(rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})(?:\.|$)",
+        match = _single(rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})\.?$",
                         text, f"{label} model and session")
         identities[label] = match
     author, reviewer = identities["Author"], identities["Reviewer"]
@@ -80,7 +87,7 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     if not candidates:
         raise EvidenceError("Supply the independent issue verdict on GitHub.")
     comment = candidates[-1]
-    text = comment["body"]
+    text = visible_prose(comment["body"])
     if not _trusted_channel(comment):
         raise EvidenceError("Reconcile the changed, hidden or unattributed verdict.")
     stamp = comment["createdAt"]
@@ -90,15 +97,22 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
         raise EvidenceError("Renew the expired or out-of-order independent verdict before Ready.")
     line = _single(r"^Verdict: (.*)$", text, "independent verdict")
     match = re.fullmatch(r"Ready at (v1:sha256:[0-9a-f]{64})", line)
-    if not match or not text.rstrip().endswith("Verdict: " + line):
+    if not match or not comment["body"].rstrip().endswith("Verdict: " + line):
         raise EvidenceError("Require a final independent Ready verdict at a supported fingerprint.")
     if not re.search(r"^(?:No (?:actionable )?findings|All findings resolved)\.?$", text, re.M | re.I):
         raise EvidenceError("Verify explicit resolution of findings in the final verdict.")
     kind = issue["issueType"]["name"]
-    if not re.search(rf"^{kind} #{issue['number']}\b", text, re.M):
-        raise EvidenceError("Reconcile the verdict issue number and native Type.")
-    return {"verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
-            **_roles(text, issue["body"])}
+    _single(r"^((?:Feature|Task|Bug) #.*)$", text, "review heading")
+    roles = _roles(text, issue["body"])
+    risk = _single(
+        rf"^{kind} #{issue['number']} · (Low|Medium|High) risk\n"
+        rf"Author[: ]+{re.escape(roles['Author'])}\.?\n"
+        rf"Reviewer[: ]+{re.escape(roles['Reviewer'])}\.?$",
+        text, "contiguous review heading, assessed risk and identities")
+    if risk != issue["fields"]["risk_tier"]:
+        raise EvidenceError("Risk changed. Obtain a current assessment and independent review.")
+    return {"reviewed_risk": risk, "verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
+            **roles}
 
 
 def _edit_record(issue: Row, edit: Row, before: str, historical: bool) -> Row:
@@ -149,7 +163,7 @@ def _continuity(issue: Row, facts: Row, historical: bool) -> None:
 
 def _check_discussion(comments: list[Row]) -> None:
     for comment in comments:
-        if re.search(r"^(?:Material edit|Unresolved finding|Changes needed)\b", comment["body"], re.M | re.I):
+        if re.search(r"^(?:Hold|Material edit|Unresolved finding|Changes needed)\b", comment["body"], re.M | re.I):
             raise EvidenceError("Obtain a fresh review after unresolved findings or material changes.")
         if re.search(r"^Challenge:", comment["body"], re.M | re.I):
             resolution = f"Continuity restored: {comment['url']}"
@@ -171,9 +185,62 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
     facts = ({"approved": CUTOVER, "existing_set": historical["id"]} if historical
              else _verdict(issue, ready))
     _continuity(issue, facts, historical is not None)
-    subsequent = [c for c in issue["comments"] if c["createdAt"] >= facts["approved"]
+    subsequent = [c for c in issue["comments"] if max(c["createdAt"], c["updatedAt"]) >= facts["approved"]
                   and c["url"] != facts.get("verdict")]
     _check_discussion(subsequent)
+    facts.update(start_basis(issue, ready, facts, subsequent))
     return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],
             "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
             "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}
+
+
+def start_basis(issue: Row, ready: Row, facts: Row, subsequent: list[Row]) -> Row:
+    """Route exceptions to Ramesh without trying to interpret discussion as consent."""
+    # #2925 temporary authority, inclusive through the last minute in IST.
+    # The release preparation issue had no number when the decision was made.
+    number = issue["number"]
+    possible = (number in {2975, 2976, 2982, 2988, 2990} or number > 2995) and (
+        "2026-12-28T05:40:08Z" <= ready["createdAt"] < "2026-12-29T18:30:00Z")
+    marker = re.compile(r"^(?:Delegated Ready for (?:Feature|Task|Bug) #|Ready event:|Gates read at:)", re.M | re.I)
+    records = [c for c in subsequent if marker.search(visible_prose(c["body"]))]
+    reasons = []
+    record = None
+    if records:
+        if len(records) != 1 or not possible:
+            raise EvidenceError("Reconcile repeated or unauthorized delegation records.")
+        entry = records[0]
+        record = entry["url"]
+        verify_record(issue, ready, facts, entry)
+        reasons.append("Verify delegated Ready, its authority, linked checks and review.")
+    elif possible:
+        reasons.append("Delegation was possible. Only confirm if you set Ready yourself.")
+    decisions = {edit["decision"] for edit in facts["edits"]}
+    if any(c["url"] not in decisions and c["url"] != record for c in subsequent):
+        reasons.append("Assess later discussion for objections, holds and attribution concerns.")
+    return {"delegation_record": record, "confirmation_reasons": reasons,
+            "start_basis": "attended_required" if reasons else "personal_ready_policy"}
+
+
+def verify_record(issue: Row, ready: Row, facts: Row, entry: Row) -> None:
+    """Reject inconsistent temporary records. The maintainer checks linked content."""
+    text = entry["body"].strip()
+    number = issue["number"]
+    kind = issue["issueType"]["name"]
+    risk = issue["fields"]["risk_tier"]
+    checks = _single(r"^Checks: (\S+)$", text, "delegated checks")
+    links = [c for c in issue["comments"] if c["url"] == checks]
+    if (not _trusted_channel(entry) or entry["createdAt"] <= ready["createdAt"]
+            or len(links) != 1 or not _trusted_channel(links[0])
+            or not facts["approved"] < links[0]["createdAt"] < ready["createdAt"]):
+        raise EvidenceError("Reconcile edited, missing or out-of-order delegated Ready evidence.")
+    expected = [
+        f"Delegated Ready for {kind} #{number} · {risk} risk",
+        "Direction: https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728",
+        "Gates read at: not used, temporary v1.12.0 decision",
+        f"Basis: {facts.get('verdict')}",
+        f"Checks: {checks}",
+        f"Fingerprint: {facts.get('fingerprint')}",
+        f"Ready event: {ready['id']} {ready['createdAt']}",
+    ]
+    if text.splitlines() != expected or not facts.get("verdict"):
+        raise EvidenceError("Reconcile the delegation record with the current verdict and Ready event.")
