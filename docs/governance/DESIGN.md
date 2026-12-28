@@ -1430,9 +1430,11 @@ expiry passes or when the maintainer stops it.
 
 **Temporary authority.** The Base 1.12.0 decision in §14.3 is separate from the
 gates. Until it ends, it lets agents act on the issues it names, on its own
-conditions, whatever the gates say. Where a Base governance document says that
-Ready or merge follows §14.7, that includes this decision. The
-[steps for both](../github-workflow.md#delegated-ready-and-merge) are in the workflow guide.
+conditions, whatever the gates say. It does not cover a PR that creates or changes
+the protected paths list, which needs the maintainer's own approval. Where a Base
+governance document says that Ready or merge follows §14.7, that includes this
+decision. The [steps for both](../github-workflow.md#delegated-ready-and-merge)
+are in the workflow guide.
 
 **What always needs the maintainer.** No gate or batch delegates these:
 
@@ -1469,12 +1471,15 @@ governance work after that review, Ready and merge stay with the maintainer.
    self-review does not qualify.
 4. No finding or thread is open. For each resolved thread, the reviewer's
    confirmation or withdrawal came before the resolution (§8.5).
-5. Required checks pass on the current merge result, and no hold exists.
+5. Required checks pass on the current merge result, and no hold exists. The gate
+   values, the protected paths result and the checks all cover the same main, head
+   and merge revisions. If one has moved, the agent repeats the affected checks.
 6. The PR uses `Part of #N`. Nothing in its body, commits or linked issues would
    close an issue, so Done stays with the maintainer (§8.2).
 7. The protected paths check below found no match, except a governance path that
    the batch covers.
-8. The maintainer has explicitly accepted any decision record in the PR (§11.2).
+8. The maintainer has explicitly accepted any decision record in the PR (§11.2),
+   and has approved the exact PR if it creates or changes the protected paths list.
 
 The other checks in §8.6 still apply. If any condition fails or cannot be
 verified, the agent stops and asks the maintainer.

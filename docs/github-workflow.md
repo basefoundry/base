@@ -321,8 +321,7 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    reserved. Preparing a decision record is allowed. Accepting it is his.
 5. For a merge, run the protected paths check from a trusted checkout of main. It
    arrives with #2988 S3, and no gate may be `false` before then. Continue only on
-   no match, or on governance paths alone under step 4. A change to the protected
-   paths list itself always goes to Ramesh.
+   no match, or on governance paths alone under step 4.
 
 #### If you act under the temporary v1.12.0 decision
 
@@ -332,8 +331,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    on 29 December 2026, whichever comes first.
 3. Check that the work is not one of the things it keeps for him: accepting a
    decision record, the PR that turns on the gates, publication, and any change to
-   workflows, rulesets, credentials, security, trust, installers or MCP paths. The
-   protected paths check does not exist yet, so read every changed file yourself.
+   the protected paths list, workflows, rulesets, credentials, security, trust,
+   installers or MCP paths. The protected paths check does not exist yet, so read every changed file yourself.
 
 #### Common checks to set Ready
 
@@ -352,13 +351,28 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 3. No finding or thread is open, and each thread was confirmed or withdrawn before
    it was resolved. Ramesh [audits the threads afterwards](https://github.com/basefoundry/base/issues/2988#issuecomment-8141164449).
 4. No hold exists.
-5. Ramesh explicitly accepted any decision record in the PR.
+5. Ramesh explicitly accepted any decision record in the PR. If the PR creates or
+   changes the protected paths list, he explicitly approved that exact PR. This
+   includes #2988 S3.
 6. The PR says `Part of #N`, even when it is the only PR for its issue. Create it
    with `basectl gh pr create --no-fixes`. Nothing in its body, its commits or its
    linked issues would close an issue, because that would set Done, which stays
    with Ramesh.
-7. Refresh the merge result. The required checks pass on it.
-8. Merge that same head and post the record.
+7. Refresh main, the head and GitHub's merge revision just before merging. The
+   required checks pass on that merge revision, and its parents are that main and
+   that head.
+8. All evidence covers those same revisions. Under the gates, the gate values and
+   the protected paths result were read at that main, and the result names that
+   merge revision. Under the temporary decision, the changed files were read from
+   that merge revision. If main, the head or the merge revision has moved, repeat
+   every check that used the old one.
+9. Merge that same head and post the record.
+
+For example, the protected paths check finds no match, and then main moves one of
+the edited files into a protected folder. The head is unchanged and the required
+checks pass on the new merge result, but the earlier paths result is out of date.
+Step 8 fails, so read the gates and run the paths check again. The new result
+matches a protected path, and the merge goes to Ramesh.
 
 #### Records
 
@@ -383,6 +397,7 @@ Direction: <link to the direction that names this issue>
 Gates read at: <full main SHA>
 Basis: <link to the independent approval>
 Head: <full head SHA>
+Main and merge revision: <full main SHA>, <full merge SHA>
 Checks: <links to the required checks on the current merge result>
 Protected paths: <no match, or governance match on PATHS allowed by DIRECTION>, <link to the full result>
 Resolved threads: <links, or none>

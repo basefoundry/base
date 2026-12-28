@@ -102,6 +102,11 @@ _REPLACED_RULES = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
     r"\bthey do not set ready\b",
     r"\buntil o13 is decided\b",
 ))
+# A rule limited to a change that stays reserved is still valid.
+_RESERVED_CHANGE = re.compile(
+    r" (?:a|the|any) (?:pr|pull request) that (?:creates or )?changes (?:a gate|the gates|the protected paths list)\b",
+    re.IGNORECASE,
+)
 # Dated evidence and records of earlier decisions keep their original wording.
 _HISTORICAL_GUIDANCE = (
     ".ai-context/", "CHANGELOG.md", "docs/decisions/", "docs/documentation-inventory.md",
@@ -114,7 +119,8 @@ def _replaced_rule_claims(text: str) -> list[str]:
     # Join wrapped prose, but keep table cells, list items and paragraphs apart.
     prose = re.sub(r"\n(?=\s*(?:\n|[-*|#>]|[0-9]+\. ))", " ; ", text)
     prose = re.sub(r"\s+", " ", re.sub(r"[*`]", "", prose))
-    return [match.group(0) for pattern in _REPLACED_RULES for match in pattern.finditer(prose)]
+    return [match.group(0) for pattern in _REPLACED_RULES for match in pattern.finditer(prose)
+            if not _RESERVED_CHANGE.match(prose, match.end())]
 
 
 def _current_guidance() -> dict[str, str]:
@@ -136,7 +142,8 @@ def test_replaced_rule_check_recognizes_the_old_rules_and_allows_the_new_ones() 
         "Only Ramesh sets Ready.", "Only the human maintainer may merge.",
         "Ramesh alone\nsets Ready.", "**Ramesh** retains Ready, Done and merge.",
         "Agents must never set Ready.", "An agent may never merge a pull request.",
-        "No agent may ever merge.", "A human maintainer merges every PR.",
+        "No agent may ever merge.", "Only Ramesh may merge a PR that changes a guide.",
+        "A human maintainer merges every PR.",
     ):
         assert _replaced_rule_claims(old), old
     for allowed in (
@@ -146,6 +153,7 @@ def test_replaced_rule_check_recognizes_the_old_rules_and_allows_the_new_ones() 
         "The maintainer separately approves that revision and merges it.",
         "| **Maintainer only** | Reserved for the maintainer. |",
         "Ramesh approves and merges a pull request that changes a gate.",
+        "Only Ramesh may merge a PR that changes a gate.",
     ):
         assert not _replaced_rule_claims(allowed), allowed
 
@@ -175,16 +183,20 @@ def test_delegated_steps_require_every_condition_and_refuse_the_rest() -> None:
         "If you act under the gates": (
             "Continue only if that gate is `false`", "If it is `true`, missing or unclear, Ramesh acts",
             "touches nothing else that is reserved", "Accepting it is his",
-            "Continue only on no match, or on governance paths alone",
-            "protected paths list itself always goes to Ramesh"),
+            "Continue only on no match, or on governance paths alone"),
         "If you act under the temporary v1.12.0 decision": (
-            "names the issue", "29 December 2026", "accepting a decision record", "read every changed file"),
+            "names the issue", "29 December 2026", "accepting a decision record",
+            "any change to the protected paths list", "read every changed file"),
         "Common checks to set Ready": ("self-review does not qualify", "No finding, question or human decision",
                                        "Post its output as a comment"),
         "Common checks to merge": (
             "not an external contribution", "approved the exact current head", "No hold exists",
             "Ramesh explicitly accepted any decision record", "Nothing in its body, its commits or its linked issues",
-            "required checks pass"),
+            "creates or changes the protected paths list, he explicitly approved that exact PR",
+            "This includes #2988 S3", "required checks pass on that merge revision",
+            "All evidence covers those same revisions", "result names that merge revision",
+            "repeat every check that used the old one", "main moves one of the edited files",
+            "The head is unchanged", "Step 8 fails"),
     }
     assert set(parts) == set(expected)
     for name, steps in expected.items():
