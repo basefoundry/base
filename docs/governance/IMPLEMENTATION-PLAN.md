@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.22 · 28 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.23 · 28 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -21,7 +21,7 @@ Foundation snapshot (17 December 2026). For subsequent sequencing use §§2 and 
   Not planned/superseded, not delivered; its v1.11.0 milestone was Ramesh's assignment.
 - The [26 December decision](https://github.com/basefoundry/base/issues/2924#issuecomment-8098080069)
   retains #2842 in 1.12 and moves #2838 and #2564 to 1.13 alongside #2571.
-  All are open; documentation requirements do not claim their runtimes shipped.
+  All were open at that decision. See the [delivery crosswalk](#delivery-and-verification-crosswalk) for the #2842 handoff.
 
 Contents: [operating rules](#1-purpose-and-operating-rules),
 [release sequence](#2-release-sequence), [foundation](#3-base-111-foundation-sequence),
@@ -270,6 +270,11 @@ Run the foundation stage-end sweep in §8, verify every 1.11 issue is closed or 
 28 December 2026. The release still requires the §8 checks and maintainer
 authorization. The earlier ledger below records the starting scope.
 
+**Start sequencing.** [#2982](https://github.com/basefoundry/base/issues/2982#issuecomment-8149091201)
+may deliver personal starts after #2988 S1. S2 and S4 are deferred beyond
+1.12. Preserve attended verification for possible delegation and revisit
+event attribution before enabling any gate.
+
 **1.13 Stage 1 exit.** Deliver #2974 and verify the guarded self-review
 path before requesting activation. Ramesh must record activation before
 sampling. Verify conversation resolution on main under #2973 before the
@@ -449,8 +454,8 @@ No simulation grants approval, policy activation or live pilot credit.
 | #2837 twelve outcomes | Closed Not planned/superseded; preserved under S3 | Never report retirement as delivery; preserve maintainer-assigned v1.11 provenance |
 | #2838 CodeQL, v1.13 | Open; verify setup and representative Python/applicable Actions analysis on internal/fork PRs, at identified revisions | Preserve existing scanners; no privileged untrusted execution. Review aggregate versus alternate merge-rule integration before activation; later S2 aligns only actual evidence-dependent delta |
 | #2564 nightly reporting, v1.13 | Open; S1 runtime and S2 authorized hosted verification remain | Specific-failure issues/dedup, one consolidated email, durable issues on email failure. Decide stable correlation, closed/recovered recurrence, concurrency, recipient/transport/consent, credentials and failure-injection fixtures before implementation |
-| #2842 fingerprint capability, v1.12 | Open; deliver shared versioned deterministic capability | Settle extraction/normalization/serialization/digest/interface with fixtures; no generalization from one-off issue recipe |
-| #2571 readiness integration, v1.13 | Open; consume #2842 and retain legacy headings until reviewed retirement | Mechanical readiness is not issue approval; do not backfill invented verdicts |
+| #2842 fingerprint capability, v1.12 | Delivered in #2952 with [shared v1 vectors](../../tests/fixtures/issue_fingerprint/). #2961 integrated it into the [Base preflight](../github-workflow.md#base-issue-preflight) under #2896 | Use the [v1 contract](../github-workflow.md#issue-fingerprint) independently of historical one-off recipes |
+| #2571 advisory intake, v1.13 | Open. Reuse v1 for intake automation and retain legacy headings until reviewed retirement | Mechanical readiness is not issue approval; do not backfill invented verdicts |
 | #2668 repository config, v1.13 | Open behind #1613; manifest is future target, existing sources/readers remain | Decide keys/schema/bounds/CLI/opt-in/approval-resume compatibility; unsupported keys are not written by S3 |
 | #2839 provenance/comparison | Open, no new release commitment | Core manual-before-generated baseline in S3; artifact markers, unprivileged reproducibility, fixtures and staged enforcement remain separate with #2676/#2678/#2683 |
 | #2840 fork implementation | Open, v1.14 | Core accepted baseline in S3; #2570 shared validator/order and §19.5 request/isolation/activation remain unresolved; preserve required check/peer gates |
@@ -948,6 +953,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.23, 28 December 2026 | #2976 records the shared fingerprint and Base preflight deliveries and separates the remaining intake work. |
 | 4.22, 28 December 2026 | #2988 adds the list of rules relaxed for the rollout and points Ready and merge authority to DESIGN §14.7. |
 | 4.21, 28 December 2026 | #2990 splits Stage 1 across two releases. Both pilots and Stage 2 checks remain mandatory for 1.13. |
 | 4.20, 28 December 2026 | #2938 makes verified local handoffs the target and separates conditional identity and hosting decisions from Stage 3 exit. |

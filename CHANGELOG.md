@@ -46,6 +46,14 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   review records and verify continuity before switching versions.
   Breaking / action required: no.
 
+### Changed
+
+- Base [issue starts](docs/github-workflow.md#confirming-the-evidence) no
+  longer prompt for eligible personal Ready decisions. Delegated or uncertain
+  cases still need attended checks. Both readiness modes work without input.
+  Breaking / action required: yes. Inspect with `basectl gh issue readiness`
+  and run `basectl gh issue start` only for directed work.
+
 ## [1.11.0] - 2026-12-25
 
 ### Release process
