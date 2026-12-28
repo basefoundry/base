@@ -21,6 +21,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   See the [version policy](docs/release-process.md#version-policy).
   Breaking / action required: no.
 
+- Base 1.12.0 delivers the foundations of governance Stage 1. Both attended
+  pilots remain required before v1.13.0 ships. See the
+  [implementation plan](docs/governance/IMPLEMENTATION-PLAN.md).
+  Breaking / action required: no.
+
 - Base suspends its minimum bake times through the publication of v1.16.0. Validation
   and review requirements stay the same. See the
   [timing exception](docs/release-stabilization-policy.md#base-timing-exception).
@@ -98,19 +103,22 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 - Base uses one [Planned work form](.github/ISSUE_TEMPLATE/planned_work.yml) and a
   [manual Ready checklist](docs/github-workflow.md#manual-ready-checklist) for
   every planned issue. Breaking / action required: yes, for Base contributors.
-  Report work with the new form.
+  Reporters use the new form. Planners apply the checklist to every planned
+  issue, whichever way it was created.
 
 - Base [review rules](docs/github-workflow.md#review-policy) now cover reviewer
   independence after a handoff and issue edits after Ready. Unresolved review
   threads block a merge. Breaking / action required: yes, for Base contributors.
-  Check the full authorship history before assigning a reviewer, get human
-  approval before editing an issue body from Ready onward, and wait for the
-  reviewer to confirm a fix before resolving a thread.
+  - Check the full authorship history before assigning a reviewer. A reviewer who
+    edits the work directly must hand off the review.
+  - Get human approval before editing an issue body from Ready onward.
+  - Record the reviewed issue revision and slice on each pull request.
+  - Wait for the reviewer to confirm a fix before resolving a thread.
 
 - Base merges are followed by
   [cleanup limited to that pull request](docs/github-workflow.md#cleaning-up-one-pr).
-  Breaking / action required: yes, for Base maintainers and agents. Preview,
-  verify and report each cleanup.
+  Breaking / action required: yes, for Base maintainers and agents. Check that
+  you have authority for the cleanup, then preview, verify and report it.
 
 - `basectl gh pr create` and GitHub now draft Base pull requests from the same
   template. Breaking / action required: no.

@@ -225,8 +225,8 @@ source archives that GitHub generates.
 
 ### Manual acceptance
 
-Do all of this when the candidate is selected and again immediately before
-publication:
+Do steps 1 to 3 when the candidate is selected, before the BOM run. Repeat them
+immediately before publication:
 
 1. For each participant verify the repository, role, version, tag and full
    peeled commit. Confirm that its release is public and is neither a draft nor
@@ -236,8 +236,12 @@ publication:
    names, URLs, sizes and SHA-256 digests with all 17 rows. A checksum file from
    the same mutable release is not proof.
 3. Confirm that this H2, from its heading to the line before the 1.11.0 section,
-   is byte-identical to the merged release-prep commit. Record both full
-   commits, the platform evidence and the BOM digest on #2925.
+   is byte-identical to the merged release-prep commit. Record both full commits
+   and the comparison result on #2925.
+
+After the BOM run in lifecycle step 6, record the platform evidence and the BOM
+digest on #2925. Before publication, confirm that this evidence covers the exact
+candidate commit and that the downloaded BOM still matches its digest.
 
 **B1 — fail closed.** A missing, extra, renamed or changed asset, a changed
 identity or an altered anchor stops the release and returns the decision to

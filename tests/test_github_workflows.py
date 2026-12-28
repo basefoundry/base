@@ -366,6 +366,18 @@ def test_component_pins_match_the_release_train_manifest() -> None:
     assert "default" not in dispatch["base_ref"]
     assert {name: item["default"] for name, item in dispatch.items() if name != "base_ref"} == expected
 
+    # Defaults prove nothing unless each BOM job checks out the selected input.
+    bom_checkouts = sorted(
+        (job, step["with"]["repository"], step["with"].get("ref"))
+        for job, _, step in workflow_steps(ECOSYSTEM_RELEASE_BOM_WORKFLOW)
+        if step.get("with", {}).get("repository")
+    )
+    assert bom_checkouts == sorted(
+        (job, f"basefoundry/{name}", f"${{{{ inputs.{name.replace('-', '_')}_ref }}}}")
+        for job in ("compatibility", "assemble")
+        for name in ("base-cli", "base-bash-libs", "base-demo")
+    )
+
     libs_commit = participants["basefoundry/base-bash-libs"]["resolved_ref"]
     assert BASE_BASH_LIBS_GA_COMMIT == libs_commit
     checkouts = {
