@@ -812,6 +812,47 @@
         }
       }
     },
+    "basectl gh watch": {
+      "flags": {
+        "--authorized-retry-job": {
+          "takes_value": true
+        },
+        "--help": {
+          "takes_value": false
+        },
+        "--job": {
+          "takes_value": true
+        },
+        "--release": {
+          "takes_value": false
+        },
+        "--repo": {
+          "takes_value": true
+        },
+        "--resume": {
+          "takes_value": false
+        },
+        "--retries": {
+          "enum": [
+            "0",
+            "1"
+          ],
+          "takes_value": true
+        },
+        "--run": {
+          "takes_value": true
+        },
+        "--sha": {
+          "takes_value": true
+        },
+        "--timeout": {
+          "takes_value": true
+        },
+        "-h": {
+          "takes_value": false
+        }
+      }
+    },
     "basectl gh worktree prune": {
       "flags": {
         "--closed-unmerged": {

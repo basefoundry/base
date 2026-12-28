@@ -542,7 +542,7 @@ run_zsh_positional_completion() {
 
     run_zsh_positional_completion basectl gh ""
     [ "$status" -eq 0 ]
-    [[ "$output" == *"positional=2:gh area:(auth issue pr branch worktree project review)"* ]]
+    [[ "$output" == *"positional=2:gh area:(auth issue pr branch worktree project review watch)"* ]]
 
     run_zsh_positional_completion basectl gh auth ""
     [ "$status" -eq 0 ]

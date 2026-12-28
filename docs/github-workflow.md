@@ -1062,6 +1062,47 @@ own installation-level rate budget and narrowly scoped permissions. They are not
 required for ordinary one-off Base issue, PR, or Project updates from a local
 development session.
 
+## Watching GitHub Actions
+
+Use `basectl gh watch --repo OWNER/REPO --run ID --sha FULL_HEAD_SHA` for
+attended CI monitoring on GitHub.com, including downstream release runs.
+Select the expected revision independently. Run the watcher once and await
+its result. Do not wrap it in an agent polling loop. It uses the existing
+GitHub CLI credentials and makes no model calls. The first read is immediate.
+Subsequent delays are 15, 30, 60 and then 120 seconds, subject to longer
+server backoff. The original 45-minute deadline (90 with `--release`) includes
+requests, waits and any retry. `--timeout N` shortens it to N whole minutes.
+
+The watcher prints one JSON result. Zero requires a successful run and
+consistent job evidence. `--job NAME` additionally requires a unique successful
+job of that exact name. A nonzero result requires inspection. Read the run URL,
+status, elapsed seconds, attempt, reason and next action. A monitor deadline
+does not cancel jobs, confirm a GitHub timeout or authorize publication.
+Existing `basectl gh pr checks` remains a passthrough. Standalone GitHub CLI
+calls, hosted workflows and external monitoring do not acquire this lock.
+
+### Retry ownership and recovery
+
+Observation is the default. Use `--retries 0` for an explicit read-only ceiling.
+Only pass `--authorized-retry-job ID` when you have **already** verified
+exclusive authority to rerun that job and its dependents, including any
+side effects. Never use it while another operator or automation such as
+#2903 can retry. The local lock cannot coordinate independent hosts.
+A budget of one grants no permission. The only supported retry is a sole
+cancelled job on the first attempt with no runner or steps and GitHub's
+explicit hosted runner acquisition failure. Test failures, competing runs,
+missing evidence or prior attempts stop dispatch.
+
+Keep the private journal under `~/.base.d/gh-watch/`. One local watcher
+owns a repository and revision at a time. Workflow, event and branch bind
+the time budget across replacement runs and jobs. The watcher records run
+and job IDs by attempt and reserves a retry before sending it. Resume with
+the same arguments plus `--resume` to require existing history. Never clear
+state, switch machines or start a fresh budget to bypass a stop. On corrupt
+history, clock rollback, interrupted dispatch or uncertain outcome, inspect
+Actions and reconcile manually. Do not replay the request. Stop using the
+watcher and inspect checks manually for rollback.
+
 ## Branch Names
 
 Every non-default branch must be derived from the issue category:
