@@ -246,7 +246,9 @@ This historical example illustrates the record shape. A merged PR cannot be
 used for a live check. For an open PR, independently verify the reviewer,
 exclusions, exact verdict and revision, history, issue discussion, disputes
 and current holds. Use the latest PR `updatedAt` from that inspection and
-the review ID from the GitHub review link. The operator supplies the trust
+the review ID from the GitHub review link. Replace the timestamp placeholder
+with the live value from `gh pr view NUMBER --repo basefoundry/base --json updatedAt --jq .updatedAt`
+when checking that discussion. The operator supplies the trust
 decision. A login and a verdict string cannot establish independence.
 
 ```json

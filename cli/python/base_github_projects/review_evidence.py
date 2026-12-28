@@ -222,11 +222,14 @@ def inspect(record: Row) -> Row:
 
 def summary(data: Row) -> str:
     gates = data["integration"]
+    threads = gates["unresolved_threads"]
+    merge = gates["merge_result"] or "unavailable"
     return (f"#{data['pr']} {data['result']} (advisory only) {data.get('reason', '')}\n"
-            f"Base {data['base']} -> {data['live_base']}\nHead {data['head']} -> {data['live_head']}\n"
+            f"Base {data['base'] or '(no prior)'} -> {data['live_base']}\n"
+            f"Head {data['head'] or '(no prior)'} -> {data['live_head']}\n"
             f"Range {data['range_diff']}, {len(data['merges'])} verified base updates. "
-            f"{gates['mergeable']}, merge result {gates['merge_result']}, validation {gates['validation']}, "
-            f"unresolved threads {gates['unresolved_threads']}, required checks unverified.")
+            f"{gates['mergeable']}, merge result {merge}, validation {gates['validation']}, "
+            f"unresolved threads {threads if threads is not None else 'unavailable'}, required checks unverified.")
 
 
 class Parser(argparse.ArgumentParser):

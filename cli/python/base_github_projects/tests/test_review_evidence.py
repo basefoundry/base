@@ -10,6 +10,7 @@ import sys
 import pytest
 
 from base_github_projects import review_evidence as evidence
+from base_github_projects.project_errors import ProjectAuthError, ProjectError, ProjectTransportError
 
 
 @pytest.fixture(name="case")
@@ -165,7 +166,10 @@ def test_drift_and_cli(case, monkeypatch, capsys):
     record.update(disposition="hold", head=None, base=None, review=None)
     monkeypatch.setattr(sys, "stdin", StringIO(json.dumps(record)))
     assert evidence.main(["9", "--trusted-record"]) == 3
-    assert "hold (advisory only)" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "hold (advisory only)" in output
+    assert "None" not in output
+    assert "Base (no prior)" in output and "Head (no prior)" in output
     assert evidence.main(["9", "--format", "json"]) == 2
     assert json.loads(capsys.readouterr().out)["error"]["type"] == "usage_error"
 
@@ -222,3 +226,22 @@ def test_reviewer_metadata_and_disposition(case):
         review[field] = original
     record.update(disposition="none", head=None, base=None, review=None)
     assert evidence.classify(record, live)["result"] == "no_usable_approval"
+
+
+@pytest.mark.parametrize("error", [ProjectError, ProjectAuthError, ProjectTransportError])
+def test_graphql_error_envelope(case, monkeypatch, capsys, error):
+    _, record, _ = case
+
+    def failure(*_args):
+        raise error("Private upstream diagnostic")
+
+    monkeypatch.setenv("GH_HOST", "github.com")
+    monkeypatch.setattr(evidence, "run_graphql", failure)
+    monkeypatch.setattr(sys, "stdin", StringIO(json.dumps(record)))
+    assert evidence.main(["9", "--trusted-record", "--format", "json"]) == 1
+    result = capsys.readouterr()
+    assert not result.err and "Private upstream diagnostic" not in result.out
+    envelope = json.loads(result.out)
+    assert envelope["status"] == "error" and envelope["data"] == {}
+    assert envelope["error"]["type"] == "upstream_error"
+    assert envelope["error"]["details"] == {}
