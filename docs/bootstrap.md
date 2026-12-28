@@ -318,13 +318,13 @@ Use this path when you want the published release without Homebrew. Keep both
 the installer script and the cloned checkout on the same immutable release ref:
 
 ```bash
-git clone --branch v1.11.0 https://github.com/basefoundry/base.git ~/work/base
+git clone --branch v1.12.0 https://github.com/basefoundry/base.git ~/work/base
 ~/work/base/bin/basectl setup
 ~/work/base/bin/basectl update-profile
 exec "$SHELL" -l
 ```
 
-The stable checkout reports `basectl 1.11.0`. For future releases, replace the
+The stable checkout reports `basectl 1.12.0`. For future releases, replace the
 release version and tag with the intended published release. To upgrade an
 existing stable checkout, follow [Stable Tagged Source Checkouts](upgrading.md#stable-tagged-source-checkouts),
 including the fallback for versions without `update --release`.
@@ -341,8 +341,8 @@ git clone --branch main https://github.com/basefoundry/base.git ~/work/base
 exec "$SHELL" -l
 ```
 
-During the 1.11.0 development line, this checkout reports an identity such as
-`basectl 1.11.0-dev+g<short-sha>`. A dirty checkout appends `.dirty`.
+During the 1.13.0 development line, this checkout reports an identity such as
+`basectl 1.13.0-dev+g<short-sha>`. A dirty checkout appends `.dirty`.
 
 ## Relationship To Other Install Paths
 
@@ -358,8 +358,8 @@ or update Base and run setup/profile commands in one path. Pin the installer
 script and checkout together for a stable install:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/basefoundry/base/v1.11.0/install.sh \
-  | bash -s -- --branch v1.11.0
+curl -fsSL https://raw.githubusercontent.com/basefoundry/base/v1.12.0/install.sh \
+  | bash -s -- --branch v1.12.0
 ```
 
 Use the `HEAD` installer only for an intentional contributor or dogfood

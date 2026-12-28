@@ -23,7 +23,7 @@ TESTS_WORKFLOW = WORKFLOW_DIR / "tests.yml"
 BASE_PROJECT_CONFIG = REPO_ROOT / ".github" / "base-project.yml"
 PLANNED_WORK_TEMPLATE = REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / "planned_work.yml"
 FULL_COMMIT_SHA_ACTION_REF = re.compile(r"^[^@]+@[0-9a-f]{40}$")
-BASE_BASH_LIBS_GA_COMMIT = "1333c0e7e4c3004663cda635e04965cb9d76511d"
+BASE_BASH_LIBS_GA_COMMIT = "bad4a77d87750341fd344f660ff155088d40d8b7"
 
 
 def workflow_files() -> list[Path]:
@@ -345,6 +345,53 @@ def test_tests_workflow_pins_all_base_bash_libs_checkouts_to_ga_revision() -> No
 
     assert refs
     assert refs == [BASE_BASH_LIBS_GA_COMMIT] * len(refs)
+
+
+def test_component_pins_match_the_release_train_manifest() -> None:
+    manifest = json.loads(RELEASE_TRAIN_MANIFEST.read_text(encoding="utf-8"))
+    bom_inputs = manifest["gates"]["release_bom"]["inputs"]
+    participants = {item["repository"]: item for item in manifest["participants"]}
+    workflow = load_workflow(ECOSYSTEM_RELEASE_BOM_WORKFLOW)
+    dispatch = (workflow.get("on") or workflow.get(True))["workflow_dispatch"]["inputs"]
+
+    expected = {"base_version": manifest["candidate"]["target_version"]}
+    for name in ("base-cli", "base-bash-libs", "base-demo"):
+        participant = participants[f"basefoundry/{name}"]
+        prefix = name.replace("-", "_")
+        expected[f"{prefix}_version"] = participant["version"]
+        expected[f"{prefix}_ref"] = participant["resolved_ref"]
+
+    assert bom_inputs == expected
+    # base_ref is the reviewed Base commit, so it must not have a default.
+    assert "default" not in dispatch["base_ref"]
+    assert {name: item["default"] for name, item in dispatch.items() if name != "base_ref"} == expected
+
+    # Defaults prove nothing unless each BOM job checks out the selected input.
+    bom_checkouts = sorted(
+        (job, step["with"]["repository"], step["with"].get("ref"))
+        for job, _, step in workflow_steps(ECOSYSTEM_RELEASE_BOM_WORKFLOW)
+        if step.get("with", {}).get("repository")
+    )
+    assert bom_checkouts == sorted(
+        (job, f"basefoundry/{name}", f"${{{{ inputs.{name.replace('-', '_')}_ref }}}}")
+        for job in ("compatibility", "assemble")
+        for name in ("base-cli", "base-bash-libs", "base-demo")
+    )
+
+    libs_commit = participants["basefoundry/base-bash-libs"]["resolved_ref"]
+    assert BASE_BASH_LIBS_GA_COMMIT == libs_commit
+    checkouts = {
+        f"{path.name}:{job}:{index}": step["with"].get("ref")
+        for path in workflow_files()
+        if path != ECOSYSTEM_RELEASE_BOM_WORKFLOW
+        for job, index, step in workflow_steps(path)
+        if step.get("with", {}).get("repository") == "basefoundry/base-bash-libs"
+    }
+    assert checkouts
+    assert {name: ref for name, ref in checkouts.items() if ref != libs_commit} == {}
+
+    printed = re.findall(r"base_bash_libs_ref=([^\\\s']+)", BASE_DEMO_E2E_WORKFLOW.read_text(encoding="utf-8"))
+    assert printed == [libs_commit]
 
 
 def test_security_workflow_covers_bash_and_zsh_sources() -> None:
