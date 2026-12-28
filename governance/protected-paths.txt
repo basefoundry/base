@@ -38,6 +38,7 @@ credentials cli/python/base_projects/command_helpers.py
 credentials cli/python/base_projects/workspace_manifest.py
 credentials cli/python/base_projects/workspace_repository_url.py
 credentials cli/python/base_projects/workspace_update.py
+credentials cli/python/base_setup/git_remote_parse.py
 credentials cli/python/base_setup/process.py
 
 mcp **/.claude/

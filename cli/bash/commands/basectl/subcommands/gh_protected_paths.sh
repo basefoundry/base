@@ -60,6 +60,8 @@ base_gh_protected_paths_read_list() {
     local revision="$1" content line area path protects_itself=0 complete=0
 
     content="$(git show "$revision:$_BASE_GH_PROTECTED_PATHS_LIST" 2>/dev/null)" || return 1
+    # The end line proves that the whole list was read, so the list itself cannot hold one.
+    [[ $'\n'"$content"$'\n' != *$'\nend of list\n'* ]] || return 1
     while IFS= read -r line; do
         if [[ "$line" == 'end of list' ]]; then
             complete=1

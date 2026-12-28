@@ -206,6 +206,8 @@ assert_stopped() {
     for bad in '' 'installers install.sh' $'gates governance/protected-paths.txt\nother install.sh' \
         $'gates governance/protected-paths.txt\ninstallers /install.sh' \
         $'gates governance/protected-paths.txt\ninstallers a/../install.sh' \
+        $'gates governance/protected-paths.txt\nend of list\ninstallers install.sh' \
+        $'gates governance/protected-paths.txt\ninstallers install.sh\nend of list' \
         $'gates governance/protected-paths.txt\ninstallers **/' \
         $'gates governance/protected-paths.txt\ninstallers src/*.sh' \
         $'gates governance/protected-paths.txt\ninstallers install.sh '; do
@@ -345,6 +347,13 @@ assert_stopped() {
         assert_stopped
         rm "$TEST_MOCKBIN/$step"
     done
+
+    # Only the query for the head fails here, after it prints the right head.
+    printf '#!/usr/bin/env bash\n%q "$@" || exit\n[[ "$*" != *.head.sha* ]] || exit 2\n' "$(command -v jq)" > "$TEST_MOCKBIN/jq"
+    chmod +x "$TEST_MOCKBIN/jq"
+    run_protected
+    assert_stopped "the pull request moved while it was read"
+    rm "$TEST_MOCKBIN/jq"
 
     real="$(command -v git)"
     for step in 'rev-parse --show-toplevel' 'rev-parse --is-shallow-repository' 'rev-parse HEAD' 'ls-remote ' \
