@@ -3,7 +3,10 @@ from __future__ import annotations
 import re
 
 
-CURRENT_MANIFEST_SCHEMA_VERSION = 1
+CURRENT_MANIFEST_SCHEMA_VERSION = 2
+# A manifest that names no version keeps the meaning it had before version 2.
+DEFAULT_MANIFEST_SCHEMA_VERSION = 1
+GOVERNANCE_SCHEMA_VERSION = 2
 ENVIRONMENT_VARIABLE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 COMMAND_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
 GITHUB_REPOSITORY_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")

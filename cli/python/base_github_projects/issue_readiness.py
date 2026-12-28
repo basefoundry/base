@@ -13,7 +13,8 @@ import sys
 from .issue_fingerprint import fingerprint
 from .issue_structure import structure_errors, visible_prose
 from .readiness_github import CONFIG, OWNER, PROJECT, REPO, EvidenceError, Row, collect
-from .readiness_approval import IN_FLIGHT, approval_evidence, historical_event
+from .readiness_delegation import body_at_ready, readiness_output, trusted_channel
+from .readiness_approval import IN_FLIGHT, approval_evidence, historical_event, with_delegation
 
 BEFORE_START = "before-start"
 READ_ERRORS = (OSError, ValueError, OverflowError, RuntimeError, KeyError, TypeError,
@@ -92,6 +93,8 @@ def evaluate(issue: Row, mode: str) -> Row:
         try:
             evidence = approval_evidence(issue, historical)
             evidence["current_fingerprint"] = digest
+            if evidence["delegated_ready"] and not recorded_checks_passed(issue, evidence):
+                errors.append("The checks comment in the delegated Ready record is stale, incomplete or did not pass.")
         except EvidenceError as exc:
             errors.append(str(exc))
     errors = list(dict.fromkeys(sections + missing + errors))
@@ -102,6 +105,44 @@ def evaluate(issue: Row, mode: str) -> Row:
                              "status": "error" if missing else "ok", "missing_fields": missing},
                 "labels": issue["labels"], "assignees": issue["assignees"],
                 "open_dependencies": pending, "findings": errors, "evidence": evidence}
+
+
+def _recorded_types_match(data: Row) -> bool:
+    """The command prints lists of names, and text or null for each Project field."""
+    lists = [data[key] for key in ("assignees", "labels", "open_dependencies")]
+    return (all(isinstance(names, list) for names in lists)
+            and all(isinstance(name, str) and name.strip() for names in lists for name in names)
+            and all(value is None or isinstance(value, str) for value in data["project"]["fields"].values()))
+
+
+def recorded_checks_passed(issue: Row, evidence: Row) -> bool:
+    """Judge the recorded result by the rules that produce it.
+
+    Labels, assignees and planning fields can change after Ready, so take them from the
+    record. The issue, Type, contract, risk and dependencies come from live evidence.
+    """
+    comments = [c for c in issue["comments"] if c["url"] == evidence["delegated_ready"]["checks"]]
+    if (len(comments) != 1 or not trusted_channel(comments[0])
+            or comments[0]["createdAt"] >= evidence["ready_at"]):
+        return False
+    output = readiness_output(comments[0]["body"])
+    try:
+        data = output["data"]
+        fields, pending = data["project"]["fields"], data["open_dependencies"]
+        if (not _recorded_types_match(data) or fields.keys() != issue["fields"].keys() or fields["status"] != "Triage"
+                or any(fields[key] != issue["fields"][key] for key in ("field_source", "risk_tier"))):
+            return False
+        # A dependency that was open then can be closed now, so judge it by its state then.
+        dependencies = [{**d, "state": "OPEN" if f'{d["repository"]["nameWithOwner"]}#{d["number"]}' in pending
+                         else "CLOSED"} for d in issue["dependencies"]]
+        earlier = {**issue, "body": body_at_ready(issue, evidence["ready_at"]), "fields": fields,
+                   "assignees": data["assignees"], "labels": data["labels"], "dependencies": dependencies}
+        expected = evaluate(earlier, "before-review")
+        # Compare as text, because Python treats true, 1 and 1.0 as equal.
+        return not expected["findings"] and (json.dumps(output, sort_keys=True)
+                                             == json.dumps(json.loads(json_output(expected, [])), sort_keys=True))
+    except (KeyError, TypeError, AttributeError, ValueError, EvidenceError):
+        return False
 
 
 def _transition(issue: Row) -> None:
@@ -132,13 +173,18 @@ def _transition(issue: Row) -> None:
                             "and recheck the contract before continuing.") from exc
 
 
+def _collect(options: argparse.Namespace) -> Row:
+    issue = collect(options.number, True)
+    return with_delegation(issue) if options.mode == BEFORE_START else issue
+
+
 def run(options: argparse.Namespace) -> Row:
     if (options.no_project or options.allow_cross_repo or options.project_owner.lower() != OWNER
             or options.project_number != PROJECT or options.project != "base"):
         raise EvidenceError("Use the linked basefoundry/base Project #10 without bypass flags.")
     if options.start and options.mode != BEFORE_START:
         raise EvidenceError("Start requires before-start checks.")
-    issue = collect(options.number, True)
+    issue = _collect(options)
     data = evaluate(issue, options.mode)
     if data["findings"] or not data["evidence"]:
         return data
@@ -146,7 +192,7 @@ def run(options: argparse.Namespace) -> Row:
         data["findings"].append("Direct maintainer confirmation required in an attended terminal.")
         data["readiness"] = "not_ready"
         return data
-    refreshed = collect(options.number, True)
+    refreshed = _collect(options)
     if refreshed != issue or evaluate(refreshed, options.mode) != data:
         raise EvidenceError("Evidence changed during confirmation. Reconcile before starting.")
     if options.start:
@@ -169,13 +215,26 @@ def confirm(data: Row) -> bool:
     phrase = f"confirm {data['issue_number']} {data['evidence']['body'][:12]}"
     print("Maintainer only. Agents must not answer. Review the exact GitHub evidence:", file=sys.stderr)
     print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
-    print("Confirm you set Ready yourself, or named this issue in a batch direction that let an "
-          "agent set it. Confirm the risk is a current assessment, all applicable "
+    if data["evidence"].get("delegated_ready"):
+        print("An agent recorded this Ready. Confirm you named this issue in a batch direction that let an "
+              "agent set it, that the direction has not ended and that you have not stopped it. Confirm the planned "
+              "work is not on the always-Ramesh list, or is governance work that the exception covers. "
+              "See docs/governance/BASE-PROFILE.md#human-approval-gates.", file=sys.stderr)
+    else:
+        print("No agent recorded this Ready. Confirm you set Ready yourself. Decline if an agent set it.",
+              file=sys.stderr)
+    print("Confirm the risk is a current assessment, all applicable "
           "reviewers are independent, all findings are resolved and all listed edits were authorized "
           "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
           "Decline on missing or conflicting evidence. This does not authorize work.", file=sys.stderr)
     print(f"Type {phrase} to attest, or press Enter to stop: ", end="", file=sys.stderr, flush=True)
     return sys.stdin.readline().rstrip("\r\n") == phrase
+
+
+def json_output(data: Row | None, findings: list[str], error: Row | None = None) -> str:
+    """The full result. A delegated Ready record links a comment that holds it."""
+    return json.dumps({"schema_version": 1, "command": "gh issue readiness",
+                       "status": "error" if findings else "ok", "data": data, "error": error})
 
 
 def main() -> int:
@@ -201,8 +260,7 @@ def main() -> int:
         error = {"type": "upstream_error", "message": f"{options.mode}: {message}"}
     status = "error" if findings else "ok"
     if options.format == "json":
-        print(json.dumps({"schema_version": 1, "command": "gh issue readiness", "status": status,
-                              "data": data, "error": error}))
+        print(json_output(data, findings, error))
     elif not options.start or findings:
         stream = sys.stderr if options.start else sys.stdout
         print(f"#{options.number} {options.mode}: {status}", file=stream)

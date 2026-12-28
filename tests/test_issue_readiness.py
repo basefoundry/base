@@ -8,17 +8,29 @@ import json
 import pytest
 
 from base_github_projects import issue_readiness as gate
+from base_github_projects import readiness_delegation as delegation
 from base_github_projects import readiness_github as github
 from base_github_projects.issue_fingerprint import fingerprint
 from tests.test_issue_structure import BODY
 
 
+NOW = datetime.now(timezone.utc)
+
+
 def stamp(days):
-    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """One clock for the whole run, so that no scenario crosses a second boundary."""
+    return (NOW - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def body_id(body):
     return hashlib.sha256(body.encode()).hexdigest()
+
+
+def readiness_output(issue):
+    """The output that the real command prints for this issue before Ready."""
+    earlier = {**issue, "fields": {**issue["fields"], "status": "Triage"}}
+    data = gate.evaluate(earlier, "before-review")
+    return f"Readiness check:\n```json\n{gate.json_output(data, data['findings'])}\n```\n"
 
 
 @pytest.fixture(name="sample")
@@ -304,11 +316,19 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
     statement = "you set Ready yourself"
     if ready_by != "maintainer":
         statement = "named this issue in a batch direction that let an agent set it"
+        monkeypatch.setattr(delegation, "TEMPORARY_END", stamp(-1))
+        monkeypatch.setattr(delegation, "TEMPORARY_ISSUES", {42})
+        monkeypatch.setattr(delegation, "_api", lambda path: [] if path.startswith("releases") else {
+            "html_url": delegation.TEMPORARY_DIRECTION, "user": {"login": "codeforester"}, "body": "",
+            "created_at": stamp(9), "updated_at": stamp(9)})
+        sample["comments"].append({**sample["comments"][0], "url": "checks", "body": readiness_output(sample),
+                                   "createdAt": stamp(4.5), "updatedAt": stamp(4.5)})
         sample["comments"].append({
             **sample["comments"][0], "url": "record", "createdAt": stamp(0), "updatedAt": stamp(0),
-            "body": "Delegated Ready for Feature #42 · Medium risk\nDirection: direction\n"
+            "body": "Delegated Ready for Feature #42 · Medium risk\n"
+                    f"Direction: {delegation.TEMPORARY_DIRECTION}\n"
                     "Gates read at: not used, temporary v1.12.0 decision\nBasis: review\n"
-                    f"Checks: readiness\nFingerprint: {fingerprint('Feature', BODY)}\n"
+                    f"Checks: checks\nFingerprint: {fingerprint('Feature', BODY)}\n"
                     f"Ready event: ready, {stamp(4)}",
         })
     start.start = True
@@ -317,9 +337,8 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
     monkeypatch.setattr("sys.stderr", console)
     monkeypatch.setattr(gate, "collect", lambda *_: sample)
     monkeypatch.setattr(gate, "_transition", writes.append)
-    assert not failures(sample)
     assert not gate.run(start)["findings"]
-    assert writes == [sample]
+    assert [issue["number"] for issue in writes] == [42]
     assert statement in console.getvalue()
     assert "personally set Ready" not in console.getvalue()
     if ready_by != "maintainer":

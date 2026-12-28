@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from base_setup.github_manifest import GithubConfig
-from base_setup.manifest_schema import CURRENT_MANIFEST_SCHEMA_VERSION
+from base_setup.manifest_schema import DEFAULT_MANIFEST_SCHEMA_VERSION
 
 
 @dataclass(frozen=True)
@@ -118,6 +118,24 @@ class PythonConfig:
 
 
 @dataclass(frozen=True)
+class ApprovalGates:
+    """True means that the maintainer must approve each one."""
+
+    ready: bool = True
+    pr_merge: bool = True
+
+
+@dataclass(frozen=True)
+class GovernanceConfig:
+    non_high_risk: ApprovalGates = field(default_factory=ApprovalGates)
+    high_risk: ApprovalGates = field(default_factory=ApprovalGates)
+
+    def gates_for(self, risk: str | None) -> ApprovalGates:
+        """Treat unknown, missing and disputed risk as High."""
+        return self.non_high_risk if risk in ("Low", "Medium") else self.high_risk
+
+
+@dataclass(frozen=True)
 class BaseManifest:
     path: Path
     project_name: str
@@ -127,7 +145,7 @@ class BaseManifest:
     ide: dict[str, IdeConfig] = field(default_factory=dict)
     mise: str | None = None
     test: TestConfig | None = None
-    schema_version: int = CURRENT_MANIFEST_SCHEMA_VERSION
+    schema_version: int = DEFAULT_MANIFEST_SCHEMA_VERSION
     health: HealthConfig = field(default_factory=HealthConfig)
     commands: dict[str, CommandConfig] = field(default_factory=dict)
     activate: ActivateConfig = field(default_factory=ActivateConfig)
@@ -136,4 +154,5 @@ class BaseManifest:
     demo: DemoConfig | None = None
     build: BuildConfig | None = None
     release: ReleaseConfig | None = None
+    governance: GovernanceConfig = field(default_factory=GovernanceConfig)
     python_declared: bool = False

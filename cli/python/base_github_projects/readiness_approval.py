@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from .issue_fingerprint import fingerprint
+from .readiness_delegation import delegation_evidence, read_sources, trusted_channel
 from .readiness_github import EvidenceError, Row
 
 CUTOVER = "2026-12-09T12:10:52Z"
@@ -45,12 +46,6 @@ def _ready(issue: Row) -> Row:
     return event
 
 
-def _trusted_channel(comment: Row) -> bool:
-    # Only a provenance prerequisite. This account is shared.
-    return (comment["isMinimized"] is False and comment["updatedAt"] == comment["createdAt"]
-            and (comment["author"] or {}).get("login") == "codeforester")
-
-
 def _single(pattern: str, text: str, name: str) -> str:
     matches = re.findall(pattern, text, re.M)
     if len(matches) != 1:
@@ -58,12 +53,14 @@ def _single(pattern: str, text: str, name: str) -> str:
     return matches[0]
 
 
+def _role(label: str) -> str:
+    return rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})(?:\.|$)"
+
+
 def _roles(text: str, body: str) -> Row:
     identities = {}
     for label in ("Author", "Reviewer"):
-        match = _single(rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})(?:\.|$)",
-                        text, f"{label} model and session")
-        identities[label] = match
+        identities[label] = _single(_role(label), text, f"{label} model and session")
     author, reviewer = identities["Author"], identities["Reviewer"]
     if _single(r"^Author: (\S+)$", body, "accountable author") != author.split()[0]:
         raise EvidenceError("Reconcile the reviewed and current author.")
@@ -74,6 +71,32 @@ def _roles(text: str, body: str) -> Row:
     return identities
 
 
+def reviewed_risk(text: str, subject: str) -> str | None:
+    """Return the tier that the review's own attribution block states, or None when unclear.
+
+    The block is "Feature #123 · High risk", then the same Author and Reviewer lines that
+    _roles verifies, with a blank line or a section heading before it. Nothing here interprets
+    Markdown. HTML or a code fence before the block leaves the tier unknown. So does another
+    tier on any line that names this issue or mentions risk.
+    """
+    lines = text.replace("\r\n", "\n").split("\n")
+    tier = None
+    for index, line in enumerate(lines[:-2]):
+        match = re.fullmatch(rf"{subject} · (Low|Medium|High)(?: risk)?[ \t]*", line)
+        if match and all(
+                re.match(_role(label), lines[index + offset]) for offset, label in ((1, "Author"), (2, "Reviewer"))):
+            before = lines[:index]
+            separate = not before or not before[-1].strip() or re.match(r"#{1,6} ", before[-1])
+            if tier or not separate or re.search(r"<|```|~~~", "\n".join(before)):
+                return None
+            tier = match[1]
+    number = subject.split("#")[1]
+    relevant = [line for line in text.splitlines() if re.search(rf"#{number}(?!\d)|risk", line, re.I)]
+    stated = {word.casefold() for line in relevant
+              for word in re.findall(r"(?<![a-z])(?:low|medium|high)(?![a-z])", line, re.I)}
+    return tier if tier and stated == {tier.casefold()} else None
+
+
 def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     comments = issue["comments"]
     candidates = [c for c in comments if re.search(r"^Verdict:", c["body"], re.M | re.I)]
@@ -81,7 +104,7 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
         raise EvidenceError("Supply the independent issue verdict on GitHub.")
     comment = candidates[-1]
     text = comment["body"]
-    if not _trusted_channel(comment):
+    if not trusted_channel(comment):
         raise EvidenceError("Reconcile the changed, hidden or unattributed verdict.")
     stamp = comment["createdAt"]
     approved = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
@@ -98,13 +121,14 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     if not re.search(rf"^{kind} #{issue['number']}\b", text, re.M):
         raise EvidenceError("Reconcile the verdict issue number and native Type.")
     return {"verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
+            "reviewed_risk": reviewed_risk(text, f"{kind} #{issue['number']}"),
             **_roles(text, issue["body"])}
 
 
 def _edit_record(issue: Row, edit: Row, before: str, historical: bool) -> Row:
     marker = f"Lightweight edit {edit['id']}"
     matches = [c for c in issue["comments"] if marker in c["body"].splitlines()]
-    if len(matches) != 1 or not _trusted_channel(matches[0]) or matches[0]["createdAt"] < edit["editedAt"]:
+    if len(matches) != 1 or not trusted_channel(matches[0]) or matches[0]["createdAt"] < edit["editedAt"]:
         raise EvidenceError("Supply one attributable lightweight decision per edit, including authorization.")
     text = matches[0]["body"]
     for key in ("Reason", "Authorization"):
@@ -154,15 +178,24 @@ def _check_discussion(comments: list[Row]) -> None:
         if re.search(r"^Challenge:", comment["body"], re.M | re.I):
             resolution = f"Continuity restored: {comment['url']}"
             decisions = [c for c in comments if resolution in c["body"].splitlines()
-                         and _trusted_channel(c) and c["createdAt"] > comment["createdAt"]]
+                         and trusted_channel(c) and c["createdAt"] > comment["createdAt"]]
             if len(decisions) != 1:
                 raise EvidenceError("Reconcile the challenge with a maintainer disposition.")
             decision = decisions[0]
             _single(r"^Rationale: (\S.*)$", decision["body"], "resolution rationale")
             ack = f"Reviewer acknowledgment: {decision['url']}"
-            if not any(ack in c["body"].splitlines() and _trusted_channel(c)
+            if not any(ack in c["body"].splitlines() and trusted_channel(c)
                        and c["createdAt"] > decision["createdAt"] for c in comments):
                 raise EvidenceError("Obtain reviewer acknowledgment of restored continuity.")
+
+
+def with_delegation(issue: Row) -> Row:
+    """Attach what a delegated Ready record points to, so that evaluation needs no reads."""
+    verdicts = [c["createdAt"] for c in issue["comments"] if re.search(r"^Verdict:", c["body"], re.M | re.I)]
+    since = CUTOVER if historical_event(issue) else max(verdicts, default="")
+    ready = [e["createdAt"] for e in issue["events"] if e["__typename"] == STATUS]
+    sources = read_sources(issue, since, ready[-1]) if ready else None
+    return issue if sources is None else {**issue, "delegation": sources}
 
 
 def approval_evidence(issue: Row, historical: Row | None) -> Row:
@@ -174,6 +207,7 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
     subsequent = [c for c in issue["comments"] if c["createdAt"] >= facts["approved"]
                   and c["url"] != facts.get("verdict")]
     _check_discussion(subsequent)
-    return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],
+    delegation = delegation_evidence(issue, ready, facts)
+    return {**facts, "delegated_ready": delegation, "issue": issue["number"], "type": issue["issueType"]["name"],
             "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
             "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}

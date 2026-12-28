@@ -10,6 +10,17 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Added
 
+- `base_manifest.yaml` accepts `schema_version: 2` with an optional `governance`
+  section that holds Base's own
+  [human approval gates](docs/command-reference.md#human-approval-gates-in-the-manifest).
+  Existing manifests need no edit, and other projects should leave the section out
+  for now. When an agent set an issue to Ready, `basectl gh issue start` now checks
+  its record first. A manifest from a newer Base now asks you to upgrade before it
+  names an unknown section.
+  Breaking / action required: yes, only if you work on the Base repository itself.
+  Base 1.11.0 cannot read Base's manifest once a gate is added, so upgrade first.
+  After each gate change, review and approve that manifest again.
+
 - Base's governance rules now define when an agent may set Ready or merge for
   issues that the maintainer names. See the
   [human approval gates](docs/governance/DESIGN.md#147-human-approval-gates).

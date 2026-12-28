@@ -318,7 +318,7 @@ class ManifestParsingTests(unittest.TestCase):
             manifest_path.write_text(
                 "\n".join(
                     [
-                        "schema_version: 2",
+                        "schema_version: 3",
                         "",
                         "project:",
                         "  name: demo",

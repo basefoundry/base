@@ -335,6 +335,7 @@ requires a reason. New tracked paths must resolve without adding another catalog
 | `cli/python/base_setup/github_manifest.py` | Project Contract | Functional responsibility. |
 | `cli/python/base_setup/manifest_build.py` | Project Contract | Functional responsibility. |
 | `cli/python/base_setup/manifest_checks.py` | Project Contract | Functional responsibility. |
+| `cli/python/base_setup/manifest_governance.py` | Project Contract | Functional responsibility. |
 | `cli/python/base_setup/manifest_loader.py` | Project Contract | Functional responsibility. |
 | `cli/python/base_setup/manifest_model.py` | Project Contract | Functional responsibility. |
 | `cli/python/base_setup/manifest_reader_common.py` | Project Contract | Functional responsibility. |

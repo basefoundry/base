@@ -69,6 +69,31 @@ Start date. If write or readback fails, inspect Project #10 and the native
 Start date, reconcile any partial change with the maintainer and confirm
 the live contract before proceeding. Never infer permission to rerun a
 partially completed start. No branch instructions are emitted on failure.
+
+When an agent set Ready, `before-start` also compares its
+[record](#records) with GitHub before anything is written. It stops when:
+
+- there is more than one record or record heading since the verdict, or the record
+  was edited
+- the Type, number, risk, verdict, fingerprint or Ready event does not match
+- the checks comment was edited, did not come before Ready, or does not hold exactly
+  one full JSON result of a passing `before-review` check for the same issue,
+  fingerprint and risk. Text may come before the JSON, but not after it
+- the direction was edited, came after Ready or does not name the issue
+- the gates revision was not on main at Ready, or the gate for the issue's risk is
+  not `false` at that revision, on main at Ready and on current main. Risk that
+  differs from the reviewed risk counts as High, and so does a verdict that does not
+  state it on one plain line like `Feature #123 · Medium risk`
+- the record links the temporary v1.12.0 decision but names a gates revision
+- the record uses the temporary v1.12.0 decision, and that decision had ended or does
+  not number this issue. It gives no number for the release preparation issue, so
+  Ramesh sets that Ready himself
+
+When there is no record, the command asks Ramesh to confirm that he set Ready
+himself. GitHub cannot show who used the shared account, so decline if an agent
+did. The command cannot tell that a direction was stopped or that the work is on
+the always-Ramesh list. Ramesh confirms both at the terminal.
+
 Future intake automation can call the read-only `issue_readiness.evaluate`
 with a fresh evidence snapshot. It must keep human decisions separate.
 
@@ -339,8 +364,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 1. The latest verdict is independent and says Ready at the live fingerprint. A
    self-review does not qualify.
 2. No finding, question or human decision is open.
-3. `basectl gh issue readiness N --format json` passes. Post its output as a
-   comment, so that the record can link it.
+3. `basectl gh issue readiness N --format json` passes. Post its full output as a
+   comment before you set Ready, so that the record can link it.
 4. Set the Status to Ready and post the record.
 
 #### Common checks to merge
@@ -376,8 +401,9 @@ matches a protected path, and the merge goes to Ramesh.
 
 #### Records
 
-Post one comment for each action, and do not edit it afterwards. For a delegated
-Ready:
+Post one comment for each action, and do not edit it afterwards. Write each line
+exactly as shown and add nothing else, because the start command reads them. `Direction` and `Checks`
+are full comment URLs, and `Checks` is on the same issue. For a delegated Ready:
 
 ```text
 Delegated Ready for Feature #123 · Medium risk
@@ -386,7 +412,7 @@ Gates read at: <full main SHA>
 Basis: <link to the independent verdict>
 Checks: <link to the comment with the readiness output>
 Fingerprint: v1:sha256:<digest>
-Ready event: <ID and time of the Status change>
+Ready event: <ID>, <UTC time, such as 2026-12-28T09:30:00Z>
 ```
 
 For a delegated merge:

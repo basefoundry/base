@@ -485,7 +485,9 @@ commands:
 `schema_version` is optional for existing manifests and defaults to `1`. It is
 an integer compatibility marker for the manifest contract, not a Base release
 number. Base rejects manifests with a newer schema version than it understands
-and asks the user to upgrade Base.
+and asks the user to upgrade Base. Base reads versions `1` and `2`. Version `2`
+adds only the optional `governance` section, so other manifests can stay on `1`.
+See [the section](#human-approval-gates-in-the-manifest).
 
 The manifest intentionally describes what the project needs and which
 project-owned commands Base should expose. Base's direction is
@@ -1364,6 +1366,48 @@ Base can also bootstrap supported IDEs for participating projects through the
 optional `ide:` manifest section. It currently supports VS Code and Cursor app
 installation, extension installation, additive user settings, and check/doctor
 diagnostics. See [docs/ide-bootstrapping.md](ide-bootstrapping.md).
+
+#### Human Approval Gates In The Manifest
+
+Only Base's own repository uses this section for now. Other projects should leave
+it out and stay on version `1`. It needs `schema_version: 2`:
+
+```yaml
+schema_version: 2
+
+governance:
+  human_approval_required:
+    non_high_risk:
+      ready: true
+      pr_merge: true
+    high_risk:
+      ready: true
+      pr_merge: true
+```
+
+| Key | Meaning |
+| --- | --- |
+| `non_high_risk` | Work with a Low or Medium risk tier. |
+| `high_risk` | Work with a High, unknown or disputed risk tier. |
+| `ready` | Whether the maintainer must set each issue to Ready. |
+| `pr_merge` | Whether the maintainer must merge each pull request. |
+
+Each gate is `true` or `false`. `true` means the maintainer must act, and it is the
+default for any gate you leave out. `false` allows the maintainer to delegate that
+action for issues they name. It authorizes nothing by itself. See the
+[rules for delegated work](governance/DESIGN.md#147-human-approval-gates).
+
+Base rejects the manifest when:
+
+- the section appears without `schema_version: 2`
+- a value is not written exactly as `true` or `false` (`off`, `no` and `False` are
+  rejected), or a key is unknown
+- a key is repeated at the top level or inside the section, or a YAML merge key
+  (`<<`) is used in either place
+- a gate is `true` for `non_high_risk` and `false` for `high_risk`
+
+Changing a gate changes the manifest, so review it and
+[approve it again](manifest-command-trust.md) before you run its commands.
 
 ### 2. Enabling Execution Contract: Shell Environment
 
