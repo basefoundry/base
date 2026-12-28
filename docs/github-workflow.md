@@ -334,8 +334,9 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    installers or MCP paths. For a merge, run the
    [protected paths check](#protected-paths-check) and also read every changed
    file yourself. A match on anything in this step goes to Ramesh. The decision
-   also names the release preparation issue, so a `releases` match alone does not
-   stop that merge. Publication stays with him.
+   also names the release preparation issue. For that issue only, `releases`
+   matches, alone or with governance matches, do not stop the merge. Publication
+   stays with him, and so does any doubt about what that issue covers.
 
 #### Common checks to set Ready
 
@@ -363,7 +364,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    with Ramesh.
 7. Refresh main, the head and GitHub's merge revision just before merging. The
    required checks pass on that merge revision, and its parents are that main and
-   that head.
+   that head. `base/issue-branch-policy` reports on the head instead, and it passes
+   there.
 8. All evidence covers those same revisions. Under the gates, the gate values and
    the protected paths result were read at that main, and the result names that
    merge revision. Under the temporary decision, the changed files were read from
@@ -395,12 +397,14 @@ that the required checks ran on. Both names of a renamed file count.
 | --- | --- | --- |
 | `no match` | 0 | Continue with the other checks. This does not prove the change is safe. |
 | `governance match only` | 3 | Continue only if the governance exception covers the work. |
-| `protected match` | 3 | Ramesh decides. |
+| `protected match` | 3 | Ramesh decides. The one exception is the release preparation issue, in [step 3 of the temporary decision](#if-you-act-under-the-temporary-v1120-decision). |
 | Stopped with a reason | 1 | Do not merge on it. Fix the reason and run it again, or ask Ramesh. |
 
 It stops when main, the head or the merge revision moved, when there is a conflict,
-when `Core product validation` has not passed on that merge revision, or when the
-list is missing or invalid. Post the full output as a comment and link it from the
+when `Core product validation` has not passed on that merge revision, when
+`base/issue-branch-policy` has not passed on the head, or when the list is missing
+or invalid. The branch policy checks the branch and never runs on a merge revision,
+so the result names the revision that each check covers. Post the full output as a comment and link it from the
 merge record.
 
 #### Records
@@ -441,7 +445,7 @@ Gates read at: not used, temporary v1.12.0 decision
 A merge record also replaces the protected paths line:
 
 ```text
-Protected paths: <no match, or governance match on PATHS>, <link to the full result>, changed files read by the merging agent, <findings>
+Protected paths: <no match, or match on PATHS allowed by the decision>, <link to the full result>, changed files read by the merging agent, <findings>
 ```
 
 ## Labels

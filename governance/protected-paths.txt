@@ -10,8 +10,9 @@
 # #2989 review. A path can be listed under more than one area.
 #
 # No path can show every protected effect. Reviewers still judge a ruleset edited
-# on GitHub, secret handling added to an ordinary file and any MCP permission.
-# Base has no MCP server today. Add its paths under "mcp" when it gets one.
+# on GitHub, secret handling added to an ordinary file and an MCP permission set
+# somewhere else. Base has no MCP server today. The "mcp" paths are reserved so that
+# the first one also needs him.
 
 gates governance/protected-paths.txt
 gates base_manifest.yaml
@@ -24,6 +25,14 @@ workflows templates/base-review-policy.yml
 workflows templates/issue-branch-policy.yml
 workflows templates/project-intake.yml
 workflows tests/ci_route.py
+
+credentials cli/bash/commands/basectl/subcommands/gh.sh
+
+mcp .claude/
+mcp .codex/config.toml
+mcp .cursor/mcp.json
+mcp .mcp.json
+mcp .vscode/mcp.json
 
 rulesets cli/bash/commands/basectl/subcommands/github_policy.sh
 rulesets cli/bash/commands/basectl/subcommands/repo_github_settings.sh
@@ -52,7 +61,10 @@ installers cli/bash/commands/basectl/subcommands/setup_venv.sh
 installers cli/bash/commands/basectl/subcommands/uninstall.sh
 installers cli/bash/commands/basectl/subcommands/update.sh
 installers cli/bash/commands/basectl/subcommands/update_profile.sh
+installers cli/python/base_dev/ai_tools.py
+installers cli/python/base_setup/mise_delegate.py
 installers cli/python/base_setup/remote_installers.py
+installers cli/python/base_setup/uv.py
 installers cli/python/base_uninstall/
 installers lib/base/homebrew_install.sh
 installers templates/project-install.sh

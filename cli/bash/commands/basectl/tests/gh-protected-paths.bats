@@ -8,7 +8,9 @@ gates base_manifest.yaml
 workflows .github/workflows/
 installers install.sh
 governance governance/
-governance docs/governance/'
+governance docs/governance/
+mcp .mcp.json
+credentials src/auth.sh'
 
 create_protected_repo() {
     repo="$TEST_TMPDIR/protected-repo"
@@ -38,6 +40,7 @@ case "$*" in
     'api repos/basefoundry/base/pulls/7') cat "$state/pr.json" ;;
     'api repos/basefoundry/base/commits/'*'/check-runs?check_name=Core%20product%20validation&filter=latest&per_page=100')
         cat "$state/checks.json" ;;
+    'api repos/basefoundry/base/commits/'*'/status?per_page=100') cat "$state/status.json" ;;
     'run view --repo basefoundry/base --job 55 --log')
         [[ ! -f "$state/hook" ]] || bash "$state/hook" >/dev/null 2>&1
         cat "$state/log" ;;
@@ -59,6 +62,8 @@ publish_change() {
     write_pr "$changed"
     jq -n --arg head "$head" '{total_count:1,check_runs:[{id:55,name:"Core product validation",head_sha:$head,
         app:{slug:"github-actions"},status:"completed",conclusion:"success"}]}' > "$TEST_STATE_DIR/checks.json"
+    jq -n --arg head "$head" '{sha:$head,total_count:1,statuses:[{context:"base/issue-branch-policy",state:"success"}]}' \
+        > "$TEST_STATE_DIR/status.json"
     write_log "$main" "$head" "$merge"
 }
 
@@ -266,6 +271,50 @@ assert_stopped() {
         run_protected
         assert_stopped "has not passed on this head"
     done
+}
+
+@test "protected paths check stops when the branch policy status is missing, pending or failed" {
+    create_protected_repo
+    echo more >> "$repo/src/app.py"
+    publish_change
+    cp "$TEST_STATE_DIR/status.json" "$TEST_TMPDIR/status.json"
+    local filter
+    for filter in '.statuses[0].state = "pending"' '.statuses[0].state = "failure"' '.statuses[0].context = "other"' \
+        '.statuses = [] | .total_count = 0' '.total_count = 2' '.sha = "other"' \
+        '.statuses += [.statuses[0] | .state = "failure"] | .total_count = 2'; do
+        jq "$filter" "$TEST_TMPDIR/status.json" > "$TEST_STATE_DIR/status.json"
+        run_protected
+        assert_stopped "'base/issue-branch-policy' has not passed on this head"
+    done
+}
+
+@test "protected paths check never reports a clean result when a text tool fails" {
+    create_protected_repo
+    echo more >> "$repo/install.sh"
+    publish_change
+    local tool
+    for tool in sort sed grep awk; do
+        printf '#!/usr/bin/env bash\nexit 2\n' > "$TEST_MOCKBIN/$tool"
+        chmod +x "$TEST_MOCKBIN/$tool"
+        run_protected
+        [ "$status" -ne 0 ]
+        [[ "$output" != *"no match"* && "$output" != *"governance match only"* ]]
+        rm "$TEST_MOCKBIN/$tool"
+    done
+    run_protected
+    [ "$status" -eq 3 ]
+}
+
+@test "protected paths check matches a first MCP file and credentials mixed with governance" {
+    create_protected_repo
+    echo '{}' > "$repo/.mcp.json"
+    echo auth > "$repo/src/auth.sh"
+    echo more >> "$repo/docs/governance/DESIGN.md"
+    publish_change
+    run_protected
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"Result: protected match"* && "$output" == *"mcp: A .mcp.json"* ]]
+    [[ "$output" == *"credentials: A src/auth.sh"* && "$output" == *"governance: M docs/governance/DESIGN.md"* ]]
 }
 
 @test "protected paths check stops when a revision moves during the check" {

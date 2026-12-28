@@ -6,6 +6,7 @@ readonly _base_gh_protected_paths_sourced
 
 readonly _BASE_GH_PROTECTED_PATHS_LIST='governance/protected-paths.txt'
 readonly _BASE_GH_PROTECTED_PATHS_CHECK='Core product validation'
+readonly _BASE_GH_PROTECTED_PATHS_STATUS='base/issue-branch-policy'
 
 base_gh_protected_paths_usage() {
     cat <<'EOT'
@@ -26,7 +27,9 @@ Result:
   3  A protected path matched. The result says whether only governance paths
      matched.
 
-The command writes nothing to GitHub and changes no branch or file.
+The command writes nothing to GitHub, and changes no branch, ref or file in the
+checkout. It downloads Git objects, and Base records the run in its local log and
+history like any other command.
 EOT
 }
 
@@ -111,6 +114,17 @@ base_gh_protected_paths_check_id() {
     ((PIPESTATUS[0] == 0 && PIPESTATUS[1] == 0))
 }
 
+# The branch policy is a commit status on the head. It never covers a merge revision.
+base_gh_protected_paths_branch_policy_passed() {
+    local repo="$1" head="$2"
+
+    gh api "repos/$repo/commits/$head/status?per_page=100" 2>/dev/null |
+        jq -e --arg name "$_BASE_GH_PROTECTED_PATHS_STATUS" --arg head "$head" '
+            .sha == $head and .total_count == (.statuses | length)
+            and ([.statuses[] | select(.context == $name) | .state] == ["success"])' >/dev/null
+    ((PIPESTATUS[0] == 0 && PIPESTATUS[1] == 0))
+}
+
 # The Tests workflow prints the revisions that each job used in its log.
 base_gh_protected_paths_tested_revision() {
     local repo="$1" job="$2" log
@@ -121,8 +135,9 @@ base_gh_protected_paths_tested_revision() {
 
 base_gh_protected_paths_run() {
     local number="$1" repo root pr_json branch revisions main head merge ancestor expected job tested
-    local parents pr_matches merge_matches matches result
-    local -a list_areas=() list_paths=()
+    local parents pr_matches merge_matches line result='no match'
+    local -a list_areas=() list_paths=() matches=()
+    local -A seen=()
     local -x GIT_NO_REPLACE_OBJECTS=1
 
     base_gh_require_git_repo || return 1
@@ -175,28 +190,34 @@ base_gh_protected_paths_run() {
     tested="$(base_gh_protected_paths_tested_revision "$repo" "$job")" &&
         [[ "$tested" == "$repo:pull_request:$main:$head:$merge" ]] ||
         { base_gh_protected_paths_stop 'the required check ran on a different merge revision.'; return 1; }
+    base_gh_protected_paths_branch_policy_passed "$repo" "$head" ||
+        { base_gh_protected_paths_stop "the required status '$_BASE_GH_PROTECTED_PATHS_STATUS' has not passed on this head."; return 1; }
     [[ "$(base_gh_protected_paths_live_revisions "$number" "$branch")" == "$revisions" ]] ||
         { base_gh_protected_paths_stop "$branch, the head or the merge revision moved during the check."; return 1; }
 
-    matches="$(printf '%s\n%s\n' "$pr_matches" "$merge_matches" | LC_ALL=C sort -u | sed '/^$/d')"
-    if [[ -z "$matches" ]]; then
-        result='no match'
-    elif grep -qv '^governance: ' <<< "$matches"; then
-        result='protected match'
-    else
-        result='governance match only'
-    fi
+    # No external command here, so a failed tool cannot turn a match into a clean result.
+    while IFS= read -r line; do
+        [[ -n "$line" && -z "${seen[$line]:-}" ]] || continue
+        seen["$line"]=1
+        matches+=("$line")
+        if [[ "$line" != 'governance: '* ]]; then
+            result='protected match'
+        elif [[ "$result" == 'no match' ]]; then
+            result='governance match only'
+        fi
+    done <<< "$pr_matches"$'\n'"$merge_matches"
     cat <<EOT
 Protected paths check for $repo #$number
 Result: $result
 Main and list revision: $main
 Head: $head
 Merge revision: $merge
-Required check: https://github.com/$repo/runs/$job ran on this merge revision
+$_BASE_GH_PROTECTED_PATHS_CHECK: passed on this merge revision, https://github.com/$repo/runs/$job
+$_BASE_GH_PROTECTED_PATHS_STATUS: passed on this head
 EOT
-    if [[ -n "$matches" ]]; then
+    if ((${#matches[@]})); then
         printf 'Matches:\n'
-        printf '  %s\n' "${matches//$'\n'/$'\n'  }"
+        printf '  %s\n' "${matches[@]}"
         return 3
     fi
 }

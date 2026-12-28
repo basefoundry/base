@@ -8,6 +8,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 LIST = "governance/protected-paths.txt"
 
 
+# Paths that Base does not have yet. The first one added must already match.
+RESERVED = {".claude/", ".codex/config.toml", ".cursor/mcp.json", ".mcp.json", ".vscode/mcp.json"}
+
+
 def entries() -> list[tuple[str, str]]:
     lines = (REPO_ROOT / LIST).read_text(encoding="utf-8").splitlines()
     pairs = [line.partition(" ") for line in lines if line and line[0] != "#"]
@@ -26,7 +30,8 @@ def areas(path: str) -> set[str]:
 def test_every_entry_matches_a_tracked_file_and_appears_once() -> None:
     files = tracked()
     for _area, entry in entries():
-        assert any(path == entry or entry.endswith("/") and path.startswith(entry) for path in files), entry
+        found = any(path == entry or entry.endswith("/") and path.startswith(entry) for path in files)
+        assert found or entry in RESERVED, entry
     assert len(set(entries())) == len(entries())
 
 
@@ -42,9 +47,19 @@ def test_reserved_examples_are_covered() -> None:
         ".github/workflows/tests.yml": "workflows", "SECURITY.md": "security",
         "cli/python/base_trust/engine.py": "trust", "install.sh": "installers", "bootstrap.sh": "installers",
         "cli/python/base_release/engine.py": "releases", "docs/governance/DESIGN.md": "governance",
-        "governance/rules/pr.md": "governance", "AGENTS.md": "governance",
+        "governance/rules/pr.md": "governance", "AGENTS.md": "governance", ".mcp.json": "mcp",
+        "cli/bash/commands/basectl/subcommands/gh.sh": "credentials",
     }.items():
         assert area in areas(path), path
+
+
+def test_every_caller_of_a_remote_installer_is_covered() -> None:
+    callers = [path for path in tracked() if path.startswith("cli/python/") and path.endswith(".py")
+               and "/tests/" not in path
+               and "remote_installers" in (REPO_ROOT / path).read_text(encoding="utf-8")]
+    assert "cli/python/base_setup/uv.py" in callers
+    for path in callers:
+        assert "installers" in areas(path), path
 
 
 def test_ordinary_files_are_not_covered() -> None:
