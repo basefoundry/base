@@ -59,10 +59,23 @@ requests Claude Code on both when independence is required. Ramesh owns
 risk reductions, disputes, exceptions, Ready, Done, merge and publication.
 The Base exception does not change consumer bindings.
 
-Author and maintainer use `codeforester`. Reviewer sessions declare provenance
-through that shared account until reviewer App configuration and operation are
-verified/read back, then use the App identity. The switch is evidence-based,
-independent of release dates. Package 26 moves to Stage 3 (v1.14).
+Codex requests review from a fresh eligible Claude Code session. Apply
+[the attended handoff](DESIGN.md#attended-handoff) to selected independent
+reviews. The #2929 offline rehearsal supplies no live adapter. For now,
+the operator transfers redacted material manually, verifies returned pins
+and posts attributed comments through `codeforester`, shared with the author
+and maintainer. Keep GitHub credentials away from the reviewer. No App key
+is needed for either local transport. Test manual fallback under the same
+isolation and disclosure limits. Stop if independence or safety is uncertain.
+
+A reviewed profile could bind Claude Code as author and Codex as reviewer
+for new work. Swap the inputs and results by role, preserve all prior
+contributor exclusions and require fresh different-tool sessions. Neither
+implementation nor live validation of this pairing is authorized here.
+
+Package 26 may change the posting identity only after its own decision and
+verified readback under [PLAN §4.3](IMPLEMENTATION-PLAN.md#optional-capabilities).
+Hosting is a separate decision.
 The maintainer audits shared-account provenance and author resolution versus
 maintainer override. After the switch the App separates the reviewer, while
 GitHub still cannot distinguish author-agent actions from maintainer actions
@@ -248,7 +261,7 @@ the approved requirement in DESIGN §17.1. Existing scanner lanes remain mandato
 
 With that baseline, the App can post issue/PR comments, edit its own comments, submit COMMENT reviews with inline findings, reply to review threads, and add/remove needs decision. It cannot resolve or unresolve review threads with these permissions. GraphQL viewerCanResolve returned false even when resolution succeeded after broader access; do not rely on this field. Adding Contents write allowed resolution, but also allowed code pushes and converting a PR to draft; therefore Contents stays read-only. Baseline tests refused merge and push; merging with broader permissions was not tested.
 
-**Not verified/activation gates:** The scratch test did not establish required-review-rule behavior, private-key storage, Stage 3 publishing, provider credentials, fork behavior, the unavailable-App fallback, or a comparative test against GITHUB_TOKEN/machine-user accounts. Treat these as open implementation security gates, not verified capabilities. Pin workflow actions/tools where possible; cap usage; record actor, tool/model, commit SHA, prompt/rule version and outcome without storing secrets or unnecessary private data. No automated fix runs until a separate trusted trigger, isolated environment, no-secret/no-network policy (unless reviewed), patch validation, independent review and maintainer gate are approved.
+**Not verified/activation gates:** The scratch test did not establish required-review-rule behavior, private-key storage, production publishing, provider credentials, fork behavior, the unavailable-App fallback, or a comparative test against GITHUB_TOKEN/machine-user accounts. Treat these as open implementation security gates, not verified capabilities. Pin workflow actions/tools where possible; cap usage; record actor, tool/model, commit SHA, prompt/rule version and outcome without storing secrets or unnecessary private data. No automated fix runs until a separate trusted trigger, isolated environment, no-secret/no-network policy (unless reviewed), patch validation, independent review and maintainer gate are approved.
 These are the historical scratch-test observations, not a new production test.
 Keep policy prohibitions separate from technical permissions. The original
 [scratch results](https://github.com/basefoundry/base/issues/2698#issuecomment-6973635209)
