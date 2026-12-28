@@ -40,6 +40,58 @@ When revising the assessment, prefer evidence in this order:
 4. user and contributor feedback;
 5. product intuition.
 
+### Post-rollout relevance review
+
+After verifying distribution, use `basectl prompt product-self-review`
+and add **one short comment** to the existing release issue, even if
+it has closed. This does not gate publication, closure or the next train.
+Keep the immediate VERSION and CHANGELOG update above. Keep the quarterly
+fast scan and six-month full comparison. Reuse [#2940](https://github.com/basefoundry/base/issues/2940)
+findings when available. Send operational friction to
+[#2594](https://github.com/basefoundry/base/issues/2594) separately.
+
+1. Review changed capabilities, the step that took the most human effort
+   and one older capability, rotating the latter each release. What need
+   justified each one? Does it persist? What would we build today? Name
+   what Base still guarantees and what maintenance costs.
+2. Check current alternatives against dated official references. Distinguish
+   documented features from tested equivalence. Record platform, access and
+   permission limits. For the strongest candidate, try the same task with
+   and without Base in a safe public fixture, including one failure case.
+   Compare trust, reproducibility, independence, auditability and portability
+   where relevant. Compare time, interventions, rework and reported usage.
+   Mark missing data and untested claims explicitly. Never expose private logs.
+3. Record release, capability, original need, alternative and evidence,
+   remaining guarantees, cost, recommendation, maintainer decision and
+   follow-up link or revisit trigger. Recommend **retain**, **strengthen**,
+   **simplify**, **delegate**, **deprecate** or **investigate**. Only the
+   maintainer decides. Link material findings from the dated assessment
+   delta and [Tool Boundaries](tool-boundaries.md) where applicable. Route
+   accepted changes through normal issue, compatibility and deprecation work.
+
+**Illustrative tracker comment** (hypothetical, no live provider tested)
+
+> vX.Y.Z · Local review handoff. Moving findings between tools took manual
+> copying. A local relay might replace copying. In a synthetic comparison,
+> both paths deliver the same finding. Deny posting permission and neither
+> produces a GitHub record. Delivery alone proves neither reviewer
+> independence nor who posted through a shared account. Keep Base's revision
+> checks and attribution audit. Maintaining the relay adds protocol tests.
+> Time, rework, usage and cross-platform equivalence are unknown. Recommend
+> investigate. Maintainer decision pending. Revisit after the
+> [handoff proposal](https://github.com/basefoundry/base/issues/2938)
+> has a tested permission and identity comparison.
+
+**Illustrative no-change patch** — vX.Y.1 corrected a typo only. The tag
+diff and changelog show no capability change. Distribution readback and
+the rotating inventory check raised no new concerns. Retain pending
+maintainer decision and rotate to setup next release.
+
+Pilot on [#2925](https://github.com/basefoundry/base/issues/2925) after
+v1.12 rollout and repeat on the following release. Keep results outside the
+shipping milestone. On the second tracker compare decisions informed and
+review effort across both pilots before considering automation.
+
 ## Current Product Thesis
 
 Base is a local operating contract for developers and platform engineers who

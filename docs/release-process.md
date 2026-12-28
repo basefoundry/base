@@ -366,6 +366,8 @@ Complete these steps in `basefoundry/base`:
     publication, record the timing exception’s expiry on its tracker. The next
     tracker must apply ordinary timing even for a backport. Continue all
     distribution and readback steps.
+12. After distribution is verified, add the [relevance review](product-assessment.md#post-rollout-relevance-review)
+    to the release issue as follow-through. It adds no publication gate.
 
 ## Homebrew Tap And Bottle Checklist
 
@@ -455,4 +457,5 @@ records before retrying. Known recovery patterns include:
 After the Base release PR and Homebrew tap PR are merged, clean up their
 worktrees and branches. Keep the release issue or linked issue comments updated
 with the Base release URL and Homebrew tap PR URL so the release record has both
-halves of the ceremony.
+halves of the ceremony. Use that issue for the [post-rollout comment](product-assessment.md#post-rollout-relevance-review)
+without delaying cleanup.

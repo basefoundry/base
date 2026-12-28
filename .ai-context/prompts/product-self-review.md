@@ -35,6 +35,19 @@ unless current repo evidence still supports them.
 5. What risks, stale claims, or weak spots are visible?
 6. What are the highest-leverage next directions?
 
+## Post-rollout relevance review
+
+After distribution is verified, follow the Maintenance Policy in
+docs/product-assessment.md. Draft one short release tracker comment.
+Review changed capabilities, the largest source of human effort and one
+rotating older capability. Does the original need persist? What would we
+build today? What guarantees and maintenance costs remain?
+Check dated official sources for alternatives and access, platform and
+permission limits. Separate documented features from tested equivalence.
+For the strongest candidate compare the same safe task with and without
+Base, including a failure case. Mark missing data and untested claims.
+Use the policy's entry format and leave the decision to the maintainer.
+
 ## Output Format
 
 Return:
