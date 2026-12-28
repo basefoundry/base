@@ -1,6 +1,7 @@
 # ADR-0003 — Let a repository setting decide when agents may set Ready and merge
 
-- Status: Proposed
+- Status: Accepted
+- Acceptance: [Ramesh, 28 December 2026](https://github.com/basefoundry/base/pull/2993#issuecomment-8142467271)
 - Date: 2026-12-28
 - Area: Development Governance
 - Originating issue: [#2988](https://github.com/basefoundry/base/issues/2988)

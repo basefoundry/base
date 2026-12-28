@@ -1428,11 +1428,18 @@ expiry passes or when the maintainer stops it.
   work on the same action.
 - Read the gates from the current main branch, never from the PR under review.
 
+**Temporary authority.** The Base 1.12.0 decision in §14.3 is separate from the
+gates. Until it ends, it lets agents act on the issues it names, on its own
+conditions, whatever the gates say. Where a Base governance document says that
+Ready or merge follows §14.7, that includes this decision. The
+[steps for both](../github-workflow.md#delegated-ready-and-merge) are in the workflow guide.
+
 **What always needs the maintainer.** No gate or batch delegates these:
 
 - changes to workflows, rulesets, credentials, security, trust, installers and MCP paths;
-- changes to the gates or to the protected paths list;
-- acceptance of a decision record (§11.2);
+- changes to the gates or to the protected paths list, which protects itself: the
+  maintainer explicitly approves the exact PR that changes it;
+- acceptance of a decision record (§11.2), though an agent may prepare one;
 - every release, Done, overrides, exceptions and lowering risk; and
 - the merge of an external contribution (§19.5).
 
@@ -1483,18 +1490,22 @@ checkout of main, never from the PR. Its result names the repository, the PR, th
 base, head and merge revisions and the main revision of the list, and the agent merges
 that same head. A match, a missing list, an incomplete list of changed files, a
 merge revision that is missing or does not match the required checks, a revision
-that moves during the check or a failed check stops the merge. A clean result does not prove that a change is safe. Reviewers still judge protected
-effects that no path shows, such as credential handling added to an ordinary
+that moves during the check or a failed check stops the merge. The only exception
+is a match on governance paths alone, when the governance exception above covers
+the issue. A match on the protected paths list itself, or on governance paths
+together with any other protected path, still stops the merge. A clean result does
+not prove that a change is safe. Reviewers still judge protected effects that no path shows, such as credential handling added to an ordinary
 file. Until the list and the check exist, no gate may be set to `false`.
 
 **Record.** Each delegated Ready or merge leaves one comment that is not edited
 afterwards. It links the batch direction, the main revision the gates were read
 from, the verdict and the checks. For Ready it names the issue, Type, fingerprint
 and Ready event. For a merge it also links the protected paths result, names any
-governance match that the exception allowed and lists the resolved threads. Until the review of the relaxed rules, the maintainer audits
-them after the merge. If a thread was resolved too early or evidence is missing,
-delegation stops at once, and a fresh independent review advises the maintainer
-whether to keep or revert the change.
+governance match that the exception allowed and lists the resolved threads. Until
+the review of the relaxed rules, the maintainer audits them after the merge. If a
+thread was resolved too early or evidence is missing, delegation stops at once,
+and a fresh independent review advises the maintainer whether to keep or revert
+the change.
 
 **Changing a mode.** The PR edits the gates in the manifest and no governance
 document. It needs an independent verdict at its exact revision, which is not the

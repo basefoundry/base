@@ -306,8 +306,10 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
         statement = "named this issue in a batch direction that let an agent set it"
         sample["comments"].append({
             **sample["comments"][0], "url": "record", "createdAt": stamp(0), "updatedAt": stamp(0),
-            "body": "Delegated Ready for Feature #42 · Medium risk\nBasis: c0\n"
-                    "Gates read at: not used, temporary v1.12.0 decision",
+            "body": "Delegated Ready for Feature #42 · Medium risk\nDirection: direction\n"
+                    "Gates read at: not used, temporary v1.12.0 decision\nBasis: review\n"
+                    f"Checks: readiness\nFingerprint: {fingerprint('Feature', BODY)}\n"
+                    f"Ready event: ready, {stamp(4)}",
         })
     start.start = True
     console, writes = Terminal(), []
@@ -320,6 +322,8 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
     assert writes == [sample]
     assert statement in console.getvalue()
     assert "personally set Ready" not in console.getvalue()
+    if ready_by != "maintainer":
+        assert '"record"' in console.getvalue()
 
 
 @pytest.mark.parametrize("bad", ["actor", "automated", "verdict", "minimized", "edited", "conflicting"])

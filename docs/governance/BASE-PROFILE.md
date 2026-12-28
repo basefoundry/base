@@ -144,10 +144,10 @@ main to see the mode. No document states it.
 | Credentials, security and trust | Secret handling, `SECURITY.md`, `cli/python/base_trust/` |
 | Installers | `install.sh`, `bootstrap.sh`, setup and update paths |
 | MCP | Any change to the tools or permissions an MCP server offers |
-| Gates and protected paths | `governance.human_approval_required`, the protected paths list |
+| Gates and protected paths | `governance.human_approval_required`, and the protected paths list, which protects itself |
 | Governance | `docs/governance/`, `governance/`, `AGENTS.md`, with the exception below |
 | External contributions | The merge of a PR from outside the project |
-| Decisions | Decision records, risk reductions, exceptions, overrides, Done |
+| Decisions | Accepting a decision record, risk reductions, exceptions, overrides, Done |
 | Releases | Every publication, tag and release artifact |
 
 The examples help a reviewer. The protected paths list from #2988 S3 is the exact
@@ -155,7 +155,9 @@ list. Until it exists, no gate may be set to `false`.
 
 **Governance exception.** Until Ramesh completes the #2989 review, naming a
 governance issue in a batch counts as his approval to set it Ready and merge its
-PR. It never covers work that also touches another row in this table. After that
+PR. It never covers work that also touches another row in this table. An agent may
+prepare a decision record in such a PR, and Ramesh accepts it before the merge.
+He also approves the exact PR that changes the protected paths list. After that
 review, all governance work needs his own approval again.
 
 **How to stop.** Ramesh says "stop delegation" in any channel. Agents stop before

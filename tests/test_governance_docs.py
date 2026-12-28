@@ -158,6 +158,7 @@ def test_guidance_states_the_gate_rule_once_and_links_to_it() -> None:
         "It gives no authority without a named batch",
         "never from the PR under review",
         "A recorded self-review does not qualify",
+        "Until it ends, it lets agents act on the issues it names",
         "Until the list and the check exist, no gate may be set to `false`",
     ):
         assert rule in section, rule
@@ -169,17 +170,27 @@ def test_guidance_states_the_gate_rule_once_and_links_to_it() -> None:
 def test_delegated_steps_require_every_condition_and_refuse_the_rest() -> None:
     workflow = (REPO_ROOT / "docs/github-workflow.md").read_text(encoding="utf-8")
     section = " ".join(workflow.split("### Delegated Ready and merge", 1)[1].split("\n## ", 1)[0].split())
-    gates, temporary = section.split("#### Under the temporary v1.12.0 decision", 1)
-    for step in (
-        "Continue only if that gate is `false`", "If it is `true`, missing or unclear, Ramesh acts",
-        "not an external contribution", "no hold exists", "Ramesh explicitly accepted it",
-        "touches nothing else on that list", "would close no issue",
-        "Continue only on no match, or on governance paths alone",
-    ):
-        assert step in gates, step
-    for step in ("does not use the gates or the protected paths check", "29 December 2026",
-                 "decision records", "no automated check"):
-        assert step in temporary, step
+    parts = dict(part.split(" 1. ", 1) for part in section.split("#### ")[1:5])
+    expected = {
+        "If you act under the gates": (
+            "Continue only if that gate is `false`", "If it is `true`, missing or unclear, Ramesh acts",
+            "touches nothing else that is reserved", "Accepting it is his",
+            "Continue only on no match, or on governance paths alone",
+            "protected paths list itself always goes to Ramesh"),
+        "If you act under the temporary v1.12.0 decision": (
+            "names the issue", "29 December 2026", "accepting a decision record", "read every changed file"),
+        "Common checks to set Ready": ("self-review does not qualify", "No finding, question or human decision",
+                                       "Post its output as a comment"),
+        "Common checks to merge": (
+            "not an external contribution", "approved the exact current head", "No hold exists",
+            "Ramesh explicitly accepted any decision record", "Nothing in its body, its commits or its linked issues",
+            "required checks pass"),
+    }
+    assert set(parts) == set(expected)
+    for name, steps in expected.items():
+        for step in steps:
+            assert step in parts[name], (name, step)
+    assert "First pass every check for your authority. Then pass every common check" in section
 
 
 def test_every_authoring_guide_uses_part_of_for_a_delegated_merge() -> None:

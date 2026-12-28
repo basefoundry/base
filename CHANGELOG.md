@@ -13,7 +13,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 - Base's governance rules now define when an agent may set Ready or merge for
   issues that the maintainer names. See the
   [human approval gates](docs/governance/DESIGN.md#147-human-approval-gates).
-  Both actions stay with the maintainer until a repository setting changes that.
+  Both actions stay with the maintainer until a repository setting changes that,
+  except for the issues named in a temporary v1.12.0 decision that ends by
+  29 December 2026.
   Breaking / action required: no.
 
 - The release checklist and `basectl prompt product-self-review` now include a

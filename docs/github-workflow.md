@@ -297,20 +297,16 @@ neither automated enforcement nor activation of a new review route.
 ### Delegated Ready and merge
 
 Ramesh can hand Ready and merge to an agent for issues that he names. An agent
-acts only under one of the two procedures below. If a step fails or cannot be
-verified, stop and ask him. The [Base profile](governance/BASE-PROFILE.md#human-approval-gates)
-lists what always needs him.
+needs one of two authorities:
 
-A delegated PR always uses `Part of #N`, even when it is the only PR for its
-issue. Create it with `basectl gh pr create --no-fixes`. `Fixes` would close the
-issue and set Done, which stays with Ramesh.
+- **The gates** in [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates),
+  together with a current batch direction.
+- **The temporary v1.12.0 decision**, which does not use the gates.
 
-#### Under the gates
+First pass every check for your authority. Then pass every common check for the
+action. If a check fails or cannot be verified, stop and ask Ramesh.
 
-[DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates) has the full rules.
-Every step must hold.
-
-Before either action:
+#### If you act under the gates
 
 1. Read `governance.human_approval_required` in `base_manifest.yaml` on current
    main, never in the PR.
@@ -319,53 +315,50 @@ Before either action:
    unclear, Ramesh acts.
 3. Find the direction in which Ramesh named this issue. Check that it has not
    ended and that he has not said stop.
-4. Check the work against the always-Ramesh list. Governance work is allowed only
-   under the [governance exception](governance/DESIGN.md#147-human-approval-gates):
-   he named the issue, the review of the relaxed rules is not complete, and the
-   work touches nothing else on that list.
+4. Check the work against the [always-Ramesh list](governance/BASE-PROFILE.md#human-approval-gates).
+   Governance work is allowed only when he named the issue, the review of the
+   relaxed rules is not complete, and the work touches nothing else that is
+   reserved. Preparing a decision record is allowed. Accepting it is his.
+5. For a merge, run the protected paths check from a trusted checkout of main. It
+   arrives with #2988 S3, and no gate may be `false` before then. Continue only on
+   no match, or on governance paths alone under step 4. A change to the protected
+   paths list itself always goes to Ramesh.
 
-To set Ready:
+#### If you act under the temporary v1.12.0 decision
 
-1. Check that the latest verdict is independent and says Ready at the live
-   fingerprint. A self-review does not qualify.
-2. Check that no finding, question or human decision is open.
-3. Run `basectl gh issue readiness N` and check that it passes.
+1. Check that Ramesh's [decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728)
+   names the issue and that he has not said stop.
+2. Check that it has not ended. It ends when v1.12.0 is published or at 23:59 IST
+   on 29 December 2026, whichever comes first.
+3. Check that the work is not one of the things it keeps for him: accepting a
+   decision record, the PR that turns on the gates, publication, and any change to
+   workflows, rulesets, credentials, security, trust, installers or MCP paths. The
+   protected paths check does not exist yet, so read every changed file yourself.
+
+#### Common checks to set Ready
+
+1. The latest verdict is independent and says Ready at the live fingerprint. A
+   self-review does not qualify.
+2. No finding, question or human decision is open.
+3. `basectl gh issue readiness N --format json` passes. Post its output as a
+   comment, so that the record can link it.
 4. Set the Status to Ready and post the record.
 
-To merge:
+#### Common checks to merge
 
-1. Check that the PR is not an external contribution. Ramesh merges those.
-2. Check that an independent reviewer approved the exact current head. A
-   self-review does not qualify.
-3. Check that no finding or thread is open, and that each thread was confirmed or
-   withdrawn before it was resolved.
-4. Check that no hold exists.
-5. If the PR contains a decision record, check that Ramesh explicitly accepted it.
-6. Check that the PR says `Part of #N` and would close no issue through its body,
-   its commits or a linked issue.
-7. Refresh the merge result and check that the required checks pass on it.
-8. Run the protected paths check from a trusted checkout of main. It arrives with
-   #2988 S3, and no gate may be `false` before then. Continue only on no match, or
-   on governance paths alone under the governance exception.
-9. Merge that same head and post the record. Ramesh sets Done.
-
-#### Under the temporary v1.12.0 decision
-
-Ramesh's [decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728)
-is a separate authority. It does not use the gates or the protected paths check.
-It covers only the issues it names, and it ends when v1.12.0 is published or at
-23:59 IST on 29 December 2026, whichever comes first.
-
-- **Ready:** the current independent verdict says Ready, and no finding or question
-  is open.
-- **Merge:** an independent reviewer approved the exact head, required checks pass
-  on the current merge result, and no finding, thread or hold is open. Check the
-  thread order and list the threads, because he [audits them afterwards](https://github.com/basefoundry/base/issues/2988#issuecomment-8141164449).
-  Use `Part of #N`.
-- **Still his:** decision records, the PR that turns on the gates, publication, and
-  any change to workflows, rulesets, credentials, security, trust, installers or
-  MCP paths. Read the changed files yourself to check this, because the protected
-  paths check does not exist yet.
+1. The PR is not an external contribution. Ramesh merges those.
+2. An independent reviewer approved the exact current head. A self-review does not
+   qualify.
+3. No finding or thread is open, and each thread was confirmed or withdrawn before
+   it was resolved. Ramesh [audits the threads afterwards](https://github.com/basefoundry/base/issues/2988#issuecomment-8141164449).
+4. No hold exists.
+5. Ramesh explicitly accepted any decision record in the PR.
+6. The PR says `Part of #N`, even when it is the only PR for its issue. Create it
+   with `basectl gh pr create --no-fixes`. Nothing in its body, its commits or its
+   linked issues would close an issue, because that would set Done, which stays
+   with Ramesh.
+7. Refresh the merge result. The required checks pass on it.
+8. Merge that same head and post the record.
 
 #### Records
 
@@ -377,7 +370,7 @@ Delegated Ready for Feature #123 · Medium risk
 Direction: <link to the direction that names this issue>
 Gates read at: <full main SHA>
 Basis: <link to the independent verdict>
-Checks: basectl gh issue readiness passed, <time>
+Checks: <link to the comment with the readiness output>
 Fingerprint: v1:sha256:<digest>
 Ready event: <ID and time of the Status change>
 ```
@@ -395,10 +388,15 @@ Protected paths: <no match, or governance match on PATHS allowed by DIRECTION>, 
 Resolved threads: <links, or none>
 ```
 
-Under the temporary decision, write these two lines instead and keep the rest:
+Under the temporary decision, both records replace the gates line:
 
 ```text
 Gates read at: not used, temporary v1.12.0 decision
+```
+
+A merge record also replaces the protected paths line:
+
+```text
 Protected paths: no automated check, changed files read by the merging agent, <findings>
 ```
 
