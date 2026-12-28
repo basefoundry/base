@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.23 · 27 December 2026 · Owner: maintainer.
+Version 1.24 · 28 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -491,6 +491,31 @@ issue number, contract fingerprint and slice for PR review. An ownership
 transfer requires explicit maintainer approval. Preserve attribution and
 comment with the previous and new authors, reason and authorization.
 
+#### Attended handoff
+
+The maintainer selects eligible first-party work. Decide whether independent
+review is required under §6.5 before choosing how to exchange evidence.
+For those independent reviews, default to a verified local relay only after
+its own authorization and safety checks under [PLAN §4.1](IMPLEMENTATION-PLAN.md#local-pilot-and-exit).
+Until then, or during an outage, use the tested manual handoff when safe.
+Both transports follow the same contract.
+
+| Participant | What crosses the handoff |
+| --- | --- |
+| Author requesting review | Repository, issue number, current Type, versioned fingerprint and exact revision, discussion, risk, authorization, eligibility history, applicable decisions, round and trusted rules at a full base SHA. For a PR include the slice, base and full head, diff and check evidence. |
+| Independent reviewer | Return the same identifiers, date, §13.3 provenance, evidence and limits. Give each finding an ID, severity, location, rule, consequence and requested outcome. Return the applicable verdict (§§6.3 and 8.5), or state the reason to stop. |
+| Attended author and returning reviewer | The author answers each ID with an authorized scoped correction and evidence or a reasoned challenge. Supply current revisions and prior findings to a fresh eligible reviewer for verification. Preserve unresolved items and require explicit dispositions. |
+
+Use fresh isolated sessions under §14.6. Never transfer an author transcript.
+A trusted operator checks the result against the current inputs and records
+the review through §13.1. Preserve separate issue and PR counts starting at
+one, each with a three-round default and only §6.2 step 6 extensions.
+A transport change neither consumes a review by itself nor resets its count.
+Stop at a valid verdict or escalate on dispute, changed scope, stale or
+malformed evidence, exhausted limits or an unavailable qualified reviewer.
+Recheck eligibility and pins before resuming. A verdict cannot confer Ready
+or merge authority.
+
 <a id="62-issue-loop--decided"></a>
 ### 6.2 Issue loop
 
@@ -711,12 +736,11 @@ a command that copies a shared validation check can miss the next correction.
 Identify which callers would then accept different inputs. Check whether
 a distinct contract justifies a separate path.
 
-These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
-implementation remains **PROPOSED** under #2680; this text activates no hosted
-reviewer or additional agent.
+These duties apply to both §6.1 transports. Use the trusted base's
+[versioned rules and prompts](../../governance/rules/README.md) under #2680.
+They grant no authority to run a hosted reviewer or additional agent.
 
-Assigning each finding an identifier and severity remains part of #2680's
-**PROPOSED** rule set.
+Keep finding identifiers stable across author responses and manual transfers.
 
 <a id="92-pr-reviewer--proposed"></a>
 ### 9.2 PR reviewer
@@ -731,9 +755,9 @@ reassess under §§5.4 and 6.5.
 Until §6.5 activation, every PR requires independent review. Preserve all
 applicable maintainer decisions.
 
-These manual duties follow §§6.2/8.5/8.6. Specialized/versioned rule and prompt
-implementation remains **PROPOSED** under #2680; this text activates no hosted
-reviewer or additional agent.
+These duties apply to both §6.1 transports. Use the trusted base's
+[versioned rules and prompts](../../governance/rules/README.md) under #2680.
+They grant no authority to run a hosted reviewer or additional agent.
 
 <a id="93-review-discipline--decided"></a>
 ### 9.3 Review discipline
@@ -1197,17 +1221,18 @@ Until package 10 (#2675) completes the 1.11 inventory and package 23's approved 
 <a id="131-human-operated-pilot--decided"></a>
 ### 13.1 Human-operated pilot
 
-Use declared-provenance manual review through the configured account until the
-dedicated reviewer identity is configured and its operation read back; then
-switch to that identity. The switch depends on verified operation, not a release
-boundary. Bootstrap the reviewer tooling through the manual issue/PR loops.
-The profile records actual Base accounts, tool bindings and scratch evidence.
+Keep review transport (§6.1), GitHub posting identity and execution location
+independent. A trusted operator relays attributable comments through the
+[profile account](BASE-PROFILE.md#roles-and-identity). The local reviewer
+has no posting credentials. Preserve §13.3 provenance and §14.3 audits.
 
-Stage 3 reviewer App reviews are comment-only until a separate ruleset test and
-new maintainer decision permit formal reviews. Reuse that identity for later
-hosted review without treating identity as model/session proof. Unavailable
-required reviewers mean wait or maintainer escalation, never a waiver or an
-author-context fallback. Every verdict records the provenance in §13.3.
+A dedicated reviewer App is optional. Switch only after separate approval,
+configuration and verified operation. Review the change itself under the
+existing account controls. Keep comment-only review and zero required
+approvals. Formal reviews need ruleset tests and a new maintainer decision.
+A local review can use an authorized separate publisher. Hosted execution
+requires its own approval even if the App exists. Neither option establishes
+independence or exempts a reviewer from §6.1.
 
 <a id="132-git-history-and-github-activity--decided"></a>
 ### 13.2 Git history and GitHub activity
@@ -1326,8 +1351,18 @@ The reviewer must not edit issue/PR bodies, other users' comments, arbitrary
 labels, or open/close work items merely because its technical permissions permit
 them. Proposed brokers and escalation-label mechanics do not grant that authority.
 
-Until verified configuration/readback, retain declared-provenance manual review;
-after the switch an unavailable configured App/tool means pause or escalation.
+For either local handoff, start the reviewer outside untrusted trees with
+no inherited author state, persistent memory, repository startup hooks,
+GitHub credentials, writes or code execution. Separate trusted instructions
+from redacted evidence. Require approved provider disclosure and retention,
+time and cost limits and a safe cancellation path. Stop on isolation failure,
+unexpected disclosure or a limit breach. Never use manual transfer to evade
+these controls. Keep private advisory data in its authorized space.
+
+For either optional capability require a reviewed threat model, permission
+tests and explicit maintainer authorization before enabling it.
+Until verified configuration/readback, retain declared shared-account review.
+After the switch an unavailable configured App/tool means pause or escalation.
 Do not substitute an author session, general workflow token or shared machine-user
 credential. Use short-lived repository-scoped credentials without Contents write.
 Comment-only mode and zero required approvals continue until tested/new approval.
@@ -1396,6 +1431,11 @@ AGENTS.md is a map, not a manual. It points to the issue-first process, plain ti
 
 <a id="154-tracker-neutrality--decided"></a>
 ### 15.4 Tracker neutrality
+
+The §6.1 handoff defines roles and evidence. Keep tool-specific adapters
+separate from #2680 prompts and from the credentialed publication step.
+Reversing roles requires a reviewed profile change and fresh eligibility
+checks for both artifacts. It creates no new tracker or configuration keys.
 
 The issue contract, review loop, document-impact categories and decision lifecycle are tracker-neutral. GitHub-specific templates, fields, linked PRs and branch settings belong in an adapter. Other trackers are deferred until requested.
 
@@ -1486,8 +1526,10 @@ evidence and maintainer authorization. Repository-local work keeps local milesto
 ### 18.2 Four governance stages and implementation-plan mapping
 
 The [PLAN stage runbooks](IMPLEMENTATION-PLAN.md#4-governance-stage-runbooks)
-sequence attended risk-based pilots, deterministic checks, pinned drift/read-only review and
-repository adoption. They distinguish the completed #2704 field cutover from
+sequence attended pilots, deterministic checks, pinned drift checks and
+effectiveness assessment, then repository adoption. Neither a dedicated
+identity nor hosted AI review is a stage prerequisite. See
+[ADR-0002](../decisions/0002-attended-review-handoffs.md). The plan distinguishes the completed #2704 field cutover from
 remaining #2672 Status work and later repository migrations. The former generated
 AI-context replacement is superseded by #2875; later cleanup waits for released
 and verified command retirement and asset migration (§12.9). Local checks may
@@ -1607,6 +1649,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.24, 28 December 2026 | [#2938](https://github.com/basefoundry/base/issues/2938) separates attended handoff, posting identity and execution location. |
 | 1.23, 27 December 2026 | [#2937](https://github.com/basefoundry/base/issues/2937) adds architectural fit, assumption checks, tested operations and control costs to existing reviews. [Prompt sequencing](https://github.com/basefoundry/base/issues/2937#issuecomment-8119231142) remains with [#2680](https://github.com/basefoundry/base/issues/2680). |
 | 1.22, 27 December 2026 | [#2666](https://github.com/basefoundry/base/issues/2666) selects the Base ADR home, manual index and one migration under §11. |
 | 1.21, 27 December 2026 | [Issue amendments](https://github.com/basefoundry/base/issues/2862#issuecomment-8118439011) separate change detection from approval continuity and bind reviews to both revisions. |
