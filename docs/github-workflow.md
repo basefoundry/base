@@ -74,15 +74,35 @@ with a fresh evidence snapshot. It must keep human decisions separate.
 
 #### Confirming the evidence
 
-Use GitHub history and the current Base profile. Ramesh must personally
-confirm the displayed facts when shared account attribution or human
-judgment is required. If an agent set Ready, he confirms that he named the issue
-in the linked batch direction. Agents must stop and hand the terminal to the
-maintainer. Only type the displayed issue number and revision challenge
-after comparing the full body digest, Type, Ready event, risk, verdict,
-subsequent comments and edit records with GitHub. Review the full issue
-discussion even when no edit is listed. A terminal does not prove identity.
-Decline if anything conflicts or cannot be verified. See the
+Before personal Ready, Ramesh checks the current risk, reviewer eligibility
+over the full history, findings, authorized edits and their materiality.
+Before starting, the operator reads the entire discussion and checks for
+holds, objections, attribution doubts and changes. Stop on doubt and ask
+Ramesh. A shared login cannot prove identity. An eligible personal Ready
+on Project #10 supplies procedural sign-off without another prompt.
+
+For example, if Ramesh directs work on #123 and #124, inspect each with
+`basectl gh issue readiness 123 --mode before-start --format json` using
+its own number. Run `basectl gh issue start 123` only when beginning #123.
+Repeat separately when beginning #124. Never use start for inspection.
+
+Both readiness modes leave stdin untouched. In before-start JSON,
+`data.readiness` is `ready`, `not_ready` for failed checks or
+`needs_confirmation` for human judgment. For example, a later question
+requires Ramesh to assess it. Only start can ask at a terminal. Review
+the body digest, Type, Ready event, risk, verdict, later discussion and
+edit chain against GitHub. Never confirm an unresolved hold or objection.
+Resolve failed checks before trying again.
+
+Apply the [temporary decision](#if-you-act-under-the-temporary-v1120-decision)
+at the time of the Ready event, even after expiry. During its window,
+the named issues, scope change and possible new release preparation work
+require attended checks. If no record exists, Ramesh may confirm only
+that he set Ready himself. A known delegated transition needs one unedited
+[record](#records). Ramesh verifies the authority, event, links, checks,
+risk and verdict before answering. Reject missing required evidence,
+conflicts, stale or repeated records. Reconcile any unexpected transition
+before starting. Agents never answer for him. See the
 [attended confirmation policy](governance/BASE-PROFILE.md#attended-confirmation-for-issue-start).
 
 Use the following lines in the independent review comment, replacing
@@ -130,7 +150,7 @@ these steps. The CLI checks recorded facts mechanically and leaves the
 meaning of free text and attribution to the maintainer.
 
 The read-only command writes nothing. The authorized start command
-rechecks the snapshot after confirmation. After successful readback it
+rechecks the whole snapshot just before writing, even without a prompt. After successful readback it
 prints a public-safe record on stderr for posting on the issue. Never
 reuse a past response for a different invocation. There is no unattended
 confirmation option.

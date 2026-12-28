@@ -270,6 +270,11 @@ Run the foundation stage-end sweep in §8, verify every 1.11 issue is closed or 
 28 December 2026. The release still requires the §8 checks and maintainer
 authorization. The earlier ledger below records the starting scope.
 
+**Start sequencing.** [#2982](https://github.com/basefoundry/base/issues/2982#issuecomment-8149091201)
+may deliver personal starts after #2988 S1. S2 and S4 are deferred beyond
+1.12. Preserve attended verification for possible delegation and revisit
+event attribution before enabling any gate.
+
 **1.13 Stage 1 exit.** Deliver #2974 and verify the guarded self-review
 path before requesting activation. Ramesh must record activation before
 sampling. Verify conversation resolution on main under #2973 before the
