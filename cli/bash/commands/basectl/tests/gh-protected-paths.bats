@@ -399,6 +399,24 @@ assert_stopped() {
     [ "$status" -eq 3 ]
 }
 
+@test "protected paths check classifies the output controls on the real list" {
+    local name result
+    for name in workspace_pull workspace_configure workspace_setup; do
+        for result in alone mixed; do
+            rm -rf "$repo" "$remote"
+            create_protected_repo "$(cat "$BASE_REPO_ROOT/governance/protected-paths.txt")"
+            mkdir -p "$repo/cli/python/base_projects"
+            echo change > "$repo/cli/python/base_projects/$name.py"
+            [[ "$result" == alone ]] || echo more >> "$repo/docs/governance/DESIGN.md"
+            publish_change
+            run_protected
+            [ "$status" -eq 3 ]
+            [[ "$output" == *"Result: protected match"* ]]
+            [[ "$output" == *"credentials: A cli/python/base_projects/$name.py"* ]]
+        done
+    done
+}
+
 @test "protected paths check never treats a trust change as governance alone" {
     create_protected_repo
     echo trust > "$repo/src/trust.sh"

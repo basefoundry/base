@@ -104,10 +104,11 @@ def test_every_consent_to_run_or_change_project_tools_is_covered() -> None:
 
 
 def test_every_redaction_control_is_covered() -> None:
-    controls = shipped_code(r"def \w*redact", "REDACTED", "sensitive_options", '"sensitive"',
+    controls = shipped_code(r"\bredact\w*\(", r"def \w*redact", "REDACTED", "sensitive_options", '"sensitive"',
                             "sanitized_url=")
     for name in ("base_logs/engine", "base_setup/process", "base_setup/git_remote_parse",
-                 "base_projects/workspace_repository_url"):
+                 "base_projects/workspace_repository_url", "base_projects/workspace_pull",
+                 "base_projects/workspace_configure", "base_projects/workspace_setup"):
         assert f"cli/python/{name}.py" in controls
     for path in controls:
         assert areas(path) & {"credentials", "installers"}, path
