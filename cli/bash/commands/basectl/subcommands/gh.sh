@@ -64,6 +64,7 @@ Usage:
   basectl gh watch --repo <owner/name> --run <id> --sha <full-sha> [--job <name>] [--release] [watch options]
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
+  basectl gh pr protected-paths <number>
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
   basectl gh project views --project <title> [--owner <login>] [--config <path>] [--write] [--recreate [--journal <path>]]
   basectl gh project configure --project <title> [--owner <login>] [--repo <owner/name>] [--schema base-project] [--config <path>] [--copy-fields-from <title>] [--replace-project] [--initiative-option <name>] [--dry-run]

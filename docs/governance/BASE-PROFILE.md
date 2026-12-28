@@ -145,8 +145,11 @@ main to see the mode. No document states it.
 | Decisions | Accepting a decision record, risk reductions, exceptions, overrides, Done |
 | Releases | Every publication, tag and release artifact |
 
-The examples help a reviewer. The protected paths list from #2988 S3 is the exact
-list. Until it exists, no gate may be set to `false`.
+The examples help a reviewer. The exact paths are in
+[`governance/protected-paths.txt`](../../governance/protected-paths.txt), and
+[`basectl gh pr protected-paths`](../github-workflow.md#protected-paths-check)
+compares a PR with them. Some rows have no path, such as a ruleset edited on
+GitHub, so a clean result does not replace this table.
 
 **Governance exception.** Until Ramesh completes the #2989 review, naming a
 governance issue in a batch counts as his approval to set it Ready and merge its

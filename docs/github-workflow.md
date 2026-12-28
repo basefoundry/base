@@ -339,9 +339,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    Governance work is allowed only when he named the issue, the review of the
    relaxed rules is not complete, and the work touches nothing else that is
    reserved. Preparing a decision record is allowed. Accepting it is his.
-5. For a merge, run the protected paths check from a trusted checkout of main. It
-   arrives with #2988 S3, and no gate may be `false` before then. Continue only on
-   no match, or on governance paths alone under step 4.
+5. For a merge, run the [protected paths check](#protected-paths-check). Continue
+   only on no match, or on governance paths alone under step 4.
 
 #### If you act under the temporary v1.12.0 decision
 
@@ -352,7 +351,12 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 3. Check that the work is not one of the things it keeps for him: accepting a
    decision record, the PR that turns on the gates, publication, and any change to
    the protected paths list, workflows, rulesets, credentials, security, trust,
-   installers or MCP paths. The protected paths check does not exist yet, so read every changed file yourself.
+   installers or MCP paths. For a merge, run the
+   [protected paths check](#protected-paths-check) and also read every changed
+   file yourself. A match on anything in this step goes to Ramesh. The decision
+   also names the release preparation issue. For that issue only, `releases`
+   matches, alone or with governance matches, do not stop the merge. Publication
+   stays with him, and so does any doubt about what that issue covers.
 
 #### Common checks to set Ready
 
@@ -380,7 +384,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
    with Ramesh.
 7. Refresh main, the head and GitHub's merge revision just before merging. The
    required checks pass on that merge revision, and its parents are that main and
-   that head.
+   that head. `base/issue-branch-policy` reports on the head instead, and it passes
+   there.
 8. All evidence covers those same revisions. Under the gates, the gate values and
    the protected paths result were read at that main, and the result names that
    merge revision. Under the temporary decision, the changed files were read from
@@ -393,6 +398,34 @@ the edited files into a protected folder. The head is unchanged and the required
 checks pass on the new merge result, but the earlier paths result is out of date.
 Step 8 fails, so read the gates and run the paths check again. The new result
 matches a protected path, and the merge goes to Ramesh.
+
+#### Protected paths check
+
+The check compares a PR with
+[`governance/protected-paths.txt`](../governance/protected-paths.txt) on current
+main. It is read-only. Run it from a clean checkout of current main, with that
+checkout's own command and never from the PR:
+
+```bash
+./bin/basectl gh pr protected-paths 124
+```
+
+It compares the PR's own changes, and the changes from main to the merge revision
+that the required checks ran on. Both names of a renamed file count.
+
+| Result | Exit | What to do |
+| --- | --- | --- |
+| `no match` | 0 | Continue with the other checks. This does not prove the change is safe. |
+| `governance match only` | 3 | Continue only if the governance exception covers the work. |
+| `protected match` | 3 | Ramesh decides. The one exception is the release preparation issue, in [step 3 of the temporary decision](#if-you-act-under-the-temporary-v1120-decision). |
+| Stopped with a reason | 1 | Do not merge on it. Fix the reason and run it again, or ask Ramesh. |
+
+It stops when main, the head or the merge revision moved, when there is a conflict,
+when `Core product validation` has not passed on that merge revision, when
+`base/issue-branch-policy` has not passed on the head, or when the list is missing
+or invalid. The branch policy checks the branch and never runs on a merge revision,
+so the result names the revision that each check covers. Post the full output as a comment and link it from the
+merge record.
 
 #### Records
 
@@ -432,7 +465,7 @@ Gates read at: not used, temporary v1.12.0 decision
 A merge record also replaces the protected paths line:
 
 ```text
-Protected paths: no automated check, changed files read by the merging agent, <findings>
+Protected paths: <no match, or match on PATHS allowed by the decision>, <link to the full result>, changed files read by the merging agent, <findings>
 ```
 
 ## Labels

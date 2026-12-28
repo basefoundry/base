@@ -12,6 +12,7 @@ Usage:
   basectl gh pr checks [gh options...]
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
+  basectl gh pr protected-paths <number>
 
 Purpose:
   Create, inspect, ready, and merge pull requests with Base's issue-linked PR workflow.
@@ -21,6 +22,8 @@ Notes:
     <category>/<issue>-<YYYYMMDD>-<slug>.
   - base_manifest.yaml may declare github.pr sections for generated PR bodies.
   - --no-fixes or an explicit body disables automatic Fixes #<issue> injection.
+  - protected-paths is read-only. It compares a pull request with the list of
+    paths that always need the maintainer.
   - Pull request implementation work should happen in a dedicated worktree.
 EOF
 }
@@ -164,6 +167,10 @@ base_gh_pr_main() {
                 return 0
             fi
             base_cli_gh_run pr merge "$@"
+            ;;
+        protected-paths)
+            base_gh_load_module base_gh_protected_paths_main gh_protected_paths.sh "gh protected paths helper" || return 1
+            base_gh_protected_paths_main "$@"
             ;;
         -h|--help|help|"")
             base_gh_pr_usage

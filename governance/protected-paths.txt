@@ -1,0 +1,146 @@
+# Paths that always need Ramesh, whatever the human approval gates say.
+# Changing this file needs his explicit approval of that exact pull request.
+#
+# Each line is "<area> <path>". A path that ends in / covers everything below it.
+# Any other path is one exact file. A path that starts with **/ matches at the root
+# and in every folder. No other pattern works. Lines that start with # are comments.
+# "basectl gh pr protected-paths <number>" compares a pull request with this file
+# on current main. See docs/github-workflow.md#protected-paths-check.
+#
+# "governance" is the only area that a named batch can cover, and only until the
+# #2989 review. A path can be listed under more than one area.
+#
+# No path can show every protected effect. Reviewers still judge a ruleset edited
+# on GitHub, secret handling added to an ordinary file and an MCP permission set
+# somewhere else. Base has no MCP server today. The "mcp" paths are reserved so that
+# the first one also needs him.
+
+gates governance/protected-paths.txt
+gates base_manifest.yaml
+gates cli/bash/commands/basectl/subcommands/gh_changed_paths.sh
+gates cli/bash/commands/basectl/subcommands/gh_protected_paths.sh
+
+workflows .github/workflows/
+workflows .github/CODEOWNERS
+workflows templates/base-review-policy.yml
+workflows templates/issue-branch-policy.yml
+workflows templates/project-intake.yml
+workflows tests/ci_route.py
+
+credentials cli/bash/commands/basectl/basectl.sh
+credentials cli/bash/commands/basectl/subcommands/gh.sh
+credentials cli/python/base_cli_adapters/history.py
+credentials cli/python/base_config/engine.py
+credentials cli/python/base_history/engine.py
+credentials cli/python/base_logs/engine.py
+credentials cli/python/base_matrix/runner.py
+credentials cli/python/base_projects/command_helpers.py
+credentials cli/python/base_projects/workspace_agent_brief.py
+credentials cli/python/base_projects/workspace_checks.py
+credentials cli/python/base_projects/workspace_clone_command.py
+credentials cli/python/base_projects/workspace_configure.py
+credentials cli/python/base_projects/workspace_manifest.py
+credentials cli/python/base_projects/workspace_onboarding.py
+credentials cli/python/base_projects/workspace_pull.py
+credentials cli/python/base_projects/workspace_report_common.py
+credentials cli/python/base_projects/workspace_report_json.py
+credentials cli/python/base_projects/workspace_repository_url.py
+credentials cli/python/base_projects/workspace_setup.py
+credentials cli/python/base_projects/workspace_statuses.py
+credentials cli/python/base_projects/workspace_test.py
+credentials cli/python/base_projects/workspace_update.py
+credentials cli/python/base_setup/git_remote_parse.py
+credentials cli/python/base_setup/process.py
+
+mcp **/.claude/
+mcp **/.codex/config.toml
+mcp **/.cursor/mcp.json
+mcp **/.mcp.json
+mcp **/.vscode/mcp.json
+
+rulesets .github/base-review-policy.yml
+rulesets cli/bash/commands/basectl/subcommands/github_policy.sh
+rulesets cli/bash/commands/basectl/subcommands/repo_github_settings.sh
+
+security SECURITY.md
+security docs/ci-supply-chain-policy.md
+security docs/remote-installer-policy.md
+security tests/scan-secrets.sh
+
+trust cli/bash/commands/basectl/subcommands/activate.sh
+trust cli/bash/commands/basectl/subcommands/build.sh
+trust cli/bash/commands/basectl/subcommands/check.sh
+trust cli/bash/commands/basectl/subcommands/demo.sh
+trust cli/bash/commands/basectl/subcommands/doctor.sh
+trust cli/bash/commands/basectl/subcommands/onboard.sh
+trust cli/bash/commands/basectl/subcommands/project_command_helpers.sh
+trust cli/bash/commands/basectl/subcommands/run.sh
+trust cli/bash/commands/basectl/subcommands/test.sh
+trust cli/bash/commands/basectl/subcommands/trust.sh
+trust cli/bash/commands/basectl/subcommands/workspace.sh
+trust cli/python/base_projects/engine.py
+trust cli/python/base_projects/project_dispatch.py
+trust cli/python/base_projects/test_preflight.py
+trust cli/python/base_projects/workspace_checks.py
+trust cli/python/base_projects/workspace_onboarding.py
+trust cli/python/base_projects/workspace_test.py
+trust cli/python/base_setup/engine.py
+trust cli/python/base_setup/manifest_checks.py
+trust cli/python/base_setup/manifest_trust.py
+trust cli/python/base_setup/manifest_trust_guidance.py
+trust cli/python/base_setup/runtime_inspection.py
+trust cli/python/base_trust/
+trust docs/manifest-command-trust.md
+
+installers bootstrap.sh
+installers install.sh
+installers cli/bash/commands/basectl/subcommands/repo_installer_template.sh
+installers cli/bash/commands/basectl/subcommands/setup.sh
+installers cli/bash/commands/basectl/subcommands/setup_common.sh
+installers cli/bash/commands/basectl/subcommands/setup_linux_debian.sh
+installers cli/bash/commands/basectl/subcommands/setup_macos_homebrew.sh
+installers cli/bash/commands/basectl/subcommands/setup_profiles.sh
+installers cli/bash/commands/basectl/subcommands/setup_project_artifacts.sh
+installers cli/bash/commands/basectl/subcommands/setup_venv.sh
+installers cli/bash/commands/basectl/subcommands/uninstall.sh
+installers cli/bash/commands/basectl/subcommands/update.sh
+installers cli/bash/commands/basectl/subcommands/update_profile.sh
+installers cli/python/base_dev/ai_tools.py
+installers cli/python/base_dev/linux_lab.py
+installers cli/python/base_dev/linux_profile.py
+installers cli/python/base_setup/artifacts.py
+installers cli/python/base_setup/brewfile_delegate.py
+installers cli/python/base_setup/ide_extensions.py
+installers cli/python/base_setup/ide_installs.py
+installers cli/python/base_setup/mise_delegate.py
+installers cli/python/base_setup/python_artifacts.py
+installers cli/python/base_setup/remote_installers.py
+installers cli/python/base_setup/setup_reconcile.py
+installers cli/python/base_setup/test_requirements.py
+installers cli/python/base_setup/uv.py
+installers cli/python/base_uninstall/
+installers lib/base/homebrew_install.sh
+installers templates/project-install.sh
+
+releases .release/
+releases DEVELOPMENT_VERSION
+releases VERSION
+releases bin/base-release-bom
+releases bin/base-release-bom-row
+releases bin/base-release-inputs-verify
+releases cli/bash/commands/basectl/subcommands/release.sh
+releases cli/python/base_release/
+releases docs/release-process.md
+releases docs/release-stabilization-policy.md
+releases tools/release_train_check.py
+releases tools/version_consistency_check.py
+
+governance AGENTS.md
+governance CLAUDE.md
+governance CONTRIBUTING.md
+governance docs/decisions/
+governance docs/github-workflow.md
+governance docs/governance.md
+governance docs/governance/
+governance docs/review-governance.md
+governance governance/
