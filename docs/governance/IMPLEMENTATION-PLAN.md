@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.20 · 28 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.21 · 28 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -84,13 +84,19 @@ Stage samples use essential same-stage governance work and retain their technica
 
 ## 2. Release sequence
 
-Each governance stage is a release. There is no feature freeze or fixed calendar schedule; decision 13 stays in force. Governance has priority under §1.1, but lower-priority work is not prohibited and cannot gate a governance release or count as exit evidence. A release ships when its exit evidence is met and the maintainer chooses to cut it.
+Normally each governance stage has its own release. The
+[28 December scope decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728)
+splits Stage 1 across 1.12 and 1.13. Shipping 1.12 grants no activation,
+pilot credit or Stage 1 completion. Both stages must meet their exit
+requirements before 1.13 ships.
+
+There is no feature freeze or fixed calendar schedule; decision 13 stays in force. Governance has priority under §1.1, but lower-priority work is not prohibited and cannot gate a governance release or count as exit evidence. A release ships when its exit evidence is met and the maintainer chooses to cut it.
 
 | Base release | Role | Scope and exit evidence |
 |---|---|---|
 | **1.11.0** | Foundation | Adopt this plan; renumber Base milestones; correct the design; define areas; inventory and reorganize Base documentation; bring `base-demo` into lockstep; reconcile governance issue scopes and dependencies; #2745 remains its own lower-priority, separately authorized train and is not a completion gate. Use the accepted design as the interim document contract; the ADR template/index and conversion of durable decisions begin with #2666 in Stage 1. No new governance automation is enabled. |
-| **1.12.0** | Stage 1: attended review | Deliver the #2928 bootstrap and prerequisite contracts under independent review. Demonstrate both routes and safe local handoff under §4.1 before exit. |
-| **1.13.0** | Stage 2: deterministic checks | Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. |
+| **1.12.0** | Stage 1 foundations | Deliver the #2928 bootstrap and prerequisite contracts under independent review, with the remaining scope in §4.1. Keep independent review until explicit activation. |
+| **1.13.0** | Stage 1 exit and Stage 2 deterministic checks | Complete §4.1, including both review routes and safe local handoff. Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. |
 | **1.14.0** | Stage 3: drift checks and effectiveness | Verify the released 1.13.0 pin, drift samples, rollback and effectiveness evidence with maintainer acceptance under §4.3. |
 | **1.15.0** | Stage 4: organization adoption | Adopt the released profile repository by repository, including Base-supported `banyanlabs`, organization templates in `basefoundry/.github`. Essential repository-local adoption samples stay in local milestones; open-title cleanup is lower priority and not exit evidence. Each product repository keeps its own issue milestones and release; Base 1.15 coordinates and pins ecosystem releases. |
 | **After 1.15.0** | AI-context retirement and cleanup | #2686/#2687 generation is superseded. #2875 targets compatibility-reviewed command retirement for 1.16.0 subject to stability/deprecation obligations; #2688 waits for released/verified retirement and needed migrations. #2860 independently removes routine Base maintenance in 1.11; current bundling stays working. |
@@ -256,7 +262,21 @@ Run the foundation stage-end sweep in §8, verify every 1.11 issue is closed or 
 ## 4. Governance stage runbooks
 
 <a id="41-base-112--stage-1-manual-loops"></a>
-### 4.1 Base 1.12 — Stage 1, attended review
+<a id="41-base-112--stage-1-attended-review"></a>
+### 4.1 Base 1.12 and 1.13 — Stage 1, attended review
+
+**1.12 release boundary.** The remaining work under the §2 decision is
+#2988, #2982 and #2976. Include #2975 only if ready by 20:00 IST on
+28 December 2026. The release still requires the §8 checks and maintainer
+authorization. The earlier ledger below records the starting scope.
+
+**1.13 Stage 1 exit.** Deliver #2974 and verify the guarded self-review
+path before requesting activation. Ramesh must record activation before
+sampling. Verify conversation resolution on main under #2973 before the
+PR pilot, and complete #2977 reviewer calibration and findings capture
+before counting results. Require representative issue (#2576) and PR
+(#2573) pilots, comparison with #2583 and all [pilot exit evidence](#local-pilot-and-exit)
+without bypass.
 
 Use the [verified ledger](https://github.com/basefoundry/base/issues/2924#issuecomment-8098292293)
 to reconcile #2665 and the milestone descriptions. The 31 original open items
@@ -445,6 +465,11 @@ are preserved planning decisions, not new milestone/date assignments.
 
 ### 4.2 Base 1.13 — Stage 2, deterministic checks
 
+Preserve the pilot dependencies within this release. #2571 and #2673
+wait for both #2576 and #2573. #2572 waits for #2573. #2682 needs #2673
+as well as #2571 and #2572. Separately, #2979 waits for #2974. Keep all
+other prerequisites in force.
+
 Carry #1613/#2668 configuration, #2681 navigation, remaining #2672 Status,
 #2570 preflight, #2813/#2814/#2642 safety, #2838 CodeQL and #2564 nightly
 reporting into 1.13. Preserve existing scanners and the completed cutover.
@@ -579,12 +604,12 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 1 | Document kinds, owners, impact taxonomy, ADR contract | #2666; ADR template/index and decision migration; standards stay in `STANDARDS.md` | 1.12 |
 | 2 | Single work-item form and manual Ready contract | #2667; readiness contract also feeds #2571 | 1.12 |
 | 3 | Repository governance config and manifest validation | #2668 plus #1613's governance-key validation; full schema/editor work is #2783 in v1.16.0 | 1.13 |
-| 4 | Attended issue-loop pilot | #2576 with tested manual fallback and separately authorized #2929 follow-up. The event JSON Schema, documentation and contract-tested fixtures are #2784 in v1.16.0 | 1.12 |
+| 4 | Attended issue-loop pilot | #2576 with tested manual fallback and separately authorized #2929 follow-up. The event JSON Schema, documentation and contract-tested fixtures are #2784 in v1.16.0 | 1.13 |
 | 5 | PR template and release-note contract | #2669 contract and #2670 assembly; update both PR template and `github.pr.required_sections` | 1.12 / 1.16 |
-| 6 | Attended PR review | #2573 with the same §4.1 handoff, fallback and #2680 rules | 1.12 |
+| 6 | Attended PR review | #2573 with the same §4.1 handoff, fallback and #2680 rules | 1.13 |
 | 7 | Readiness, PR-body, slice Status and round-ledger checks | #2571, #2572, #2673 | 1.13 |
 | 8 | Issue-field migration and Status order | #2704 completed Base cutover in v1.11 through #2710; retain its evidence/rollback. #2672 separately owns remaining Status order/meaning after #2671. Other repositories migrate under Stage 4; no rerun of Base field cutover. | Base cutover delivered / remaining Status 1.13 / adoption 1.15 |
-| 9 | Conversation-resolution setting and human merge boundary | #2674; approvals remain zero | 1.12 |
+| 9 | Conversation-resolution setting and human merge boundary | #2674 preflight, #2973 live verification before #2573. Required approvals remain zero | 1.12 / 1.13 |
 | 10 | Evidence-backed document inventory | #2675; reuse the 2026 audits and verify live org facts | 1.11 |
 | 11 | Documentation path map and per-kind drift checks | #2676–#2679; distinct from the Project Area options in package 22; shared runner; CI waits for #2683 | 1.14 |
 | 12 | First-party and consumer repository adoption | #2684, #2685 and nine repo-local adoption issues | 1.15 |
@@ -901,6 +926,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.21, 28 December 2026 | #2990 splits Stage 1 across two releases. Both pilots and Stage 2 checks remain mandatory for 1.13. |
 | 4.20, 28 December 2026 | #2938 makes verified local handoffs the target and separates conditional identity and hosting decisions from Stage 3 exit. |
 | 4.19, 27 December 2026 | #2666 S1 records the ADR contract, migration scope and outstanding proposal decisions. |
 | 4.18, 27 December 2026 | #2862 adds authorization, approval continuity and PR resumption exercises. |
