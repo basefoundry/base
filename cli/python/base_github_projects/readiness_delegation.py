@@ -6,6 +6,7 @@ The maintainer still confirms the evidence at a terminal.
 from __future__ import annotations
 
 import base64
+from html import unescape
 import json
 from pathlib import Path
 import re
@@ -29,14 +30,20 @@ TEMPORARY_RELEASE = "v1.12.0"
 TEMPORARY_ISSUES = {2975, 2976, 2982, 2988, 2990}
 _COMMENT_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/(?:issues|pull)/\d+#issuecomment-(\d+)")
 _TAG = re.compile(r"<[^<>\n]*>")
-_HEADING = re.compile(r"^(?:[^\w\n]|_)*Delegated Ready for\b", re.M | re.I)
 _FIELDS = ("Direction", "Gates read at", "Basis", "Checks", "Fingerprint", "Ready event")
+
+
+def _declares_ready(body: str) -> bool:
+    """Compare letters and digits only, so that no decoration hides a record from the checks."""
+    lines = [re.sub(r"[\W_]+", "", line).casefold() for line in unescape(_TAG.sub("", body)).splitlines()]
+    return any(line.startswith("delegatedreadyfor") or re.search(r"delegatedreadyfor(?:bug|feature|task)\d", line)
+               for line in lines)
 
 
 def find_record(issue: Row, since: str) -> Row | None:
     """Return the only record since the verdict. Earlier ones belong to an earlier review."""
     records = [c for c in issue["comments"] if c["createdAt"] >= since
-               and _HEADING.search(_TAG.sub("", c["body"]))]
+               and _declares_ready(c["body"])]
     if len(records) > 1:
         raise EvidenceError("Reconcile repeated delegated Ready records.")
     return records[0] if records else None
@@ -45,7 +52,9 @@ def find_record(issue: Row, since: str) -> Row | None:
 def parse_record(comment: Row) -> Row:
     """Accept only the documented lines, in their order and with nothing else."""
     lines = comment["body"].replace("\r\n", "\n").rstrip().split("\n")
-    values = {}
+    if lines != "\n".join(lines).splitlines():
+        raise EvidenceError("Write the delegated Ready record exactly as documented, with ordinary line breaks.")
+    values = {"heading": lines[0].rstrip()}
     for index, name in enumerate(_FIELDS, 1):
         match = re.fullmatch(rf"{name}: (\S.*?)[ \t]*", lines[index]) if index < len(lines) else None
         if not match:
@@ -182,7 +191,7 @@ def delegation_evidence(issue: Row, ready: Row, verdict: Row) -> Row | None:
     kind = issue["issueType"]["name"]
     heading = f"Delegated Ready for {kind} #{issue['number']} · {issue['fields']['risk_tier']} risk"
     digest = fingerprint(kind, body_at_ready(issue, ready["createdAt"]))
-    expected = {"heading": record["body"].splitlines()[0].rstrip() == heading,
+    expected = {"heading": values["heading"] == heading,
                 "verdict": values["Basis"] == verdict["verdict"],
                 "fingerprint": values["Fingerprint"] == digest,
                 "Ready event": values["Ready event"] == f"{ready['id']}, {ready['createdAt']}",

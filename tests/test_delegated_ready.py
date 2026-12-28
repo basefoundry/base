@@ -192,6 +192,10 @@ REAL_HIGH = "__Feature #42 · High risk__\n\nPrevious assessment:\n"
     REAL_HIGH + "\nFeature #42 · Medium risk\n", "<!--\n\nFeature #42 · Medium risk\n",
     "> Previous assessment:\nFeature #42 · Medium risk\n", "~~~\n\nFeature #42 · Medium risk\n",
     "**Feature #42** · high RISK\n\nFeature #42 · Medium risk\n", "Feature #42 · Medium risk\n\n",
+    "Risk assessment: High\n\nFeature #42 · Medium risk\n",
+    "Previous: #42\u2028High risk\n\nFeature #42 · Medium risk\n",
+    "### Previous assessment\nFeature #42 · Medium risk\nAuthor omitted\nReviewer omitted\n\n"
+    "### Current assessment\nFeature #42\nRisk assessment: High\n",
 ])
 def test_only_the_attribution_block_states_the_reviewed_risk(issue, start):
     review = issue["comments"][0]
@@ -252,6 +256,32 @@ def test_a_record_has_only_the_documented_lines(issue, extra):
     assert any("exactly as documented" in finding for finding in findings(issue))
     record["body"] = record["body"].replace(f"\n{extra}\n", "\n", 1) + f"\n{extra or 'x'}"
     assert any("no other lines" in finding for finding in findings(issue))
+
+
+PARTLY_BOLD = "**Delegated Ready** for Feature #42 · High risk"
+
+
+@pytest.mark.parametrize("heading", [
+    PARTLY_BOLD, "Delegated&nbsp;Ready for Feature #42", "<b>Delegated</b> _Ready_ for Task #42",
+    "Correction: Delegated Ready for Feature #42 · High risk", "D\u200belegated Ready for Feature #42",
+])
+def test_a_second_record_is_found_in_any_decoration(issue, heading):
+    record = issue["comments"][-1]
+    second = heading + "\n" + record["body"].split("\n", 1)[1]
+    issue["comments"].append({**record, "url": "second", "body": second})
+    assert any("repeated delegated Ready records" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("separator", ["\r", "\u2028", "\u2029", "\x0b", "\x85"])
+def test_a_record_has_only_ordinary_line_breaks(issue, separator):
+    record = issue["comments"][-1]
+    record["body"] = record["body"].replace("\n", f"{separator}__Delegated Ready for Feature #43 · High risk__\n", 1)
+    assert any("ordinary line breaks" in finding for finding in findings(issue))
+
+
+def test_a_record_can_use_windows_line_breaks(issue):
+    issue["comments"][-1]["body"] = issue["comments"][-1]["body"].replace("\n", "\r\n")
+    assert not findings(issue)
 
 
 @pytest.mark.parametrize("heading", ["__{}__", "<b>{}</b>", "> **{}**"])
@@ -359,16 +389,24 @@ def spoil_evidence(issue, change):
     headings = {
         "high risk review": "Feature #42 · High risk · Medium effort",
         "quoted risk": "### Feature #42 · High risk\n```\nFeature #42 · Medium risk\n```",
+        "copied block": "### Previous assessment\nFeature #42 · Medium risk\nAuthor omitted\nReviewer omitted\n\n"
+                        "### Current assessment\nFeature #42\nRisk assessment: High",
         "copied risk": REAL_HIGH + "<pre>\nFeature #42 · Medium risk\n</pre>",
     }
     second = {"two headings": "Delegated Ready for Feature #43 · High risk",
               "bold heading": "__Delegated Ready for Feature #43 · High risk__"}
+    separators = {"carriage return": "\r", "line separator": "\u2028"}
     for path, value in outputs.get(change, []):
         edit_output(issue, *path, value=value)
     if change in headings:
         review["body"] = review["body"].replace("Feature #42 · Medium risk", headings[change])
     elif change in second:
         record["body"] = record["body"].replace("\n", f"\n{second[change]}\n", 1)
+    elif change in separators:
+        record["body"] = record["body"].replace("\n", f"{separators[change]}{second['bold heading']}\n", 1)
+    elif change == "partly bold record":
+        issue["comments"].append({**record, "url": "second",
+                                  "body": f"{PARTLY_BOLD}\n" + record["body"].split("\n", 1)[1]})
     elif change == "two results":
         checks["body"] *= 2
     elif change == "missing field":
@@ -382,7 +420,8 @@ def spoil_evidence(issue, change):
 @pytest.mark.parametrize("closed_at", [None, RECORDED, AT_READY, MAIN, "opened later", "failed checks", "two results",
                                        "high risk review", "temporary decision", "no history", "no assignee",
                                        "missing field", "quoted risk", "two headings", "copied risk", "bold heading",
-                                       "text assignees", "mapped area", "review dependency"])
+                                       "text assignees", "mapped area", "review dependency", "copied block",
+                                       "carriage return", "line separator", "partly bold record"])
 def test_start_reads_gates_from_main_and_never_writes_when_closed(issue, monkeypatch, capsys, closed_at):
     direction = issue.pop("delegation")["direction"]
     ready_at = issue["events"][0]["createdAt"]

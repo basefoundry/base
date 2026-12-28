@@ -53,12 +53,14 @@ def _single(pattern: str, text: str, name: str) -> str:
     return matches[0]
 
 
+def _role(label: str) -> str:
+    return rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})(?:\.|$)"
+
+
 def _roles(text: str, body: str) -> Row:
     identities = {}
     for label in ("Author", "Reviewer"):
-        match = _single(rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})(?:\.|$)",
-                        text, f"{label} model and session")
-        identities[label] = match
+        identities[label] = _single(_role(label), text, f"{label} model and session")
     author, reviewer = identities["Author"], identities["Reviewer"]
     if _single(r"^Author: (\S+)$", body, "accountable author") != author.split()[0]:
         raise EvidenceError("Reconcile the reviewed and current author.")
@@ -72,23 +74,26 @@ def _roles(text: str, body: str) -> Row:
 def reviewed_risk(text: str, subject: str) -> str | None:
     """Return the tier that the review's own attribution block states, or None when unclear.
 
-    The block is "Feature #123 · High risk", then the Author and Reviewer lines, with a blank
-    line or a section heading before it. Nothing here interprets Markdown. HTML or a code fence
-    before the block, or another tier for this issue on any line, leaves the tier unknown.
+    The block is "Feature #123 · High risk", then the same Author and Reviewer lines that
+    _roles verifies, with a blank line or a section heading before it. Nothing here interprets
+    Markdown. HTML or a code fence before the block leaves the tier unknown. So does another
+    tier on any line that names this issue or mentions risk.
     """
     lines = text.replace("\r\n", "\n").split("\n")
     tier = None
     for index, line in enumerate(lines[:-2]):
         match = re.fullmatch(rf"{subject} · (Low|Medium|High)(?: risk)?[ \t]*", line)
-        if match and lines[index + 1].startswith("Author") and lines[index + 2].startswith("Reviewer"):
+        if match and all(
+                re.match(_role(label), lines[index + offset]) for offset, label in ((1, "Author"), (2, "Reviewer"))):
             before = lines[:index]
             separate = not before or not before[-1].strip() or re.match(r"#{1,6} ", before[-1])
             if tier or not separate or re.search(r"<|```|~~~", "\n".join(before)):
                 return None
             tier = match[1]
     number = subject.split("#")[1]
-    stated = {word.casefold() for line in lines for rest in re.findall(rf"#{number}(?!\d)(.*)", line)
-              for word in re.findall(r"(?<![a-z])(?:low|medium|high)(?![a-z])", rest, re.I)}
+    relevant = [line for line in text.splitlines() if re.search(rf"#{number}(?!\d)|risk", line, re.I)]
+    stated = {word.casefold() for line in relevant
+              for word in re.findall(r"(?<![a-z])(?:low|medium|high)(?![a-z])", line, re.I)}
     return tier if tier and stated == {tier.casefold()} else None
 
 
