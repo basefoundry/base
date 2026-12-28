@@ -403,7 +403,8 @@ assert_stopped() {
     local name result
     for name in workspace_pull workspace_configure workspace_setup; do
         for result in alone mixed; do
-            rm -rf "$repo" "$remote"
+            # Name the test folders in full, because repo and remote are not set yet here.
+            rm -rf "${TEST_TMPDIR:?}/protected-repo" "${TEST_TMPDIR:?}/protected-remote.git"
             create_protected_repo "$(cat "$BASE_REPO_ROOT/governance/protected-paths.txt")"
             mkdir -p "$repo/cli/python/base_projects"
             echo change > "$repo/cli/python/base_projects/$name.py"
