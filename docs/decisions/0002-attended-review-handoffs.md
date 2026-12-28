@@ -4,7 +4,7 @@
 - Date: 2026-12-28
 - Area: Development Governance
 - Originating issue: [#2938](https://github.com/basefoundry/base/issues/2938)
-- Originating PR: [S1 review](https://github.com/basefoundry/base/pulls?q=is%3Apr+head%3Adocumentation%2F2938-20261228-make-local-review-handoffs-the-default-and-revisit-the-githu)
+- Originating PR: [#2985](https://github.com/basefoundry/base/pull/2985)
 - Affected design documents: [Handoff](../governance/DESIGN.md#attended-handoff), [Stage gates](../governance/IMPLEMENTATION-PLAN.md#optional-capabilities), [Bindings](../governance/BASE-PROFILE.md#roles-and-identity)
 - Supersedes: None
 - Superseded by: None
