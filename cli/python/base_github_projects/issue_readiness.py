@@ -13,6 +13,7 @@ import sys
 from .issue_fingerprint import fingerprint
 from .issue_structure import structure_errors, visible_prose
 from .readiness_github import CONFIG, OWNER, PROJECT, REPO, EvidenceError, Row, collect
+from .readiness_delegation import body_at_ready, readiness_output, trusted_channel
 from .readiness_approval import IN_FLIGHT, approval_evidence, historical_event, with_delegation
 
 BEFORE_START = "before-start"
@@ -92,6 +93,8 @@ def evaluate(issue: Row, mode: str) -> Row:
         try:
             evidence = approval_evidence(issue, historical)
             evidence["current_fingerprint"] = digest
+            if evidence["delegated_ready"] and not recorded_checks_passed(issue, evidence):
+                errors.append("The checks comment in the delegated Ready record is stale, incomplete or did not pass.")
         except EvidenceError as exc:
             errors.append(str(exc))
     errors = list(dict.fromkeys(sections + missing + errors))
@@ -102,6 +105,35 @@ def evaluate(issue: Row, mode: str) -> Row:
                              "status": "error" if missing else "ok", "missing_fields": missing},
                 "labels": issue["labels"], "assignees": issue["assignees"],
                 "open_dependencies": pending, "findings": errors, "evidence": evidence}
+
+
+def recorded_checks_passed(issue: Row, evidence: Row) -> bool:
+    """Judge the recorded result by the rules that produce it.
+
+    Labels, assignees and planning fields can change after Ready, so take them from the
+    record. The issue, Type, contract, risk and dependencies come from live evidence.
+    """
+    comments = [c for c in issue["comments"] if c["url"] == evidence["delegated_ready"]["checks"]]
+    if (len(comments) != 1 or not trusted_channel(comments[0])
+            or comments[0]["createdAt"] >= evidence["ready_at"]):
+        return False
+    output = readiness_output(comments[0]["body"])
+    try:
+        data = output["data"]
+        fields, pending = data["project"]["fields"], data["open_dependencies"]
+        if (fields.keys() != issue["fields"].keys() or fields["status"] != "Triage"
+                or any(fields[key] != issue["fields"][key] for key in ("field_source", "risk_tier"))
+                or not all(isinstance(name, str) for name in data["assignees"] + data["labels"])):
+            return False
+        known = [f'{d["repository"]["nameWithOwner"]}#{d["number"]}' for d in issue["dependencies"]]
+        earlier = {**issue, "body": body_at_ready(issue, evidence["ready_at"]), "fields": fields,
+                   "assignees": data["assignees"], "labels": data["labels"]}
+        expected = evaluate(earlier, "before-review")
+        # A dependency that was open then can be closed now.
+        expected["open_dependencies"] = [key for key in known if key in pending]
+        return not expected["findings"] and output == json.loads(json_output(expected, []))
+    except (KeyError, TypeError, AttributeError, ValueError, EvidenceError):
+        return False
 
 
 def _transition(issue: Row) -> None:

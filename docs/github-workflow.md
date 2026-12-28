@@ -73,7 +73,8 @@ partially completed start. No branch instructions are emitted on failure.
 When an agent set Ready, `before-start` also compares its
 [record](#records) with GitHub before anything is written. It stops when:
 
-- there is more than one record since the verdict, or the record was edited
+- there is more than one record or record heading since the verdict, or the record
+  was edited
 - the Type, number, risk, verdict, fingerprint or Ready event does not match
 - the checks comment was edited, did not come before Ready, or does not hold exactly
   one full JSON result of a passing `before-review` check for the same issue,
@@ -82,7 +83,7 @@ When an agent set Ready, `before-start` also compares its
 - the gates revision was not on main at Ready, or the gate for the issue's risk is
   not `false` at that revision, on main at Ready and on current main. Risk that
   differs from the reviewed risk counts as High, and so does a verdict that does not
-  start with a line like `Feature #123 · Medium risk`
+  state it on one plain line like `Feature #123 · Medium risk`
 - the record links the temporary v1.12.0 decision but names a gates revision
 - the record uses the temporary v1.12.0 decision, and that decision had ended or does
   not number this issue. It gives no number for the release preparation issue, so

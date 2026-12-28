@@ -18,7 +18,7 @@ from base_setup.manifest_model import GovernanceConfig
 from base_setup.manifest import read_manifest
 
 from .issue_fingerprint import fingerprint
-from .readiness_github import OWNER, PROJECT, REPO, EvidenceError, Row
+from .readiness_github import REPO, EvidenceError, Row
 
 TEMPORARY = "not used, temporary v1.12.0 decision"
 TEMPORARY_DIRECTION = f"https://github.com/{REPO}/issues/2925#issuecomment-8140517728"
@@ -28,23 +28,22 @@ TEMPORARY_RELEASE = "v1.12.0"
 # number for the release preparation issue, so Ramesh sets that Ready himself.
 TEMPORARY_ISSUES = {2975, 2976, 2982, 2988, 2990}
 _COMMENT_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/(?:issues|pull)/\d+#issuecomment-(\d+)")
-# What a passing check before Ready says, whatever the issue. See issue_readiness.evaluate.
-_PASSED = {"repository": REPO, "mode": "before-review", "readiness": "ready", "findings": [],
-           "body": {"status": "ok", "missing_sections": []},
-           "issue_number": None, "issue_type": None, "fingerprint": None}
+_HEADING = re.compile(r"^\W*Delegated Ready for\b", re.M | re.I)
 _FIELDS = ("Direction", "Gates read at", "Basis", "Checks", "Fingerprint", "Ready event")
 
 
 def find_record(issue: Row, since: str) -> Row | None:
     """Return the only record since the verdict. Earlier ones belong to an earlier review."""
     records = [c for c in issue["comments"] if c["createdAt"] >= since
-               and re.search(r"^\W*Delegated Ready for\b", c["body"], re.M | re.I)]
+               and _HEADING.search(c["body"])]
     if len(records) > 1:
         raise EvidenceError("Reconcile repeated delegated Ready records.")
     return records[0] if records else None
 
 
 def parse_record(comment: Row) -> Row:
+    if len(_HEADING.findall(comment["body"])) != 1:
+        raise EvidenceError("Reconcile the repeated heading in the delegated Ready record.")
     values = {}
     for name in _FIELDS:
         found = re.findall(rf"^{name}: (\S.*?)\s*$", comment["body"], re.M)
@@ -116,7 +115,7 @@ def _unique(pairs: list[tuple[str, Any]]) -> Row:
     return dict(pairs)
 
 
-def _readiness_output(body: str) -> Row:
+def readiness_output(body: str) -> Row:
     """Read the one full result that `basectl gh issue readiness --format json` prints.
 
     Text may come before it. Only a closing code fence may follow it.
@@ -135,27 +134,8 @@ def trusted_channel(comment: Row) -> bool:
             and (comment["author"] or {}).get("login") == "codeforester")
 
 
-def _checks_passed(issue: Row, ready: Row, url: str, digest: str) -> bool:
-    found = [c for c in issue["comments"] if c["url"] == url]
-    if len(found) != 1 or not trusted_channel(found[0]) or found[0]["createdAt"] >= ready["createdAt"]:
-        return False
-    output = _readiness_output(found[0]["body"])
-    try:
-        data, project = output["data"], output["data"]["project"]
-        return (output == {"schema_version": 1, "command": "gh issue readiness", "status": "ok",
-                           "data": data, "error": None}
-                and {key: value for key, value in data.items() if key in _PASSED} == {
-                    **_PASSED, "issue_number": issue["number"], "issue_type": issue["issueType"]["name"],
-                    "fingerprint": digest}
-                and (project["owner"], project["number"], project["status"], project["missing_fields"])
-                == (OWNER, PROJECT, "ok", [])
-                and project["fields"]["risk_tier"] == issue["fields"]["risk_tier"])
-    except (KeyError, TypeError, AttributeError):
-        return False
-
-
-def _body_at_ready(issue: Row, ready: Row) -> str:
-    earlier = [e for e in issue["edits"] if e["editedAt"] <= ready["createdAt"]]
+def body_at_ready(issue: Row, ready_at: str) -> str:
+    earlier = [e for e in issue["edits"] if e["editedAt"] <= ready_at]
     return max(earlier, key=lambda e: e["editedAt"])["diff"] if earlier else issue["body"]
 
 
@@ -198,13 +178,12 @@ def delegation_evidence(issue: Row, ready: Row, verdict: Row) -> Row | None:
     values = parse_record(record)
     kind = issue["issueType"]["name"]
     heading = f"Delegated Ready for {kind} #{issue['number']} · {issue['fields']['risk_tier']} risk"
-    digest = fingerprint(kind, _body_at_ready(issue, ready))
+    digest = fingerprint(kind, body_at_ready(issue, ready["createdAt"]))
     expected = {"heading": record["body"].splitlines()[0].rstrip() == heading,
                 "verdict": values["Basis"] == verdict["verdict"],
                 "fingerprint": values["Fingerprint"] == digest,
                 "Ready event": values["Ready event"] == f"{ready['id']}, {ready['createdAt']}",
-                "time": record["createdAt"] >= ready["createdAt"],
-                "checks": _checks_passed(issue, ready, values["Checks"], digest)}
+                "time": record["createdAt"] >= ready["createdAt"]}
     wrong = [name for name, matches in expected.items() if not matches]
     if wrong:
         raise EvidenceError("The delegated Ready record is stale or conflicts with live evidence: "
@@ -218,4 +197,4 @@ def delegation_evidence(issue: Row, ready: Row, verdict: Row) -> Row | None:
     else:
         _check_gates(issue, verdict, sources)
     return {"record": record["url"], "direction": values["Direction"], "gates": values["Gates read at"],
-            "main": sources.get("main")}
+            "checks": values["Checks"], "main": sources.get("main")}

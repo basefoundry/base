@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from .issue_fingerprint import fingerprint
+from .issue_structure import visible_prose
 from .readiness_delegation import delegation_evidence, read_sources, trusted_channel
 from .readiness_github import EvidenceError, Row
 
@@ -92,10 +93,12 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     kind = issue["issueType"]["name"]
     if not re.search(rf"^{kind} #{issue['number']}\b", text, re.M):
         raise EvidenceError("Reconcile the verdict issue number and native Type.")
-    # The heading is "Feature #123 · High risk". Any other wording leaves the tier unknown.
-    headings = re.findall(rf"^{kind} #{issue['number']}\b(.*)$", text, re.M)
+    # The heading is "Feature #123 · High risk", outside examples and hidden text. Any other
+    # wording or decoration leaves the tier unknown.
+    subject = rf"{kind} #{issue['number']}"
+    headings = [line for line in visible_prose(text).splitlines() if re.match(rf"\W*{subject}\b", line)]
     tiers = {match[1] if match else None for match in
-             (re.fullmatch(r" · (Low|Medium|High)(?: risk)?\s*", heading) for heading in headings)}
+             (re.fullmatch(rf"{subject} · (Low|Medium|High)(?: risk)?\s*", line) for line in headings)}
     return {"verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
             "reviewed_risk": tiers.pop() if len(tiers) == 1 else None,
             **_roles(text, issue["body"])}
