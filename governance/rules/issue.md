@@ -60,8 +60,9 @@ exception. Keep all non-PR acceptance evidence.
 ## I4 · Report
 
 After checks, a current independent review ends with exactly one line
-using the verified identifier. A Ready verdict leaves the transition
-with the maintainer.
+using the verified identifier. A Ready verdict does not set Ready.
+[DESIGN §14.7](../../docs/governance/DESIGN.md#147-human-approval-gates)
+decides who may do that.
 
 ```text
 Verdict: Ready at <fingerprint>

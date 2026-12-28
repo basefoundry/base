@@ -138,11 +138,12 @@ then follow [review routing](governance/DESIGN.md#65-base-review-routing).
 | --- | --- | --- |
 | Report a vulnerability | Reporter | [Private reporting](../SECURITY.md) |
 | Define and review work | Issue author and reviewer | [Issue contract](governance/DESIGN.md#4-issues), [issue fingerprint](github-workflow.md#issue-fingerprint), [issue review](governance/DESIGN.md#6-issue-review-loop) |
-| Decide Ready, overrides and Done | Maintainer | [Lifecycle](governance/DESIGN.md#5-lifecycle), [roles and escalation](governance/DESIGN.md#61-roles-and-reviewer-independence) |
+| Set Ready | Maintainer, or an agent for a named batch | [Human approval gates](governance/DESIGN.md#147-human-approval-gates), [steps](github-workflow.md#delegated-ready-and-merge) |
+| Decide overrides and Done | Maintainer | [Lifecycle](governance/DESIGN.md#5-lifecycle), [roles and escalation](governance/DESIGN.md#61-roles-and-reviewer-independence) |
 | Check the change against current behavior | Implementer | [Architecture](architecture.md), [Area designs](#area-designs), [contracts](contracts.md), [user guides](#project-setup-and-use), [command reference](command-reference.md) |
 | Trace or propose a decision | Author and accepting maintainer | [Decision index](decisions/README.md), [earlier register](../.ai-context/DECISIONS.md), [decision process](governance/DESIGN.md#11-decision-records) |
 | Open and review a PR | PR author and reviewer | [Pull requests](github-workflow.md#pull-requests), [reviewer duties](governance/DESIGN.md#9-reviewer-rule-sets), [Base roles](governance/BASE-PROFILE.md#roles-and-identity) |
-| Verify and merge | Maintainer | [Merge gate](governance/DESIGN.md#86-merge-gate), [attended cleanup](github-workflow.md#cleaning-up-one-pr) |
+| Verify and merge | Maintainer, or an agent for a named batch | [Merge gate](governance/DESIGN.md#86-merge-gate), [human approval gates](governance/DESIGN.md#147-human-approval-gates), [attended cleanup](github-workflow.md#cleaning-up-one-pr) |
 
 For optional snapshots, live navigation and prompts see
 [context navigation and decision evidence](#context-navigation-and-decision-evidence).

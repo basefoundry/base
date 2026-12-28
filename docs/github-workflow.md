@@ -76,7 +76,8 @@ with a fresh evidence snapshot. It must keep human decisions separate.
 
 Use GitHub history and the current Base profile. Ramesh must personally
 confirm the displayed facts when shared account attribution or human
-judgment is required. Agents must stop and hand the terminal to the
+judgment is required. If an agent set Ready, he confirms that he named the issue
+in the linked batch direction. Agents must stop and hand the terminal to the
 maintainer. Only type the displayed issue number and revision challenge
 after comparing the full body digest, Type, Ready event, risk, verdict,
 subsequent comments and edit records with GitHub. Review the full issue
@@ -171,9 +172,9 @@ the independent verdict. Keep current revision evidence, validation, mandatory
 maintainer checks and human decisions on either route. Stop on uncertainty
 and restore attended independent review on drift.
 
-New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them and Ramesh sets Ready. Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A material contract change, Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
+New issues and Backlog/Triage issues being prepared for Ready complete the independent issue loop; authors answer findings, reviewers verify them, and Ready is then set under [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates). Open issues already Ready/In Progress/In Review when the [9 December IR1 decisions](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115) were recorded keep their maintainer Ready and may start/continue without fresh issue review. A material contract change, Type change or Ramesh returning the issue to Triage triggers a new loop; milestone/field/dependency moves and freshness expiry alone do not. Never invent a verdict, require a missing-verdict inventory or change Status in bulk.
 
-Under the default route every PR requires independent `Verdict: Approved at <full-head-SHA>` before Ramesh merges. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Ready, Done and merge; mechanical readiness is not approval.
+Under the default route every PR requires independent `Verdict: Approved at <full-head-SHA>` before merge. The [binding Base profile](governance/BASE-PROFILE.md#roles-and-identity) records Codex author/implementer and Claude Code reviewer defaults; [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence) defines the independent role policy. Until verified App configuration/readback, reviewers declare provenance through shared `codeforester`; afterward use the App identity. Unavailable required reviewers mean wait/escalation, never a waiver. Ramesh retains Done. He sets Ready and merges, or [delegates them for a named batch](#delegated-ready-and-merge); mechanical readiness is not approval.
 
 Governance is the priority without a feature freeze. Lower-priority work is permitted by Ramesh, but neither gates governance releases nor supplies stage exit evidence. The explicitly designated urgent path retains failing-test-first and both loops before merge; release-class waivers/shortened bake never waive those loops. Essential governance work supplies stage samples. See [plan §1.1](governance/IMPLEMENTATION-PLAN.md#11-review-loops-priority-and-transition-rules) and [DESIGN §§5.4/6](governance/DESIGN.md#54-returning-to-triage) for the transition/legacy-input mapping, bounded closeout, private-advisory mechanics and separate scope pass.
 
@@ -212,7 +213,8 @@ applicable changed; retain all mandatory truthful evidence/provenance.
 
 ### Conversation resolution on Base main
 
-Ramesh checks every review thread before merging. Until the
+Check every review thread before merging. For a [delegated merge](#delegated-ready-and-merge)
+the agent makes this check and Ramesh audits it afterwards. Until the
 [#2674](https://github.com/basefoundry/base/issues/2674) exercise below succeeds,
 treat resolution as a manual gate. Even after verification, GitHub can establish
 that a thread was resolved but cannot distinguish people and agents using
@@ -224,12 +226,13 @@ that a thread was resolved but cannot distinguish people and agents using
    `Fixed at <full-head-SHA>` or `Withdrawn at <full-head-SHA>: <reason>`.
    The reviewer leaves the thread open. Only then does the author resolve it.
    A later verified reviewer App would identify confirmations only.
-3. Ramesh compares each resolution with its preceding confirmation, timestamps
+3. Before merging, compare each resolution with its preceding confirmation, timestamps
    and applicable head under [DESIGN §8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness--decided).
    Stop on missing evidence, premature resolution or dispute. Only Ramesh may
    override a finding, recording the reason and resolving it directly.
-   He checks the final verdict, integration, merge result and fresh checks under
-   §8.6. Only Ramesh merges. No agent gains policy, merge or publication rights.
+   Check the final verdict, integration, merge result and fresh checks under
+   §8.6. Ramesh merges, or an agent does so for a named batch under
+   [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates). No agent gains policy or publication rights.
 
 #### Controlled change and verification
 
@@ -273,7 +276,8 @@ that a thread was resolved but cannot distinguish people and agents using
 The #2674 manual walkthrough applied the rules above and
 [DESIGN §6.5](governance/DESIGN.md#65-base-review-routing) to these cases.
 **Protected** means mandatory maintainer review with no automatic repair or
-merge. The ordinary route also retains human merge. These are manual decisions
+merge. On the ordinary route [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates)
+decides who merges. These are manual decisions
 for reviewers and future consumers (#2680, #2580 and #2581). They demonstrate
 neither automated enforcement nor activation of a new review route.
 
@@ -287,8 +291,67 @@ neither automated enforcement nor activation of a new review route.
 | Edit ruleset 17646120 | Protected | Protected because it changes merge enforcement |
 | Change release publication | Protected | Protected because it affects distribution |
 | Hypothetical MCP tool permission change | Protected | Protected because it changes tool authority |
-| Correct a typo outside sensitive areas | Ordinary | Ordinary review and human merge, no scope change |
+| Correct a typo outside sensitive areas | Ordinary | Ordinary review, merged under DESIGN §14.7, no scope change |
 | Author resolves before confirmation without override | Stop | Stop merge because the recorded order fails the audit |
+
+### Delegated Ready and merge
+
+Ramesh can hand Ready and merge to an agent for issues that he names.
+[DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates) has the full rules,
+and the [Base profile](governance/BASE-PROFILE.md#human-approval-gates) lists what
+always needs him. Follow these steps, and stop and ask him if any step fails.
+
+Before either action:
+
+1. Read `governance.human_approval_required` in `base_manifest.yaml` on current
+   main, never in the PR. A missing or unclear gate means that Ramesh acts.
+2. Find the direction in which Ramesh named this issue. Check that it has not
+   ended and that he has not said stop.
+3. Pick the gate for the actual risk. Unknown or disputed risk is High.
+
+To set Ready:
+
+1. Check that the latest independent verdict says Ready at the live fingerprint,
+   and that no finding, question or human decision is open.
+2. Check that the planned work needs nothing on the always-Ramesh list.
+3. Set the Status to Ready and post the record below.
+
+To merge:
+
+1. Check that an independent reviewer approved the exact current head and that
+   each thread was confirmed before it was resolved.
+2. Check that the PR says `Part of #N` and would close no issue through its body,
+   its commits or a linked issue.
+3. Refresh the merge result and the required checks.
+4. Run the protected paths check from a trusted checkout of main. It arrives with
+   #2988 S3. Until then no gate may be set to `false`.
+5. Merge that same head and post the record. Ramesh sets Done.
+
+Post one comment for each action, and do not edit it afterwards:
+
+```text
+Delegated Ready for Feature #123 · Medium risk
+Direction: <link to the direction that names this issue>
+Gates read at: <full main SHA>
+Basis: <link to the independent verdict>
+Fingerprint: v1:sha256:<digest>
+Ready event: <ID and time of the Status change>
+```
+
+```text
+Delegated merge for #123 S1 · PR #124 · Medium risk
+Direction: <link to the direction that names this issue>
+Gates read at: <full main SHA>
+Basis: <link to the independent approval>
+Head: <full head SHA>
+Checks: <links to the required checks on the current merge result>
+Protected paths: no match, list at <full main SHA>
+Resolved threads: <links, or none>
+```
+
+Under Ramesh's temporary [v1.12.0 decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728),
+write `Gates read at: not used, temporary direction` instead of a SHA. That
+decision has its own conditions and end date.
 
 ## Labels
 
@@ -516,8 +579,8 @@ verdict after findings are verified. Keep the [existing-set transition](#review-
 Validate the author history, reviewer eligibility and dated verdict evidence.
 Use [§6.2](governance/DESIGN.md#62-issue-loop) for the three-round limit,
 maintainer exceptions for bounded extensions and escalation.
-Ramesh decides Ready and directs work separately. No checklist or command
-grants approval. Require independent review again on each PR. Bind that
+Ready is set under [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates),
+and Ramesh directs work separately. No checklist or command grants approval. Require independent review again on each PR. Bind that
 review to issue number, versioned contract fingerprint, slice and full
 PR head. Use [reviewer duties](governance/DESIGN.md#9-reviewer-rule-sets)
 until [versioned rules](https://github.com/basefoundry/base/issues/2680) ship.
@@ -527,7 +590,8 @@ Record [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
 at both gates, reassess the actual diff and preserve stricter requirements,
 including independent review for external work. Record scope, risk, reversal, rule version, results,
 open findings, identities and date with the revision evidence. An eligible
-self-review is never an independent verdict. Ramesh retains Ready and merge.
+self-review is never an independent verdict. Ramesh sets Ready and merges work
+that has only a self-review.
 On drift or missing evidence stop, suspend selective routing and the relay,
 restore attended independent review and revalidate before reactivation.
 

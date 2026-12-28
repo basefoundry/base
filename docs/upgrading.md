@@ -176,7 +176,9 @@ unverified. `--verify-project-runtime` explicitly permits executing runtime and
 tool probes. It does not repair state or grant manifest-command approval.
 If trust status reports changed manifest or declared test requirements, review
 the new content and use the exact digest-bearing approval command it prints
-before running tests. See [Manifest Command Trust](manifest-command-trust.md).
+before running tests. This includes a change that only switches one of Base's
+[human approval gates](governance/DESIGN.md#147-human-approval-gates). See
+[Manifest Command Trust](manifest-command-trust.md).
 
 For source contributor validation, run `basectl test base` with the documented
 developer prerequisites/provider checkouts. For consumer readiness, check the

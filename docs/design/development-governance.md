@@ -10,7 +10,7 @@ Requirements: [PRD — Repository And Release Workflow](../product-requirements.
 
 ## Boundaries
 
-GitHub issues, pull requests and Projects remain the durable execution state. Area names classify responsibility rather than implementation language. Author preparation, independent review and maintainer merge are separate authorities; this design does not grant merge permission.
+GitHub issues, pull requests and Projects remain the durable execution state. Area names classify responsibility rather than implementation language. Author preparation, independent review, Ready and merge are separate authorities. [DESIGN §14.7](../governance/DESIGN.md#147-human-approval-gates) defines when the maintainer can delegate the last two; this design grants neither.
 
 ## Concepts
 
