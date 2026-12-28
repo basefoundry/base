@@ -48,7 +48,7 @@ base_gh_protected_paths_live_revisions() {
 
     listing="$(git ls-remote origin "refs/heads/$branch" "refs/pull/$number/head" "refs/pull/$number/merge" 2>/dev/null)" || return 1
     for name in "refs/heads/$branch" "refs/pull/$number/head" "refs/pull/$number/merge"; do
-        found="$(awk -F '\t' -v name="$name" '$2 == name { print $1 }' <<< "$listing")"
+        found="$(awk -F '\t' -v name="$name" '$2 == name { print $1 }' <<< "$listing")" || return 1
         [[ "$found" =~ ^[0-9a-f]{40}$ ]] || return 1
         revision+="$found"$'\n'
     done
@@ -57,10 +57,14 @@ base_gh_protected_paths_live_revisions() {
 
 # Fill the caller's list_areas and list_paths.
 base_gh_protected_paths_read_list() {
-    local revision="$1" content line area path protects_itself=0
+    local revision="$1" content line area path protects_itself=0 complete=0
 
     content="$(git show "$revision:$_BASE_GH_PROTECTED_PATHS_LIST" 2>/dev/null)" || return 1
     while IFS= read -r line; do
+        if [[ "$line" == 'end of list' ]]; then
+            complete=1
+            break
+        fi
         [[ -z "$line" || "$line" == '#'* ]] && continue
         [[ "$line" =~ ^(workflows|rulesets|credentials|security|trust|installers|mcp|gates|releases|governance)\ ([^/[:space:]][^[:space:]]*)$ ]] || return 1
         area="${BASH_REMATCH[1]}"
@@ -73,8 +77,8 @@ base_gh_protected_paths_read_list() {
         list_areas+=("$area")
         list_paths+=("$path")
         [[ "$area $path" == "gates $_BASE_GH_PROTECTED_PATHS_LIST" ]] && protects_itself=1
-    done <<< "$content"
-    ((protects_itself))
+    done <<< "$content"$'\nend of list'
+    ((complete && protects_itself))
 }
 
 # A file that replaces a protected folder also matches.
@@ -151,8 +155,8 @@ base_gh_protected_paths_tested_revision() {
 }
 
 base_gh_protected_paths_run() {
-    local number="$1" repo root pr_json branch revisions main head merge ancestor expected job tested
-    local parents pr_matches merge_matches changes line complete=0 result='no match'
+    local number="$1" repo root running pr_json branch revisions main head merge ancestor expected job tested
+    local parents local_head pr_head shallow latest pr_matches merge_matches changes line complete=0 result='no match'
     local -a list_areas=() list_paths=() matches=()
     local -A seen=()
     local -x GIT_NO_REPLACE_OBJECTS=1
@@ -160,10 +164,10 @@ base_gh_protected_paths_run() {
     base_gh_require_git_repo || return 1
     base_gh_require_command gh || return 1
     base_gh_require_command jq || return 1
-    root="$(cd "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null && pwd -P)"
-    [[ -n "$root" && "$(base_gh_protected_paths_running_root)" == "$root" ]] ||
+    root="$(git rev-parse --show-toplevel 2>/dev/null)" && root="$(cd "$root" 2>/dev/null && pwd -P)" &&
+        running="$(base_gh_protected_paths_running_root)" && [[ -n "$root" && "$running" == "$root" ]] ||
         { base_gh_protected_paths_stop "run this checkout's own command, ./bin/basectl, from its root."; return 1; }
-    [[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" == false ]] ||
+    shallow="$(git rev-parse --is-shallow-repository 2>/dev/null)" && [[ "$shallow" == false ]] ||
         { base_gh_protected_paths_stop 'this checkout does not have the full history.'; return 1; }
     repo="$(base_gh_infer_github_repo)" ||
         { base_gh_protected_paths_stop 'could not identify the GitHub repository from origin.'; return 1; }
@@ -179,9 +183,9 @@ base_gh_protected_paths_run() {
     revisions="$(base_gh_protected_paths_live_revisions "$number" "$branch")" ||
         { base_gh_protected_paths_stop 'GitHub has no current merge revision. There may be a conflict.'; return 1; }
     { read -r main; read -r head; read -r merge; } <<< "$revisions"
-    [[ "$(jq -r '.head.sha' <<< "$pr_json")" == "$head" ]] ||
+    pr_head="$(jq -er '.head.sha' <<< "$pr_json")" && [[ "$pr_head" == "$head" ]] ||
         { base_gh_protected_paths_stop 'the pull request moved while it was read.'; return 1; }
-    [[ "$(git rev-parse HEAD 2>/dev/null)" == "$main" ]] ||
+    local_head="$(git rev-parse HEAD 2>/dev/null)" && [[ "$local_head" == "$main" ]] ||
         { base_gh_protected_paths_stop "this checkout is not at current $branch ($main)."; return 1; }
     changes="$(git status --porcelain 2>/dev/null)" ||
         { base_gh_protected_paths_stop 'could not read the state of this checkout.'; return 1; }
@@ -191,8 +195,7 @@ base_gh_protected_paths_run() {
         origin "$main" "$head" "$merge" >/dev/null 2>&1 ||
         { base_gh_protected_paths_stop 'could not fetch the pull request revisions.'; return 1; }
 
-    parents="$(git show -s --format=%P "$merge" 2>/dev/null)"
-    [[ "$parents" == "$main $head" ]] ||
+    parents="$(git show -s --format=%P "$merge" 2>/dev/null)" && [[ "$parents" == "$main $head" ]] ||
         { base_gh_protected_paths_stop "the merge revision was not made from current $branch and the current head."; return 1; }
     ancestor="$(git merge-base --all "$main" "$head" 2>/dev/null)" && [[ "$ancestor" =~ ^[0-9a-f]{40}$ ]] ||
         { base_gh_protected_paths_stop 'could not find one merge base.'; return 1; }
@@ -211,7 +214,7 @@ base_gh_protected_paths_run() {
         { base_gh_protected_paths_stop 'the required check ran on a different merge revision.'; return 1; }
     base_gh_protected_paths_branch_policy_passed "$repo" "$head" ||
         { base_gh_protected_paths_stop "the required status '$_BASE_GH_PROTECTED_PATHS_STATUS' has not passed on this head."; return 1; }
-    [[ "$(base_gh_protected_paths_live_revisions "$number" "$branch")" == "$revisions" ]] ||
+    latest="$(base_gh_protected_paths_live_revisions "$number" "$branch")" && [[ "$latest" == "$revisions" ]] ||
         { base_gh_protected_paths_stop "$branch, the head or the merge revision moved during the check."; return 1; }
 
     # The last line proves that every match was read. Without it there is no result.

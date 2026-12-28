@@ -89,7 +89,7 @@ write_log() {
 
 run_protected() {
     run env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" BASE_BASH_LIBS_DIR="$(base_bash_libs_fixture_dir)" \
-        BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" REAL_ROOT="${REAL_ROOT:-}" BREAK_READ="${BREAK_READ:-}" \
+        BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" REAL_ROOT="${REAL_ROOT:-}" TEST_HOOK="${TEST_HOOK:-}" \
         PATH="$TEST_MOCKBIN:$PATH" bash -c '
             cd "$BASE_GH_TEST_CWD"
             source "$BASE_HOME/base_init.sh"
@@ -99,9 +99,7 @@ run_protected() {
             if [[ -z "$REAL_ROOT" ]]; then
                 base_gh_protected_paths_running_root() { pwd -P; }
             fi
-            if [[ -n "$BREAK_READ" ]]; then
-                read() { [[ "${FUNCNAME[1]} $2" != "base_gh_protected_paths_run line" ]] && builtin read "$@"; }
-            fi
+            eval "$TEST_HOOK"
             base_gh_subcommand_main pr protected-paths "$@"
         ' bash "${@:-7}"
 }
@@ -335,15 +333,73 @@ assert_stopped() {
     [ "$status" -eq 0 ]
 }
 
-@test "protected paths check gives no result when the matches cannot be read back" {
+@test "protected paths check stops when a tool fails after printing the expected value" {
     create_protected_repo
-    echo more >> "$repo/install.sh"
+    echo more >> "$repo/src/app.py"
     publish_change
-    # End the input early, as when Bash cannot create the temporary file.
-    BREAK_READ=yes run_protected
+    local real step
+    for step in awk jq; do
+        printf '#!/usr/bin/env bash\n%q "$@"\nexit 2\n' "$(command -v "$step")" > "$TEST_MOCKBIN/$step"
+        chmod +x "$TEST_MOCKBIN/$step"
+        run_protected
+        assert_stopped
+        rm "$TEST_MOCKBIN/$step"
+    done
+
+    real="$(command -v git)"
+    for step in 'rev-parse --show-toplevel' 'rev-parse --is-shallow-repository' 'rev-parse HEAD' 'ls-remote ' \
+        'status ' 'fetch ' 'show -s' 'merge-base ' 'show '*:governance/protected-paths.txt 'diff '; do
+        printf '#!/usr/bin/env bash\n%q "$@" || exit\n[[ "$*" != %q* ]] || exit 2\n' "$real" "$step" > "$TEST_MOCKBIN/git"
+        [[ "$step" != *:governance* ]] ||
+            printf '#!/usr/bin/env bash\n%q "$@" || exit\n[[ "$*" != *:governance/protected-paths.txt ]] || exit 2\n' \
+                "$real" > "$TEST_MOCKBIN/git"
+        chmod +x "$TEST_MOCKBIN/git"
+        run_protected
+        assert_stopped
+        rm "$TEST_MOCKBIN/git"
+    done
+    run_protected
+    [ "$status" -eq 0 ]
+}
+
+@test "protected paths check gives no result when any input is cut short" {
+    create_protected_repo
+    # Main moves the edited file into a protected folder, so only the merge comparison finds it.
+    echo more >> "$repo/src/app.py"
+    commit_all "$repo" "Edit the old path"
+    git -C "$repo" switch master >/dev/null 2>&1
+    git -C "$repo" mv src/app.py .github/workflows/app.yml
+    commit_all "$repo" "Move the file"
+    git -C "$repo" switch change >/dev/null 2>&1
+    git -C "$repo" commit --allow-empty -m "Change" >/dev/null
+    commit_all() { :; }
+    publish_change
+
+    # Each hook makes one read end early, as when Bash cannot use its temporary file.
+    TEST_HOOK='read() { [[ "${FUNCNAME[1]} $2" != "base_gh_protected_paths_run line" ]] && builtin read "$@"; }' run_protected
     assert_stopped "could not read every match"
+    # The list ends right after the entry that protects itself.
+    TEST_HOOK='read() { [[ "${FUNCNAME[1]} ${protects_itself:-0}" != "base_gh_protected_paths_read_list 1" ]] && builtin read "$@"; }' \
+        run_protected
+    assert_stopped "missing or invalid"
+    # Only the comparison with the merge revision has no expected count.
+    TEST_HOOK='read() { [[ "${FUNCNAME[1]} ${expected:-none}" != "base_gh_changed_paths_read none" ]] && builtin read "$@"; }' \
+        run_protected
+    assert_stopped "could not compare the merge result"
     run_protected
     [ "$status" -eq 3 ]
+}
+
+@test "protected paths check never treats a trust change as governance alone" {
+    create_protected_repo
+    echo trust > "$repo/src/trust.sh"
+    echo more >> "$repo/docs/governance/DESIGN.md"
+    publish_change
+    run_protected
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"Result: protected match"* && "$output" == *"trust: A src/trust.sh"* ]]
+    [[ "$output" == *"governance: M docs/governance/DESIGN.md"* ]]
+    [ "$(grep -c '^  ' <<< "$output")" -eq 2 ]
 }
 
 @test "protected paths check matches nested MCP files and a first review policy, alone and with governance" {

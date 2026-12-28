@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import subprocess
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -35,11 +36,11 @@ def areas(path: str) -> set[str]:
     return {area for area, entry in entries() if covers(entry, path)}
 
 
-def shipped_code(*needles: str) -> list[str]:
-    """Return the shipped command files that contain any of these strings."""
+def shipped_code(*patterns: str) -> list[str]:
+    """Return the shipped command files that match any of these patterns."""
     return [path for path in tracked() if path.startswith("cli/") and path.endswith((".py", ".sh"))
             and "/tests/" not in path
-            and any(needle in (REPO_ROOT / path).read_text(encoding="utf-8") for needle in needles)]
+            and re.search("|".join(patterns), (REPO_ROOT / path).read_text(encoding="utf-8"))]
 
 
 def test_every_entry_matches_a_tracked_file_and_appears_once() -> None:
@@ -86,15 +87,32 @@ def test_every_installer_entry_point_is_covered() -> None:
 
 def test_every_manifest_trust_gate_is_covered() -> None:
     gates = shipped_code("base_project_require_manifest_command_trust", "base_trust require",
-                         "project_test_trust_status(", "project_test_preflight(")
+                         r"project_test_trust_status\(", r"project_test_preflight\(")
     assert "cli/bash/commands/basectl/subcommands/project_command_helpers.sh" in gates
     assert "cli/python/base_projects/test_preflight.py" in gates
     for path in gates:
         assert "trust" in areas(path), path
 
 
+def test_every_consent_to_run_or_change_project_tools_is_covered() -> None:
+    handlers = [path for path in shipped_code("verify.project.runtime", "allow.project.ide.mutations")
+                if path != "cli/python/base_setup/finding_explanations.py"]  # Text only.
+    assert "cli/python/base_setup/runtime_inspection.py" in handlers
+    assert "cli/python/base_setup/manifest_checks.py" in handlers
+    for path in handlers:
+        assert areas(path) & {"trust", "installers"}, path
+
+
+def test_every_redaction_control_is_covered() -> None:
+    controls = shipped_code(r"def \w*redact", "REDACTED", "sensitive_options", '"sensitive"')
+    for name in ("base_logs/engine", "base_setup/process", "base_projects/workspace_repository_url"):
+        assert f"cli/python/{name}.py" in controls
+    for path in controls:
+        assert areas(path) & {"credentials", "installers"}, path
+
+
 def test_ordinary_files_are_not_covered() -> None:
-    for path in ("README.md", "CHANGELOG.md", "docs/command-reference.md", "cli/python/base_logs/engine.py"):
+    for path in ("README.md", "CHANGELOG.md", "docs/command-reference.md", "cli/python/base_clean/engine.py"):
         assert not areas(path), path
 
 
