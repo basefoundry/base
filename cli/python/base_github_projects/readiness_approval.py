@@ -92,7 +92,10 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     kind = issue["issueType"]["name"]
     if not re.search(rf"^{kind} #{issue['number']}\b", text, re.M):
         raise EvidenceError("Reconcile the verdict issue number and native Type.")
-    tiers = set(re.findall(rf"^{kind} #{issue['number']}\b.*\b(Low|Medium|High)\b", text, re.M))
+    # The heading is "Feature #123 · High risk". Any other wording leaves the tier unknown.
+    headings = re.findall(rf"^{kind} #{issue['number']}\b(.*)$", text, re.M)
+    tiers = {match[1] if match else None for match in
+             (re.fullmatch(r" · (Low|Medium|High)(?: risk)?\s*", heading) for heading in headings)}
     return {"verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
             "reviewed_risk": tiers.pop() if len(tiers) == 1 else None,
             **_roles(text, issue["body"])}

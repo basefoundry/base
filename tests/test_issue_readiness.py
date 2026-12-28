@@ -14,21 +14,23 @@ from base_github_projects.issue_fingerprint import fingerprint
 from tests.test_issue_structure import BODY
 
 
+NOW = datetime.now(timezone.utc)
+
+
 def stamp(days):
-    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """One clock for the whole run, so that no scenario crosses a second boundary."""
+    return (NOW - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def body_id(body):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-def readiness_output(**changes):
-    data = {"issue_number": 42, "repository": github.REPO, "issue_type": "Feature", "readiness": "ready",
-            "fingerprint": fingerprint("Feature", BODY), "project": {"fields": {"risk_tier": "Medium"}}}
-    status = changes.pop("status", "ok")
-    return "Readiness check:\n```json\n" + json.dumps(
-        {"schema_version": 1, "command": "gh issue readiness", "status": status, "data": {**data, **changes},
-         "error": None}) + "\n```\n"
+def readiness_output(issue):
+    """The output that the real command prints for this issue before Ready."""
+    earlier = {**issue, "fields": {**issue["fields"], "status": "Triage"}}
+    data = gate.evaluate(earlier, "before-review")
+    return f"Readiness check:\n```json\n{gate.json_output(data, data['findings'])}\n```\n"
 
 
 @pytest.fixture(name="sample")
@@ -319,8 +321,8 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
         monkeypatch.setattr(delegation, "_api", lambda path: [] if path.startswith("releases") else {
             "html_url": delegation.TEMPORARY_DIRECTION, "user": {"login": "codeforester"}, "body": "",
             "created_at": stamp(9), "updated_at": stamp(9)})
-        sample["comments"].append({**sample["comments"][0], "url": "checks", "body": readiness_output(),
-                                   "createdAt": stamp(4), "updatedAt": stamp(4)})
+        sample["comments"].append({**sample["comments"][0], "url": "checks", "body": readiness_output(sample),
+                                   "createdAt": stamp(4.5), "updatedAt": stamp(4.5)})
         sample["comments"].append({
             **sample["comments"][0], "url": "record", "createdAt": stamp(0), "updatedAt": stamp(0),
             "body": "Delegated Ready for Feature #42 · Medium risk\n"

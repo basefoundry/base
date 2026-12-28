@@ -190,6 +190,12 @@ def confirm(data: Row) -> bool:
     return sys.stdin.readline().rstrip("\r\n") == phrase
 
 
+def json_output(data: Row | None, findings: list[str], error: Row | None = None) -> str:
+    """The full result. A delegated Ready record links a comment that holds it."""
+    return json.dumps({"schema_version": 1, "command": "gh issue readiness",
+                       "status": "error" if findings else "ok", "data": data, "error": error})
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("number", type=int)
@@ -213,8 +219,7 @@ def main() -> int:
         error = {"type": "upstream_error", "message": f"{options.mode}: {message}"}
     status = "error" if findings else "ok"
     if options.format == "json":
-        print(json.dumps({"schema_version": 1, "command": "gh issue readiness", "status": status,
-                              "data": data, "error": error}))
+        print(json_output(data, findings, error))
     elif not options.start or findings:
         stream = sys.stderr if options.start else sys.stdout
         print(f"#{options.number} {options.mode}: {status}", file=stream)

@@ -18,7 +18,7 @@ from base_setup.manifest_model import GovernanceConfig
 from base_setup.manifest import read_manifest
 
 from .issue_fingerprint import fingerprint
-from .readiness_github import REPO, EvidenceError, Row
+from .readiness_github import OWNER, PROJECT, REPO, EvidenceError, Row
 
 TEMPORARY = "not used, temporary v1.12.0 decision"
 TEMPORARY_DIRECTION = f"https://github.com/{REPO}/issues/2925#issuecomment-8140517728"
@@ -28,6 +28,10 @@ TEMPORARY_RELEASE = "v1.12.0"
 # number for the release preparation issue, so Ramesh sets that Ready himself.
 TEMPORARY_ISSUES = {2975, 2976, 2982, 2988, 2990}
 _COMMENT_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/(?:issues|pull)/\d+#issuecomment-(\d+)")
+# What a passing check before Ready says, whatever the issue. See issue_readiness.evaluate.
+_PASSED = {"repository": REPO, "mode": "before-review", "readiness": "ready", "findings": [],
+           "body": {"status": "ok", "missing_sections": []},
+           "issue_number": None, "issue_type": None, "fingerprint": None}
 _FIELDS = ("Direction", "Gates read at", "Basis", "Checks", "Fingerprint", "Ready event")
 
 
@@ -49,6 +53,8 @@ def parse_record(comment: Row) -> Row:
         values[name] = found[0]
     if values["Gates read at"] != TEMPORARY and not re.fullmatch(r"[0-9a-f]{40}", values["Gates read at"]):
         raise EvidenceError("Name the full main revision that the delegated Ready record used.")
+    if (values["Gates read at"] == TEMPORARY) != (values["Direction"] == TEMPORARY_DIRECTION):
+        raise EvidenceError("Use the temporary v1.12.0 decision together with its own gates line.")
     return values
 
 
@@ -95,23 +101,32 @@ def read_sources(issue: Row, since: str, ready_at: str) -> Row | None:
         return {"direction": direction, "published": published[0] if published else None}
     main = _api("commits/main")["sha"]
     # Main only moves by squash merges on GitHub, so commit times give its tip at Ready.
-    tip = _api(f"commits?sha={main}&until={ready_at}&per_page=1")[0]["sha"]
+    history = _api(f"commits?sha={main}&until={ready_at}&per_page=1")
+    if not history:
+        raise EvidenceError("Cannot establish which revision was on main when Ready was set.")
+    tip = history[0]["sha"]
     position = _api(f"compare/{revision}...{tip}")["status"]
     return {"direction": direction, "main": main, "on_main_at_ready": position in ("ahead", "identical"),
             "gates": [_gates_at(sha) for sha in dict.fromkeys((revision, tip, main))]}
 
 
-def _readiness_output(comment: Row) -> Row:
-    """Read the JSON that `basectl gh issue readiness --format json` prints."""
-    start = comment["body"].find('{"schema_version"')
+def _unique(pairs: list[tuple[str, Any]]) -> Row:
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("Repeated key")
+    return dict(pairs)
+
+
+def _readiness_output(body: str) -> Row:
+    """Read the one full result that `basectl gh issue readiness --format json` prints.
+
+    Text may come before it. Only a closing code fence may follow it.
+    """
+    start = body.find("{")
     try:
-        output = json.JSONDecoder().raw_decode(comment["body"][start:])[0] if start >= 0 else {}
-        data = output["data"]
-        return {"status": output["status"], "command": output["command"], "repository": data["repository"],
-                "issue": data["issue_number"], "type": data["issue_type"], "readiness": data["readiness"],
-                "fingerprint": data["fingerprint"], "risk": data["project"]["fields"]["risk_tier"]}
-    except (ValueError, KeyError, TypeError):
+        output, end = json.JSONDecoder(object_pairs_hook=_unique).raw_decode(body, max(start, 0))
+    except ValueError:
         return {}
+    return output if isinstance(output, dict) and body[end:].strip() in ("", "```") else {}
 
 
 def trusted_channel(comment: Row) -> bool:
@@ -121,12 +136,22 @@ def trusted_channel(comment: Row) -> bool:
 
 
 def _checks_passed(issue: Row, ready: Row, url: str, digest: str) -> bool:
-    expected = {"status": "ok", "command": "gh issue readiness", "repository": REPO, "issue": issue["number"],
-                "type": issue["issueType"]["name"], "readiness": "ready", "fingerprint": digest,
-                "risk": issue["fields"]["risk_tier"]}
     found = [c for c in issue["comments"] if c["url"] == url]
-    return (len(found) == 1 and trusted_channel(found[0]) and found[0]["createdAt"] <= ready["createdAt"]
-            and _readiness_output(found[0]) == expected)
+    if len(found) != 1 or not trusted_channel(found[0]) or found[0]["createdAt"] >= ready["createdAt"]:
+        return False
+    output = _readiness_output(found[0]["body"])
+    try:
+        data, project = output["data"], output["data"]["project"]
+        return (output == {"schema_version": 1, "command": "gh issue readiness", "status": "ok",
+                           "data": data, "error": None}
+                and {key: value for key, value in data.items() if key in _PASSED} == {
+                    **_PASSED, "issue_number": issue["number"], "issue_type": issue["issueType"]["name"],
+                    "fingerprint": digest}
+                and (project["owner"], project["number"], project["status"], project["missing_fields"])
+                == (OWNER, PROJECT, "ok", [])
+                and project["fields"]["risk_tier"] == issue["fields"]["risk_tier"])
+    except (KeyError, TypeError, AttributeError):
+        return False
 
 
 def _body_at_ready(issue: Row, ready: Row) -> str:
@@ -153,9 +178,7 @@ def _check_gates(issue: Row, verdict: Row, sources: Row) -> None:
                             "He must set Ready himself.")
 
 
-def _check_temporary(issue: Row, ready: Row, values: Row, sources: Row) -> None:
-    if values["Direction"] != TEMPORARY_DIRECTION:
-        raise EvidenceError("Link the temporary v1.12.0 decision, or name the gates revision.")
+def _check_temporary(issue: Row, ready: Row, sources: Row) -> None:
     if issue["number"] not in TEMPORARY_ISSUES:
         raise EvidenceError("The temporary v1.12.0 decision does not name this issue. Ramesh must set Ready himself.")
     ends = min(TEMPORARY_END, sources["published"] or TEMPORARY_END)
@@ -191,7 +214,7 @@ def delegation_evidence(issue: Row, ready: Row, verdict: Row) -> Row | None:
         raise EvidenceError("Refresh the evidence behind the delegated Ready record.")
     _check_direction(ready, values, sources["direction"])
     if values["Gates read at"] == TEMPORARY:
-        _check_temporary(issue, ready, values, sources)
+        _check_temporary(issue, ready, sources)
     else:
         _check_gates(issue, verdict, sources)
     return {"record": record["url"], "direction": values["Direction"], "gates": values["Gates read at"],

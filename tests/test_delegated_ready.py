@@ -1,6 +1,7 @@
 """A delegated Ready record is compared with live evidence before any write."""
 from argparse import Namespace
 import base64
+import json
 import subprocess
 
 import pytest
@@ -24,7 +25,7 @@ def issue_fixture(sample):
     review = sample["comments"][0]
     review["body"] = review["body"].replace("Feature #42 · High", "Feature #42 · Medium risk")
     channel = {"author": {"login": "codeforester"}, "isMinimized": False}
-    for url, days, text in (("checks", 4.5, readiness_output()), ("record", 3, "")):
+    for url, days, text in (("checks", 4.5, readiness_output(sample)), ("record", 3, "")):
         sample["comments"].append({**channel, "url": url, "body": text,
                                    "createdAt": stamp(days), "updatedAt": stamp(days)})
     sample["comments"][-1]["body"] = (
@@ -110,14 +111,76 @@ def test_disputed_risk_uses_the_high_gate(issue, reviewed):
     assert not findings(issue)
 
 
-@pytest.mark.parametrize("change", [
-    {"status": "error"}, {"readiness": "not_ready"}, {"issue_number": 43}, {"repository": "other/base"},
-    {"issue_type": "Task"}, {"fingerprint": "v1:sha256:" + "0" * 64},
-    {"project": {"fields": {"risk_tier": "Low"}}}, {"project": None},
+def edit_output(issue, *path, value=None, remove=False):
+    checks = issue["comments"][1]
+    start, end = checks["body"].index("{"), checks["body"].rindex("}") + 1
+    output = json.loads(checks["body"][start:end])
+    target = output
+    for key in path[:-1]:
+        target = target[key]
+    if remove:
+        del target[path[-1]]
+    else:
+        target[path[-1]] = value
+    checks["body"] = checks["body"][:start] + json.dumps(output) + checks["body"][end:]
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("schema_version",), 2), (("command",), "gh issue list"), (("status",), "error"), (("error",), {"type": "x"}),
+    (("extra",), 1), (("data",), None), (("data", "mode"), "before-start"), (("data", "readiness"), "not_ready"),
+    (("data", "findings"), ["Set a native assignee."]), (("data", "issue_number"), 43),
+    (("data", "repository"), "other/base"), (("data", "issue_type"), "Task"),
+    (("data", "fingerprint"), "v1:sha256:" + "0" * 64), (("data", "body", "status"), "error"),
+    (("data", "project", "status"), "error"), (("data", "project", "number"), 11),
+    (("data", "project", "missing_fields"), ["x"]), (("data", "project", "fields", "risk_tier"), "Low"),
+    (("data", "project"), None),
 ])
-def test_checks_must_be_a_passing_result_for_this_issue(issue, change):
-    issue["comments"][1]["body"] = readiness_output(**change)
+def test_checks_must_be_a_passing_result_for_this_issue(issue, path, value):
+    edit_output(issue, *path, value=value)
     assert any("checks" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("path", [
+    ("schema_version",), ("error",), ("data", "mode"), ("data", "findings"), ("data", "body"),
+    ("data", "project", "missing_fields"),
+])
+def test_checks_must_be_the_full_output(issue, path):
+    edit_output(issue, *path, remove=True)
+    assert any("checks" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("change", ["second result", "text after", "repeated key", "same second as Ready"])
+def test_ambiguous_checks_stop(issue, change):
+    checks = issue["comments"][1]
+    if change == "second result":
+        checks["body"] += checks["body"].replace('"status": "ok"', '"status": "error"')
+    elif change == "text after":
+        checks["body"] += "The second run failed."
+    elif change == "repeated key":
+        checks["body"] = checks["body"].replace('"findings": []', '"findings": ["Open"], "findings": []')
+    else:
+        checks.update(createdAt=issue["events"][0]["createdAt"], updatedAt=issue["events"][0]["createdAt"])
+    assert any("checks" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("heading", [
+    " · High risk · Medium effort", " · Medium effort · High risk", " Medium risk",
+    " · Medium risk\nFeature #42 · High risk",
+])
+def test_unclear_reviewed_risk_uses_the_high_gate(issue, heading):
+    review = issue["comments"][0]
+    review["body"] = review["body"].replace(" · Medium risk", heading)
+    assert any("gate for this risk requires Ramesh" in finding for finding in findings(issue))
+
+
+@pytest.mark.parametrize("change", ["decision with a revision", "marker with another direction"])
+def test_the_two_authorities_cannot_be_mixed(issue, change):
+    record = issue["comments"][-1]
+    if change == "decision with a revision":
+        record["body"] = record["body"].replace(DIRECTION, delegation.TEMPORARY_DIRECTION)
+    else:
+        record["body"] = record["body"].replace(RECORDED, delegation.TEMPORARY)
+    assert any("temporary v1.12.0 decision" in finding for finding in findings(issue))
 
 
 @pytest.mark.parametrize("change", ["unrelated", "broken", "edited", "after Ready", "other author", "verdict"])
@@ -195,12 +258,21 @@ def start_options():
 AT_READY = "c" * 40
 
 
-@pytest.mark.parametrize("closed_at", [None, RECORDED, AT_READY, MAIN, "opened later", "failed checks"])
-def test_start_reads_gates_from_main_and_never_writes_when_closed(issue, monkeypatch, closed_at):
+@pytest.mark.parametrize("closed_at", [None, RECORDED, AT_READY, MAIN, "opened later", "failed checks", "two results",
+                                       "high risk review", "temporary decision", "no history"])
+def test_start_reads_gates_from_main_and_never_writes_when_closed(issue, monkeypatch, capsys, closed_at):
     direction = issue.pop("delegation")["direction"]
     ready_at = issue["events"][0]["createdAt"]
     if closed_at == "failed checks":
-        issue["comments"][1]["body"] = readiness_output(status="error")
+        edit_output(issue, "data", "findings", value=["Set a native assignee."])
+    elif closed_at == "two results":
+        issue["comments"][1]["body"] *= 2
+    elif closed_at == "high risk review":
+        issue["comments"][0]["body"] = issue["comments"][0]["body"].replace(
+            "· Medium risk", "· High risk · Medium effort")
+    elif closed_at == "temporary decision":
+        issue["comments"][-1]["body"] = issue["comments"][-1]["body"].replace(
+            DIRECTION, delegation.TEMPORARY_DIRECTION)
     writes, console = [], Terminal()
 
     def api(path):
@@ -209,11 +281,12 @@ def test_start_reads_gates_from_main_and_never_writes_when_closed(issue, monkeyp
             return {"content": base64.b64encode(text.encode()).decode()}
         # A revision merged after Ready is ahead of main as it was then.
         position = "behind" if closed_at == "opened later" else "ahead"
+        history = [] if closed_at == "no history" else [{"sha": AT_READY}]
         return {"issues/comments/70": {"html_url": DIRECTION, "user": {"login": "codeforester"},
                                        "created_at": direction["created"], "updated_at": direction["created"],
                                        "body": direction["body"]},
                 "commits/main": {"sha": MAIN},
-                f"commits?sha={MAIN}&until={ready_at}&per_page=1": [{"sha": AT_READY}],
+                f"commits?sha={MAIN}&until={ready_at}&per_page=1": history,
                 f"compare/{RECORDED}...{AT_READY}": {"status": position}}[path]
 
     monkeypatch.setattr(delegation, "_api", api)
@@ -221,8 +294,12 @@ def test_start_reads_gates_from_main_and_never_writes_when_closed(issue, monkeyp
     monkeypatch.setattr(gate, "_transition", writes.append)
     monkeypatch.setattr("sys.stdin", Terminal(f"confirm 42 {body_id(BODY)[:12]}\n"))
     monkeypatch.setattr("sys.stderr", console)
-    result = gate.run(start_options())
-    assert bool(writes) == (closed_at is None) == (not result["findings"])
+    monkeypatch.setattr("sys.argv", ["issue_readiness", "42", "--mode", "before-start", "--start",
+                                     "--format", "json"])
+    assert gate.main() == (closed_at is not None)
+    output = json.loads(capsys.readouterr().out)
+    assert output["status"] == ("ok" if closed_at is None else "error")
+    assert bool(writes) == (closed_at is None)
     if closed_at is None:
         assert "not on the always-Ramesh list" in console.getvalue()
         assert "direction has not ended" in console.getvalue()

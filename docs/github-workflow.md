@@ -75,12 +75,15 @@ When an agent set Ready, `before-start` also compares its
 
 - there is more than one record since the verdict, or the record was edited
 - the Type, number, risk, verdict, fingerprint or Ready event does not match
-- the checks comment was edited, came after Ready, or does not hold the full JSON of
-  a passing readiness check for the same issue, fingerprint and risk
+- the checks comment was edited, did not come before Ready, or does not hold exactly
+  one full JSON result of a passing `before-review` check for the same issue,
+  fingerprint and risk. Text may come before the JSON, but not after it
 - the direction was edited, came after Ready or does not name the issue
 - the gates revision was not on main at Ready, or the gate for the issue's risk is
   not `false` at that revision, on main at Ready and on current main. Risk that
-  differs from the reviewed risk counts as High
+  differs from the reviewed risk counts as High, and so does a verdict that does not
+  start with a line like `Feature #123 · Medium risk`
+- the record links the temporary v1.12.0 decision but names a gates revision
 - the record uses the temporary v1.12.0 decision, and that decision had ended or does
   not number this issue. It gives no number for the release preparation issue, so
   Ramesh sets that Ready himself
@@ -89,6 +92,7 @@ When there is no record, the command asks Ramesh to confirm that he set Ready
 himself. GitHub cannot show who used the shared account, so decline if an agent
 did. The command cannot tell that a direction was stopped or that the work is on
 the always-Ramesh list. Ramesh confirms both at the terminal.
+
 Future intake automation can call the read-only `issue_readiness.evaluate`
 with a fresh evidence snapshot. It must keep human decisions separate.
 
