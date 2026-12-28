@@ -54,7 +54,7 @@ from .project_schema import schema_with_initiatives  # pylint: disable=unused-im
 from .project_schema import schema_with_project_config  # pylint: disable=unused-import
 # pylint: enable=unused-import
 from .project_views_command import views_command as standard_views_command
-from .project_errors import ProjectAuthError, ProjectError, ProjectTransportError
+from .project_errors import ProjectAuthError, ProjectError, ProjectTransportError, guarded_field_update
 # pylint: disable=unused-import
 from .project_graphql import GITHUB_GRAPHQL_TIMEOUT_SECONDS, is_project_scope_error, run_graphql
 from .issue_field_values import organization_issue_field_ids, organization_issue_field_node_ids
@@ -154,6 +154,7 @@ def project_operations() -> ProjectOperations:
         find_owner_and_project=find_owner_and_project,
         find_project_item_id=find_project_item_id,
         find_project_item_state=find_project_item_state,
+        verify_item_fields=verify_item_fields,
         issue_field_values_for_args=issue_field_values_for_args,
         link_project_to_repository=link_project_to_repository,
         missing_option_names=missing_option_names,
@@ -211,11 +212,8 @@ def issue_set_fields_command(args: ProjectArguments) -> int:
 
     try:
         return command(args, ops=project_operations())
-    except ProjectTransportError as exc:
-        print(
-            f"WARNING: GraphQL Project transport unavailable; using REST Projects API: {exc}",
-            file=sys.stderr,
-        )
+    except ProjectTransportError:
+        print("WARNING: GraphQL Project transport unavailable, using REST Projects API.", file=sys.stderr)
         return rest_issue_set_fields_command(args)
 
 
@@ -293,7 +291,8 @@ def rest_issue_set_fields_command(args: ProjectArguments) -> int:
                 "same-owner repositories; pass --allow-cross-repo intentionally."
             )
 
-    update_rest_issue_fields(args, owner, repo_owner, repo_name, issue_values)
+    with guarded_field_update(args.issue_number or 0, issue_values):
+        update_rest_issue_fields(args, owner, repo_owner, repo_name, issue_values)
     return base_cli.ExitCode.SUCCESS
 
 
@@ -316,12 +315,10 @@ def update_rest_issue_fields(
         for name, value in pending.items():
             print(f"[DRY-RUN] Would set issue field {name} to {value}.")
     elif pending:
-        write_issue_field_values(
-            owner,
-            f"{repo_owner}/{repo_name}",
-            args.issue_number or 0,
-            pending,
-            field_ids=field_ids,
+        from .project_issue_fields_command import write_and_verify_native
+
+        write_and_verify_native(
+            project_operations(), f"{repo_owner}/{repo_name}", args.issue_number or 0, pending, field_ids
         )
         print(f"✓ Updated issue fields for issue #{args.issue_number} (REST fallback)")
 
@@ -721,6 +718,26 @@ def find_project_item_state(project_id: str, issue_id: str) -> ProjectItemState 
                 values[field_name] = raw_value["name"]
         return ProjectItemState(item_id=item["id"], values=values)
     return None
+
+
+def verify_item_fields(
+    project_id: str, issue_id: str, item_id: str, updates: tuple[FieldUpdate, ...]
+) -> None:
+    item = run_graphql(queries.VERIFY_ITEM_FIELDS, {"itemId": item_id})["data"]["node"]
+    values = item["fieldValues"]
+    if (
+        item["id"] != item_id or item["project"]["id"] != project_id or item["content"]["id"] != issue_id
+        or values["pageInfo"]["hasNextPage"] is not False
+    ):
+        raise ProjectError("Incomplete or unexpected Project item.")
+    for update in updates:
+        matches = [v for v in values["nodes"] if v.get("field", {}).get("id") == update.field_id]
+        if (
+            len(matches) != 1 or matches[0]["field"]["isIssueField"] is not False
+            or matches[0]["field"]["name"] != update.field_name
+            or matches[0]["optionId"] != update.option_id or matches[0]["name"] != update.option_name
+        ):
+            raise ProjectError("Project field verification failed.")
 
 
 def add_project_item(project_id: str, issue_id: str) -> str:

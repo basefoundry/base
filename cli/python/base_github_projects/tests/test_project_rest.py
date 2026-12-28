@@ -75,7 +75,8 @@ def test_engine_routes_classified_graphql_failure_to_rest_issue_recovery(
 
     assert engine.issue_set_fields_command(args) == 0
     assert calls[0].project_title == "base"
-    assert "using REST Projects API" in capsys.readouterr().err
+    warning = capsys.readouterr().err
+    assert "using REST Projects API" in warning and "API rate limit already exceeded" not in warning
 
 
 def test_rest_transport_reads_the_shared_project_contract_fixture() -> None:
@@ -261,6 +262,7 @@ def test_rest_reconcile_recovers_duplicate_add_and_reads_back_fields(  # pylint:
             for field in payload["fields"]:
                 for current in item["fields"]:
                     if current["id"] == field["id"]:
+                        current["value"]["id"] = field["value"]
                         current["value"]["name"]["raw"] = {10: "Backlog", 11: "P2"}[field["id"]]
             return item
         raise AssertionError(f"unexpected REST call: {method} {path}")
@@ -344,3 +346,83 @@ def test_rest_doctor_uses_project_field_schema() -> None:
         compare_schema=lambda fields, _schema: () if len(fields) == 5 else ("missing",),
         schema_for_args=lambda _args: object(),
     ) == 0
+
+
+def test_rest_set_fields_rejects_dropped_native_write(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    events = []
+    monkeypatch.setattr(engine, "organization_issue_field_ids", lambda owner: {"Priority": 42})
+    monkeypatch.setattr(engine, "read_issue_field_values", lambda *a, **kw: events.append("read") or {})
+    monkeypatch.setattr(engine, "write_issue_field_values", lambda *a, **kw: events.append("write"))
+    args = ProjectArguments(area="project", command="issue-set-fields", issue_number=1604)
+    with pytest.raises(ProjectError, match="#1604.*Priority.*partial"):
+        engine.update_rest_issue_fields(args, "basefoundry", "basefoundry", "base", {"Priority": "Medium"})
+    assert events == ["read", "write", "read"]
+    assert not capsys.readouterr().out
+
+
+@pytest.mark.parametrize("case", ["wrong-item", "option", "duplicate", "transport", "mixed", "ok"])
+def test_rest_mixed_readback_is_bounded(
+    case: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = tmp_path / "config.yml"
+    config.write_text("project:\n  field_source: issue_fields\n")
+    args = ProjectArguments(
+        area="project", command="issue-set-fields", owner="basefoundry", repo="basefoundry/base",
+        project_title="base", issue_number=1311, config_path=str(config),
+        field_values={"status": "Backlog", "priority": "Medium"},
+    )
+    events = []
+    payload = fixture()
+
+    def run(path: str, **kwargs) -> object:
+        if path == "users/basefoundry":
+            return payload["owner"]
+        if path.endswith("projectsV2?per_page=100"):
+            return payload["projects"]
+        if path.endswith("fields?per_page=100"):
+            return payload["fields"]
+        if path.endswith("issues/1311"):
+            return payload["issue"]
+        if kwargs.get("method") == "PATCH":
+            events.append("patch")
+            return {}
+        raise AssertionError(path)
+
+    def find(lookup):
+        events.append("lookup")
+        item = copy.deepcopy(payload["item"])
+        if lookup.item_id is None:
+            return item
+        assert lookup.item_id == "101"
+        if case == "transport":
+            raise ProjectTransportError("secret")
+        if case == "wrong-item":
+            item["id"] = 202
+        field = item["fields"][0]
+        field["value"] = {"name": {"raw": "Backlog"}, "id": "other" if case == "option" else "O_backlog"}
+        if case == "duplicate":
+            item["fields"].append(field)
+        return item
+
+    def native(*_args, **kwargs):
+        events.append("read")
+        return {"Priority": "Medium"} if kwargs and case == "ok" else {}
+
+    transport = project_rest.RestProjectTransport(run=run)
+    monkeypatch.setattr(transport, "find_project_item", find)
+    monkeypatch.setattr(engine, "RestProjectTransport", lambda: transport)
+    monkeypatch.setattr(engine, "organization_issue_field_ids", lambda owner: {"Priority": 42})
+    monkeypatch.setattr(engine, "read_issue_field_values", native)
+    monkeypatch.setattr(engine, "write_issue_field_values", lambda *a, **kw: events.append("post"))
+    if case == "ok":
+        assert engine.rest_issue_set_fields_command(args) == 0
+    else:
+        target = "Priority" if case == "mixed" else "Status"
+        with pytest.raises(ProjectError, match=f"#1311.*{target}.*partial") as error:
+            engine.rest_issue_set_fields_command(args)
+        assert "secret" not in str(error.value)
+        assert "Updated issue fields" not in capsys.readouterr().out
+    suffix = ["read", "post", "read"] if case in {"ok", "mixed"} else []
+    assert events == ["lookup", "patch", "lookup", *suffix]
