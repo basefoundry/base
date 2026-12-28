@@ -1,0 +1,88 @@
+{
+  "snapshots": {
+    "issue": {
+      "repo": "basefoundry/base",
+      "issue": 901001,
+      "type": "Task",
+      "revision": "e94048d17365f3c783950c1ceb5096bf82a4e6bc3aa0018f1437c972c2c11a2b",
+      "fingerprint": "v1:sha256:ee881b5109a21a37788b144476efaaf1573647ca8fed74f34bfaf2384b3fb02e",
+      "base": "296a01f929408791b2179a9de4d3351041e5156e",
+      "rules": "v1@296a01f929408791b2179a9de4d3351041e5156e"
+    },
+    "pr": {
+      "repo": "basefoundry/base",
+      "issue": 901001,
+      "type": "Task",
+      "revision": "e94048d17365f3c783950c1ceb5096bf82a4e6bc3aa0018f1437c972c2c11a2b",
+      "fingerprint": "v1:sha256:ee881b5109a21a37788b144476efaaf1573647ca8fed74f34bfaf2384b3fb02e",
+      "base": "296a01f929408791b2179a9de4d3351041e5156e",
+      "rules": "v1@296a01f929408791b2179a9de4d3351041e5156e",
+      "pr": 901002,
+      "owner": 901001,
+      "slice": "S1",
+      "head": "0123456789abcdeffedcba9876543210a1b2c3d4"
+    }
+  },
+  "cases": {
+    "issue-success": {
+      "prior": "issue",
+      "before": "issue",
+      "after": "issue",
+      "route": "mandatory",
+      "readiness": "eligible",
+      "checkout": "clear"
+    },
+    "pr-success": {
+      "prior": "pr",
+      "before": "pr",
+      "after": "pr",
+      "route": "mandatory",
+      "readiness": "eligible",
+      "checkout": "clear"
+    },
+    "routine": {
+      "prior": "issue",
+      "before": "issue",
+      "after": "issue",
+      "route": "routine",
+      "readiness": "eligible",
+      "checkout": "clear"
+    },
+    "universal": {
+      "prior": "issue",
+      "before": "issue",
+      "after": "issue",
+      "route": "universal",
+      "readiness": "eligible",
+      "checkout": "clear"
+    },
+    "unsafe-pr": {
+      "prior": "pr",
+      "before": "pr",
+      "after": "pr",
+      "route": "mandatory",
+      "readiness": "eligible",
+      "checkout": "unsafe"
+    }
+  },
+  "rounds": [
+    {
+      "answers": [],
+      "findings": [
+        "F1"
+      ],
+      "verified": [],
+      "disposition": "changes"
+    },
+    {
+      "answers": [
+        "F1"
+      ],
+      "findings": [],
+      "verified": [
+        "F1"
+      ],
+      "disposition": "complete"
+    }
+  ]
+}
