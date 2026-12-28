@@ -4,7 +4,7 @@ Base releases are explicit release ceremonies, not automatic side effects of
 ordinary pull requests.
 
 Use this checklist when preparing and publishing a new Base release such as
-`1.10.2` or `1.11.0`.
+`1.11.0` or `1.12.0`.
 
 ## Ownership
 
@@ -48,7 +48,7 @@ Compatibility section in the top-level README is changed intentionally.
 
 ## Version Policy
 
-The latest published Base release is `1.11.0`. The release-prep PR changes the
+The latest published Base release is `1.12.0`. The release-prep PR changes the
 authoritative version and every configured public version surface together;
 `tools/version_consistency_check.py` blocks publication when one is stale.
 
@@ -73,8 +73,11 @@ stable consumer input.
 
 At release preparation time, update `VERSION` to the clean release number and
 run the release checks against that exact number. Do not put a development
-suffix or Git revision in a published tag. After the release, update
-`DEVELOPMENT_VERSION` to the next development line on `main`.
+suffix or Git revision in a published tag. In the same release-prep PR, advance
+`DEVELOPMENT_VERSION` to the next development line. The two files must never
+match, so do not leave this step until after publication. From that merge,
+untagged checkouts of `main` report the next development identity, while the
+tagged release reports `VERSION`.
 
 Keep upcoming changes under the `Unreleased` section in `CHANGELOG.md` until a
 release-prep PR moves them into a dated release section.
