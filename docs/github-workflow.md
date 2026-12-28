@@ -72,6 +72,47 @@ partially completed start. No branch instructions are emitted on failure.
 Future intake automation can call the read-only `issue_readiness.evaluate`
 with a fresh evidence snapshot. It must keep human decisions separate.
 
+#### Checking a self-review
+
+Until [activation](governance/BASE-PROFILE.md#issue-self-review-evidence),
+use the independent route. For example, a policy change needs a fresh
+independent reviewer and the [normal verdict](#review-and-change-checks)
+even after activation. Never convert an independent review in progress.
+
+For new routine work after activation, use one unedited author comment.
+This synthetic example shows the exact order. Substitute the live issue,
+Type, fingerprint, author, session, rules tree, UTC comment date and evidence.
+
+```text
+Self-review: Feature #42 at <v1 fingerprint>
+Author: Codex:<model> · <session UUID>
+Rules: v1@<rules tree OID>
+Date: 2026-12-28
+Risk: Medium — only the reader exit status changes
+Scope: single internal CLI reader
+Reversal: revert the reader change
+Checks: PASS https://github.com/basefoundry/base/actions/runs/123 — success and failure covered
+Independent triggers: none
+Findings: none
+Self-review result: Ready
+```
+
+Use Low or bounded, reversible Medium only. The initial route requires a
+single credited AI author, a new unchanged issue filed through
+`codeforester`, one comment, no prior
+Ready cycle and no contrary evidence. Keep independent review for other
+histories, CI, security, urgent, breaking or external work, and the
+Development Governance, Security & Trust, Release & Distribution and
+Provisioning areas. Apply every [§6.5 trigger](governance/DESIGN.md#65-base-review-routing)
+even if metadata fails to identify it.
+
+Ramesh checks the decision, current rules, actual scope, authorship, linked
+passing deterministic checks, coverage, reversal and findings before setting
+Ready personally. A fresh review must precede Ready and be under 30 days old.
+Inspection reports `needs_confirmation`. Only Ramesh can attest in an attended
+start. Decline if any fact is uncertain. Reassess the PR diff separately
+and pause on risk or scope growth.
+
 #### Confirming the evidence
 
 Before personal Ready, Ramesh checks the current risk, reviewer eligibility
@@ -79,7 +120,9 @@ over the full history, findings, authorized edits and their materiality.
 Before starting, the operator reads the entire discussion and checks for
 holds, objections, attribution doubts and changes. Stop on doubt and ask
 Ramesh. A shared login cannot prove identity. An eligible personal Ready
-on Project #10 supplies procedural sign-off without another prompt.
+on Project #10 supplies procedural sign-off without another prompt for
+independently reviewed work. The self-review route always requires Ramesh
+to confirm eligibility at start.
 
 For example, if Ramesh directs work on #123 and #124, inspect each with
 `basectl gh issue readiness 123 --mode before-start --format json` using
@@ -90,7 +133,7 @@ Both readiness modes leave stdin untouched. In before-start JSON,
 `data.readiness` is `ready`, `not_ready` for failed checks or
 `needs_confirmation` for human judgment. For example, a later question
 requires Ramesh to assess it. Only start can ask at a terminal. Review
-the body digest, Type, Ready event, risk, verdict, later discussion and
+the body digest, Type, Ready event, risk, review result, later discussion and
 edit chain against GitHub. Never confirm an unresolved hold or objection.
 Resolve failed checks before trying again.
 

@@ -107,12 +107,39 @@ format. If the revision drifted, stop and have Ramesh reconcile the actual
 change. Record separate authorization for a round restart and for resumption
 when applicable.
 
+### Issue self-review evidence
+
+[ADR-0005](../decisions/0005-issue-self-review-evidence.md) proposes the
+following contract. **Inactive.** Accept the ADR and complete the
+[activation checklist](IMPLEMENTATION-PLAN.md#activation-and-rollback)
+before enabling it. Only the trusted Base CLI reads this evidence.
+
+1. Ramesh records the dated evidence on #2924. His final unedited decision
+   comment must be the latest comment, visible under `codeforester`, with
+   exactly `Activate Base issue self-review v1@<tree> until <expiry>`.
+   Use the Git tree OID of `governance/rules` on trusted main (40 lowercase
+   hex digits) and UTC expiry `YYYY-MM-DDTHH:MM:SSZ`. The GitHub creation
+   timestamp is the prospective start. Verify actual human authorship.
+2. In a separately reviewed change to main, pin the decision in
+   `governance/issue-review.activation` as two plain lines. The first is
+   `Active v1@<tree> until <expiry>` and the second is the full
+   `https://github.com/basefoundry/base/issues/2924#issuecomment-<id>` URL.
+   Never accept a local file, PR ref, date alone, label or CLI flag.
+3. Verify the [review evidence](../github-workflow.md#checking-a-self-review)
+   and personal Ready at the terminal. Inspection never confirms eligibility.
+   Start repeats the GitHub reads after confirmation. Any drift stops the write.
+4. To suspend, append a stop comment on #2924. Any later comment invalidates
+   the decision. To roll back, remove the pin through review. Changed rules,
+   edits, hiding, expiry or an unverifiable read also prevent self-review.
+   Keep independent review and require fresh acceptance before resuming.
+
 ### Attended confirmation for issue start
 
 Keep decisions and review evidence on GitHub. The shared account cannot
 distinguish Ramesh from an agent. Under [ADR-0004](../decisions/0004-personal-ready.md)
 a valid personal Ready event on Project #10 suffices for a directed start
-when no delegation or other uncertainty applies. This accepts the residual
+when no delegation or other uncertainty applies. Eligibility for self-review
+always needs Ramesh’s judgment at start. This accepts the residual
 risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
 Follow the [start procedure](../github-workflow.md#confirming-the-evidence).

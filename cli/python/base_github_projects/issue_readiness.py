@@ -176,16 +176,22 @@ def confirm(data: Row) -> bool:
     phrase = f"confirm {data['issue_number']} {data['evidence']['body'][:12]}"
     print("Maintainer only. Agents must not answer. Review the exact GitHub evidence:", file=sys.stderr)
     print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
-    if data["evidence"].get("delegation_record"):
+    if data["evidence"].get("self_review"):
+        print("Verify the #2924 decision, current rules, author identity, linked passing checks, "
+              "scope and reversal. Confirm personal Ready and no §6.5 independent trigger, "
+              "prior independent work, material amendment, dispute or suspension. "
+              "Decline if uncertain. This does not authorize work. Reassess the PR separately.", file=sys.stderr)
+    elif data["evidence"].get("delegation_record"):
         print("Verify the unedited delegation record and its links. Confirm you named this issue "
               "in a batch direction that let an agent set it.", file=sys.stderr)
     else:
         print("Confirm you set Ready yourself.", file=sys.stderr)
-    print("Confirm the risk is a current assessment, all applicable "
-          "reviewers are independent, all findings are resolved and all listed edits were authorized "
-          "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
-          "Decline on any hold, objection, missing or conflicting evidence. "
-          "This does not authorize work.", file=sys.stderr)
+    if not data["evidence"].get("self_review"):
+        print("Confirm the risk is a current assessment, all applicable "
+              "reviewers are independent, all findings are resolved and all listed edits were authorized "
+              "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
+              "Decline on any hold, objection, missing or conflicting evidence. "
+              "This does not authorize work.", file=sys.stderr)
     print(f"Type {phrase} to attest, or press Enter to stop: ", end="", file=sys.stderr, flush=True)
     return sys.stdin.readline().rstrip("\r\n") == phrase
 

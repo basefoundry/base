@@ -33,6 +33,7 @@ Issue create project options:
 
 Issue readiness options:
   --mode <before-review|before-start>  Base only. Defaults to before-review.
+                                     Self-review requires verified activation and attended start.
   --repo <owner/name>           Repository containing the issue. Defaults to the origin remote.
   --project-owner <login>       Project owner for Project field validation.
   --project-number <number>     Project number for Project field validation.
@@ -66,7 +67,8 @@ Purpose:
   For basefoundry/base, obtain explicit maintainer direction before starting.
   The before-start gate checks Ready and approval evidence, then the start
   command verifies In Progress and Start date before printing the handoff.
-  An eligible personal Ready starts without a prompt. Delegation or doubt
+  An eligible personal Ready with independent review starts without a prompt.
+  Self-review requires verified activation and Ramesh at the terminal. Delegation or doubt
   requires attended verification. Use readiness for inspection.
 
 Options:
@@ -139,6 +141,7 @@ Purpose:
 
 Options:
   --mode <before-review|before-start>  Base only. Defaults to before-review.
+                                     Self-review requires verified activation and attended start.
   --repo <owner/name>        Repository containing the issue.
   --project-owner <login>    Project owner for field validation.
   --project-number <number>  Project number for field validation.

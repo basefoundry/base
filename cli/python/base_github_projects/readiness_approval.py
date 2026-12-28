@@ -81,11 +81,72 @@ def _roles(text: str, body: str) -> Row:
     return identities
 
 
+_SELF_REVIEW = re.compile(
+    r"Self-review: (Feature|Task|Bug) #([1-9][0-9]*) at (v1:sha256:[a-f0-9]{64})\n"
+    r"Author: ([\w.-]+:[\w.-]+) · ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\n"
+    r"Rules: (v1@[a-f0-9]{40})\nDate: (\d{4}-\d\d-\d\d)\n"
+    r"Risk: (Low|Medium) — (\S[^\n]*)\nScope: (\S[^\n]*)\nReversal: (\S[^\n]*)\n"
+    r"Checks: PASS (https://github.com/basefoundry/base/\S+) — (\S[^\n]*)\n"
+    r"Independent triggers: none\nFindings: none\nSelf-review result: Ready\n?"
+)
+
+
+def _routine_history(issue: Row) -> bool:
+    # Never switch an existing loop, a return from Ready or an amended contract.
+    if (issue.get("author") or {}).get("login") != "codeforester":
+        return False
+    if len(issue["comments"]) != 1 or issue.get("lastEditedAt"):
+        return False
+    if any(e["editedAt"] != issue["createdAt"] or e["deletedAt"] or e["diff"] != issue["body"]
+           for e in issue["edits"]):
+        return False
+    statuses = [e["status"] for e in issue["events"] if e["__typename"] == STATUS]
+    return (statuses.count("Ready") == 1 and not set(statuses) & {"In Progress", "In Review", "Done"}
+            and all(e["__typename"] in (STATUS, "IssueTypeAddedEvent") for e in issue["events"]))
+
+
+def _self_review(issue: Row, ready: Row, days: int) -> Row:
+    activation = issue.get("activation")
+    if not activation or not _routine_history(issue):
+        raise EvidenceError("Supply the independent issue verdict on GitHub.")
+    comment = issue["comments"][0]
+    match = _SELF_REVIEW.fullmatch(comment["body"].replace("\r\n", "\n"))
+    if not match or not _trusted_channel(comment):
+        raise EvidenceError("Require a complete unedited self-review or independent review.")
+    kind, number, digest, author, session, rules, date, risk, rationale, scope, reversal, link, checks = match.groups()
+    stamp = comment["createdAt"]
+    now = datetime.now(timezone.utc)
+    approved = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    expires = datetime.fromisoformat(activation["until"].replace("Z", "+00:00"))
+    since = datetime.fromisoformat(activation["since"].replace("Z", "+00:00"))
+    created = datetime.fromisoformat(issue["createdAt"].replace("Z", "+00:00"))
+    if not (since < created < approved <= now < min(expires, approved + timedelta(days=days))
+            and stamp < ready["createdAt"] and date == stamp[:10]):
+        raise EvidenceError("Require current prospective activation and a fresh self-review before Ready.")
+    body = issue["body"]
+    assistants = re.findall(r"^Assisted-by: (\S+)", body, re.M)
+    if (kind != issue["issueType"]["name"] or number != str(issue["number"])
+            or digest != fingerprint(kind, body) or rules != activation["rules"]
+            or risk != issue["fields"]["risk_tier"]):
+        raise EvidenceError("Recheck Type, issue, fingerprint, rule version and assessed risk.")
+    if (_single(r"^Author: (\S+)$", body, "author") != author
+            or assistants != [author] or issue["fields"]["area"] in {
+                "Development Governance", "Security & Trust", "Release & Distribution", "Provisioning"}
+            or set(issue["labels"]) & {"ci", "security", "urgent", "breaking", "external"}):
+        raise EvidenceError("Verify the contract and obtain independent review for stricter or uncertain work.")
+    if any(value.strip().casefold() in {"none", "n/a", "unknown", "tbd", "todo", "?"}
+           for value in (rationale, scope, reversal, checks)):
+        raise EvidenceError("Provide concrete self-review evidence.")
+    return {"self_review": comment["url"], "activation": activation, "approved": stamp,
+            "Author": f"{author} · {session}", "fingerprint": digest, "reviewed_risk": risk,
+            "rationale": rationale, "scope": scope, "reversal": reversal, "checks": link, "coverage": checks}
+
+
 def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     comments = issue["comments"]
     candidates = [c for c in comments if re.search(r"^Verdict:", c["body"], re.M | re.I)]
     if not candidates:
-        raise EvidenceError("Supply the independent issue verdict on GitHub.")
+        return _self_review(issue, ready, days)
     comment = candidates[-1]
     text = visible_prose(comment["body"])
     if not _trusted_channel(comment):
@@ -196,6 +257,9 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
 
 def start_basis(issue: Row, ready: Row, facts: Row, subsequent: list[Row]) -> Row:
     """Route exceptions to Ramesh without trying to interpret discussion as consent."""
+    if "self_review" in facts:
+        return {"start_basis": "attended_required", "delegation_record": None,
+                "confirmation_reasons": ["Ramesh must verify personal Ready and §6.5 self-review eligibility."]}
     # #2925 temporary authority, inclusive through the last minute in IST.
     # The release preparation issue had no number when the decision was made.
     number = issue["number"]
