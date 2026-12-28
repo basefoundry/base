@@ -8,6 +8,7 @@ import json
 import pytest
 
 from base_github_projects import issue_readiness as gate
+from base_github_projects import readiness_delegation as delegation
 from base_github_projects import readiness_github as github
 from base_github_projects.issue_fingerprint import fingerprint
 from tests.test_issue_structure import BODY
@@ -304,11 +305,16 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
     statement = "you set Ready yourself"
     if ready_by != "maintainer":
         statement = "named this issue in a batch direction that let an agent set it"
+        monkeypatch.setattr(delegation, "TEMPORARY_END", stamp(-1))
+        monkeypatch.setattr(delegation, "_api", lambda _path: [])
+        sample["comments"].append({**sample["comments"][0], "url": "checks", "body": "Readiness output",
+                                   "createdAt": stamp(4), "updatedAt": stamp(4)})
         sample["comments"].append({
             **sample["comments"][0], "url": "record", "createdAt": stamp(0), "updatedAt": stamp(0),
-            "body": "Delegated Ready for Feature #42 · Medium risk\nDirection: direction\n"
+            "body": "Delegated Ready for Feature #42 · Medium risk\n"
+                    f"Direction: {delegation.TEMPORARY_DIRECTION}\n"
                     "Gates read at: not used, temporary v1.12.0 decision\nBasis: review\n"
-                    f"Checks: readiness\nFingerprint: {fingerprint('Feature', BODY)}\n"
+                    f"Checks: checks\nFingerprint: {fingerprint('Feature', BODY)}\n"
                     f"Ready event: ready, {stamp(4)}",
         })
     start.start = True
@@ -317,9 +323,8 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
     monkeypatch.setattr("sys.stderr", console)
     monkeypatch.setattr(gate, "collect", lambda *_: sample)
     monkeypatch.setattr(gate, "_transition", writes.append)
-    assert not failures(sample)
     assert not gate.run(start)["findings"]
-    assert writes == [sample]
+    assert [issue["number"] for issue in writes] == [42]
     assert statement in console.getvalue()
     assert "personally set Ready" not in console.getvalue()
     if ready_by != "maintainer":

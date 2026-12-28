@@ -76,7 +76,18 @@ commands:
 as schema version `1`, which keeps existing project manifests valid. Base rejects
 manifests with a schema version newer than the installed Base understands so
 future team-facing manifest expansion can fail with a clear upgrade message
-instead of ambiguous parser behavior.
+instead of ambiguous parser behavior. Base checks the version before it looks for
+unknown sections, so a newer manifest asks for an upgrade first.
+
+Version `2` adds one optional section, `governance`. A version `1` manifest needs
+no edit and cannot contain that section. The section holds the
+[human approval gates](../governance/DESIGN.md#147-human-approval-gates) for
+Base's own repository. A gate that is missing counts as `true`, so the maintainer
+must approve. Base rejects the manifest when a gate is not `true` or `false`, when
+a key is unknown or repeated, when a merge key is used, or when an action needs
+approval for non-high-risk work but not for high-risk work. The
+[command reference](../command-reference.md#human-approval-gates-in-the-manifest)
+shows the section. Other projects should leave it out for now.
 
 `project.languages` is additive project taxonomy. It is an explicit,
 allowlisted list that may describe a polyglot repository; it does not infer

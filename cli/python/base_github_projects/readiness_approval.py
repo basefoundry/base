@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from .issue_fingerprint import fingerprint
+from .readiness_delegation import delegation_evidence, read_sources
 from .readiness_github import EvidenceError, Row
 
 CUTOVER = "2026-12-09T12:10:52Z"
@@ -165,6 +166,14 @@ def _check_discussion(comments: list[Row]) -> None:
                 raise EvidenceError("Obtain reviewer acknowledgment of restored continuity.")
 
 
+def with_delegation(issue: Row) -> Row:
+    """Attach what a delegated Ready record points to, so that evaluation needs no reads."""
+    verdicts = [c["createdAt"] for c in issue["comments"] if re.search(r"^Verdict:", c["body"], re.M | re.I)]
+    since = CUTOVER if historical_event(issue) else max(verdicts, default="")
+    sources = read_sources(issue, since)
+    return issue if sources is None else {**issue, "delegation": sources}
+
+
 def approval_evidence(issue: Row, historical: Row | None) -> Row:
     """Return public facts to confirm. These are never sufficient to identify the maintainer."""
     ready = _ready(issue)
@@ -174,6 +183,7 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
     subsequent = [c for c in issue["comments"] if c["createdAt"] >= facts["approved"]
                   and c["url"] != facts.get("verdict")]
     _check_discussion(subsequent)
-    return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],
+    delegation = delegation_evidence(issue, ready, facts)
+    return {**facts, "delegated_ready": delegation, "issue": issue["number"], "type": issue["issueType"]["name"],
             "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
             "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}

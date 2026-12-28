@@ -13,7 +13,7 @@ import sys
 from .issue_fingerprint import fingerprint
 from .issue_structure import structure_errors, visible_prose
 from .readiness_github import CONFIG, OWNER, PROJECT, REPO, EvidenceError, Row, collect
-from .readiness_approval import IN_FLIGHT, approval_evidence, historical_event
+from .readiness_approval import IN_FLIGHT, approval_evidence, historical_event, with_delegation
 
 BEFORE_START = "before-start"
 READ_ERRORS = (OSError, ValueError, OverflowError, RuntimeError, KeyError, TypeError,
@@ -132,13 +132,18 @@ def _transition(issue: Row) -> None:
                             "and recheck the contract before continuing.") from exc
 
 
+def _collect(options: argparse.Namespace) -> Row:
+    issue = collect(options.number, True)
+    return with_delegation(issue) if options.mode == BEFORE_START else issue
+
+
 def run(options: argparse.Namespace) -> Row:
     if (options.no_project or options.allow_cross_repo or options.project_owner.lower() != OWNER
             or options.project_number != PROJECT or options.project != "base"):
         raise EvidenceError("Use the linked basefoundry/base Project #10 without bypass flags.")
     if options.start and options.mode != BEFORE_START:
         raise EvidenceError("Start requires before-start checks.")
-    issue = collect(options.number, True)
+    issue = _collect(options)
     data = evaluate(issue, options.mode)
     if data["findings"] or not data["evidence"]:
         return data
@@ -146,7 +151,7 @@ def run(options: argparse.Namespace) -> Row:
         data["findings"].append("Direct maintainer confirmation required in an attended terminal.")
         data["readiness"] = "not_ready"
         return data
-    refreshed = collect(options.number, True)
+    refreshed = _collect(options)
     if refreshed != issue or evaluate(refreshed, options.mode) != data:
         raise EvidenceError("Evidence changed during confirmation. Reconcile before starting.")
     if options.start:
@@ -169,8 +174,13 @@ def confirm(data: Row) -> bool:
     phrase = f"confirm {data['issue_number']} {data['evidence']['body'][:12]}"
     print("Maintainer only. Agents must not answer. Review the exact GitHub evidence:", file=sys.stderr)
     print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
-    print("Confirm you set Ready yourself, or named this issue in a batch direction that let an "
-          "agent set it. Confirm the risk is a current assessment, all applicable "
+    if data["evidence"].get("delegated_ready"):
+        print("An agent recorded this Ready. Confirm you named this issue in a batch direction that let an "
+              "agent set it, that the direction has not ended and that you have not stopped it.", file=sys.stderr)
+    else:
+        print("No agent recorded this Ready. Confirm you set Ready yourself. Decline if an agent set it.",
+              file=sys.stderr)
+    print("Confirm the risk is a current assessment, all applicable "
           "reviewers are independent, all findings are resolved and all listed edits were authorized "
           "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
           "Decline on missing or conflicting evidence. This does not authorize work.", file=sys.stderr)

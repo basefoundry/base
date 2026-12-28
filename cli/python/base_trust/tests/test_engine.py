@@ -463,6 +463,35 @@ class ManifestCommandTrustTests(unittest.TestCase):
             result.stdout,
         )
 
+    def test_gate_change_alone_blocks_commands_until_a_new_approval(self) -> None:
+        from base_trust import engine
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            workspace = root / "work"
+            manifest_path = self.manifest_factory.write(workspace / "demo")
+            text = "schema_version: 2\n" + manifest_path.read_text(encoding="utf-8").replace(
+                "schema_version: 1\n", ""
+            ) + "\ngovernance:\n  human_approval_required:\n    non_high_risk:\n      ready: true\n"
+            manifest_path.write_text(text, encoding="utf-8")
+
+            def trust(*arguments: str) -> Any:
+                return invoke(engine.app, [*arguments, "--workspace", str(workspace)], home=root / "home",
+                              env={"BASE_HOME": str(workspace / "base")})
+
+            def digest() -> str:
+                return hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+
+            old = digest()
+            self.assertEqual(trust("allow", "demo", "--manifest-sha256", old).exit_code, 0)
+            self.assertEqual(trust("require", "demo").exit_code, 0)
+            manifest_path.write_text(text.replace("ready: true", "ready: false"), encoding="utf-8")
+            self.assertNotEqual(trust("require", "demo").exit_code, 0)
+            self.assertNotEqual(trust("allow", "demo", "--manifest-sha256", old).exit_code, 0)
+            self.assertNotEqual(trust("require", "demo").exit_code, 0)
+            self.assertEqual(trust("allow", "demo", "--manifest-sha256", digest()).exit_code, 0)
+            self.assertEqual(trust("require", "demo").exit_code, 0)
+
     def test_declared_test_requirements_changes_invalidate_manifest_trust(self) -> None:
         from base_trust import engine
 
