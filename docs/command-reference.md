@@ -796,6 +796,14 @@ report documented at
 [`docs/schemas/workspace-update.json`](schemas/workspace-update.json). Failures include
 concise repository and exit details.
 
+Setup Git probes, workspace origin detection, update checks and pulls, and
+matrix checkout identification use the selected repository. They ignore
+inherited repository-local variables listed by `git rev-parse --local-env-vars`,
+including `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and command-scoped
+`GIT_CONFIG_COUNT` overrides. Use normal credential helpers or transport
+settings such as `GIT_SSH_COMMAND` for authentication. The parent environment
+is unchanged. Workspace update keeps Git noninteractive and uses the C locale.
+
 Use `basectl workspace update --dry-run -v` to see each Git probe, its working
 directory and its outcome on stderr. Without `--dry-run`, the trace also shows
 each attempted `git pull --ff-only`. A dirty checkout lists up to ten status
