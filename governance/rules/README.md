@@ -93,10 +93,12 @@ credentials, privileged checks or automated fixes. Follow
 [§14.6](../../docs/governance/DESIGN.md#146-automated-review-and-fix-security).
 
 Reviewers give comments only. Never edit an artifact or resolve a thread
-as reviewer. No reviewer Project or Status writes. Agents cannot post
-or grant overrides, merge, enable auto-merge, publish or release. Ramesh
-owns Ready, Done and merge and audits shared-account provenance, override
-reasons and the order of thread resolutions. A GitHub login alone cannot
+as reviewer. No reviewer Project or Status writes. A reviewer never sets
+Ready or merges the work it reviewed. Agents cannot post or grant
+overrides, enable auto-merge, publish or release. Ramesh owns Done.
+[§14.7](../../docs/governance/DESIGN.md#147-human-approval-gates) decides
+who sets Ready and merges. Ramesh audits shared-account provenance,
+override reasons and the order of thread resolutions. A GitHub login alone cannot
 prove identity. Preserve comment-only review and zero required approvals
 until separately changed.
 

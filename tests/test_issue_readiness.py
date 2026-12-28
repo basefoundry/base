@@ -298,6 +298,34 @@ def test_attended_handoff(sample, start, monkeypatch, action):
     assert BODY not in console.getvalue()
 
 
+@pytest.mark.parametrize("ready_by", ["maintainer", "agent under the temporary direction"])
+def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatch, ready_by):
+    from tests.test_attended_start import Terminal
+    statement = "you set Ready yourself"
+    if ready_by != "maintainer":
+        statement = "named this issue in a batch direction that let an agent set it"
+        sample["comments"].append({
+            **sample["comments"][0], "url": "record", "createdAt": stamp(0), "updatedAt": stamp(0),
+            "body": "Delegated Ready for Feature #42 · Medium risk\nDirection: direction\n"
+                    "Gates read at: not used, temporary v1.12.0 decision\nBasis: review\n"
+                    f"Checks: readiness\nFingerprint: {fingerprint('Feature', BODY)}\n"
+                    f"Ready event: ready, {stamp(4)}",
+        })
+    start.start = True
+    console, writes = Terminal(), []
+    monkeypatch.setattr("sys.stdin", Terminal(f"confirm 42 {body_id(BODY)[:12]}\n"))
+    monkeypatch.setattr("sys.stderr", console)
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    assert not failures(sample)
+    assert not gate.run(start)["findings"]
+    assert writes == [sample]
+    assert statement in console.getvalue()
+    assert "personally set Ready" not in console.getvalue()
+    if ready_by != "maintainer":
+        assert '"record"' in console.getvalue()
+
+
 @pytest.mark.parametrize("bad", ["actor", "automated", "verdict", "minimized", "edited", "conflicting"])
 def test_no_prompt_without_required_evidence(sample, start, monkeypatch, bad):
     event, comment = sample["events"][0], sample["comments"][0]

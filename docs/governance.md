@@ -7,8 +7,9 @@ smallest practical path toward a second trusted reviewer or co-maintainer.
 
 ## Current continuity position
 
-- The primary maintainer owns normal merges, releases, security response, and
-  repository administration.
+- The primary maintainer owns releases, security response, repository
+  administration and merges. Merges can be delegated to an agent for named work
+  under the [human approval gates](governance/DESIGN.md#147-human-approval-gates).
 - Public issues and pull requests are the durable record of technical context;
   important decisions should not remain only in private chat or local notes.
 - Apache-2.0 licensing permits a user to fork and continue the project if the

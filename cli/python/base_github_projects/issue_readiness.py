@@ -169,7 +169,8 @@ def confirm(data: Row) -> bool:
     phrase = f"confirm {data['issue_number']} {data['evidence']['body'][:12]}"
     print("Maintainer only. Agents must not answer. Review the exact GitHub evidence:", file=sys.stderr)
     print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
-    print("Confirm you personally set Ready, the risk is a current assessment, all applicable "
+    print("Confirm you set Ready yourself, or named this issue in a batch direction that let an "
+          "agent set it. Confirm the risk is a current assessment, all applicable "
           "reviewers are independent, all findings are resolved and all listed edits were authorized "
           "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
           "Decline on missing or conflicting evidence. This does not authorize work.", file=sys.stderr)

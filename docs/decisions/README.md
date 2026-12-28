@@ -9,6 +9,7 @@ design together. For older decisions also consult the
 | --- | --- | --- | --- | --- |
 | ADR-0001 | [Maintain canonical sources and freeze duplicate AI summaries](0001-legacy-context-maintenance.md) | 2026-12-22 | Development Governance | Accepted |
 | ADR-0002 | [Separate attended handoffs from identity and hosting](0002-attended-review-handoffs.md) | 2026-12-28 | Development Governance | Accepted |
+| ADR-0003 | [Let a repository setting decide when agents may set Ready and merge](0003-human-approval-gates.md) | 2026-12-28 | Development Governance | Accepted |
 
 ## Adding a decision
 

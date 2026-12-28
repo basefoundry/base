@@ -56,7 +56,9 @@ Base applies [DESIGN §6.5](DESIGN.md#65-base-review-routing) only after
 Until then Codex requests the existing independent Claude Code loops.
 After activation Codex records its own review on every issue and PR and
 requests Claude Code on both when independence is required. Ramesh owns
-risk reductions, disputes, exceptions, Ready, Done, merge and publication.
+risk reductions, disputes, exceptions, Done and publication. He also owns Ready
+and merge, which he can delegate for a named batch under the
+[human approval gates](#human-approval-gates).
 The Base exception does not change consumer bindings.
 
 Codex requests review from a fresh eligible Claude Code session. Apply
@@ -125,6 +127,59 @@ implementation authority. Unresolved doubts require reconciliation. Review
 the prepared public record before posting it on the issue. Private instructions
 stay private. No local or repository evidence files are required.
 
+### Human approval gates
+
+[DESIGN §14.7](DESIGN.md#147-human-approval-gates) defines when an agent may set
+Ready or merge. Base's gates live in its own `base_manifest.yaml`, under
+`governance.human_approval_required`. While that section is absent, every gate
+counts as `true` and both actions stay with Ramesh, except under his temporary
+v1.12.0 decision ([DESIGN §14.3](DESIGN.md#143-override)). Read the file on current
+main to see the mode. No document states it.
+
+**What always needs Ramesh in Base**
+
+| Area | Examples |
+| --- | --- |
+| Workflows and rulesets | `.github/workflows/`, branch rules, required checks |
+| Credentials, security and trust | Secret handling, `SECURITY.md`, `cli/python/base_trust/` |
+| Installers | `install.sh`, `bootstrap.sh`, setup and update paths |
+| MCP | Any change to the tools or permissions an MCP server offers |
+| Gates and protected paths | `governance.human_approval_required`, and the protected paths list, which protects itself |
+| Governance | `docs/governance/`, `governance/`, `AGENTS.md`, with the exception below |
+| External contributions | The merge of a PR from outside the project |
+| Decisions | Accepting a decision record, risk reductions, exceptions, overrides, Done |
+| Releases | Every publication, tag and release artifact |
+
+The examples help a reviewer. The protected paths list from #2988 S3 is the exact
+list. Until it exists, no gate may be set to `false`.
+
+**Governance exception.** Until Ramesh completes the #2989 review, naming a
+governance issue in a batch counts as his approval to set it Ready and merge its
+PR. It never covers work that also touches another row in this table. An agent may
+prepare a decision record in such a PR, and Ramesh accepts it before the merge.
+He also approves the exact PR that changes the protected paths list. After that
+review, all governance work needs his own approval again.
+
+**How to stop.** Ramesh says "stop delegation" in any channel. Agents stop before
+the next Ready or merge, leave unfinished work as it is and report what is open.
+The stop holds until he gives a new direction.
+
+**How to go back.** Open a PR that sets the gates to `true`. Ramesh approves and
+merges it. Check the gates on main afterwards. Work that was already merged stays
+merged. If a delegated merge caused harm, revert it through the normal PR loop
+and record it on [#2989](https://github.com/basefoundry/base/issues/2989).
+
+**Trust after a gate change.** Changing a gate changes the manifest digest, so an
+existing local trust approval stops matching, even with a compatible Base version.
+Review the manifest and approve it again as described in
+[Upgrading Base](../upgrading.md#readiness-trust-and-recovery) before running
+`basectl test base` or other manifest commands.
+
+**What this does not do.** Agents and Ramesh share `codeforester`, so GitHub
+cannot tell them apart and does not enforce the gates. This is a limit on what an
+agent is authorized to do, not a technical barrier. #2978, #2986 and #2987 cover
+a separate agent identity.
+
 ## Status writers and audit
 
 During the Stage 1 pilot, account for every existing writer and record unexpected
@@ -144,8 +199,8 @@ either requires a maintainer decision and DESIGN amendment. The other five
 built-in workflows remain enabled subject to behavior tests/audit. These
 observations do not claim a fresh UI rehearsal of each workflow or sync flag.
 O15/#2673 decides future writers, migration, rollback and manual override;
-do not disable writers on the strength of a proposal. The maintainer owns every
-Ready transition until O13 is decided, even though Risk exists.
+do not disable writers on the strength of a proposal. [DESIGN §14.7](DESIGN.md#147-human-approval-gates)
+decides who sets Ready. The Risk field alone delegates nothing.
 
 ## Metadata and current sources
 
@@ -233,7 +288,7 @@ Only the default branch ruleset's thread flag is in scope. Follow the
 [controlled change and thread audit](../github-workflow.md#conversation-resolution-on-base-main)
 and check [#2674](https://github.com/basefoundry/base/issues/2674) for dated
 readbacks and an actual PR exercise before relying on GitHub enforcement.
-Keep zero approvals and maintainer-only merge throughout.
+Keep zero approvals throughout. [DESIGN §14.7](DESIGN.md#147-human-approval-gates) decides who merges.
 
 `tests.yml` always reports the aggregate. Require successful classification,
 `stability-compatibility` and `security` on both routes. Full validation requires
