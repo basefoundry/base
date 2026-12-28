@@ -4,7 +4,7 @@
 - Date: 2026-12-28
 - Area: Development Governance
 - Originating issue: [#2988](https://github.com/basefoundry/base/issues/2988)
-- Originating PR: PR_LINK
+- Originating PR: [#2993](https://github.com/basefoundry/base/pull/2993)
 - Affected design documents: [Human approval gates](../governance/DESIGN.md#147-human-approval-gates), [Ready approval](../governance/DESIGN.md#64-ready-approval), [Merge gate](../governance/DESIGN.md#86-merge-gate), [Relaxed rules list](../governance/IMPLEMENTATION-PLAN.md#rules-relaxed-for-the-rollout)
 - Supersedes: None. No earlier ADR covers this. It replaces the maintainer-only Ready and merge rules in DESIGN 1.24 (§§5.2, 6.4, 8.6 and 15.3) and open question O13.
 - Superseded by: None
