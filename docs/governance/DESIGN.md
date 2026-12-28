@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.25 · 28 December 2026 · Owner: maintainer.
+Version 1.26 · 28 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -285,9 +285,11 @@ Keep the §13.3 Authorship block in the existing Assisted-by section at Ready. T
 
 At Ready, the checker evaluates the issue's current native Type. Changing Type after Ready is a substantive contract edit and makes the verdict stale. Every user-found bug gets a failing test before its fix unless a test genuinely cannot capture it; the implementation PR explains why, and the pilot counts these exceptions.
 
-This is the approved target contract. The shipped readiness command still
-accepts the legacy headings until #2667/#2571 deliver the replacement. A passing
-presence check is not independent review or maintainer Ready.
+Use the common form for new planned work. The [Base issue preflight](../github-workflow.md#base-issue-preflight)
+checks its structure and metadata. Support for legacy fingerprints does
+not make legacy headings valid for new work. Preserve the existing-set
+transition and legacy compatibility under §4.7. A passing check grants neither an
+independent verdict nor Ready authority (§14.7).
 
 <a id="43-the-plan-and-delivery-slices--decided"></a>
 ### 4.3 The plan and delivery slices
@@ -301,7 +303,7 @@ The plan names delivery slices `S1`, `S2`, … and the outcome of each. A slice 
 
 The approved readiness contract requires validation of the common section order, non-empty Problem and Expected behavior, current Type-specific requirements, affected areas, every impact disposition, test/acceptance mapping in category 6, delivery slices, open questions and required native metadata. It reads Priority and Effort from the repository's configured field source, Area from its Project field, the native assignee, and the Assisted-by line. Risk tier is required whenever the repository's field-source setting is set (§10.2). Only a value assessed for the current Ready contract is a review-intensity assessment; record-only values defined in §7.1 do not satisfy that assessment or supply readiness/pilot evidence. Reassess a record-only value when preparing the issue for Ready, including an in-flight issue returning to Triage. A Bug always requires reproduction steps in the issue. The test-impossibility exception applies only to the failing-test rule for implementation PRs (§17.2); area floors remain deferred until the field and pilot exist.
 
-One shared deterministic, versioned fingerprint capability must cover the exact text of:
+For the common form, the shared v1 fingerprint covers the exact text of:
 - Problem;
 - Expected behavior;
 - Scope and non-goals;
@@ -309,9 +311,19 @@ One shared deterministic, versioned fingerprint capability must cover the exact 
 - each delivery-slice identifier and outcome; and
 - the current native Issue Type.
 
-The exact structural extraction, normalization, serialization, digest and CLI/API interface remain with #2842; the one-off #2803 recipe is not a general algorithm. #2571 integrates that capability into readiness. File lists, validation commands, comments and machine-owned metadata are outside the fingerprint. A change to any input, including Rejected alternative, triggers the §5.4 check. Only verified lightweight continuity can preserve prior coverage across changed fingerprints. The verdict line is exactly “Verdict: Ready at <fingerprint>” or “Verdict: Changes needed at <fingerprint>”; the verdict body records reviewer evidence, findings, Type, author/reviewer provenance and date (§6.3).
+Use the [shared fingerprint contract](../github-workflow.md#issue-fingerprint)
+for supported common and legacy layouts. Authors and reviewers call
+`base_github_projects.issue_fingerprint.fingerprint(issue_type, body)` on
+the same revision. Keep the one-off #2803 recipe separate. A digest alone
+does not establish readiness. File lists and validation commands outside
+the protected sections, comments and machine-owned metadata are excluded.
 
-The Ready freshness period defaults to 30 days and is a repository-configuration requirement under #2668. Freshness expiry alone does not require a new loop for the existing set in §6; its two fresh-loop triggers remain §5.4 input changes or the maintainer returning the issue to Triage. The Risk field exists, and §14.7 decides who may set Ready for each tier. New affected areas or document destinations discovered during implementation are recorded in the PR's actual-impact matrix and verified by its reviewer; they do not stale the issue fingerprint by themselves. A maintainer returns an issue to Triage when new evidence materially changes a fingerprinted contract or its assumptions.
+The [Base preflight](../github-workflow.md#base-issue-preflight) already
+uses v1. Advisory intake automation remains with #2571.
+
+A change to any input, including Rejected alternative, triggers the §5.4 check. Only verified lightweight continuity can preserve prior coverage across changed fingerprints. The verdict line is exactly “Verdict: Ready at <fingerprint>” or “Verdict: Changes needed at <fingerprint>”; the verdict body records reviewer evidence, findings, Type, author/reviewer provenance and date (§6.3).
+
+Ready verdicts have a 30-day default freshness period. Repository configuration of that period remains with #2668. Freshness expiry alone does not require a new loop for the existing set in §6; its two fresh-loop triggers remain §5.4 input changes or the maintainer returning the issue to Triage. The Risk field exists, and §14.7 decides who may set Ready for each tier. New affected areas or document destinations discovered during implementation are recorded in the PR's actual-impact matrix and verified by its reviewer; they do not stale the issue fingerprint by themselves. A maintainer returns an issue to Triage when new evidence materially changes a fingerprinted contract or its assumptions.
 
 <a id="45-issue-type-category-labels-and-branch-policy--decided"></a>
 ### 4.5 Issue Type, category labels, and branch policy
@@ -331,7 +343,7 @@ Release-class review under the [stabilization policy](../release-stabilization-p
 <a id="46-creating-issues--decided"></a>
 ### 4.6 Creating issues
 
-Conversation may produce an issue through the chosen AI tool or `basectl gh issue create`. Repository issue/PR operations do not invoke AI services. The explicit exception is the approved `basectl export-context` design: it may invoke a user-selected installed provider CLI under §12.9's privacy and security controls. The issue creator proposes no undocumented policy; the independent reviewer checks the issue against current docs and decisions.
+Conversation may produce an issue through the chosen AI tool or `basectl gh issue create`. Repository issue/PR operations do not invoke AI services. Under §12.9, `basectl export-context` bundles retained files. The retired proposals grant no authority to invoke a provider CLI. Keep the bundler working pending the compatibility review and retirement under #2875. The issue creator proposes no undocumented policy; the independent reviewer checks the issue against current docs and decisions.
 
 <a id="47-existing-issues--decided"></a>
 ### 4.7 Existing issues
@@ -340,7 +352,7 @@ Conversation may produce an issue through the chosen AI tool or `basectl gh issu
 - **Open issues** convert to the §4.2 form when they are next prepared for Ready. Before rewriting a body, post the original text as a comment.
 - **Existing Ready-or-later issues:** preserve the contract under which the maintainer set Ready; apply §6's 9 December transition without implying an independent verdict. A material fingerprint-equivalent edit or form conversion triggers §5.4.
 - **No blanket conversion gate:** do not convert or close the remaining backlog merely to ship 1.13. Package 7 (#2571/#2572) retains legacy-heading compatibility until a separately reviewed retirement. Conversion on next preparation for Ready remains; historical cleanup is lower priority, not prohibited.
-- **Before #2667 ships:** 1.11 issues keep the headings the current readiness check requires, plus §4.2's content.
+- **Historical transition:** Before #2667 shipped, 1.11 issues kept the headings required by the readiness check at the time, plus §4.2’s content.
 
 ## 5. Lifecycle
 
@@ -505,7 +517,7 @@ Both transports follow the same contract.
 | Participant | What crosses the handoff |
 | --- | --- |
 | Author requesting review | Repository, issue number, current Type, versioned fingerprint and exact revision, discussion, risk, authorization, eligibility history, applicable decisions, round and trusted rules at a full base SHA. For a PR include the slice, base and full head, diff and check evidence. |
-| Independent reviewer | Return the same identifiers, date, §13.3 provenance, evidence and limits. Give each finding an ID, severity, location, rule, consequence and requested outcome. Return the applicable verdict (§§6.3 and 8.5), or state the reason to stop. |
+| Independent reviewer | Return the same identifiers, date, §13.3 provenance, evidence and limits. Give each finding an ID, severity (blocker or optional suggestion under §9), location, rule, consequence and requested outcome. Return the applicable verdict (§§6.3 and 8.5), or state the reason to stop. |
 | Attended author and returning reviewer | The author answers each ID with an authorized scoped correction and evidence or a reasoned challenge. Supply current revisions and prior findings to a fresh eligible reviewer for verification. Preserve unresolved items and require explicit dispositions. |
 
 Use fresh isolated sessions under §14.6. Never transfer an author transcript.
@@ -727,6 +739,12 @@ Project-column visibility exists (§8.2). The profile records Base's accepted
 multi-PR dashboard gap and one-PR after-merge-link requirements.
 
 ## 9. Reviewer rule sets
+
+The [v1 reviewer map](../../governance/rules/README.md) published under
+#2680 pairs each review with its rules and prompt. Use one trusted base
+revision for the whole set. For both issue and PR reviews, R4 requires
+finding IDs and a distinction between blockers and optional suggestions.
+Any finer severity scale remains a proposal.
 
 <a id="91-issue-reviewer--proposed"></a>
 ### 9.1 Issue reviewer
@@ -1290,13 +1308,14 @@ Rules enforced this way include: Done with an open linked PR; a Done issue with 
 <a id="143-override--decided"></a>
 ### 14.3 Override
 
-**Base 1.11.0 only:** Ramesh's [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
-waives further independent issue/PR review rounds and the elapsed-time bake for
-the remaining named release work. Final automated, artifact and compatibility
-checks remain required. The [release-train exception](../release-train.md#base-1110-legacy-carry-25-december-2026)
+**Expired at Base 1.11.0 publication.** Ramesh’s [explicit release direction](https://github.com/basefoundry/base/issues/2876#issuecomment-8072489544)
+superseded the ordinary loop and bake requirements only for the remaining
+named 1.11.0 work. It retained final automated, artifact and compatibility
+checks. This release-specific decision gives no authority to waive a
+required loop for new work. The [release-train exception](../release-train.md#base-1110-legacy-carry-25-december-2026)
 records the exact scope, evidence and expiry. Subsequent work follows the
 ordinary review rules. The separate [Base timing exception](../release-stabilization-policy.md#base-timing-exception)
-affects elapsed time only.
+(#2931) affects elapsed time only. Every required review and check still applies.
 
 **Base 1.12.0 only:** Ramesh's [release decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728)
 lets agents set Ready and merge for the issues it names, on the conditions it
@@ -1762,7 +1781,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 The complete read-only prompt and its provenance have one repository-owned
 home: [governance-design-audit.md](../../governance/prompts/governance-design-audit.md).
-#2680 later adopts/versions that same prompt, preserving compatibility if moved.
+The [v1 reviewer map](../../governance/rules/README.md) links that same prompt for separately commissioned audits.
 This transfer does not execute the audit or implement a new reviewer.
 
 ## Appendix D. References
@@ -1789,6 +1808,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.26, 28 December 2026 | #2976 reconciles preflight, reviewer evidence, provider limits and the expired 1.11.0 exception. |
 | 1.25, 28 December 2026 | [#2988](https://github.com/basefoundry/base/issues/2988) adds the human approval gates in §14.7 and replaces the rules that reserved Ready and merge for the maintainer. |
 | 1.24, 28 December 2026 | [#2938](https://github.com/basefoundry/base/issues/2938) separates attended handoff, posting identity and execution location. |
 | 1.23, 27 December 2026 | [#2937](https://github.com/basefoundry/base/issues/2937) adds architectural fit, assumption checks, tested operations and control costs to existing reviews. [Prompt sequencing](https://github.com/basefoundry/base/issues/2937#issuecomment-8119231142) remains with [#2680](https://github.com/basefoundry/base/issues/2680). |
