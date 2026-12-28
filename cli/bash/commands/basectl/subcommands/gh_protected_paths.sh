@@ -68,11 +68,28 @@ base_gh_protected_paths_read_list() {
         case "/$path/" in
             */../*|*/./*) return 1 ;;
         esac
+        # Only a leading **/ is a pattern. Reject anything else that looks like one.
+        [[ -n "${path#"**/"}" && "${path#"**/"}" != *[*?[]* ]] || return 1
         list_areas+=("$area")
         list_paths+=("$path")
         [[ "$area $path" == "gates $_BASE_GH_PROTECTED_PATHS_LIST" ]] && protects_itself=1
     done <<< "$content"
     ((protects_itself))
+}
+
+# A file that replaces a protected folder also matches.
+base_gh_protected_paths_entry_covers() {
+    local entry="$1" name="$2" anywhere=''
+
+    if [[ "$entry" == "**/"* ]]; then
+        entry="${entry#"**/"}"
+        anywhere='*'
+    fi
+    # An unquoted * in anywhere matches any leading folders.
+    # shellcheck disable=SC2053
+    [[ "/$name" == $anywhere"/$entry" || "/$name/" == $anywhere"/$entry" ]] && return 0
+    # shellcheck disable=SC2053
+    [[ "$entry" == */ && "/$name" == $anywhere"/$entry"* ]]
 }
 
 # Called for each changed path. Prints one line for each protected area it is in.
@@ -85,14 +102,13 @@ base_gh_protected_paths_match() {
         entry="${list_paths[index]}"
         for name in "$path" "$destination"; do
             [[ -n "$name" ]] || continue
-            # A file that replaces a protected folder also matches.
-            if [[ "$name" == "$entry" || "$name/" == "$entry" || ( "$entry" == */ && "$name" == "$entry"* ) ]] &&
-                [[ -z "${printed[${list_areas[index]}]:-}" ]]; then
-                printed["${list_areas[index]}"]=1
-                printf '%s: %s\n' "${list_areas[index]}" "$shown"
-            fi
+            [[ -z "${printed[${list_areas[index]}]:-}" ]] || continue
+            base_gh_protected_paths_entry_covers "$entry" "$name" || continue
+            printed["${list_areas[index]}"]=1
+            printf '%s: %s\n' "${list_areas[index]}" "$shown" || return 1
         done
     done
+    return 0
 }
 
 base_gh_protected_paths_compare() {
@@ -127,15 +143,16 @@ base_gh_protected_paths_branch_policy_passed() {
 
 # The Tests workflow prints the revisions that each job used in its log.
 base_gh_protected_paths_tested_revision() {
-    local repo="$1" job="$2" log
+    local repo="$1" job="$2" log found
 
     log="$(gh run view --repo "$repo" --job "$job" --log 2>/dev/null)" || return 1
-    LC_ALL=C sed -n 's/^.*Z   CI_REVISION: \([^[:space:]]*\)[[:space:]]*$/\1/p' <<< "$log" | LC_ALL=C sort -u
+    found="$(LC_ALL=C sed -n 's/^.*Z   CI_REVISION: \([^[:space:]]*\)[[:space:]]*$/\1/p' <<< "$log")" || return 1
+    LC_ALL=C sort -u <<< "$found"
 }
 
 base_gh_protected_paths_run() {
     local number="$1" repo root pr_json branch revisions main head merge ancestor expected job tested
-    local parents pr_matches merge_matches line result='no match'
+    local parents pr_matches merge_matches changes line complete=0 result='no match'
     local -a list_areas=() list_paths=() matches=()
     local -A seen=()
     local -x GIT_NO_REPLACE_OBJECTS=1
@@ -166,7 +183,9 @@ base_gh_protected_paths_run() {
         { base_gh_protected_paths_stop 'the pull request moved while it was read.'; return 1; }
     [[ "$(git rev-parse HEAD 2>/dev/null)" == "$main" ]] ||
         { base_gh_protected_paths_stop "this checkout is not at current $branch ($main)."; return 1; }
-    [[ -z "$(git status --porcelain 2>&1)" ]] ||
+    changes="$(git status --porcelain 2>/dev/null)" ||
+        { base_gh_protected_paths_stop 'could not read the state of this checkout.'; return 1; }
+    [[ -z "$changes" ]] ||
         { base_gh_protected_paths_stop 'this checkout has local changes.'; return 1; }
     git fetch --quiet --no-write-fetch-head --no-tags --no-recurse-submodules --refmap= \
         origin "$main" "$head" "$merge" >/dev/null 2>&1 ||
@@ -195,8 +214,12 @@ base_gh_protected_paths_run() {
     [[ "$(base_gh_protected_paths_live_revisions "$number" "$branch")" == "$revisions" ]] ||
         { base_gh_protected_paths_stop "$branch, the head or the merge revision moved during the check."; return 1; }
 
-    # No external command here, so a failed tool cannot turn a match into a clean result.
+    # The last line proves that every match was read. Without it there is no result.
     while IFS= read -r line; do
+        if [[ "$line" == 'end of matches' ]]; then
+            complete=1
+            break
+        fi
         [[ -n "$line" && -z "${seen[$line]:-}" ]] || continue
         seen["$line"]=1
         matches+=("$line")
@@ -205,19 +228,19 @@ base_gh_protected_paths_run() {
         elif [[ "$result" == 'no match' ]]; then
             result='governance match only'
         fi
-    done <<< "$pr_matches"$'\n'"$merge_matches"
-    cat <<EOT
-Protected paths check for $repo #$number
-Result: $result
-Main and list revision: $main
-Head: $head
-Merge revision: $merge
-$_BASE_GH_PROTECTED_PATHS_CHECK: passed on this merge revision, https://github.com/$repo/runs/$job
-$_BASE_GH_PROTECTED_PATHS_STATUS: passed on this head
-EOT
+    done <<< "$pr_matches"$'\n'"$merge_matches"$'\nend of matches'
+    ((complete)) ||
+        { base_gh_protected_paths_stop 'could not read every match.'; return 1; }
+    printf '%s\n' "Protected paths check for $repo #$number" \
+        "Result: $result" \
+        "Main and list revision: $main" \
+        "Head: $head" \
+        "Merge revision: $merge" \
+        "$_BASE_GH_PROTECTED_PATHS_CHECK: passed on this merge revision, https://github.com/$repo/runs/$job" \
+        "$_BASE_GH_PROTECTED_PATHS_STATUS: passed on this head" || return 1
     if ((${#matches[@]})); then
         printf 'Matches:\n'
-        printf '  %s\n' "${matches[@]}"
+        printf '  %s\n' "${matches[@]}" || return 1
         return 3
     fi
 }

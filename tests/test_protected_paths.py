@@ -9,7 +9,8 @@ LIST = "governance/protected-paths.txt"
 
 
 # Paths that Base does not have yet. The first one added must already match.
-RESERVED = {".claude/", ".codex/config.toml", ".cursor/mcp.json", ".mcp.json", ".vscode/mcp.json"}
+RESERVED = {"**/.claude/", "**/.codex/config.toml", "**/.cursor/mcp.json", "**/.mcp.json", "**/.vscode/mcp.json",
+            ".github/base-review-policy.yml"}
 
 
 def entries() -> list[tuple[str, str]]:
@@ -23,15 +24,28 @@ def tracked() -> list[str]:
     return result.stdout.splitlines()
 
 
+def covers(entry: str, path: str) -> bool:
+    if entry.startswith("**/"):
+        entry, folders = entry[3:], path.split("/")
+        return any(covers(entry, "/".join(folders[index:])) for index in range(len(folders)))
+    return path == entry or entry.endswith("/") and path.startswith(entry)
+
+
 def areas(path: str) -> set[str]:
-    return {area for area, entry in entries() if path == entry or entry.endswith("/") and path.startswith(entry)}
+    return {area for area, entry in entries() if covers(entry, path)}
+
+
+def shipped_code(*needles: str) -> list[str]:
+    """Return the shipped command files that contain any of these strings."""
+    return [path for path in tracked() if path.startswith("cli/") and path.endswith((".py", ".sh"))
+            and "/tests/" not in path
+            and any(needle in (REPO_ROOT / path).read_text(encoding="utf-8") for needle in needles)]
 
 
 def test_every_entry_matches_a_tracked_file_and_appears_once() -> None:
     files = tracked()
     for _area, entry in entries():
-        found = any(path == entry or entry.endswith("/") and path.startswith(entry) for path in files)
-        assert found or entry in RESERVED, entry
+        assert any(covers(entry, path) for path in files) or entry in RESERVED, entry
     assert len(set(entries())) == len(entries())
 
 
@@ -49,17 +63,34 @@ def test_reserved_examples_are_covered() -> None:
         "cli/python/base_release/engine.py": "releases", "docs/governance/DESIGN.md": "governance",
         "governance/rules/pr.md": "governance", "AGENTS.md": "governance", ".mcp.json": "mcp",
         "cli/bash/commands/basectl/subcommands/gh.sh": "credentials",
+        ".github/base-review-policy.yml": "rulesets",
     }.items():
         assert area in areas(path), path
 
 
-def test_every_caller_of_a_remote_installer_is_covered() -> None:
-    callers = [path for path in tracked() if path.startswith("cli/python/") and path.endswith(".py")
-               and "/tests/" not in path
-               and "remote_installers" in (REPO_ROOT / path).read_text(encoding="utf-8")]
-    assert "cli/python/base_setup/uv.py" in callers
+def test_mcp_configuration_is_covered_in_every_folder() -> None:
+    for name in (".mcp.json", ".claude/settings.json", ".codex/config.toml", ".cursor/mcp.json", ".vscode/mcp.json"):
+        for folder in ("", "sub/", "sub/deeper/"):
+            assert areas(folder + name) == {"mcp"}, folder + name
+        assert not areas(f"sub/x{name}"), name
+
+
+def test_every_installer_entry_point_is_covered() -> None:
+    callers = shipped_code("remote_installers", '"brew", "install"', '"brew", "bundle"', '"apt-get", "install"',
+                           '"pip", "install"', '"--install-extension"', "not allow_project_ide_mutations")
+    for name in ("artifacts", "ide_extensions", "ide_installs", "setup_reconcile", "uv"):
+        assert f"cli/python/base_setup/{name}.py" in callers
     for path in callers:
         assert "installers" in areas(path), path
+
+
+def test_every_manifest_trust_gate_is_covered() -> None:
+    gates = shipped_code("base_project_require_manifest_command_trust", "base_trust require",
+                         "project_test_trust_status(", "project_test_preflight(")
+    assert "cli/bash/commands/basectl/subcommands/project_command_helpers.sh" in gates
+    assert "cli/python/base_projects/test_preflight.py" in gates
+    for path in gates:
+        assert "trust" in areas(path), path
 
 
 def test_ordinary_files_are_not_covered() -> None:

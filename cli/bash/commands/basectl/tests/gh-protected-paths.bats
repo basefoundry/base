@@ -9,7 +9,10 @@ workflows .github/workflows/
 installers install.sh
 governance governance/
 governance docs/governance/
-mcp .mcp.json
+mcp **/.mcp.json
+mcp **/.claude/
+rulesets .github/base-review-policy.yml
+trust src/trust.sh
 credentials src/auth.sh'
 
 create_protected_repo() {
@@ -86,7 +89,7 @@ write_log() {
 
 run_protected() {
     run env HOME="$TEST_HOME" BASE_HOME="$BASE_REPO_ROOT" BASE_BASH_LIBS_DIR="$(base_bash_libs_fixture_dir)" \
-        BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" REAL_ROOT="${REAL_ROOT:-}" \
+        BASE_GH_TEST_CWD="$repo" BASE_GH_TEST_STATE_DIR="$TEST_STATE_DIR" REAL_ROOT="${REAL_ROOT:-}" BREAK_READ="${BREAK_READ:-}" \
         PATH="$TEST_MOCKBIN:$PATH" bash -c '
             cd "$BASE_GH_TEST_CWD"
             source "$BASE_HOME/base_init.sh"
@@ -95,6 +98,9 @@ run_protected() {
             base_gh_infer_github_repo() { printf "basefoundry/base\\n"; }
             if [[ -z "$REAL_ROOT" ]]; then
                 base_gh_protected_paths_running_root() { pwd -P; }
+            fi
+            if [[ -n "$BREAK_READ" ]]; then
+                read() { [[ "${FUNCNAME[1]} $2" != "base_gh_protected_paths_run line" ]] && builtin read "$@"; }
             fi
             base_gh_subcommand_main pr protected-paths "$@"
         ' bash "${@:-7}"
@@ -202,6 +208,8 @@ assert_stopped() {
     for bad in '' 'installers install.sh' $'gates governance/protected-paths.txt\nother install.sh' \
         $'gates governance/protected-paths.txt\ninstallers /install.sh' \
         $'gates governance/protected-paths.txt\ninstallers a/../install.sh' \
+        $'gates governance/protected-paths.txt\ninstallers **/' \
+        $'gates governance/protected-paths.txt\ninstallers src/*.sh' \
         $'gates governance/protected-paths.txt\ninstallers install.sh '; do
         rm -rf "$repo" "$remote"
         create_protected_repo "$bad"
@@ -303,6 +311,64 @@ assert_stopped() {
     done
     run_protected
     [ "$status" -eq 3 ]
+}
+
+@test "protected paths check stops when a tool fails after partial output" {
+    create_protected_repo
+    echo more >> "$repo/src/app.py"
+    publish_change
+    local tool
+    for tool in sed sort; do
+        printf '#!/usr/bin/env bash\n%q "$@"\nexit 2\n' "$(command -v "$tool")" > "$TEST_MOCKBIN/$tool"
+        chmod +x "$TEST_MOCKBIN/$tool"
+        run_protected
+        assert_stopped "required check ran on a different merge revision"
+        rm "$TEST_MOCKBIN/$tool"
+    done
+
+    printf '#!/usr/bin/env bash\n[[ "$1" != status ]] || exit 128\nexec %q "$@"\n' "$(command -v git)" > "$TEST_MOCKBIN/git"
+    chmod +x "$TEST_MOCKBIN/git"
+    run_protected
+    assert_stopped "could not read the state of this checkout"
+    rm "$TEST_MOCKBIN/git"
+    run_protected
+    [ "$status" -eq 0 ]
+}
+
+@test "protected paths check gives no result when the matches cannot be read back" {
+    create_protected_repo
+    echo more >> "$repo/install.sh"
+    publish_change
+    # End the input early, as when Bash cannot create the temporary file.
+    BREAK_READ=yes run_protected
+    assert_stopped "could not read every match"
+    run_protected
+    [ "$status" -eq 3 ]
+}
+
+@test "protected paths check matches nested MCP files and a first review policy, alone and with governance" {
+    create_protected_repo
+    mkdir -p "$repo/sub/.claude"
+    echo '{}' > "$repo/sub/.mcp.json"
+    echo '{}' > "$repo/sub/.claude/settings.json"
+    echo '{}' > "$repo/sub/x.mcp.json"
+    echo policy > "$repo/.github/base-review-policy.yml"
+    echo trust > "$repo/src/trust.sh"
+    publish_change
+    run_protected
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"Result: protected match"* && "$output" == *"mcp: A sub/.mcp.json"* ]]
+    [[ "$output" == *"mcp: A sub/.claude/settings.json"* && "$output" != *"x.mcp.json"* ]]
+    [[ "$output" == *"rulesets: A .github/base-review-policy.yml"* && "$output" == *"trust: A src/trust.sh"* ]]
+
+    git -C "$repo" switch change >/dev/null 2>&1
+    git -C "$repo" rm -qr sub/.claude .github/base-review-policy.yml src/trust.sh
+    echo more >> "$repo/docs/governance/DESIGN.md"
+    publish_change
+    run_protected
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"Result: protected match"* && "$output" == *"mcp: A sub/.mcp.json"* ]]
+    [[ "$output" == *"governance: M docs/governance/DESIGN.md"* ]]
 }
 
 @test "protected paths check matches a first MCP file and credentials mixed with governance" {
