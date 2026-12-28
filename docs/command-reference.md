@@ -1400,7 +1400,8 @@ action for issues they name. It authorizes nothing by itself. See the
 Base rejects the manifest when:
 
 - the section appears without `schema_version: 2`
-- a value is not `true` or `false`, or a key is unknown
+- a value is not written exactly as `true` or `false` (`off`, `no` and `False` are
+  rejected), or a key is unknown
 - a key is repeated at the top level or inside the section, or a YAML merge key
   (`<<`) is used in either place
 - a gate is `true` for `non_high_risk` and `false` for `high_risk`

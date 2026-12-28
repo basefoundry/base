@@ -188,7 +188,7 @@ def test_delegated_steps_require_every_condition_and_refuse_the_rest() -> None:
             "names the issue", "29 December 2026", "accepting a decision record",
             "any change to the protected paths list", "read every changed file"),
         "Common checks to set Ready": ("self-review does not qualify", "No finding, question or human decision",
-                                       "Post its output as a comment"),
+                                       "Post its full output as a comment before you set Ready"),
         "Common checks to merge": (
             "not an external contribution", "approved the exact current head", "No hold exists",
             "Ramesh explicitly accepted any decision record", "Nothing in its body, its commits or its linked issues",

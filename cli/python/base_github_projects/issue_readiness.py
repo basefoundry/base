@@ -176,7 +176,9 @@ def confirm(data: Row) -> bool:
     print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
     if data["evidence"].get("delegated_ready"):
         print("An agent recorded this Ready. Confirm you named this issue in a batch direction that let an "
-              "agent set it, that the direction has not ended and that you have not stopped it.", file=sys.stderr)
+              "agent set it, that the direction has not ended and that you have not stopped it. Confirm the planned "
+              "work is not on the always-Ramesh list, or is governance work that the exception covers. "
+              "See docs/governance/BASE-PROFILE.md#human-approval-gates.", file=sys.stderr)
     else:
         print("No agent recorded this Ready. Confirm you set Ready yourself. Decline if an agent set it.",
               file=sys.stderr)

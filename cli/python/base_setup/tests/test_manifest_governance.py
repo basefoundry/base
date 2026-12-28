@@ -8,6 +8,7 @@ import pytest
 
 from base_setup.manifest import read_manifest
 from base_setup.manifest_loader import ManifestError
+from base_setup.manifest_loader import read_manifest_mapping
 from base_setup.manifest_trust import compute_trust_identity_for_manifest
 
 HEAD = "schema_version: 2\nproject:\n  name: demo\nartifacts: []\n"
@@ -67,7 +68,7 @@ def test_one_gate_can_be_set_alone(tmp_path: Path) -> None:
     "governance:\n  human_approval_required:\n    high_risk:\n      merge: false\n",
     "governance:\n  human_approval_required:\n    high_risk:\n      1: false\n",
     *(f"governance:\n  human_approval_required:\n    non_high_risk:\n      ready: {value}\n"
-      for value in ('"false"', "0", "null", "[]", "nope")),
+      for value in ('"false"', "0", "null", "[]", "nope", "off", "no", "on", "yes", "False", "TRUE")),
 ])
 def test_invalid_sections_are_rejected(tmp_path: Path, section: str) -> None:
     with pytest.raises(ManifestError):
@@ -98,6 +99,10 @@ def test_repeated_keys_are_rejected(tmp_path: Path, text: str) -> None:
 def test_merge_keys_cannot_carry_a_gate(tmp_path: Path, text: str) -> None:
     with pytest.raises(ManifestError, match="merge key"):
         read_manifest(write(tmp_path, text))
+
+
+def test_other_sections_keep_yaml_booleans(tmp_path: Path) -> None:
+    assert read_manifest_mapping(write(tmp_path, "test: {quiet: yes}\n"))["test"] == {"quiet": True}
 
 
 def test_recursive_section_is_rejected(tmp_path: Path) -> None:

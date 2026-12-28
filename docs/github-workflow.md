@@ -74,12 +74,16 @@ When an agent set Ready, `before-start` also compares its
 [record](#records) with GitHub before anything is written. It stops when:
 
 - there is more than one record since the verdict, or the record was edited
-- the Type, number, risk, verdict, fingerprint, Ready event or checks comment does
-  not match
+- the Type, number, risk, verdict, fingerprint or Ready event does not match
+- the checks comment was edited, came after Ready, or does not hold the full JSON of
+  a passing readiness check for the same issue, fingerprint and risk
 - the direction was edited, came after Ready or does not name the issue
-- the gates revision is not on main, or the gate for the issue's risk is not `false`
-  both at that revision and on current main
-- the record uses the temporary v1.12.0 decision and that decision had ended
+- the gates revision was not on main at Ready, or the gate for the issue's risk is
+  not `false` at that revision, on main at Ready and on current main. Risk that
+  differs from the reviewed risk counts as High
+- the record uses the temporary v1.12.0 decision, and that decision had ended or does
+  not number this issue. It gives no number for the release preparation issue, so
+  Ramesh sets that Ready himself
 
 When there is no record, the command asks Ramesh to confirm that he set Ready
 himself. GitHub cannot show who used the shared account, so decline if an agent
@@ -355,8 +359,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 1. The latest verdict is independent and says Ready at the live fingerprint. A
    self-review does not qualify.
 2. No finding, question or human decision is open.
-3. `basectl gh issue readiness N --format json` passes. Post its output as a
-   comment, so that the record can link it.
+3. `basectl gh issue readiness N --format json` passes. Post its full output as a
+   comment before you set Ready, so that the record can link it.
 4. Set the Status to Ready and post the record.
 
 #### Common checks to merge

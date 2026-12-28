@@ -22,6 +22,15 @@ def body_id(body):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def readiness_output(**changes):
+    data = {"issue_number": 42, "repository": github.REPO, "issue_type": "Feature", "readiness": "ready",
+            "fingerprint": fingerprint("Feature", BODY), "project": {"fields": {"risk_tier": "Medium"}}}
+    status = changes.pop("status", "ok")
+    return "Readiness check:\n```json\n" + json.dumps(
+        {"schema_version": 1, "command": "gh issue readiness", "status": status, "data": {**data, **changes},
+         "error": None}) + "\n```\n"
+
+
 @pytest.fixture(name="sample")
 def sample_fixture():
     digest = fingerprint("Feature", BODY)
@@ -306,8 +315,11 @@ def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatc
     if ready_by != "maintainer":
         statement = "named this issue in a batch direction that let an agent set it"
         monkeypatch.setattr(delegation, "TEMPORARY_END", stamp(-1))
-        monkeypatch.setattr(delegation, "_api", lambda _path: [])
-        sample["comments"].append({**sample["comments"][0], "url": "checks", "body": "Readiness output",
+        monkeypatch.setattr(delegation, "TEMPORARY_ISSUES", {42})
+        monkeypatch.setattr(delegation, "_api", lambda path: [] if path.startswith("releases") else {
+            "html_url": delegation.TEMPORARY_DIRECTION, "user": {"login": "codeforester"}, "body": "",
+            "created_at": stamp(9), "updated_at": stamp(9)})
+        sample["comments"].append({**sample["comments"][0], "url": "checks", "body": readiness_output(),
                                    "createdAt": stamp(4), "updatedAt": stamp(4)})
         sample["comments"].append({
             **sample["comments"][0], "url": "record", "createdAt": stamp(0), "updatedAt": stamp(0),

@@ -6,7 +6,7 @@ import hashlib
 import re
 
 from .issue_fingerprint import fingerprint
-from .readiness_delegation import delegation_evidence, read_sources
+from .readiness_delegation import delegation_evidence, read_sources, trusted_channel
 from .readiness_github import EvidenceError, Row
 
 CUTOVER = "2026-12-09T12:10:52Z"
@@ -46,12 +46,6 @@ def _ready(issue: Row) -> Row:
     return event
 
 
-def _trusted_channel(comment: Row) -> bool:
-    # Only a provenance prerequisite. This account is shared.
-    return (comment["isMinimized"] is False and comment["updatedAt"] == comment["createdAt"]
-            and (comment["author"] or {}).get("login") == "codeforester")
-
-
 def _single(pattern: str, text: str, name: str) -> str:
     matches = re.findall(pattern, text, re.M)
     if len(matches) != 1:
@@ -82,7 +76,7 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
         raise EvidenceError("Supply the independent issue verdict on GitHub.")
     comment = candidates[-1]
     text = comment["body"]
-    if not _trusted_channel(comment):
+    if not trusted_channel(comment):
         raise EvidenceError("Reconcile the changed, hidden or unattributed verdict.")
     stamp = comment["createdAt"]
     approved = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
@@ -98,14 +92,16 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     kind = issue["issueType"]["name"]
     if not re.search(rf"^{kind} #{issue['number']}\b", text, re.M):
         raise EvidenceError("Reconcile the verdict issue number and native Type.")
+    tiers = set(re.findall(rf"^{kind} #{issue['number']}\b.*\b(Low|Medium|High)\b", text, re.M))
     return {"verdict": comment["url"], "approved": stamp, "fingerprint": match[1],
+            "reviewed_risk": tiers.pop() if len(tiers) == 1 else None,
             **_roles(text, issue["body"])}
 
 
 def _edit_record(issue: Row, edit: Row, before: str, historical: bool) -> Row:
     marker = f"Lightweight edit {edit['id']}"
     matches = [c for c in issue["comments"] if marker in c["body"].splitlines()]
-    if len(matches) != 1 or not _trusted_channel(matches[0]) or matches[0]["createdAt"] < edit["editedAt"]:
+    if len(matches) != 1 or not trusted_channel(matches[0]) or matches[0]["createdAt"] < edit["editedAt"]:
         raise EvidenceError("Supply one attributable lightweight decision per edit, including authorization.")
     text = matches[0]["body"]
     for key in ("Reason", "Authorization"):
@@ -155,13 +151,13 @@ def _check_discussion(comments: list[Row]) -> None:
         if re.search(r"^Challenge:", comment["body"], re.M | re.I):
             resolution = f"Continuity restored: {comment['url']}"
             decisions = [c for c in comments if resolution in c["body"].splitlines()
-                         and _trusted_channel(c) and c["createdAt"] > comment["createdAt"]]
+                         and trusted_channel(c) and c["createdAt"] > comment["createdAt"]]
             if len(decisions) != 1:
                 raise EvidenceError("Reconcile the challenge with a maintainer disposition.")
             decision = decisions[0]
             _single(r"^Rationale: (\S.*)$", decision["body"], "resolution rationale")
             ack = f"Reviewer acknowledgment: {decision['url']}"
-            if not any(ack in c["body"].splitlines() and _trusted_channel(c)
+            if not any(ack in c["body"].splitlines() and trusted_channel(c)
                        and c["createdAt"] > decision["createdAt"] for c in comments):
                 raise EvidenceError("Obtain reviewer acknowledgment of restored continuity.")
 
@@ -170,7 +166,8 @@ def with_delegation(issue: Row) -> Row:
     """Attach what a delegated Ready record points to, so that evaluation needs no reads."""
     verdicts = [c["createdAt"] for c in issue["comments"] if re.search(r"^Verdict:", c["body"], re.M | re.I)]
     since = CUTOVER if historical_event(issue) else max(verdicts, default="")
-    sources = read_sources(issue, since)
+    ready = [e["createdAt"] for e in issue["events"] if e["__typename"] == STATUS]
+    sources = read_sources(issue, since, ready[-1]) if ready else None
     return issue if sources is None else {**issue, "delegation": sources}
 
 

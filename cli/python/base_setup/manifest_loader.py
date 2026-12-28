@@ -76,7 +76,7 @@ def read_manifest_mapping(path: Path) -> dict[Any, Any]:
             raise ManifestError(
                 f"{path}: governance requires schema_version: {GOVERNANCE_SCHEMA_VERSION}."
             )
-        _reject_repeated_governance_keys(text, path)
+        _check_governance_source(text, path)
 
     return data
 
@@ -97,10 +97,11 @@ def read_schema_version(path: Path, data: dict[Any, Any]) -> int:
     return value
 
 
-def _reject_repeated_governance_keys(text: str, path: Path) -> None:
-    """PyYAML keeps the last repeated key, which could silently turn a gate off.
+def _check_governance_source(text: str, path: Path) -> None:
+    """Reject YAML that could silently turn a gate off once it is converted.
 
-    A merge key can hide a value in the same way, so it is rejected too.
+    PyYAML keeps the last repeated key, a merge key can hide a value in the same
+    way, and "off" and "no" become false.
     """
     pending = [(yaml.compose(text, Loader=yaml.SafeLoader), "manifest")]
     seen: set[int] = set()
@@ -120,6 +121,8 @@ def _reject_repeated_governance_keys(text: str, path: Path) -> None:
             if in_governance and isinstance(value, yaml.MappingNode):
                 child = key.value if location == "manifest" else f"{location}.{key.value}"
                 pending.append((value, child))
+            elif in_governance and value.tag == "tag:yaml.org,2002:bool" and value.value not in ("true", "false"):
+                raise ManifestError(f"{path}: {location}.{key.value} must be written as true or false.")
 
 
 def validate_mapping_keys(data: Any, path: Path) -> None:
