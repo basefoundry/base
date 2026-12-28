@@ -366,6 +366,39 @@ marking unknowns. A rehearsal cannot count as an authorized live pilot.
 8 January 2027 is a demonstration aim, never an exit waiver.
 Exit also requires current SHA and provenance, tests, release-note dispositions, recorded rounds and extensions, findings verified under DESIGN §6.2 and threads handled under §8.5 and Appendix E decision 17.
 
+##### Offline handoff rehearsal
+
+From a trusted Base source checkout with the test dependencies installed,
+select a single public simulation in the existing test environment.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTEST_ADDOPTS='' python -I -m pytest -q 'tests/test_review_rehearsal.py::test_scenario[issue-success]'
+```
+
+Substitute `pr-success` for the PR case, `routine` for an eligible simulated
+self-check (zero calls), `universal` for independent review before activation
+or `unsafe-pr` for a stop before dispatch. These IDs exercise synthetic
+readiness and checkout facts against the [v1 routes](../../governance/rules/README.md).
+Issue and PR cases simulate a finding, an attended author's response and
+a second reviewer turn verifying the answer. The fake checks data only.
+No code changes, actual reviewers or identity guarantees are involved.
+
+The trusted test module loads fixed public fixtures before the run. The
+in-memory simulation has no provider, credentials, network, child process,
+project configuration, plugin, arbitrary input or persistent transcript.
+It reports simulated roles, findings, elapsed time, calls and zero real
+cost. Tests cover selected effects inside the loop. They cannot establish
+OS isolation, protect an untrusted interpreter or validate a live adapter.
+Pytest startup, test selection and its own cache are outside that boundary.
+
+Each message is limited to 64 KiB UTF-8. Stop at 30 seconds, three rounds
+or one fake request per round. Stop on stale pins, malformed evidence,
+disputes, uncertainty, outage or an unverified response. For example,
+a changed PR head after dispatch stops the run before the next request.
+On drift, stop using the simulation, preserve ordinary attended independent
+review and revert the tests, fixtures and these instructions together.
+Require independent review and maintainer security review before merge.
+No simulation grants approval, policy activation or live pilot credit.
 
 ### Delivery and verification crosswalk
 
