@@ -664,8 +664,8 @@ maintainer exceptions for bounded extensions and escalation.
 Ready is set under [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates),
 and Ramesh directs work separately. No checklist or command grants approval. Require independent review again on each PR. Bind that
 review to issue number, versioned contract fingerprint, slice and full
-PR head. Use [reviewer duties](governance/DESIGN.md#9-reviewer-rule-sets)
-until [versioned rules](https://github.com/basefoundry/base/issues/2680) ship.
+PR head. Apply the [reviewer duties](governance/DESIGN.md#9-reviewer-rule-sets)
+with the [versioned rules and prompts](../governance/rules/README.md) from the trusted base.
 
 **Only after [activation](governance/IMPLEMENTATION-PLAN.md#activation-and-rollback).**
 Record [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
