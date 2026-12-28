@@ -1,6 +1,7 @@
 # ADR-0004 — Start directed work from personal Ready evidence
 
-- Status: Proposed
+- Status: Accepted
+- Acceptance: [Ramesh, 28 December 2026](https://github.com/basefoundry/base/pull/2997#issuecomment-8149467917)
 - Date: 2026-12-28
 - Area: Development Governance
 - Originating issue: [#2982](https://github.com/basefoundry/base/issues/2982)
