@@ -4,7 +4,7 @@
 - Date: 2026-12-28
 - Area: Development Governance
 - Originating issue: [#2982](https://github.com/basefoundry/base/issues/2982)
-- Originating PR: Pending creation
+- Originating PR: [#2997](https://github.com/basefoundry/base/pull/2997)
 - Affected design documents: [Ready approval](../governance/DESIGN.md#64-ready-approval), [Base start policy](../governance/BASE-PROFILE.md#attended-confirmation-for-issue-start)
 - Supersedes: None
 - Superseded by: None
