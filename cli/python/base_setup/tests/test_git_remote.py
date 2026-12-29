@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -8,6 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
+from base_setup import git_commands, manifest_trust
 from base_setup import git_remote as git_remote_module
 from base_setup.checks import check_to_json
 from base_setup.checks import doctor_status
@@ -348,3 +352,56 @@ class GitRemoteCheckTests(unittest.TestCase):
         self.assertNotIn("secret", payload)
         self.assertIn("https://example.com/team/demo.git", payload)
         self.assertEqual(checks[2].details["sanitized_url"], "https://example.com/team/demo.git")
+
+
+def test_explicit_git_target_ignores_inherited_repository(tmp_path: Path) -> None:
+    target, other = tmp_path / "A", tmp_path / "B"
+    for root in (target, other):
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+    overrides = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}
+    with mock.patch.dict(os.environ, overrides):
+        result = git_remote_module.run_git(target, ["rev-parse", "--absolute-git-dir"])
+        assert result.returncode == 0
+        assert Path(result.stdout.strip()).resolve() == (target / ".git").resolve()
+        assert os.environ["GIT_DIR"] == overrides["GIT_DIR"]
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_explicit_git_environment_preserves_provider_settings(failed: bool) -> None:
+    names = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"], text=True, check=True, capture_output=True
+    ).stdout.splitlines()
+    provider = {"PATH": os.environ["PATH"], "GIT_SSH_COMMAND": "example-ssh", "SSH_AUTH_SOCK": "agent"}
+    inherited = {name: "other" for name in names}
+    with mock.patch.dict(os.environ, {**provider, **inherited}):
+        with mock.patch.object(git_commands, "run", wraps=subprocess.run) as discover:
+            if failed:
+                discover.side_effect = subprocess.TimeoutExpired("git", 5)
+            env = git_commands.explicit_git_environment()
+        assert not set(names).intersection(env)
+        assert provider.items() <= env.items()
+        assert inherited.items() <= os.environ.items()
+
+
+def test_setup_git_identity_in_linked_worktree(tmp_path: Path) -> None:
+    primary, linked = tmp_path / "primary", tmp_path / "linked"
+    primary.mkdir()
+    git(primary, "init")
+    git(primary, "-c", "user.name=Test", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+        "commit", "--allow-empty", "-m", "initial")
+    git(primary, "worktree", "add", "--detach", str(linked))
+    with mock.patch.dict(os.environ, GIT_DIR=str(primary / ".git"), GIT_WORK_TREE=str(primary)):
+        assert manifest_trust.git_repository_root(linked) == linked.resolve()
+        assert git_commands.run_git(linked, ["rev-parse", "--absolute-git-dir"]).stdout.strip() == str(
+            (primary / ".git/worktrees/linked").resolve()
+        )
+
+
+def test_explicit_git_environment_uses_installed_git_additions() -> None:
+    report = completed_process(["git"], 0, "GIT_DIR\nGIT_FUTURE_LOCAL\n")
+    with mock.patch.dict(os.environ, GIT_DIR="other", GIT_FUTURE_LOCAL="new"):
+        with mock.patch.object(git_commands, "run", return_value=report) as discover:
+            assert "GIT_FUTURE_LOCAL" not in git_commands.explicit_git_environment()
+        assert discover.call_args.args[0] == ["git", "rev-parse", "--local-env-vars"]
+        assert "GIT_DIR" not in discover.call_args.kwargs["env"]
+        assert os.environ["GIT_FUTURE_LOCAL"] == "new"

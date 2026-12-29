@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.26 · 28 December 2026 · Owner: maintainer.
+Version 1.27 · 28 December 2026 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -902,9 +902,9 @@ A primary Area never limits impact analysis to that Area.
   governance.
 - **Clear boundaries:** state scope and exclusions in the current
   [architecture boundary record](../design/development-governance.md#area-path-map) or its
-  approved successor, following §12.6's Purpose/Boundaries content. O7's proposed
-  document home need not exist; this rule changes neither the template nor
-  #2676's path-map ownership.
+  approved successor, following §12.6's Purpose/Boundaries content. The
+  [Area designs](../architecture.md#area-designs) use that template. #2676
+  retains ownership of the shared path-map implementation.
 - **Explicit relationships:** identify dependencies and interactions with other
   Areas.
 
@@ -953,7 +953,8 @@ and accepted S2 option ordering remain unchanged, as do shared purposes and
 Keep the existing shared/repository field catalogs until a reviewed migration;
 do not duplicate them in new area/initiative files. The profile names current
 machine-read sources. #2832 owns the Base Area vocabulary and remap; #2676 owns
-the shared path-map implementation. Final homes remain OPEN under O6/O7.
+the shared path-map implementation. Final catalog and initiative document
+homes remain OPEN under O6/O7.
 
 Labels are flat cross-cutting tags, not encoded fields: do not use namespace
 prefixes/separators such as `type:`, `area:` or `kind/`. Keep GitHub's exact
@@ -1128,7 +1129,9 @@ Living documents: they describe **how an area works today**, only what is implem
 - **No "alternatives considered" section.** Rejected alternatives live permanently in decision records. That's the improvement over the Google-style design doc, which describes a proposal and goes stale.
 - **The key line is between How it works and Contracts.** "How it works" may change freely during refactors. A change to "Contracts" means something others depend on is changing: at least Medium risk. That lets risk tiers tell a refactor from a breaking change.
 - The same template serves a small area and a large product; only the depth changes.
-- The `docs/design/<area>.md` home and disposition of today's architecture overview remain PROPOSED under O7/#2675/#2834. Preserve current homes until that migration is approved. The eight-section template remains current; “to revisit in use” does not discard it.
+- Base retains [the architecture overview](../architecture.md) for interactions
+  across Areas. It links to all fourteen [Area designs](../architecture.md#area-designs)
+  in `docs/design/<area>.md`, each using the eight sections above.
 
 <a id="127-user-guides-installation-and-faq--decided"></a>
 ### 12.7 User guides, installation and FAQ
@@ -1139,7 +1142,9 @@ Living documents: they describe **how an area works today**, only what is implem
   - **Homebrew:** for machines already set up.
   - **Source checkout:** for contributors.
   The README's quick start points to the chooser, so install commands live in one place.
-- **FAQ:** not a separate kind of content. A short index of common questions, each answered in one or two sentences plus a link to the real home.
+- **FAQ:** The [documentation index](../README.md) links to the root
+  [FAQ.md](../../FAQ.md). Answer each question in one or two sentences
+  and link to the topic guide that owns the details.
   - Audience: people **using or choosing** Base. If only a contributor would ask it, it belongs in a design doc or decision record.
   - Two kinds: user questions (link to the user guide); evaluator questions such as how Base differs from adjacent tools (link to the why-Base page).
   - A recurring question is a signal the guide is unclear: fix the guide, keep the FAQ pointing there.
@@ -1232,18 +1237,23 @@ release commitment is made.
 <a id="1213-interim-document-homes-and-ownership--decided"></a>
 ### 12.13 Interim document homes and ownership
 
-Until package 10 (#2675) completes the 1.11 inventory and package 23's approved reorganization, existing files remain the canonical homes. Update the current home in the same PR; do not move or duplicate content just because a target home is proposed. AR1-D10 authorizes exactly three S3 exceptions: the single binding-prose `docs/governance/BASE-PROFILE.md`, the complete rollback subsection in `docs/github-workflow.md`, and the complete `governance/prompts/governance-design-audit.md`. Establish their replacements and transfer atomically; no whole #2675/#2834 completion gate applies to those three homes. No broader corpus relocation is authorized. #2684 later adopts/extends the same profile; #2680 later adopts/versions the same prompt with compatibility if moved. This establishes no Stage-4 adoption, second profile, unsupported manifest key or new schema.
+The [accepted reorganization](https://github.com/basefoundry/base/issues/2834#issuecomment-8064448624)
+retained the architecture overview and FAQ index and published the Area designs.
+Update the current home in the same PR. A proposed location alone does not
+authorize moving or duplicating content.
+
+AR1-D10 authorizes exactly three S3 exceptions: the single binding-prose `docs/governance/BASE-PROFILE.md`, the complete rollback subsection in `docs/github-workflow.md`, and the complete `governance/prompts/governance-design-audit.md`. Establish their replacements and transfer atomically; no whole #2675/#2834 completion gate applies to those three homes. No broader corpus relocation is authorized. #2684 later adopts/extends the same profile; #2680 later adopts/versions the same prompt with compatibility if moved. This establishes no Stage-4 adoption, second profile, unsupported manifest key or new schema.
 
 | Document kind | Current/interim home | Ownership and next step |
 |---|---|---|
 | Product intent | docs/product-requirements.md | Maintainer owns intent; reviewers check changes against it. |
-| Architecture overview and current contracts | docs/architecture.md and area-specific docs | Area owner keeps implemented behavior current; target area documents are inventoried before migration. |
+| Architecture overview and current contracts | [docs/architecture.md](../architecture.md) and [fourteen Area designs](../architecture.md#area-designs) in `docs/design/` | The overview connects Areas. Each Area owner maintains implemented behavior and contracts in the corresponding design (§12.6). |
 | Governance design/plan | docs/governance/DESIGN.md and IMPLEMENTATION-PLAN.md | Maintainer owns governance decisions; each change has its own issue/PR. |
 | Normative contributor rules | STANDARDS.md, CONTRIBUTING.md, AGENTS.md | STANDARDS.md remains normative; the other files link to the canonical rule and workflow. |
 | Contributor/agent map | #2681 and this §0 summary | The delivered map links to this summary rather than adding a separate METHOD.md; implementation remains with #2681. |
 | User guides and public support | README.md, docs/* guides, docs/community-support.md, docs/community-triage.md | Area owner maintains tested guidance; [Community Support and Contributions](../community-triage.md) follows the [accepted O10 record](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448) and canonical §5 lifecycle. |
 | Command/config reference | docs/command-reference.md and authoritative CLI/schema | Code/schema is exact behavior; reference is verified/generated as described in §12.8. |
-| FAQ | No standalone canonical FAQ file is established today | Inventory decides whether a separate FAQ is needed; until then, answer in the user guide and link to that source. |
+| FAQ | [FAQ.md](../../FAQ.md) at the repository root | Keep answers brief and link to the owning topic guides for details (§12.7). |
 | Decision records | [ADR index](../decisions/README.md) and live earlier register (§11.5) | Authors update the record and index together. The maintainer accepts each migration. |
 | Release notes | CHANGELOG.md and PR release-note entries | PR line is reviewed evidence; #2670 adds assembly without changing the current read-only command. |
 | Retained AI context | Base tracked .ai-context/ contains frozen snapshots and live navigation/decisions/prompts | No routine summary/version-sync/checklist duty. Preserve bundling; #2875 owns compatibility-reviewed retirement and #2688 cleanup after released/verified retirement and needed migrations. |
@@ -1768,7 +1778,7 @@ constraints remain in §§14.6/19.5.
 | O4 | What exact `basectl config` syntax and schema bounds should expose the repository governance settings? | Config implementation issue; preserve current local config behavior. |
 | O5 | Which provider CLIs and privacy/offline modes will `export-context` support? | Threat model and implementation issue before release. |
 | O6 | What is the final area list, ownership map and path mapping? | Inventory issue; preserve the shared defaults in `project_model.py` and repository-specific area/initiative extras and issue defaults in `.github/base-project.yml` until migration. |
-| O7 | Base ADR home, format and initial migration resolved by [#2666](https://github.com/basefoundry/base/issues/2666) in §11. | Preserve §12.13 and existing approved locations. Wider design, initiative and guide choices require separate approval against inventory. |
+| O7 | Base ADR home, format and initial migration resolved by [#2666](https://github.com/basefoundry/base/issues/2666) in §11. | Base retained its architecture overview and FAQ index and published its Area designs (§§12.6–12.7, 12.13). Initiative documents, wider design and guide choices still require separate approval against the inventory. #2900 owns installation layout and README reconciliation. |
 | O8 | Should the `blocked` label be replaced by native issue dependency relationships? | Metadata migration issue after live-use review. |
 | O9 | Which governance defaults are stable enough for Base-supported projects? | Phase 2 design after first-party evidence. |
 | O10 | Resolved: which public wording distinguishes support activity from internal Triage? The alternatives were retain public “triage”, “community support” plus a handoff (recommended), or another plain-language term with that handoff. | [Q1–Q5](https://github.com/basefoundry/base/issues/2671#issuecomment-7935044033) select **Community Support and Contributions**, support as activity, one Base lifecycle, retained paths/anchors and Base-only edits. [R3-F1](https://github.com/basefoundry/base/issues/2671#issuecomment-7952653036) defines fork direction; [S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) was [independently verified](https://github.com/basefoundry/base/issues/2671#issuecomment-7990759494) and [accepted by Ramesh](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448). No community-specific state/approval or early downstream adoption. |
@@ -1818,6 +1828,7 @@ The [complete historical record](https://github.com/basefoundry/base/blob/cfdd74
 
 | Revision | Change and evidence |
 | --- | --- |
+| 1.27, 28 December 2026 | [#2963](https://github.com/basefoundry/base/issues/2963) records the accepted Base architecture, Area design and FAQ locations from #2834. |
 | 1.26, 28 December 2026 | #2976 reconciles preflight, reviewer evidence, provider limits and the expired 1.11.0 exception. |
 | 1.25, 28 December 2026 | [#2988](https://github.com/basefoundry/base/issues/2988) adds the human approval gates in §14.7 and replaces the rules that reserved Ready and merge for the maintainer. |
 | 1.24, 28 December 2026 | [#2938](https://github.com/basefoundry/base/issues/2938) separates attended handoff, posting identity and execution location. |

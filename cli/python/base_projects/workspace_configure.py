@@ -17,6 +17,7 @@ from base_projects.workspace_manifest import WorkspaceManifestError
 from base_projects.workspace_manifest import WorkspaceManifestRepo
 from base_projects.workspace_scanner import ProjectDiscoveryError
 from base_projects.workspace_scanner import workspace_manifest_entries
+from base_setup.git_commands import explicit_git_environment
 from base_setup.process import decode_subprocess_output
 from base_setup.process import redact_command_output
 
@@ -303,6 +304,7 @@ def github_origin_repo_spec(root: Path) -> str | None:
             check=False,
             capture_output=True,
             text=False,
+            env=explicit_git_environment(),
             timeout=GIT_CONFIG_TIMEOUT_SECONDS,
         )
     except (OSError, subprocess.TimeoutExpired):
