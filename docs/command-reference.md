@@ -36,7 +36,7 @@ package options.
 
 See [Base Stability Tiers](stability-tiers.md) for the full stable,
 experimental, and internal support contract.
-The five read-only control-plane payloads using the shared v1 envelope are
+The read-only control-plane payloads using the shared v1 envelope are
 defined in [Inspection JSON](inspection-json.md).
 
 ## Source Control And Forge Boundary
@@ -282,6 +282,7 @@ daily project loop commands from the local checkout.
 | `basectl gh auth status` | Inspect GitHub authentication state without displaying token values. Warns when an environment token takes precedence over stored credentials and distinguishes network failures from unavailable login. | `--hostname <host>` |
 | `basectl gh auth refresh` | Explicitly refresh the stored GitHub credential and optionally request additional OAuth scopes. It does not alter `GH_TOKEN` or other environment-provided credentials. | `--hostname <host>`, repeatable `--scope <scope>`, `--scopes <scope,...>`, `--clipboard` |
 | `basectl gh pr create/status/checks/ready/merge` | Create and manage pull requests through Base's workflow wrapper. `pr create` rejects a noncanonical current branch before invoking GitHub, uses `github.pr` for [generated drafts](github-workflow.md#pr-body-sections) and adds `Fixes #<issue>` by default. An explicit body or body file overrides generation. Use `--no-fixes` with an authored `Part of #<issue>` body for multi-slice or post-merge acceptance. | passes through `gh` options; `pr create` also accepts `--no-fixes` |
+| `basectl gh pr review-evidence <number>` | Experimental read-only Base [revision inspection](github-workflow.md#inspect-a-reviewed-revision-before-merge). Supply operator-verified JSON on stdin in a trusted full checkout. Exit 0 means unchanged reviewed head, 3 means further action, 1 means incomplete evidence and 2 means invalid usage. No approval or merge authority. | `--trusted-record`, `--format <text\|json>` |
 | `basectl gh pr protected-paths <number>` | Experimental. Check whether a pull request to `basefoundry/base` changes a path that always needs the maintainer. Compare its changes and GitHub's merge result with [`governance/protected-paths.txt`](../governance/protected-paths.txt) on current main. Read-only. Run `./bin/basectl` from a clean checkout of current main. Exit 0 means no match, 3 a match and 1 an incomplete check. See [the steps](github-workflow.md#protected-paths-check). | None |
 | `basectl gh branch stale` | Report stale local branches. Stable inspection JSON uses the shared v1 envelope. | `--days <days>`, `--format <text\|json>` |
 | `basectl gh branch prune` | Use `--pr <number>` to restrict cleanup to one verified PR. Prune branches only with verified current-tip coverage; PR authority requires a matching head repository and corroborated merged content. Remote tips come from live origin OIDs and deletion uses an expected-OID lease. `--closed-unmerged` includes only tips covered by a closed PR's recorded head; later work remains. Unavailable verification retains candidates and exits nonzero. | `--dry-run`, `--yes`, `--remote`, `--closed-unmerged`, `--pr <number>` |
