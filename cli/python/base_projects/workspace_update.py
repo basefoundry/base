@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import re
 import shlex
 import subprocess
@@ -18,6 +17,7 @@ from base_projects.workspace_manifest import WorkspaceManifestRepo
 from base_projects.workspace_manifest import WorkspaceManifestError
 from base_projects.workspace_report_common import repository_name_width
 from base_projects.workspace_scanner import ProjectDiscoveryError
+from base_setup.git_commands import explicit_git_environment
 from base_setup.process import decode_subprocess_output
 from base_setup.process import redact_command_output
 from base_version.checkout import git_checkout_marker
@@ -799,7 +799,7 @@ def run_workspace_git(
 
 
 def workspace_update_git_environment() -> dict[str, str]:
-    env = os.environ.copy()
+    env = explicit_git_environment()
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["LC_ALL"] = "C"
     return env
