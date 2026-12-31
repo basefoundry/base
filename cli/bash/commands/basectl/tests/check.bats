@@ -887,6 +887,16 @@ EOF
     [ "${stderr:-}" = "" ]
 }
 
+@test "basectl check reports missing pip in the Base virtualenv" {
+    python3 -I -m venv --without-pip "$TEST_HOME/.base.d/base/.venv"
+    create_brew_stub
+    create_xcode_stubs
+    touch "$TEST_STATE_DIR/xcode-installed" "$TEST_STATE_DIR/python-installed"
+    run_base_command check --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-D004","status":"error"'*"pip"*"basectl setup --recreate-venv"* ]]
+}
+
 @test "basectl check --format json reports broken Base virtualenv integrity" {
     local missing_home="$TEST_TMPDIR/missing-python-home"
     local venv_dir="$TEST_HOME/.base.d/base/.venv"

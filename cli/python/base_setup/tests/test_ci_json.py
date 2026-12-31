@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -80,6 +82,26 @@ class BaseCiRendererTests(unittest.TestCase):
         self.assertNotIn("\\u00e9", rendered)
         self.assertNotIn("\\u6771", rendered)
         self.assertEqual(json.loads(rendered), payload)
+
+    def test_standalone_renderer_without_provider(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            log = Path(tmpdir) / "stdout"
+            log.write_text("first\n\nlast\n", encoding="utf-8")
+            result = subprocess.run(
+                [
+                    sys.executable, "-I", "-S", ci_json.__file__, "setup-json",
+                    "--project", "", "--exit-code", "17", "--stdout-file", str(log),
+                    "--stderr-file", str(Path(tmpdir) / "empty"),
+                ],
+                check=True, capture_output=True, text=True,
+            )
+        self.assertEqual(
+            json.loads(result.stdout),
+            {
+                "schema_version": 1, "command": "setup", "status": "error", "project": "",
+                "output": "last", "output_lines": ["first", "last"],
+            },
+        )
 
     def test_main_renders_payload_from_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
