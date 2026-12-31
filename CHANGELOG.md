@@ -8,6 +8,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `basectl doctor --format json` now reports an error when a project or profile
+  check cannot run. CI jobs that previously passed because the failure was
+  hidden will now fail.
+  Breaking / action required: no.
+
 ## [1.12.0] - 2026-12-28
 
 ### Release process

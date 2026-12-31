@@ -352,7 +352,9 @@ class DiagnosticsPayloadTests(unittest.TestCase):
     def test_render_base_doctor_payload_uses_findings_key(self) -> None:
         payload_text = render_base_doctor_payload(
             checks=(DiagnosticCheck("python", "ok", "Python is installed.", ""),),
-            embedded_payloads=(("project_findings", '[{"id":"BASE-P040","status":"error"}]'),),
+            embedded_payloads=(
+                ("project_findings", '[{"id":"BASE-P040","status":"error","name":"x","message":"failed","fix":"retry"}]'),
+            ),
         )
 
         payload = json.loads(payload_text)
