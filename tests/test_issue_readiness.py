@@ -465,3 +465,95 @@ def test_existing_set_start_without_verdict(sample, start, monkeypatch):
     evidence = gate.run(start)["evidence"]
     assert writes == [sample] and "verdict" not in evidence
     assert evidence["start_basis"] == "personal_ready_policy"
+
+
+def personal_event(sample, start, monkeypatch, when, number=3015):
+    """Use a fixed inspection date after both possible expiry times."""
+    from base_github_projects import readiness_approval
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 31, tzinfo=tz)
+
+    monkeypatch.setattr(readiness_approval, "datetime", Clock)
+    sample["number"] = start.number = number
+    sample["createdAt"] = "2026-12-26T00:00:00Z"
+    review = sample["comments"][0]
+    review.update(createdAt="2026-12-27T09:00:00Z", updatedAt="2026-12-27T09:00:00Z",
+                  body=review["body"].replace("#42", f"#{number}"))
+    sample["events"][0]["createdAt"] = when
+
+
+def test_personal_ready_after_publication(sample, start, monkeypatch):
+    from base_github_projects import engine
+
+    personal_event(sample, start, monkeypatch, "2026-12-29T18:24:27Z")
+    calls = []
+
+    def collect(number, history):
+        assert number == 3015
+        calls.append("check" if history else "readback")
+        result = deepcopy(sample)
+        if not history:
+            result["fields"]["status"] = "In Progress"
+        return result
+
+    def write(options):
+        assert options.start_date_today_if_empty
+        calls.append("write")
+        return 0
+
+    monkeypatch.setattr(gate, "collect", collect)
+    monkeypatch.setattr(engine, "run_command", write)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    start.start = False
+    assert gate.run(start)["readiness"] == "ready"
+    assert calls == ["check"]
+    calls.clear()
+    start.start = True
+    assert gate.run(start)["evidence"]["start_basis"] == "personal_ready_policy"
+    assert calls == ["check", "check", "write", "readback"]
+
+
+@pytest.mark.parametrize(("number", "when", "expected"), [
+    (2975, "2026-12-28T05:40:07Z", "ready"),
+    (2975, "2026-12-28T05:40:08Z", "needs_confirmation"),
+    (2975, "2026-12-28T05:40:09Z", "needs_confirmation"),
+    (2995, "2026-12-28T14:30:53Z", "ready"),
+    (2996, "2026-12-28T14:30:53Z", "needs_confirmation"),
+    (2996, "2026-12-28T14:30:54Z", "needs_confirmation"),
+    (2996, "2026-12-28T14:30:55Z", "ready"),
+    (2988, "2026-12-29T18:29:59Z", "ready"),
+    (2988, "2026-12-29T18:30:00Z", "ready"),
+    (2988, "2026-12-29T18:30:01Z", "ready"),
+])
+def test_delegation_boundaries(sample, start, monkeypatch, number, when, expected):
+    personal_event(sample, start, monkeypatch, when, number)
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    start.start = False
+    assert gate.run(start)["readiness"] == expected
+
+
+@pytest.mark.parametrize("second", [54, 55])
+def test_delegation_record_at_publication(sample, start, monkeypatch, second):
+    sample["comments"].append({**sample["comments"][0], "url": "readiness", "body": "checks"})
+    delegated(sample, start, monkeypatch)
+    event = sample["events"][0]
+    record = sample["comments"][-1]
+    when = f"2026-12-28T14:30:{second}Z"
+    record["body"] = record["body"].replace(event["createdAt"], when)
+    event["createdAt"] = when
+    record.update(createdAt="2026-12-28T14:31:00Z", updatedAt="2026-12-28T14:31:00Z")
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write"))
+    start.start = False
+    result = gate.run(start)
+    if second == 54:
+        assert result["readiness"] == "needs_confirmation"
+        assert result["evidence"]["delegation_record"] == "record"
+    else:
+        assert result["readiness"] == "not_ready"
+        assert "unauthorized delegation" in result["findings"][0]

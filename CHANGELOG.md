@@ -10,6 +10,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Directed issue starts no longer ask for terminal confirmation solely
+  because a personal Ready event followed v1.12.0 publication but preceded
+  the original delegation deadline.
+  Breaking / action required: no.
+
 - The source installer fetches the pinned shared Bash libraries before
   setup and can repair a missing checkout without updating Base.
   Breaking / action required: no.
