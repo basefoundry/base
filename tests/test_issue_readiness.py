@@ -516,7 +516,7 @@ def test_personal_ready_after_publication(sample, start, monkeypatch):
     assert calls == ["check", "check", "write", "readback"]
 
 
-@pytest.mark.parametrize(("number", "when", "expected"), [
+@pytest.mark.parametrize("case", [
     (2975, "2026-12-28T05:40:07Z", "ready"),
     (2975, "2026-12-28T05:40:08Z", "needs_confirmation"),
     (2975, "2026-12-28T05:40:09Z", "needs_confirmation"),
@@ -528,7 +528,8 @@ def test_personal_ready_after_publication(sample, start, monkeypatch):
     (2988, "2026-12-29T18:30:00Z", "ready"),
     (2988, "2026-12-29T18:30:01Z", "ready"),
 ])
-def test_delegation_boundaries(sample, start, monkeypatch, number, when, expected):
+def test_delegation_boundaries(sample, start, monkeypatch, case):
+    number, when, expected = case
     personal_event(sample, start, monkeypatch, when, number)
     monkeypatch.setattr(gate, "collect", lambda *_: sample)
     monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
