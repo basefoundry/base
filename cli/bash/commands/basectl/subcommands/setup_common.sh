@@ -579,6 +579,12 @@ setup_base_check_metadata_fallback_finding_id() {
         go)
             printf '%s\n' "BASE-D015"
             ;;
+        profile_layer)
+            printf '%s\n' "BASE-D109"
+            ;;
+        project_layer)
+            printf '%s\n' "BASE-P003"
+            ;;
         linux_release_baseline)
             printf '%s\n' "BASE-D016"
             ;;

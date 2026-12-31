@@ -1277,9 +1277,8 @@ if [[ "${1:-}" == "-m" && "${2:-}" == "base_setup.diagnostics" && "${3:-}" == "d
     project_findings="[]"
     while (($#)); do
         case "$1" in
-            --project)
-                shift
-                project="${1:-}"
+            --project=*)
+                project="${1#--project=}"
                 ;;
             --embedded-payload)
                 shift
@@ -1316,6 +1315,7 @@ EOF
     touch "$workspace/demo/.venv/pyvenv.cfg"
 
     run --separate-stderr env \
+        BASE_TEST_REAL_PYTHON="$(command -v python3)" \
         HOME="$TEST_HOME" \
         OSTYPE="darwin24" \
         PATH="$fake_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -1335,6 +1335,7 @@ EOF
     [ "${stderr:-}" = "" ]
 
     run --separate-stderr env \
+        BASE_TEST_REAL_PYTHON="$(command -v python3)" \
         HOME="$TEST_HOME" \
         OSTYPE="darwin24" \
         PATH="$fake_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -1481,6 +1482,7 @@ EOF
     printf 'home = %s\n' "$missing_home" > "$workspace/demo/.venv/pyvenv.cfg"
 
     run --separate-stderr env \
+        BASE_TEST_REAL_PYTHON="$(command -v python3)" \
         HOME="$TEST_HOME" \
         OSTYPE="darwin24" \
         PATH="$fake_bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -1502,4 +1504,74 @@ EOF
     [[ "$output" == *"Run 'basectl setup demo --recreate-venv' to back up and recreate the project virtual environment."* ]]
     [ "$(cat "$TEST_TMPDIR/project-args")" = "$(printf '%s\n' -m base_setup --manifest "$workspace/demo/base_manifest.yaml" --action predoctor --format json --remote-network demo)" ]
     [ "${stderr:-}" = "" ]
+}
+
+load ./doctor_layer_helpers.bash
+
+@test "doctor JSON reports an unknown project" {
+    run_doctor_layer python unknown '' 1 nosuch
+    assert_layer_failure BASE-P003 nosuch
+}
+
+@test "doctor JSON handles an option-shaped project" {
+    run_doctor_layer python unknown '' 1 --project -missing
+    assert_layer_failure BASE-P003 -missing
+}
+
+@test "doctor JSON handles a missing manifest" {
+    run_doctor_layer python unknown '' 1 --manifest /missing/manifest
+    assert_layer_failure BASE-P003 /missing/manifest
+    jq -e '.project_findings==[]' <<<"$output"
+}
+
+@test "doctor JSON handles a fatal project exit" {
+    run_doctor_layer python crash '' 1 demo
+    assert_layer_failure BASE-P003 demo
+}
+
+@test "doctor JSON without Base Python uses the fallback to report the project failure" {
+    run_doctor_layer fallback missing '' 1 demo
+    assert_layer_failure BASE-P003 demo
+}
+
+@test "doctor JSON escapes control characters in layer error subjects" {
+    run_doctor_layer python unknown '' 1 $'missing\nstatus=ok'
+    assert_layer_failure BASE-P003 'missing\nstatus=ok'
+}
+
+@test "doctor JSON reports a profile failure without a project" {
+    run_doctor_layer python profile '' 19 --profile dev,sre
+    assert_layer_failure BASE-D109 dev,sre
+    jq -e '.profile_findings==[]' <<<"$output"
+}
+
+@test "doctor JSON rejects unusable layer lists even after successful exits" {
+    local raw
+    for raw in '' '[' '[broken]' '[] []' '[{}]' '[{"status":"bad"}]'; do
+        run_doctor_layer python project "$raw" 0 demo
+        assert_layer_failure BASE-P003 demo
+        jq -e '.project_findings==[]' <<<"$output"
+    done
+}
+
+@test "doctor JSON keeps a failed profile error regardless of spacing" {
+    check_profile_error python
+}
+
+@test "doctor JSON keeps warnings and reports a failed project layer" {
+    run_doctor_layer python project '[{"id":"BASE-P033","status":"warn","name":"demo","message":"missing","fix":"retry"}]' 1 demo
+    assert_layer_failure BASE-P003 demo
+    jq -e '[.project_findings[].id]==["BASE-P033"]' <<<"$output"
+}
+
+@test "doctor JSON keeps manifest-only resolution in history" {
+    run_doctor_layer python project '[]' 0 --manifest /demo/base_manifest.yaml
+    [ "$status" -eq 0 ]
+    jq -e '.project=="demo" and .project_findings==[]' <<<"$output"
+    jq -e '.project=="demo" and .project_root=="/demo" and .manifest=="/demo/base_manifest.yaml"' \
+        "$TEST_TMPDIR/cache/base/history/runs.jsonl"
+}
+
+@test "doctor JSON validates the pre-environment layer before adding the venv finding" {
+    check_pre_environment python
 }

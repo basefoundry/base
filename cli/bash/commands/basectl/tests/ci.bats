@@ -94,7 +94,8 @@ prepare_ci_runtime() {
 
     prepare_ci_runtime "$workspace"
 
-    run_base_command BASE_SETUP_TEST_WORKSPACE="$workspace" doctor --ci demo --format json
+    run_base_command BASE_SETUP_TEST_WORKSPACE="$workspace" BASE_TEST_REAL_PYTHON="$(command -v python3)" \
+        doctor --ci demo --format json
 
     [ "$status" -eq 0 ]
     [[ "$output" == *'"schema_version": 1'* ]]

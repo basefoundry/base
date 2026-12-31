@@ -17,6 +17,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   reports how to repair an existing one with missing or broken pip.
   Breaking / action required: no.
 
+- `basectl doctor --format json` now reports an error when a project or profile
+  check cannot run. CI jobs that previously passed because the failure was
+  hidden will now fail.
+  Breaking / action required: no.
+
 ## [1.12.0] - 2026-12-28
 
 ### Release process

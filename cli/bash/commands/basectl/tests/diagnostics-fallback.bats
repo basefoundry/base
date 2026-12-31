@@ -66,3 +66,35 @@ EOF
     [ "$(jq -r '.summary.status + ":" + .status' <<<"$output")" = "warn:warn" ]
     [ "$(jq -r '.project + ":" + .status' "$TEST_TMPDIR/record.json")" = "demo:warn" ]
 }
+
+load ./doctor_layer_helpers.bash
+
+@test "doctor fallback handles ordinary and option-shaped names" {
+    local name
+    for name in demo -missing; do
+        run_doctor_layer fallback unknown '' 1 --project "$name"
+        assert_layer_failure BASE-P003 "$name"
+        jq -e --arg name "$name" '.project==$name' <<<"$output"
+    done
+}
+
+@test "doctor fallback keeps a failed profile error regardless of spacing" {
+    check_profile_error fallback
+}
+
+@test "doctor fallback rejects a malformed Python layer list" {
+    run_doctor_layer fallback profile '[broken]' 1 --profile dev
+    assert_layer_failure BASE-D109 dev
+    jq -e '.profile_findings==[]' <<<"$output"
+}
+
+@test "doctor fallback validates the pre-environment layer before adding the venv finding" {
+    check_pre_environment fallback
+}
+
+@test "doctor fallback uses layer severity even with nested status details" {
+    run_doctor_layer fallback project \
+        '[{"id":"BASE-P033","status":"warn","name":"demo","message":"optional","fix":"retry","details":{"status":"error"}}]' 0 demo
+    [ "$status" -eq 0 ]
+    jq -e '.status=="warn" and .project_findings[0].details.status=="error"' <<<"$output"
+}

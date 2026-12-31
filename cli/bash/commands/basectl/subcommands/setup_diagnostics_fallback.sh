@@ -208,6 +208,10 @@ setup_diagnostics_fallback_json() {
             [[ "$command" == doctor-json ]] && item_key="findings"
             while (($#)); do
                 case "$1" in
+                    --project=*)
+                        project="${1#--project=}"
+                        shift
+                        ;;
                     --project|--record-path|--checked-at|--project-root|--manifest-path)
                         [[ $# -ge 2 ]] || base_std_fatal_error "Option '$1' requires an argument."
                         parser_args+=("$1" "$2")
@@ -245,7 +249,7 @@ setup_diagnostics_fallback_json() {
             if ((${#positionals[@]} > 0)); then
                 base_std_fatal_error "Unsupported diagnostics fallback argument '${positionals[0]}'."
             fi
-            project="${parsed_options[project]:-}"
+            project="${parsed_options[project]:-$project}"
             record_path="${parsed_options[record_path]:-}"
             checked_at="${parsed_options[checked_at]:-}"
 
@@ -265,11 +269,13 @@ setup_diagnostics_fallback_json() {
                 setup_diagnostics_fallback_append_item output_json "$output_json" "$item_json"
                 status="$(setup_merge_diagnostic_status "$status" "$_BASE_SETUP_PARSED_CHECK_STATUS")"
             done
-            for ((i = 0; i < ${#embedded_keys[@]}; i++)); do
-                embedded_key="${embedded_keys[$i]}"
-                embedded_payload="${embedded_values[$i]}"
-                status="$(setup_merge_diagnostic_status "$status" "$(setup_diagnostics_fallback_payload_status "$embedded_payload")")"
-            done
+            if [[ "$command" == doctor-json ]]; then
+                status="$(setup_merge_diagnostic_status "$status" "$BASE_DOCTOR_LAYER_STATUS")"
+            else
+                for embedded_payload in "${embedded_values[@]}"; do
+                    status="$(setup_merge_diagnostic_status "$status" "$(setup_diagnostics_fallback_payload_status "$embedded_payload")")"
+                done
+            fi
 
             printf '{"schema_version": 1, "status": '
             base_inspection_json_string "$status"
