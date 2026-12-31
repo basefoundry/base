@@ -400,6 +400,7 @@ install_fetch_bash_libs() (
     trap 'rm -rf -- "$tmp"' EXIT
     # A caller inside another Git repository must not redirect checkout or verification.
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+    unset GIT_TEMPLATE_DIR
     export GIT_NO_REPLACE_OBJECTS=1
     git clone --no-checkout --no-local -- "$url" "$tmp" ||
         install_die "Failed to clone basefoundry/base-bash-libs. Retry with: $install_retry"

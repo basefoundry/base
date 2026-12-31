@@ -542,8 +542,12 @@ check_source_retry() {
     revision="$(git -C "$base_path" rev-parse HEAD)"
     if [[ "$1" == detached ]]; then git -C "$base_path" checkout --detach; fi
     git -C "$base_source" -c user.name=test -c user.email=test@example.com commit --allow-empty -m newer
-    isolated_install
+    # Only the repair clone runs here. Check template inheritance without installing hooks.
+    mkdir "$TEST_TMPDIR/template"
+    touch "$TEST_TMPDIR/template/caller-marker"
+    isolated_install GIT_TEMPLATE_DIR="$TEST_TMPDIR/template"
     [ "$status" -eq 0 ]
+    [ ! -e "$sibling/.git/caller-marker" ]
     [ "$(git -C "$base_path" rev-parse HEAD)" = "$revision" ]
     [ "$(git -C "$sibling" rev-parse HEAD)" = "$pin" ]
     grep -Fqx "$base_path/bin/basectl setup" "$TEST_COMMAND_LOG"
