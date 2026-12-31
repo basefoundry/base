@@ -353,7 +353,10 @@ class DiagnosticsPayloadTests(unittest.TestCase):
         payload_text = render_base_doctor_payload(
             checks=(DiagnosticCheck("python", "ok", "Python is installed.", ""),),
             embedded_payloads=(
-                ("project_findings", '[{"id":"BASE-P040","status":"error","name":"x","message":"failed","fix":"retry"}]'),
+                (
+                    "project_findings",
+                    '[{"id":"BASE-P040","status":"error","name":"x","message":"failed","fix":"retry"}]',
+                ),
             ),
         )
 
