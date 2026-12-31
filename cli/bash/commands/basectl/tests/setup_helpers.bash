@@ -185,6 +185,45 @@ EOF
     chmod +x "$TEST_MOCKBIN/curl"
 }
 
+# Leave a runnable interpreter behind when ensurepip fails. Record any
+# unexpected attempt to install packages without touching the network.
+prepare_failed_venv_creation() {
+    export BASE_SETUP_PYTHON_BIN="$TEST_MOCKBIN/python3"
+    export BASE_TEST_PRESERVE_PYTHON_ENTRYPOINT=1
+    REAL_PYTHON="$(command -v python3)"
+    export REAL_PYTHON
+    create_brew_stub
+    create_xcode_stubs
+    touch "$TEST_STATE_DIR/xcode-installed" "$TEST_STATE_DIR/python-installed"
+    cat > "$BASE_SETUP_PYTHON_BIN" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "-m venv" && "$3" != --help ]]; then
+    mkdir -p "$3/bin"
+    touch "$3/pyvenv.cfg"
+    cat > "$3/bin/python" <<'VENV'
+#!/usr/bin/env bash
+if [[ "$1" == --version ]]; then
+    exec "$REAL_PYTHON" --version
+fi
+if [[ "$*" == *"-m pip install"* ]]; then
+    touch "$BASE_SETUP_TEST_STATE_DIR/unexpected-install"
+fi
+exit 1
+VENV
+    chmod +x "$3/bin/python"
+    echo 'creation stdout'
+    echo '2026-06-10 10:15:32 INFO    bootstrap:1 seeding pip' >&2
+    echo 'ensurepip failed' >&2
+    exit 17
+fi
+if [[ "$1" == -I && "$2" == */base_setup/ci_json.py ]]; then
+    touch "$BASE_SETUP_TEST_STATE_DIR/standalone-renderer"
+fi
+exec "$REAL_PYTHON" "$@"
+EOF
+    chmod +x "$BASE_SETUP_PYTHON_BIN"
+}
+
 create_system_python3_stub() {
     cat > "$TEST_MOCKBIN/python3" <<'EOF'
 #!/usr/bin/env bash

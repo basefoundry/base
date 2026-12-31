@@ -5,6 +5,11 @@
 # those stubs model. Real Python integration tests exercise the actual launcher.
 if [[ "${BASE_TEST_PRESERVE_PYTHON_ENTRYPOINT:-}" != 1 &&
     "${0##*/}" == python* && "${1:-}" == -I ]]; then
+    # Healthy interpreter stubs answer Base's isolated offline pip probe.
+    # Broken interpreter fixtures preserve the original arguments instead.
+    if [[ "$*" == "-I -m pip --version" ]]; then
+        exit 0
+    fi
     shift
     if [[ "${1:-}" == */base_cli_adapters/module_entrypoint.py ]]; then
         shift

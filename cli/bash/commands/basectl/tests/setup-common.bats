@@ -221,6 +221,31 @@ run_setup_common_script() {
     [[ "$output" == *"guard=1"* ]]
 }
 
+@test "Base virtualenv health rejects missing pip without changing project health" {
+    python3 -I -m venv --without-pip "$TEST_HOME/.base.d/base/.venv"
+    run_setup_common_script 'setup_virtualenv_healthy_path "$HOME/.base.d/base/.venv"'
+    [ "$status" -eq 0 ]
+    # An unisolated probe would run the caller's pip module and report success.
+    printf 'raise SystemExit(0)\n' > "$TEST_HOME/pip.py"
+    run_setup_common_script 'cd "$HOME" && setup_virtualenv_healthy'
+    [ "$status" -eq 1 ]
+}
+
+@test "Base virtualenv health rejects importable pip with no entry point" {
+    local python="$TEST_HOME/.base.d/base/.venv/bin/python"
+    python3 -I -m venv --without-pip "$TEST_HOME/.base.d/base/.venv"
+    "$python" -I -c '
+from pathlib import Path
+import sysconfig
+package = Path(sysconfig.get_path("purelib")) / "pip"
+package.mkdir()
+(package / "__init__.py").touch()
+'
+    "$python" -I -c 'import pip'
+    run_setup_common_script 'setup_virtualenv_healthy'
+    [ "$status" -eq 1 ]
+}
+
 @test "virtualenv health accepts a runnable Python with a removed creation-time executable" {
     local venv_dir="$TEST_HOME/.base.d/base/.venv"
 

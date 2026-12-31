@@ -134,7 +134,11 @@ Doctor commands use the same diagnostic item fields. The top-level
 
 `BASE-D004` checks the environment's current Python executable, configuration,
 Python home, and Homebrew architecture compatibility. `BASE-P050` uses the same
-health policy for project venvs when `--verify-project-runtime` is requested.
+checks for project venvs when `--verify-project-runtime` is requested.
+Only `BASE-D004` also runs `python -I -m pip --version` in the Base environment.
+If pip is missing or broken, run `basectl setup --recreate-venv` to back up
+and rebuild the environment. `BASE-P050` does not require pip.
+
 The `executable` entry in `pyvenv.cfg` records the interpreter used when the
 environment was created; that historical file does not need to remain installed.
 A Homebrew Python patch upgrade can remove it while the environment continues

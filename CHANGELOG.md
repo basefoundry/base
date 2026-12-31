@@ -8,6 +8,12 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `basectl setup` stops when it cannot create its virtual environment and
+  reports how to repair an existing one with missing or broken pip.
+  Breaking / action required: no.
+
 ## [1.12.0] - 2026-12-28
 
 ### Release process

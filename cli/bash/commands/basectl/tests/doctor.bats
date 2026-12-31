@@ -743,6 +743,13 @@ EOF
     [[ "$output" == *"Fix: Run 'basectl setup' to install Homebrew Python, or run 'brew install python@3.13'."* ]]
 }
 
+@test "basectl doctor reports missing pip in the Base virtualenv" {
+    python3 -I -m venv --without-pip "$TEST_HOME/.base.d/base/.venv"
+    run_basectl doctor --format json
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'"id":"BASE-D004","status":"error"'*"pip"*"basectl setup --recreate-venv"* ]]
+}
+
 @test "basectl doctor reports broken Base virtualenv integrity" {
     local fake_bin="$TEST_TMPDIR/bin"
     local missing_home="$TEST_TMPDIR/missing-python-home"
