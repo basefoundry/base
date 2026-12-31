@@ -1242,9 +1242,6 @@ EOF
 #!/usr/bin/env bash
 # Bash 3 reads BASH_ENV before assigning script arguments.
 source "${BASH_ENV:?}"
-if [[ "${1:-}" == */base_setup/finding_list.py ]]; then
-    exec "$BASE_TEST_REAL_PYTHON" -I "$1"
-fi
 if [[ "${1:-}" == "--version" ]]; then
     printf 'Python 3.13.test\n'
     exit 0
@@ -1425,9 +1422,6 @@ EOF
 #!/usr/bin/env bash
 # Bash 3 reads BASH_ENV before assigning script arguments.
 source "${BASH_ENV:?}"
-if [[ "${1:-}" == */base_setup/finding_list.py ]]; then
-    exec "$BASE_TEST_REAL_PYTHON" -I "$1"
-fi
 if [[ "${1:-}" == "--version" ]]; then
     printf 'Python 3.13.test\n'
     exit 0
