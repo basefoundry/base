@@ -118,6 +118,73 @@ prepare_ci_runtime() {
     [[ "$output" == *" ERROR "*"Base CI doctor found 1 blocking issue(s) for project 'base'."* ]]
 }
 
+assert_ci_venv_failure() {
+    local failure="$1" provider="$2" expected_status=17 item
+    local venv="$TEST_HOME/.base.d/base/.venv"
+    prepare_failed_venv_creation
+    if [[ "$failure" == reuse ]]; then
+        python3 -I -m venv --without-pip "$venv"
+        expected_status=1
+    fi
+    if [[ "$provider" == absent ]]; then
+        # Use a source layout without a sibling checkout and a clean interpreter.
+        mkdir "$TEST_TMPDIR/base"
+        cp -R "$BASE_REPO_ROOT/bin" "$TEST_TMPDIR/base/"
+        for item in lib cli base_init.sh base_manifest.yaml VERSION; do
+            ln -s "$BASE_REPO_ROOT/$item" "$TEST_TMPDIR/base/$item"
+        done
+        python3 -I -m venv --without-pip "$TEST_TMPDIR/clean"
+        export REAL_PYTHON="$TEST_TMPDIR/clean/bin/python"
+        BASE_BASH_LIBS_DIR="$(base_bash_libs_fixture_dir)"
+        export BASE_BASH_LIBS_DIR
+        run --separate-stderr env -u BASE_CLI_SOURCE_DIR -u BASE_CLI_RUNTIME_SOURCE_ROOT -u BASE_HOME \
+            HOME="$TEST_HOME" PATH="$TEST_MOCKBIN:$TEST_BASH_BIN_DIR:/usr/bin:/bin" \
+            OSTYPE=linux-gnu BASE_TEST_MODE=true BASE_SETUP_TEST_STATE_DIR="$TEST_STATE_DIR" \
+            "$TEST_TMPDIR/base/bin/basectl" setup --ci --format json
+    else
+        run_base_command_separate_stderr OSTYPE=linux-gnu setup --ci --format json
+    fi
+    [ "$status" -eq "$expected_status" ]
+    if [[ "$provider" == absent ]]; then
+        [ -f "$TEST_STATE_DIR/standalone-renderer" ]
+    else
+        [ ! -f "$TEST_STATE_DIR/standalone-renderer" ]
+    fi
+    python3 -I - "$output" "$stderr" "$failure" "$venv" <<'PYTHON'
+import json, re, sys
+document, raw, failure, venv = sys.argv[1:]
+if failure == "creation":
+    assert raw.startswith("creation stdout\n"), raw
+    raw = raw.split("\n", 1)[1]
+    assert "INFO    bootstrap:1 seeding pip\nensurepip failed" in raw
+    assert f"Failed to create Python virtual environment at '{venv}'" in raw
+else:
+    assert "pip" in raw and "basectl setup --recreate-venv" in raw
+lines = [re.sub(r"^\d{4}-\d\d-\d\d \S+\s+(?:UTC\s+|[+-]\d{4}\s+)?[A-Z]+\s+\S+\s+", "", line)
+         for line in raw.splitlines() if line]
+assert json.loads(document) == {
+    "schema_version": 1, "command": "setup", "status": "error",
+    "project": "", "output": lines[-1], "output_lines": lines,
+}, (document, lines)
+PYTHON
+}
+
+@test "CI venv creation failure with provider preserves full error JSON" {
+    assert_ci_venv_failure creation present
+}
+
+@test "CI venv creation failure without provider preserves full error JSON" {
+    assert_ci_venv_failure creation absent
+}
+
+@test "CI venv reuse failure with provider preserves full error JSON" {
+    assert_ci_venv_failure reuse present
+}
+
+@test "CI venv reuse failure without provider preserves full error JSON" {
+    assert_ci_venv_failure reuse absent
+}
+
 @test "basectl setup --ci json output summarizes stderr without embedding log stream" {
     local workspace="$TEST_TMPDIR/workspace"
 

@@ -101,6 +101,11 @@ or [Project Installers](project-installers.md) for the owning contract. If setup
 fails, keep the error output and run `doctor`; do not repeatedly retry a
 mutating command without checking the plan.
 
+If setup failed while creating the Base virtual environment, fix the reported
+Python error first. If `basectl doctor` then reports that pip cannot run
+(`BASE-D004`), use `basectl setup --recreate-venv` to back up and rebuild the
+Base environment. From a source checkout, use `./bin/basectl setup --recreate-venv`.
+
 ### Homebrew link conflicts
 
 Prerequisite profiles can install ordinary Homebrew tools and, for explicitly
