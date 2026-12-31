@@ -22,18 +22,17 @@ def read_findings(raw: str) -> list[dict[str, Any]]:
     return items
 
 
-def main() -> int:
+def main() -> None:
     """Produce two lines for Bash, without interpreting arbitrary output in shell."""
     try:
         items = read_findings(sys.stdin.buffer.read().decode("utf-8"))
         compact = json.dumps(items, separators=(",", ":"), allow_nan=False)
     except (ValueError, RecursionError):
-        return 1
+        raise SystemExit("Invalid doctor finding list.") from None
     statuses = {item["status"] for item in items}
     print("error" if "error" in statuses else "warn" if "warn" in statuses else "ok")
     print(compact)
-    return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
