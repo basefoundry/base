@@ -119,6 +119,27 @@ reimplementing Base setup. Use `BASE_INSTALL_DIR` or `install.sh --dir <path>` t
 choose the Base checkout location, and use `--no-profile` if the project
 installer wants to defer shell startup integration until later.
 
+## Recovering a source install
+
+The current template calls the Base installer when the sibling
+`base-bash-libs` checkout is missing and no explicit provider is set.
+The development installer fetches the pinned libraries beside Base and
+runs setup without pulling an existing Base checkout. If you pin an
+older installer such as v1.12.0, supply the libraries yourself.
+
+Previously copied templates keep their original behavior. To repair a
+missing sibling without moving Base, run this one command for the default
+workspace. For a custom layout, replace `~/work` with the parent of
+`BASE_DIR`. Only run it when the destination is absent.
+
+```bash
+git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs && git -C ~/work/base-bash-libs checkout --detach bad4a77d87750341fd344f660ff155088d40d8b7
+```
+
+Then run `"$BASE_DIR/bin/basectl" setup` with `BASE_DIR` set to the existing
+checkout. An older project installer may still run `git pull` on its next
+invocation. Refresh the template before using it with a detached release.
+
 ## User Experience Guidelines
 
 Project installers should:

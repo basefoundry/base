@@ -10,6 +10,9 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- The source installer fetches the pinned shared Bash libraries before
+  setup and can repair a missing checkout without updating Base.
+  Breaking / action required: no.
 - `basectl setup` stops when it cannot create its virtual environment and
   reports how to repair an existing one with missing or broken pip.
   Breaking / action required: no.
