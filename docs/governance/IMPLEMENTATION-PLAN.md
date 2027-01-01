@@ -351,7 +351,7 @@ or an accepted transfer. Related issues below identify consumers only.
 
 Before requesting activation, run the [self-review walkthrough](../github-workflow.md#checking-a-self-review)
 with synthetic fixtures in `tests/test_issue_readiness.py`. Check the
-independent control, personal confirmation, suspension and rollback with
+independent control, prompt-free personal Ready, suspension and rollback with
 no writes on drift. Verify [the evidence source](BASE-PROFILE.md#issue-self-review-evidence)
 and ADR acceptance. Keep #2576 and #2573 separate from this rehearsal.
 

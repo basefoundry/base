@@ -111,9 +111,17 @@ even if metadata fails to identify it.
 Ramesh checks the decision, current rules, actual scope, authorship, linked
 passing deterministic checks, coverage, reversal and findings before setting
 Ready personally. A fresh review must precede Ready and be under 30 days old.
-Inspection reports `needs_confirmation`. Only Ramesh can attest in an attended
-start. Decline if any fact is uncertain. Reassess the PR diff separately
-and pause on risk or scope growth.
+Ramesh directs implementation once in interactive chat for the named issue.
+The agent checks that direction and the full discussion, inspects readiness,
+then runs `basectl gh issue start <number>` on a clean result. Start rereads
+the evidence before writing. Verify readback and record the public evidence
+on the issue. Never publish the private direction. There is no terminal
+challenge or repeated authorization for this path.
+
+Stop and surface later discussion or uncertainty to Ramesh in chat. Ask
+only about the exception. A chat response cannot waive failed checks.
+Multiple comments fall outside this self-review format and require independent
+review. Reassess the PR separately and pause on risk or scope growth.
 
 #### Confirming the evidence
 
@@ -122,9 +130,7 @@ over the full history, findings, authorized edits and their materiality.
 Before starting, the operator reads the entire discussion and checks for
 holds, objections, attribution doubts and changes. Stop on doubt and ask
 Ramesh. A shared login cannot prove identity. An eligible personal Ready
-on Project #10 supplies procedural sign-off without another prompt for
-independently reviewed work. The self-review route always requires Ramesh
-to confirm eligibility at start.
+on Project #10 supplies procedural sign-off without another prompt.
 
 For example, if Ramesh directs work on #123 and #124, inspect each with
 `basectl gh issue readiness 123 --mode before-start --format json` using
@@ -134,7 +140,8 @@ Repeat separately when beginning #124. Never use start for inspection.
 Both readiness modes leave stdin untouched. In before-start JSON,
 `data.readiness` is `ready`, `not_ready` for failed checks or
 `needs_confirmation` for human judgment. For example, a later question
-requires Ramesh to assess it. Only start can ask at a terminal. Review
+requires Ramesh to assess it. For independent and historical review
+exceptions, only start can ask at a terminal. Review
 the body digest, Type, Ready event, risk, review result, later discussion and
 edit chain against GitHub. Never confirm an unresolved hold or objection.
 Resolve failed checks before trying again.
@@ -153,8 +160,8 @@ For example, given an explicit direction to implement #123 and #124 in
 v1.13.0, start #123 as above if eligible. Before #124, repeat the operator
 checks and read-only inspection. Stop if direction expired or was withdrawn,
 a dependency reopened, approval expired, the contract changed or a hold
-appeared. Do not carry the first result forward. Only Ramesh can reconcile
-an exception at the terminal. Stop on uncertain write or readback and
+appeared. Do not carry the first result forward. Surface exceptions in chat. Never answer an existing
+human-only terminal prompt for Ramesh. Stop on uncertain write or readback and
 reconcile the Project before any retry.
 
 Apply the [temporary decision](#if-you-act-under-the-temporary-v1120-decision)

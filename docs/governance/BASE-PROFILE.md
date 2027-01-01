@@ -126,8 +126,11 @@ before enabling it. Only the trusted Base CLI reads this evidence.
    `https://github.com/basefoundry/base/issues/2924#issuecomment-<id>` URL.
    Never accept a local file, PR ref, date alone, label or CLI flag.
 3. Verify the [review evidence](../github-workflow.md#checking-a-self-review)
-   and personal Ready at the terminal. Inspection never confirms eligibility.
-   Start repeats the GitHub reads after confirmation. Any drift stops the write.
+   before personal Ready. Ramesh directs the agent once in interactive chat
+   for the named issue. The agent checks current direction, scope and discussion,
+   inspects readiness and runs start. No repeat prompt. Start repeats the
+   GitHub reads before writing. Any drift stops the write. Report exceptions
+   in chat and record the verified evidence without publishing private direction.
 4. To suspend, append a stop comment on #2924. Any later comment invalidates
    the decision. To roll back, remove the pin through review. Changed rules,
    edits, hiding, expiry or an unverifiable read also prevent self-review.
@@ -138,8 +141,8 @@ before enabling it. Only the trusted Base CLI reads this evidence.
 Keep decisions and review evidence on GitHub. The shared account cannot
 distinguish Ramesh from an agent. Under [ADR-0004](../decisions/0004-personal-ready.md)
 a valid personal Ready event on Project #10 suffices for a directed start
-when no delegation or other uncertainty applies. Eligibility for self-review
-always needs Ramesh’s judgment at start. This accepts the residual
+when no delegation or other uncertainty applies. For eligible self-review,
+Ramesh judges eligibility before personal Ready. This accepts the residual
 risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
 Follow the [start procedure](../github-workflow.md#confirming-the-evidence).

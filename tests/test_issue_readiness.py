@@ -487,17 +487,16 @@ def routine_fixture(sample):
     return sample
 
 
-def test_routine_requires_attended_confirmation(monkeypatch, routine, start):
+def test_directed_routine_start_uses_personal_ready(monkeypatch, routine, start):
     writes = []
     monkeypatch.setattr(gate, "collect", lambda *_: deepcopy(routine))
     monkeypatch.setattr(gate, "_transition", writes.append)
-    monkeypatch.setattr(gate, "confirm", lambda _: False)
-    assert gate.run(start)["readiness"] == "needs_confirmation"
-    assert not writes
-    monkeypatch.setattr(gate, "confirm", lambda _: True)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected human prompt"))
     result = gate.run(start)
     assert not result["findings"] and len(writes) == 1
     assert result["evidence"]["self_review"] == routine["comments"][0]["url"]
+    assert result["evidence"]["later_comments"] == []
+    assert result["evidence"]["confirmation_reasons"] == []
     assert "Reviewer" not in result["evidence"] and "verdict" not in result["evidence"]
 
 
@@ -590,10 +589,12 @@ def test_activation_rechecked_before_write(monkeypatch, routine, start, change):
         return response
 
     def read(*_):
-        return {**routine, "activation": github.read_activation()}
+        observed = {**routine, "activation": github.read_activation()}
+        if observed["activation"]:
+            change_after_read()
+        return observed
 
-    def confirm(data):
-        assert data["evidence"]["activation"] == routine["activation"]
+    def change_after_read():
         if change == "rollback":
             response["record"] = None
         elif change == "suspend":
@@ -614,11 +615,10 @@ def test_activation_rechecked_before_write(monkeypatch, routine, start, change):
             response["record"]["isTruncated"] = True
         else:
             decision["body"] += "\nStop"
-        return True
 
     monkeypatch.setattr(github, "_repository", repository)
     monkeypatch.setattr(gate, "collect", read)
-    monkeypatch.setattr(gate, "confirm", confirm)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
     monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("write after drift"))
     with pytest.raises(gate.EvidenceError, match="changed before transition"):
         gate.run(start)
@@ -631,11 +631,11 @@ def test_self_review_inspection_is_read_only(monkeypatch, routine, capsys):
     monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("inspection wrote"))
     for mode in ("before-review", "before-start"):
         monkeypatch.setattr("sys.argv", ["readiness", "42", "--mode", mode, "--format", "json"])
-        assert gate.main() == int(mode == "before-start")
+        assert gate.main() == 0
         result = json.loads(capsys.readouterr().out)["data"]
         if mode == "before-start":
-            assert result["readiness"] == "needs_confirmation"
-            assert result["evidence"]["start_basis"] == "attended_required"
+            assert result["readiness"] == "ready"
+            assert result["evidence"]["start_basis"] == "personal_ready_policy"
         else:
             assert result["readiness"] == "ready" and not result["evidence"]
 
@@ -662,11 +662,17 @@ def test_collect_reads_verified_activation(monkeypatch, routine, risk):
     assert failures(issue)
 
 
-def test_self_review_no_tty(monkeypatch, routine, start):
-    monkeypatch.setattr(gate, "collect", lambda *_: routine)
-    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
+def test_self_review_no_tty(monkeypatch, routine, start, capsys):
+    writes = []
+    monkeypatch.setattr(gate, "collect", lambda *_: deepcopy(routine))
+    monkeypatch.setattr(gate, "_transition", writes.append)
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-    assert gate.run(start)["readiness"] == "needs_confirmation"
+    assert gate.run(start)["readiness"] == "ready"
+    assert len(writes) == 1
+    evidence = capsys.readouterr().err
+    assert "personal Ready" in evidence and "self-review" in evidence
+    assert routine["activation"]["decision"] in evidence
+    assert "attended confirmation" not in evidence
 
 
 @pytest.mark.parametrize("actor", [None, {"login": "outside"}])
@@ -675,17 +681,26 @@ def test_external_report_needs_independent_review(routine, actor):
     assert failures(routine)
 
 
-def test_self_review_terminal_lists_personal_checks(monkeypatch, routine, start):
-    from tests.test_attended_start import Terminal
-    console = Terminal()
-    monkeypatch.setattr("sys.stdin", Terminal("decline\n"))
-    monkeypatch.setattr("sys.stderr", console)
-    monkeypatch.setattr(gate, "collect", lambda *_: routine)
+def test_discussion_arriving_between_reads_stops_start(monkeypatch, routine, start):
+    changed = deepcopy(routine)
+    changed["comments"].append({**routine["comments"][0], "body": "Hold", "url": "later"})
+    reads = iter([routine, changed])
+    monkeypatch.setattr(gate, "collect", lambda *_: next(reads))
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
     monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
-    assert gate.run(start)["readiness"] == "needs_confirmation"
-    assert "Confirm personal Ready" in console.getvalue()
-    assert "§6.5 independent trigger" in console.getvalue()
-    assert routine["activation"]["decision"] in console.getvalue()
+    with pytest.raises(gate.EvidenceError, match="changed before transition"):
+        gate.run(start)
+
+
+def test_self_review_discussion_stops_for_chat(monkeypatch, routine, start):
+    routine["comments"].append({**routine["comments"][0], "body": "Is this reversible?",
+                                "url": "later", "createdAt": stamp(2), "updatedAt": stamp(2)})
+    monkeypatch.setattr(gate, "collect", lambda *_: routine)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
+    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
+    result = gate.run(start)
+    assert result["readiness"] == "not_ready"
+    assert "chat" in result["findings"][0] and "independent" in result["findings"][0]
 
 
 def personal_event(sample, start, monkeypatch, when, number=3015):

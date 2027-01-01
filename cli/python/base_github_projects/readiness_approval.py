@@ -106,6 +106,10 @@ def _routine_history(issue: Row) -> bool:
 
 
 def _self_review(issue: Row, ready: Row, days: int) -> Row:
+    comments = issue["comments"]
+    if len(comments) > 1 and any(c["body"].startswith("Self-review: ") for c in comments):
+        raise EvidenceError("Additional discussion on a self-review. Surface it to Ramesh in chat "
+                            "and obtain independent review before starting.")
     activation = issue.get("activation")
     if not activation or not _routine_history(issue):
         raise EvidenceError("Supply the independent issue verdict on GitHub.")
@@ -249,9 +253,11 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
              else _verdict(issue, ready))
     _continuity(issue, facts, historical is not None)
     subsequent = [c for c in issue["comments"] if max(c["createdAt"], c["updatedAt"]) >= facts["approved"]
-                  and c["url"] != facts.get("verdict")]
+                  and c["url"] != facts.get("verdict", facts.get("self_review"))]
     _check_discussion(subsequent)
     facts.update(start_basis(issue, ready, facts, subsequent))
+    if "self_review" in facts and facts["confirmation_reasons"]:
+        raise EvidenceError("Reconcile uncertain personal Ready with Ramesh in chat. Require independent review.")
     return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],
             "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
             "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}
@@ -259,9 +265,6 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
 
 def start_basis(issue: Row, ready: Row, facts: Row, subsequent: list[Row]) -> Row:
     """Route exceptions to Ramesh without trying to interpret discussion as consent."""
-    if "self_review" in facts:
-        return {"start_basis": "attended_required", "delegation_record": None,
-                "confirmation_reasons": ["Ramesh must verify personal Ready and §6.5 self-review eligibility."]}
     # https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728
     # Immutable release 500994948 preceded the deadline. GitHub timestamps
     # cannot order two events within the publication second, so include it.
