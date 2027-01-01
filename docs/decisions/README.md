@@ -14,6 +14,9 @@ design together. For older decisions also consult the
 
 ## Adding a decision
 
+For Development Governance, follow the [§11 pause](../governance/DESIGN.md#11-decision-records).
+These steps apply to other areas.
+
 1. In the issue plan, identify the durable product, architecture or governance
    choice. Use a decision-only PR first if implementation needs prior approval.
    Otherwise include the record with the change.
