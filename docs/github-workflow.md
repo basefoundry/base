@@ -231,6 +231,9 @@ confirmation option.
 
 ## Recording durable decisions
 
+For Development Governance, follow the [§11 pause](governance/DESIGN.md#11-decision-records).
+Keep behavior in the design. The ADR steps below apply to other areas.
+
 Before changing an area, read its design, the [decision index](decisions/README.md)
 and relevant [earlier decisions](../.ai-context/DECISIONS.md). In the issue
 plan identify any durable product, architecture or governance choice and
@@ -492,7 +495,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 4. Check the work against the [always-Ramesh list](governance/BASE-PROFILE.md#human-approval-gates).
    Governance work is allowed only when he named the issue, the review of the
    relaxed rules is not complete, and the work touches nothing else that is
-   reserved. Preparing a decision record is allowed. Accepting it is his.
+   reserved. When [§11](governance/DESIGN.md#11-decision-records) requires a
+   record, an agent may prepare it. Accepting it is his.
 5. For a merge, run the [protected paths check](#protected-paths-check). Continue
    only on no match, or on governance paths alone under step 4.
 
@@ -531,7 +535,7 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 4. No hold exists.
 5. Ramesh explicitly accepted any decision record in the PR. If the PR creates or
    changes the protected paths list, he explicitly approved that exact PR. This
-   includes #2988 S3.
+   includes #2988 S3. The ADR check applies only where §11 requires a record.
 6. The PR says `Part of #N`, even when it is the only PR for its issue. Create it
    with `basectl gh pr create --no-fixes`. Nothing in its body, its commits or its
    linked issues would close an issue, because that would set Done, which stays

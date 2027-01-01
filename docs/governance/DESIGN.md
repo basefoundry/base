@@ -145,7 +145,9 @@ to refine it; do not make broader product work a prerequisite for this proof.
 <a id="21-governance-principles--decided"></a>
 ### 2.1 Governance principles
 
-These constraints apply across the technical design:
+Keep the workflow simple. Prefer native GitHub features and avoid elaborate
+temporary workarounds. Describe what to do first. Explain a choice briefly
+where it helps the reader follow the workflow.
 
 **Conventions, planning and prevention**
 
@@ -266,14 +268,14 @@ Tracker-specific access belongs to the adapter (§15.4).
 <a id="34-fold-back--decided"></a>
 ### 3.4 Fold-back
 
-- If the work was done properly, losing the issue loses nothing. Everything lasting reaches the repo **in the same PR**: behavior into user docs and tests, rules and contracts into the area design doc, the why and rejected alternatives into a decision record.
+- If the work was done properly, losing the issue loses nothing. Everything lasting reaches the repo **in the same PR**: behavior into user docs and tests, rules and contracts into the area design doc, and decisions into the destination in §11.
 - **The test question:** "If this issue vanished tomorrow, would anything be lost?" If yes, the PR isn't done.
 - **Destinations are decided up front, not inferred.** Agents write an update well once told where it goes, and decide unreliably where it belongs. So:
   1. The issue names a destination for each lasting fact in **Impact and evidence**.
   2. The **Plan** names exact files and sections.
   3. The reviewer follows **Plan and acceptance trace** to the changes and checks each destination against the PR’s **Impact and evidence**.
 - Expected-behavior items that became lasting promises move into the area design doc's **Contracts** section, keeping the "When …, then …" wording (§12.6).
-- For a decision, link the record and [decision index](../decisions/README.md) in category 9 of the PR (§8.4).
+- When §11 calls for an ADR, link the record and [decision index](../decisions/README.md) in category 9 of the PR (§8.4).
 
 <a id="35-relationship-to-spec-kit-and-kiro--decided"></a>
 <a id="35-relationship-to-spec-kit-and-kiro"></a>
@@ -1079,6 +1081,19 @@ Disputes and loop exhaustion still require maintainer escalation (§6.2).
 
 ## 11. Decision records
 
+**Development Governance.** Keep current behavior in this design while the
+workflow is experimental. Create no new governance ADRs, skip capture prompts
+and require no separate ADR acceptance, including for pending proposals such
+as ADR-0006. Leave accepted records untouched pending reassessment.
+
+The pause covers the v1.15 rollout and experience using it afterward. It has
+no automatic end. Only an explicit maintainer decision after reassessment
+can resume governance ADRs. Ready, start direction, review, safety and merge
+controls remain in force.
+
+The ADR procedures below and references to them elsewhere still apply to
+other areas.
+
 <a id="111-format-and-ownership--decided"></a>
 ### 11.1 Format and ownership
 
@@ -1299,7 +1314,7 @@ The issue and PR use one ordered list. Each category names canonical destination
 6. **Validation and testing:** tests/fixtures, acceptance-to-test mapping, test/CI policy, commands/results and evidence-based exclusions.
 7. **Examples and downstream use:** demos, samples and Base-supported consumer guidance.
 8. **Governance and contributor process:** issue/PR templates, contribution/review instructions and maintainer procedure. Direct changes to Base context assets retain their path-specific impact; routine issues/PRs need no separate AI-context disposition (§12.9).
-9. **Decision records:** new, changed or superseded ADRs and index.
+9. **Decision records:** follow §11 for the applicable area.
 10. **Release notes:** a user-facing PR line or reasoned none; every entry states `Breaking / action required: yes` or `no`, and a `yes` entry names the user action. Accepted lines are checked and assembled during release preparation.
 
 
@@ -1620,7 +1635,7 @@ governance work after that review, Ready and merge stay with the maintainer.
    close an issue, so Done stays with the maintainer (§8.2).
 7. The protected paths check below found no match, except a governance path that
    the batch covers.
-8. The maintainer has explicitly accepted any decision record in the PR (§11.2),
+8. The maintainer has explicitly accepted any decision record required by §11 in the PR,
    and has approved the exact PR if it creates or changes the protected paths list.
 
 The other checks in §8.6 still apply. If any condition fails or cannot be
