@@ -14,8 +14,10 @@ def guarded_field_update(number: int, fields: Iterable[str]) -> Iterator[None]:
     names = ", ".join(sorted(fields))
     try:
         yield
-    except (ProjectError, KeyError, TypeError, ValueError, AttributeError):
-        raise ProjectError(
+    except (ProjectError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        # Preserve the CLI auth remedy, but never expose a retryable transport exception.
+        error = ProjectAuthError if isinstance(exc, ProjectAuthError) else ProjectError
+        raise error(
             f"Unverified update for issue #{number} ({names}). Changes may be partial. "
             "Inspect the issue and Project before retrying outstanding fields."
         ) from None

@@ -357,12 +357,12 @@ def test_rest_set_fields_rejects_dropped_native_write(
     monkeypatch.setattr(engine, "write_issue_field_values", lambda *a, **kw: events.append("write"))
     args = ProjectArguments(area="project", command="issue-set-fields", issue_number=1604)
     with pytest.raises(ProjectError, match="#1604.*Priority.*partial"):
-        engine.update_rest_issue_fields(args, "basefoundry", "basefoundry", "base", {"Priority": "Medium"})
+        engine.update_rest_issue_fields(args, "basefoundry", "basefoundry/base", {"Priority": "Medium"})
     assert events == ["read", "write", "read"]
     assert not capsys.readouterr().out
 
 
-@pytest.mark.parametrize("case", ["wrong-item", "option", "duplicate", "transport", "mixed", "ok"])
+@pytest.mark.parametrize("case", ["wrong-item", "option", "duplicate", "transport", "mixed", "ok", "preflight", "auth"])
 def test_rest_mixed_readback_is_bounded(
     case: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -387,6 +387,8 @@ def test_rest_mixed_readback_is_bounded(
             return payload["issue"]
         if kwargs.get("method") == "PATCH":
             events.append("patch")
+            if case == "auth":
+                raise ProjectAuthError("secret")
             return {}
         raise AssertionError(path)
 
@@ -413,10 +415,28 @@ def test_rest_mixed_readback_is_bounded(
     transport = project_rest.RestProjectTransport(run=run)
     monkeypatch.setattr(transport, "find_project_item", find)
     monkeypatch.setattr(engine, "RestProjectTransport", lambda: transport)
-    monkeypatch.setattr(engine, "organization_issue_field_ids", lambda owner: {"Priority": 42})
+    ids = {} if case == "preflight" else {"Priority": 42}
+    monkeypatch.setattr(engine, "organization_issue_field_ids", lambda owner: ids)
     monkeypatch.setattr(engine, "read_issue_field_values", native)
     monkeypatch.setattr(engine, "write_issue_field_values", lambda *a, **kw: events.append("post"))
-    if case == "ok":
+    _check_rest_result(args, case, events, monkeypatch, capsys)
+
+
+def _check_rest_result(args, case, events, monkeypatch, capsys):
+    if case == "auth":
+        monkeypatch.setattr(engine, "parse_args", lambda _: args)
+        monkeypatch.setattr(engine, "issue_set_fields_command", engine.rest_issue_set_fields_command)
+        assert engine.main(["project"]) == 3
+        err = capsys.readouterr().err
+        assert "gh auth refresh" in err and "secret" not in err
+        assert "#1311" in err and "Status" in err and "partial" in err
+        assert events == ["lookup", "patch"]
+        return
+    if case == "preflight":
+        with pytest.raises(ProjectError, match="Project fields verified.*not found: Priority") as error:
+            engine.rest_issue_set_fields_command(args)
+        assert "Unverified update" not in str(error.value)
+    elif case == "ok":
         assert engine.rest_issue_set_fields_command(args) == 0
     else:
         target = "Priority" if case == "mixed" else "Status"
@@ -426,3 +446,36 @@ def test_rest_mixed_readback_is_bounded(
         assert "Updated issue fields" not in capsys.readouterr().out
     suffix = ["read", "post", "read"] if case in {"ok", "mixed"} else []
     assert events == ["lookup", "patch", "lookup", *suffix]
+
+
+@pytest.mark.parametrize("case", ["dry-run", "missing", "pending"])
+def test_native_rest_error_names_only_attempted_fields(
+    case: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = tmp_path / "config.yml"
+    config.write_text("project:\n  field_source: issue_fields\n")
+    args = ProjectArguments(
+        area="project", command="issue-set-fields", owner="basefoundry", repo="basefoundry/base",
+        project_title="base", issue_number=1311, config_path=str(config), dry_run=case == "dry-run",
+        field_values={"priority": "Medium", "risk_tier": "High"},
+    )
+    payload = fixture()
+    transport = project_rest.RestProjectTransport(
+        run=lambda path, **kw: payload["owner"] if path == "users/basefoundry" else payload["projects"]
+    )
+    monkeypatch.setattr(engine, "RestProjectTransport", lambda: transport)
+    ids = {"Risk tier": 41}
+    if case == "pending":
+        ids["Priority"] = 42
+    monkeypatch.setattr(engine, "organization_issue_field_ids", lambda owner: ids)
+    monkeypatch.setattr(engine, "read_issue_field_values", lambda *a, **kw: {"Risk tier": "High"})
+    writes = []
+    monkeypatch.setattr(engine, "write_issue_field_values", lambda *a, **kw: writes.append(a[3]))
+    with pytest.raises(ProjectError) as error:
+        engine.rest_issue_set_fields_command(args)
+    if case == "pending":
+        assert writes == [{"Priority": "Medium"}]
+        assert "partial" in str(error.value) and "Risk tier" not in str(error.value)
+    else:
+        assert not writes
+        assert "not found: Priority" in str(error.value) and "partial" not in str(error.value)

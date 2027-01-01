@@ -673,7 +673,9 @@ def test_set_fields_rejects_dropped_native_write(tmp_path: Path, capsys: pytest.
     assert not capsys.readouterr().out
 
 
-@pytest.mark.parametrize("case", ["ok", "wrong-item", "issue-source", "option", "duplicate", "missing", "transport"])
+@pytest.mark.parametrize(
+    "case", ["ok", "wrong-item", "issue-source", "option", "duplicate", "missing", "transport", "auth", "write-error"]
+)
 def test_project_update_pins_item_and_option_without_replay(
     case: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -698,10 +700,17 @@ def test_project_update_pins_item_and_option_without_replay(
             "fieldValues": {"nodes": nodes, "pageInfo": {"hasNextPage": False}},
         }}}
 
+    def write(*_args):
+        events.append("write")
+        if case == "auth":
+            raise engine.ProjectAuthError("secret")
+        if case == "write-error":
+            raise engine.ProjectTransportError("secret")
+
     ops = replace(
         base_operations(),
         resolve_issue_field_updates=lambda *a, **kw: UPDATES[:1],
-        update_item_field=lambda *a: events.append("write"),
+        update_item_field=write,
         verify_item_fields=engine.verify_item_fields,
     )
     monkeypatch.setattr(engine, "run_graphql", read)
@@ -709,8 +718,10 @@ def test_project_update_pins_item_and_option_without_replay(
     monkeypatch.setattr(engine, "rest_issue_set_fields_command", unexpected("fallback"))
     monkeypatch.setattr(engine, "parse_args", lambda _: issue_arguments())
     status = engine.main(["project"])
-    assert events == ["write", "readback"]
+    assert events == (["write"] if case in {"auth", "write-error"} else ["write", "readback"])
     captured = capsys.readouterr()
+    if case == "auth":
+        assert status == 3 and "gh auth refresh" in captured.err
     if case == "ok":
         assert status == 0
         assert "Updated Project" in captured.out

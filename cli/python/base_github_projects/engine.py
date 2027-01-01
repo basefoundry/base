@@ -54,7 +54,7 @@ from .project_schema import schema_with_initiatives  # pylint: disable=unused-im
 from .project_schema import schema_with_project_config  # pylint: disable=unused-import
 # pylint: enable=unused-import
 from .project_views_command import views_command as standard_views_command
-from .project_errors import ProjectAuthError, ProjectError, ProjectTransportError, guarded_field_update
+from .project_errors import ProjectAuthError, ProjectError, ProjectTransportError
 # pylint: disable=unused-import
 from .project_graphql import GITHUB_GRAPHQL_TIMEOUT_SECONDS, is_project_scope_error, run_graphql
 from .issue_field_values import organization_issue_field_ids, organization_issue_field_node_ids
@@ -291,25 +291,35 @@ def rest_issue_set_fields_command(args: ProjectArguments) -> int:
                 "same-owner repositories; pass --allow-cross-repo intentionally."
             )
 
-    with guarded_field_update(args.issue_number or 0, issue_values):
-        update_rest_issue_fields(args, owner, repo_owner, repo_name, issue_values)
+    update_rest_issue_fields(
+        args, owner, repo, issue_values, project_verified=bool(project_values) and not args.dry_run
+    )
     return base_cli.ExitCode.SUCCESS
 
 
 def update_rest_issue_fields(
     args: ProjectArguments,
     owner: str,
-    repo_owner: str,
-    repo_name: str,
+    repo: str,
     issue_values: dict[str, str],
+    *,
+    project_verified: bool = False,
 ) -> None:
     if not issue_values:
         return
-    field_ids = organization_issue_field_ids(owner)
-    missing_fields = sorted(set(issue_values) - set(field_ids))
+    repo_owner, repo_name = split_repo(repo)
+    number = args.issue_number or 0
+    prefix = f"Project fields verified for issue #{number}. " if project_verified else ""
+    try:
+        field_ids = organization_issue_field_ids(owner)
+        missing_fields = sorted(set(issue_values) - set(field_ids))
+        if not missing_fields:
+            current_values = read_issue_field_values(repo_owner, repo_name, number)
+    except (ProjectError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        error = ProjectAuthError if isinstance(exc, ProjectAuthError) else ProjectError
+        raise error(f"{prefix}Could not read issue fields for #{number}. No native writes attempted.") from None
     if missing_fields:
-        raise ProjectError("Organization issue field(s) not found: " + ", ".join(missing_fields) + ".")
-    current_values = read_issue_field_values(repo_owner, repo_name, args.issue_number or 0)
+        raise ProjectError(prefix + "Organization issue field(s) not found: " + ", ".join(missing_fields) + ".")
     pending = {name: value for name, value in issue_values.items() if current_values.get(name) != value}
     if args.dry_run:
         for name, value in pending.items():
@@ -317,9 +327,7 @@ def update_rest_issue_fields(
     elif pending:
         from .project_issue_fields_command import write_and_verify_native
 
-        write_and_verify_native(
-            project_operations(), f"{repo_owner}/{repo_name}", args.issue_number or 0, pending, field_ids
-        )
+        write_and_verify_native(project_operations(), repo, number, pending, field_ids)
         print(f"✓ Updated issue fields for issue #{args.issue_number} (REST fallback)")
 
 
