@@ -1,4 +1,4 @@
-# ADR-0005 — Verify issue self-review against main and a live maintainer decision
+# ADR-0006 — Verify issue self-review against main and a live maintainer decision
 
 - Status: Proposed
 - Date: 2026-12-28

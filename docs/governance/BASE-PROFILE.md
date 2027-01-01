@@ -109,7 +109,7 @@ when applicable.
 
 ### Issue self-review evidence
 
-[ADR-0005](../decisions/0005-issue-self-review-evidence.md) proposes the
+[ADR-0006](../decisions/0006-issue-self-review-evidence.md) proposes the
 following contract. **Inactive.** Accept the ADR and complete the
 [activation checklist](IMPLEMENTATION-PLAN.md#activation-and-rollback)
 before enabling it. Only the trusted Base CLI reads this evidence.
