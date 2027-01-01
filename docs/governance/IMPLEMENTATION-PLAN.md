@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.23 · 28 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.24 · 1 January 2027 · Owner: maintainer.
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -65,8 +65,8 @@ The [9 December decisions](https://github.com/basefoundry/base/issues/2780#issue
 
 **Reviewer identity (R2).** Keep declared provenance through shared
 `codeforester` and audit resolutions against confirmations. Neither handoff
-requires an App. Switch posting identities only after the separate package 26
-decision and verified configuration and operation (§4.3). An unavailable
+requires an App. Follow the [Base identity pilot](#base-identity-pilot) for
+the required 1.13 cutover and §4.3 for an optional dedicated reviewer App. An unavailable
 required reviewer or configured publisher means pause and escalation to
 Ramesh. Never waive review or silently substitute an identity.
 
@@ -96,7 +96,7 @@ There is no feature freeze or fixed calendar schedule; decision 13 stays in forc
 |---|---|---|
 | **1.11.0** | Foundation | Adopt this plan; renumber Base milestones; correct the design; define areas; inventory and reorganize Base documentation; bring `base-demo` into lockstep; reconcile governance issue scopes and dependencies; #2745 remains its own lower-priority, separately authorized train and is not a completion gate. Use the accepted design as the interim document contract; the ADR template/index and conversion of durable decisions begin with #2666 in Stage 1. No new governance automation is enabled. |
 | **1.12.0** | Stage 1 foundations | Deliver the #2928 bootstrap and prerequisite contracts under independent review, with the remaining scope in §4.1. Keep independent review until explicit activation. |
-| **1.13.0** | Stage 1 exit and Stage 2 deterministic checks | Complete §4.1, including both review routes and safe local handoff. Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. |
+| **1.13.0** | Stage 1 exit and Stage 2 deterministic checks | Complete §4.1, including both review routes and safe local handoff. Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. Also require [verified Base identity separation](#base-identity-pilot). |
 | **1.14.0** | Stage 3: drift checks and effectiveness | Verify the released 1.13.0 pin, drift samples, rollback and effectiveness evidence with maintainer acceptance under §4.3. |
 | **1.15.0** | Stage 4: organization adoption | Adopt the released profile repository by repository, including Base-supported `banyanlabs`, organization templates in `basefoundry/.github`. Essential repository-local adoption samples stay in local milestones; open-title cleanup is lower priority and not exit evidence. Each product repository keeps its own issue milestones and release; Base 1.15 coordinates and pins ecosystem releases. |
 | **After 1.15.0** | AI-context retirement and cleanup | #2686/#2687 generation is superseded. #2875 targets compatibility-reviewed command retirement for 1.16.0 subject to stability/deprecation obligations; #2688 waits for released/verified retirement and needed migrations. #2860 independently removes routine Base maintenance in 1.11; current bundling stays working. |
@@ -496,6 +496,69 @@ Before Stage 2 starts, declare essential Stage 2 governance samples to compare d
 
 #2682 must ship in 1.13 before its released checker can be pinned. Do not close the pinning issue in the same release that first delivers the checker. Stage exit requires a declared sample, matching maintainer decisions, recorded false positives/negatives, and a rollback path. No hosted CI check uses an unpinned checker.
 
+#### Base identity pilot
+
+Base 1.13 requires verified operational separation in addition to the stage
+exits. Use the [actor and decision matrices](DESIGN.md#tool-identities-for-base-113)
+for [the five slices](https://github.com/basefoundry/base/issues/3012).
+The maintainer directs each separately. Keep current controls until an
+authorized switch. This plan selects no implementation.
+
+1. **S1 · Specify.** Review the matrices and this protocol. The
+   [offline study](https://github.com/basefoundry/base/issues/2978#issuecomment-8164279335)
+   tested local refusals. The [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975)
+   left Approve untested. Neither proves live access. Agree the interim
+   evidence interface before #2988 S2b implementation. Keep its protected
+   paths, findings and activation gates. Durable recovery (#3088) is deferred.
+2. **S2 · Rehearse offline.** Prepare synthetic cases and a rollback runbook.
+   Cover edits, deletion, conflict, stale policy, expiry, revocation, replay,
+   interruption and restart. For #2979 change the middle of three named
+   items. Stop that item and dependents. Continue only explicitly permitted
+   unrelated work while global authority remains verifiable. Otherwise stop all.
+3. **S3 · Compare.** Obtain separate authorization for the target, installation,
+   access, settings, live actions and cleanup. Verify private support and
+   isolation on the [selected existing scratch target](https://github.com/basefoundry/base/issues/3012#issuecomment-8271480773)
+   before writes. Preserve prior fixtures, settings and evidence. Use unique
+   `3012-` prefixes per tool and run. Stop and consult the maintainer if
+   isolation fails. No new repository is authorized. Run all four rows below
+   separately for official Codex and Claude integrations on distinct fixtures.
+4. **S4 · Integrate.** Require independent S3 verification and maintainer
+   disposition before advancing #2986 or #2987. Obtain the accepted identity
+   and attribution design and separate implementation direction. Validate
+   the chosen integration, operator guidance, isolation and rollback before
+   enablement. Native approval policy stays a separate decision.
+5. **S5 · Verify Base.** Require separate production permission and cutover
+   authorization. Independently read back real issue, push, PR, review and
+   thread activity on Base for both tools. Match actors, roles, revisions
+   and human decisions to the matrices. Verify revocation, safe restart,
+   rollback readiness and no shared human login for normal agent work,
+   including after credential failure. Link sanitized proof and maintainer
+   acceptance on [the release tracker](https://github.com/basefoundry/base/issues/3006).
+   Missing proof, shared fallback or scratch results alone block release.
+
+| S3 comparison | Exercise and independently verify |
+| --- | --- |
+| Author | Create and edit a test issue, perform only authorized Project transitions, branch, commit, push and open a PR. Check refusals for wrong repository, protected or unrelated refs, unauthorized pushes, PRs, workflow, policy, field and lifecycle writes. |
+| Review | Exchange roles on separate eligible work. Publish and read back a review and replies. Check resolution limits, self-review, invalid publication, role crossover and attempted use of another session's credentials. |
+| Human controls | Under test authority compare Approve for the opener and a distinct reviewer. From independent baselines check approval and merge eligibility after a push and after an issue-only edit. Verify unauthorized approval, merge, auto-merge, release, administration and ruleset changes are denied. |
+| Isolation and recovery | Repeat the offline study's positive proposal, recovery and denial cases. Check SSH, helpers, keychain, browser, connector, token and CI access, stale grants, replay, disablement, service loss, revocation and restart. Verify no fallback to human credentials. |
+
+For each operation record the target, exact revisions, settings, effective
+permissions, expected and observed actor and result, enforcement layer and
+independent readback. Record sanitized links and results without secrets.
+Confirm unchanged state after denials. A local refusal
+cannot prove a GitHub denial. Never bypass isolation to obtain a result.
+On unexpected access, stop, invoke authorized containment and revocation,
+verify state and escalate. Verify teardown and restoration within scope.
+
+Classify observed operations as supported, supported with reasonable
+adaptation or unsupported against an essential requirement. Document exact
+limitations, handoff effort, fees and hosting dependencies. Leave untested
+cases unproved. A partial comparison is incomplete. Escalate material gaps
+and alternatives to the maintainer before selection. Never weaken isolation
+or silently incur costs or require hosting. Verify any proposed terminal or
+`basectl` adaptation against the same allow and deny cases.
+
 <a id="43-base-114--stage-3-pinned-checks-and-read-only-review"></a>
 ### 4.3 Base 1.14 — Stage 3, pinned checks and effectiveness
 
@@ -545,11 +608,13 @@ a reviewed threat model, permission tests and Ramesh's explicit authorization
 before enablement. Enforce [DESIGN §14.6](DESIGN.md#146-automated-review-and-fix-security)
 on both paths. Declining either leaves the other decision open.
 
-- **Posting identity (26).** Reconsider when independently attributable
+- **Posting identity (26).** This optional dedicated reviewer App is separate
+  from the required [Base identity pilot](#base-identity-pilot).
+  Reconsider when independently attributable
   actions, narrower permissions, multiple maintainers or the cost of auditing
   a shared account justify it. If selected, identify a dedicated issue,
   review it and its PR under existing shared-account controls and test least
-  privilege, key custody, token delivery, audit and revocation. Ramesh owns
+  privilege, key custody, token delivery, audit and revocation. The maintainer owns
   App and key setup. Verify operation before switching. Stop on subsequent
   unavailability. No hosted reviewer is implied.
 - **Hosted execution (21).** Reconsider when unattended review is needed.
@@ -959,6 +1024,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.24, 1 January 2027 | [Base identity pilot and 1.13 release evidence](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050) |
 | 4.23, 28 December 2026 | #2976 records the shared fingerprint and Base preflight deliveries and separates the remaining intake work. |
 | 4.22, 28 December 2026 | #2988 adds the list of rules relaxed for the rollout and points Ready and merge authority to DESIGN §14.7. |
 | 4.21, 28 December 2026 | #2990 splits Stage 1 across two releases. Both pilots and Stage 2 checks remain mandatory for 1.13. |
