@@ -253,6 +253,106 @@ check freshness and applicable validation still gate merge; an unchanged approve
 head alone is insufficient. Do not manufacture change records when nothing
 applicable changed; retain all mandatory truthful evidence/provenance.
 
+### Run an attended Base PR review
+
+1. **Pin the handoff.** Record the repository, date, owning issue and
+   fingerprint, planned slice, base and full head SHAs, round, and both
+   tools, models and session IDs. Link the [reviewer map](../governance/rules/README.md)
+   and [PR prompt](../governance/rules/pr.md) at the trusted base revision.
+   For the pilot, give a fresh eligible Claude Code reviewer the redacted material under the
+   [attended handoff](governance/DESIGN.md#attended-handoff). Exclude the
+   Codex author's transcript, state and persistent memory. Stop and ask
+   Ramesh about mixed authorship, unavailable reviewers or missing evidence.
+   Before posting, compare the returned identifiers with the live issue,
+   slice, base and head. Reject a stale reply even if it says Approved.
+2. **Review the change.** Compare the actual diff, tests and documentation
+   with the slice and pinned rules. Reassess risk and routing from changed
+   paths and behavior. Escalate scope or risk increases at both checkpoints
+   before resuming. Open a thread for each actionable finding. The author
+   replies with a fix and evidence or a reasoned challenge. The reviewer
+   checks every response, reports new findings and follows the
+   [confirmation sequence](#conversation-resolution-on-base-main). For example,
+   if a test disproves a finding, the reviewer records withdrawal with the
+   reason at the full head before the author resolves the thread.
+   If a fix addresses F1 but breaks a second example, confirm F1 at the
+   corrected head and open F2 separately. Keep approval pending for F2.
+3. **Count rounds separately for the issue and PR.** Start at one of three.
+   Escalate disputes immediately and remaining findings at the limit to
+   Ramesh. Only he can extend under [§6.2 step 6](governance/DESIGN.md#62-issue-loop).
+   Before review resumes he records one or two additional rounds (two extra
+   total), the new limit and why each finding is a bounded correction or
+   evidence check. Recheck only those findings and their edits. Scope changes
+   require a decision. Silence or exhaustion never grants approval.
+4. **Bind the verdict.** With no actionable finding left, the independent
+   reviewer records `Verdict: Approved at <full-head-SHA>`. If the base
+   advances alone, keep the unchanged head's verdict and refresh integration
+   and checks. A code push requires a full new round. For a claimed base-only
+   update record both base/head pairs and inspect the following evidence.
+
+   ```bash
+   git range-diff "$old_base..$old_head" "$new_base..$new_head"
+   git rev-list --first-parent --reverse --parents "$old_head..$new_head"
+   # For each introduced merge
+   git merge-base --is-ancestor "$merge^2" "$new_base"
+   git show --format= --remerge-diff "$merge"
+   ```
+
+   Require unchanged non-merge commits. Trace an unbroken chain of
+   two-parent base updates from the old head to the new one. Each first
+   parent must be the preceding head. For each merge set `merge` to its
+   SHA and require both commands to succeed, with no remerge patch.
+   See [revision inspection](#inspect-a-reviewed-revision-before-merge).
+   The reviewer records re-verification at the new full head separately from the round ledger.
+   An unrelated merge, manual conflict resolution or doubt requires a full
+   round. For this pilot Ramesh audits shared-account actions and checks
+   the live head, integration, actual merge result, fresh checks, impacts
+   and release notes before deciding whether to merge. Stale checks block
+   that decision even when the verdict stands.
+
+#### Record the paired pilot
+
+Before sampling, verify #2583, #2669, #2674 and #2680 against live evidence.
+Read back effective main conversation resolution **enabled** and **zero**
+required approvals. Keep the sample on hold pending proof under
+[#2973](https://github.com/basefoundry/base/issues/2973), recorded activation
+on [#2924](https://github.com/basefoundry/base/issues/2924) and separate
+sample authorization. A closed issue or a rehearsal cannot establish success.
+
+After activation record the [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
+at both checkpoints. Preserve in-flight independent reviews. Self-review
+alone requires Low or bounded, reversible Medium risk, passing deterministic
+checks and no stricter trigger. For example, a policy change still requires
+independent review at both checkpoints. Keep required human checks.
+
+Keep handoffs manual until separate security review, verification and authorization
+permit the live relay under [plan §4.1](governance/IMPLEMENTATION-PLAN.md#local-pilot-and-exit).
+Then use it by default for eligible independent reviews. At each checkpoint
+test an outage. Transfer the same sanitized request and findings manually
+to an eligible isolated reviewer, preserve the round count and verify the
+returned identifiers. Stop if transfer is unsafe. Record live relay evidence
+separately from manual results and the #2929 offline rehearsal.
+
+Link the [issue](https://github.com/basefoundry/base/issues/2576) and
+[PR](https://github.com/basefoundry/base/issues/2573) pilot records for real first-party governance
+work. Together cover eligible self-review and mandatory independent review,
+including independent evidence for this PR loop. If no eligible sample
+exists, keep exit open and ask Ramesh for another. Preserve assessed risk.
+
+- Link attempts, revisions, handoff mode, rules, routing reasons, tests,
+  release-note decisions, thread outcomes, extensions, stale rejections,
+  disputes, escalations, replaced slices, changed impacts, bypasses and
+  bug-test exceptions. Record weekly friction and any unmet relay requirement.
+- Compare maintainer minutes, manual transfers, review time, rework,
+  rounds, meaningful findings and reported tokens per round
+  (rolled up by issue and PR) with the #2583
+  v1.11 baseline under [plan §7.3](governance/IMPLEMENTATION-PLAN.md#73-pilot-evidence).
+  Mark missing data unavailable and explain sample limits.
+- Record the safe stop and rollback. On drift or unsafe behavior
+  stop affected work. Preserve affected revisions and last trusted rules,
+  suspend relay and selective routing, restore
+  attended independent review and revalidate both checkpoints and readbacks
+  before seeking fresh maintainer acceptance.
+
 ### Inspect a reviewed revision before merge
 
 From a trusted full Base checkout with the reviewed and current objects already
