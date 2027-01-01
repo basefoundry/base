@@ -1,0 +1,63 @@
+{
+  "2945": {
+    "inputs": {
+      "base": "0d174df947646d7ad32127c2932ef2e69cd92bae",
+      "head": "8ada0b596c3e48d162d0a14438243c3fb3753f2a",
+      "live_base": "1f73a7c94286c04d415346ed7a67934461015361",
+      "live_head": "f1b1e7b18bbdbab9e50a39062b33de50e58b8c12"
+    },
+    "git": {
+      "rev-list --no-merges --reverse 0d174df947646d7ad32127c2932ef2e69cd92bae..8ada0b596c3e48d162d0a14438243c3fb3753f2a": "5f8fb20b266cca73e1318e4707fc611e844404cb\n",
+      "rev-list --no-merges --reverse 1f73a7c94286c04d415346ed7a67934461015361..f1b1e7b18bbdbab9e50a39062b33de50e58b8c12": "5f8fb20b266cca73e1318e4707fc611e844404cb\n",
+      "range-diff --no-color --abbrev=40 --no-ext-diff --no-textconv 0d174df947646d7ad32127c2932ef2e69cd92bae..8ada0b596c3e48d162d0a14438243c3fb3753f2a 1f73a7c94286c04d415346ed7a67934461015361..f1b1e7b18bbdbab9e50a39062b33de50e58b8c12": "1:  5f8fb20b266cca73e1318e4707fc611e844404cb = 1:  5f8fb20b266cca73e1318e4707fc611e844404cb Suspend Base minimum bake times through publication of v1.16.0\n",
+      "rev-list --first-parent --reverse --parents 8ada0b596c3e48d162d0a14438243c3fb3753f2a..f1b1e7b18bbdbab9e50a39062b33de50e58b8c12": "f1b1e7b18bbdbab9e50a39062b33de50e58b8c12 8ada0b596c3e48d162d0a14438243c3fb3753f2a 1f73a7c94286c04d415346ed7a67934461015361\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv f1b1e7b18bbdbab9e50a39062b33de50e58b8c12": "",
+      "merge-tree --write-tree 8ada0b596c3e48d162d0a14438243c3fb3753f2a 1f73a7c94286c04d415346ed7a67934461015361": "209c13957cd59511097c152d96c4cd164258befa\n",
+      "rev-parse f1b1e7b18bbdbab9e50a39062b33de50e58b8c12^{tree}": "209c13957cd59511097c152d96c4cd164258befa\n"
+    }
+  },
+  "2966": {
+    "inputs": {
+      "base": "550005be6ba4f02c34e629370276d262d1d1f4cb",
+      "head": "8be95dee4f2536727cc11eea10fba920ed266c68",
+      "live_base": "8cd28c7311a9c5c059fc154a2ad837c026441363",
+      "live_head": "cb75a9fdfc2dd938e6b24116868472ff600f216d"
+    },
+    "git": {
+      "rev-list --no-merges --reverse 550005be6ba4f02c34e629370276d262d1d1f4cb..8be95dee4f2536727cc11eea10fba920ed266c68": "8be95dee4f2536727cc11eea10fba920ed266c68\n",
+      "rev-list --no-merges --reverse 8cd28c7311a9c5c059fc154a2ad837c026441363..cb75a9fdfc2dd938e6b24116868472ff600f216d": "8be95dee4f2536727cc11eea10fba920ed266c68\n",
+      "range-diff --no-color --abbrev=40 --no-ext-diff --no-textconv 550005be6ba4f02c34e629370276d262d1d1f4cb..8be95dee4f2536727cc11eea10fba920ed266c68 8cd28c7311a9c5c059fc154a2ad837c026441363..cb75a9fdfc2dd938e6b24116868472ff600f216d": "1:  8be95dee4f2536727cc11eea10fba920ed266c68 = 1:  8be95dee4f2536727cc11eea10fba920ed266c68 Use one pull request template for GitHub and CLI drafts\n",
+      "rev-list --first-parent --reverse --parents 8be95dee4f2536727cc11eea10fba920ed266c68..cb75a9fdfc2dd938e6b24116868472ff600f216d": "6049f39ea9a39a8820b1a3925847a478ff6908c7 8be95dee4f2536727cc11eea10fba920ed266c68 13102cefc24613ee526f4ca8184e3396dbe3fd33\ne7cfca74b256d6a247c8e3707e6c8e1d2e8e7a8f 6049f39ea9a39a8820b1a3925847a478ff6908c7 5488d6e9347f8f9c36969272360c08d6a6aaf4ad\n4b95d848743d10e66368eaf3977fbd10041ba64f e7cfca74b256d6a247c8e3707e6c8e1d2e8e7a8f ed9a0f3f8a11c20af056e6392e16a902ec04a308\nab874d4d6de921e861597d4a314c7c6c14fea4f0 4b95d848743d10e66368eaf3977fbd10041ba64f e440f7895cc23be197d942bb581913bba0aa40c2\ncb75a9fdfc2dd938e6b24116868472ff600f216d ab874d4d6de921e861597d4a314c7c6c14fea4f0 8cd28c7311a9c5c059fc154a2ad837c026441363\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv 6049f39ea9a39a8820b1a3925847a478ff6908c7": "",
+      "merge-tree --write-tree 8be95dee4f2536727cc11eea10fba920ed266c68 13102cefc24613ee526f4ca8184e3396dbe3fd33": "729b2b6c888870fd470931b7386200b4ab137111\n",
+      "rev-parse 6049f39ea9a39a8820b1a3925847a478ff6908c7^{tree}": "729b2b6c888870fd470931b7386200b4ab137111\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv e7cfca74b256d6a247c8e3707e6c8e1d2e8e7a8f": "",
+      "merge-tree --write-tree 6049f39ea9a39a8820b1a3925847a478ff6908c7 5488d6e9347f8f9c36969272360c08d6a6aaf4ad": "d76e3c94407434a85b05c8bfec7d8ebf92f6d78a\n",
+      "rev-parse e7cfca74b256d6a247c8e3707e6c8e1d2e8e7a8f^{tree}": "d76e3c94407434a85b05c8bfec7d8ebf92f6d78a\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv 4b95d848743d10e66368eaf3977fbd10041ba64f": "",
+      "merge-tree --write-tree e7cfca74b256d6a247c8e3707e6c8e1d2e8e7a8f ed9a0f3f8a11c20af056e6392e16a902ec04a308": "ca9da9fc6c5c7b0d82a04cec4f761d3f4a7f5ba2\n",
+      "rev-parse 4b95d848743d10e66368eaf3977fbd10041ba64f^{tree}": "ca9da9fc6c5c7b0d82a04cec4f761d3f4a7f5ba2\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv ab874d4d6de921e861597d4a314c7c6c14fea4f0": "",
+      "merge-tree --write-tree 4b95d848743d10e66368eaf3977fbd10041ba64f e440f7895cc23be197d942bb581913bba0aa40c2": "c04d95cca1ff45d33002532ca43d4b789da120dc\n",
+      "rev-parse ab874d4d6de921e861597d4a314c7c6c14fea4f0^{tree}": "c04d95cca1ff45d33002532ca43d4b789da120dc\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv cb75a9fdfc2dd938e6b24116868472ff600f216d": "",
+      "merge-tree --write-tree ab874d4d6de921e861597d4a314c7c6c14fea4f0 8cd28c7311a9c5c059fc154a2ad837c026441363": "c9ff59011bccc643dbc3170fefa7e29440738085\n",
+      "rev-parse cb75a9fdfc2dd938e6b24116868472ff600f216d^{tree}": "c9ff59011bccc643dbc3170fefa7e29440738085\n"
+    }
+  },
+  "2811": {
+    "inputs": {
+      "base": "33317c6bed0ea4b6c552649f7cfb6ecb1a81a471",
+      "head": "67e18323d90ac9037796fea0a0ab5afddfd87648",
+      "live_base": "cc385b111b07ee25b5fcba4bf458888ba515b337",
+      "live_head": "bf4cc6f42043c03868719b6cbfc16227245de2c5"
+    },
+    "git": {
+      "rev-list --no-merges --reverse 33317c6bed0ea4b6c552649f7cfb6ecb1a81a471..67e18323d90ac9037796fea0a0ab5afddfd87648": "c53e7c44405601d34907d15618d166d6e13ab53a\ne2c2a5cd0349fa61a36c6b2f4f0e3234432a2430\neb0489aa76f106d9ecd4617a33496613192777e6\n67e18323d90ac9037796fea0a0ab5afddfd87648\n",
+      "rev-list --no-merges --reverse cc385b111b07ee25b5fcba4bf458888ba515b337..bf4cc6f42043c03868719b6cbfc16227245de2c5": "c53e7c44405601d34907d15618d166d6e13ab53a\ne2c2a5cd0349fa61a36c6b2f4f0e3234432a2430\neb0489aa76f106d9ecd4617a33496613192777e6\n67e18323d90ac9037796fea0a0ab5afddfd87648\n",
+      "range-diff --no-color --abbrev=40 --no-ext-diff --no-textconv 33317c6bed0ea4b6c552649f7cfb6ecb1a81a471..67e18323d90ac9037796fea0a0ab5afddfd87648 cc385b111b07ee25b5fcba4bf458888ba515b337..bf4cc6f42043c03868719b6cbfc16227245de2c5": "1:  c53e7c44405601d34907d15618d166d6e13ab53a = 1:  c53e7c44405601d34907d15618d166d6e13ab53a Preserve journaled Project-view targets on resume\n2:  e2c2a5cd0349fa61a36c6b2f4f0e3234432a2430 = 2:  e2c2a5cd0349fa61a36c6b2f4f0e3234432a2430 Keep planned issue-field captures resumable after interrupted adds\n3:  eb0489aa76f106d9ecd4617a33496613192777e6 = 3:  eb0489aa76f106d9ecd4617a33496613192777e6 Keep observed manual extras out of resumed spec drift\n4:  67e18323d90ac9037796fea0a0ab5afddfd87648 = 4:  67e18323d90ac9037796fea0a0ab5afddfd87648 Report completed journal recovery before other readback failures\n",
+      "rev-list --first-parent --reverse --parents 67e18323d90ac9037796fea0a0ab5afddfd87648..bf4cc6f42043c03868719b6cbfc16227245de2c5": "bf4cc6f42043c03868719b6cbfc16227245de2c5 67e18323d90ac9037796fea0a0ab5afddfd87648 cc385b111b07ee25b5fcba4bf458888ba515b337\n",
+      "show --format= --remerge-diff --no-ext-diff --no-textconv bf4cc6f42043c03868719b6cbfc16227245de2c5": "nonempty CHANGELOG.md conflict resolution"
+    }
+  }
+}

@@ -2626,3 +2626,15 @@ EOF
         [[ "$output" == "$(printf '%s\n' --project base base_gh_watch "${args[@]}")" ]]
     done
 }
+
+@test "basectl gh pr review-evidence requires an explicit trusted record" {
+    run_basectl gh pr review-evidence --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--trusted-record"* ]]
+    mkdir -p "$TEST_HOME/.base.d/base/.venv/bin"
+    ln -s "$(command -v python3)" "$TEST_HOME/.base.d/base/.venv/bin/python"
+    run_basectl gh pr review-evidence 2980 --format json
+    [ "$status" -eq 2 ]
+    [[ "$output" == *'"command": "gh pr review-evidence"'* ]]
+    [[ "$output" == *'"type": "usage_error"'* ]]
+}

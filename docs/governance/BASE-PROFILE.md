@@ -116,6 +116,11 @@ when no delegation or other uncertainty applies. This accepts the residual
 risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
 Follow the [start procedure](../github-workflow.md#confirming-the-evidence).
+The [temporary v1.13.0 direction](https://github.com/basefoundry/base/issues/3006#issuecomment-8246888021)
+requires an operator check before each named start. It leaves ADR-0004
+and Ramesh’s Ready and merge decisions intact. The earlier v1.12.0
+delegation ended at publication. Retain attended review for Ready events
+in the same second when ordering is uncertain.
 Only Ramesh can answer an exception prompt at a trusted terminal. Agents must
 never type, simulate, pipe or relay the answer. Stop if direct confirmation is
 required but unavailable. A terminal cannot authenticate a person. Never
@@ -153,8 +158,8 @@ GitHub, so a clean result does not replace this table.
 
 **Governance exception.** Until Ramesh completes the #2989 review, naming a
 governance issue in a batch counts as his approval to set it Ready and merge its
-PR. It never covers work that also touches another row in this table. An agent may
-prepare a decision record in such a PR, and Ramesh accepts it before the merge.
+PR. It never covers work that also touches another row in this table.
+Apply [DESIGN §11](DESIGN.md#11-decision-records) to pending governance proposals.
 He also approves the exact PR that changes the protected paths list. After that
 review, all governance work needs his own approval again.
 
@@ -196,8 +201,10 @@ Keep Pull request linked to issue and Sync with issue status off. Enabling
 either requires a maintainer decision and DESIGN amendment. The other five
 built-in workflows remain enabled subject to behavior tests/audit. These
 observations do not claim a fresh UI rehearsal of each workflow or sync flag.
-O15/#2673 decides future writers, migration, rollback and manual override;
-do not disable writers on the strength of a proposal. [DESIGN §14.7](DESIGN.md#147-human-approval-gates)
+Apply [DESIGN §5.2](DESIGN.md#52-status-derivation-and-ownership) to
+all required slices. The maintainer owns non-PR exceptions and corrections.
+Keep the existing writers and audit controls while O15 remains open.
+[DESIGN §14.7](DESIGN.md#147-human-approval-gates)
 decides who sets Ready. The Risk field alone delegates nothing.
 
 ## Metadata and current sources

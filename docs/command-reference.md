@@ -36,7 +36,7 @@ package options.
 
 See [Base Stability Tiers](stability-tiers.md) for the full stable,
 experimental, and internal support contract.
-The five read-only control-plane payloads using the shared v1 envelope are
+The read-only control-plane payloads using the shared v1 envelope are
 defined in [Inspection JSON](inspection-json.md).
 
 ## Source Control And Forge Boundary
@@ -282,6 +282,7 @@ daily project loop commands from the local checkout.
 | `basectl gh auth status` | Inspect GitHub authentication state without displaying token values. Warns when an environment token takes precedence over stored credentials and distinguishes network failures from unavailable login. | `--hostname <host>` |
 | `basectl gh auth refresh` | Explicitly refresh the stored GitHub credential and optionally request additional OAuth scopes. It does not alter `GH_TOKEN` or other environment-provided credentials. | `--hostname <host>`, repeatable `--scope <scope>`, `--scopes <scope,...>`, `--clipboard` |
 | `basectl gh pr create/status/checks/ready/merge` | Create and manage pull requests through Base's workflow wrapper. `pr create` rejects a noncanonical current branch before invoking GitHub, uses `github.pr` for [generated drafts](github-workflow.md#pr-body-sections) and adds `Fixes #<issue>` by default. An explicit body or body file overrides generation. Use `--no-fixes` with an authored `Part of #<issue>` body for multi-slice or post-merge acceptance. | passes through `gh` options; `pr create` also accepts `--no-fixes` |
+| `basectl gh pr review-evidence <number>` | Experimental read-only Base [revision inspection](github-workflow.md#inspect-a-reviewed-revision-before-merge). Supply operator-verified JSON on stdin in a trusted full checkout. Exit 0 means unchanged reviewed head, 3 means further action, 1 means incomplete evidence and 2 means invalid usage. No approval or merge authority. | `--trusted-record`, `--format <text\|json>` |
 | `basectl gh pr protected-paths <number>` | Experimental. Check whether a pull request to `basefoundry/base` changes a path that always needs the maintainer. Compare its changes and GitHub's merge result with [`governance/protected-paths.txt`](../governance/protected-paths.txt) on current main. Read-only. Run `./bin/basectl` from a clean checkout of current main. Exit 0 means no match, 3 a match and 1 an incomplete check. See [the steps](github-workflow.md#protected-paths-check). | None |
 | `basectl gh branch stale` | Report stale local branches. Stable inspection JSON uses the shared v1 envelope. | `--days <days>`, `--format <text\|json>` |
 | `basectl gh branch prune` | Use `--pr <number>` to restrict cleanup to one verified PR. Prune branches only with verified current-tip coverage; PR authority requires a matching head repository and corroborated merged content. Remote tips come from live origin OIDs and deletion uses an expected-OID lease. `--closed-unmerged` includes only tips covered by a closed PR's recorded head; later work remains. Unavailable verification retains candidates and exits nonzero. | `--dry-run`, `--yes`, `--remote`, `--closed-unmerged`, `--pr <number>` |
@@ -291,7 +292,7 @@ daily project loop commands from the local checkout.
 | `basectl gh project doctor` | Inspect GitHub Project metadata against the resolved Base Project schema. On GraphQL, an enabled Pull request linked to issue workflow adds a WORKFLOW finding and exit 1; REST fallback reports that workflow checking was skipped and preserves the schema result. | `--project <title>`, `--owner <login>`, `--schema base-project`, `--config <path>` |
 | `basectl gh project views` | Preview Base's four standard Project views by default. `--write` creates missing views and issue fields and updates layout, filter and columns in place; grouping, board-column and sort drift remains deferred. Add `--write --recreate --journal <path>` to apply those settings with a resumable, append-only journal; recreation changes the view URL. Resume preserves journaled targets for that run; successful recovery with current-spec differences reports recorded/current values and exits 1. Follow up with `--write` for layout/filter/columns or `--write --recreate --journal <path>` for grouping/sort; completed journals can be reused. `--recreate` without `--write` only previews the recreation steps. | `--project <title>`, `--owner <login>`, `--config <path>`, `--write`, `--recreate`, `--journal <path>` |
 | `basectl gh project configure` | Create or repair Base-managed Project metadata. | `--project <title>`, `--owner <login>`, `--repo <owner/name>`, `--schema base-project`, `--config <path>`, `--copy-fields-from <title>`, `--replace-project`, `--initiative-option <name>`, `--dry-run` |
-| `basectl gh project issue set-fields <number>` | Add an issue to the Project if needed and update metadata fields from the configured source. Priority/Effort use issue fields in `issue_fields` mode and standard Project fields in `project_fields` rollback mode, falling back to retired Legacy fields only when a standard field is absent; Risk tier and dates require a configured source. `--no-defaults` suppresses repository defaults while keeping explicitly requested values. | `--project <title>`, `--repo <owner/name>`, `--owner <login>`, `--config <path>`, `--no-defaults`, `--allow-cross-repo`, `--status <name>`, `--priority <name>`, `--area <name>`, `--initiative <name>`, `--size <T\|S\|M\|L>`, `--effort <name>`, `--risk-tier <name>`, `--start-date <date>`, `--target-date <date>`, `--dry-run` |
+| `basectl gh project issue set-fields <number>` | Add an issue to the Project if needed and update metadata fields from the configured source. Success requires readback of attempted writes. Unverified changes return nonzero and may be partial. Priority/Effort use issue fields in `issue_fields` mode and standard Project fields in `project_fields` rollback mode, falling back to retired Legacy fields only when a standard field is absent; Risk tier and dates require a configured source. `--no-defaults` suppresses repository defaults while keeping explicitly requested values. | `--project <title>`, `--repo <owner/name>`, `--owner <login>`, `--config <path>`, `--no-defaults`, `--allow-cross-repo`, `--status <name>`, `--priority <name>`, `--area <name>`, `--initiative <name>`, `--size <T\|S\|M\|L>`, `--effort <name>`, `--risk-tier <name>`, `--start-date <date>`, `--target-date <date>`, `--dry-run` |
 | `basectl gh project issue copy-fields` | Dry-run a mapping between legacy Project Priority/Size and issue-field Priority/Effort. `--write` applies only differences and requires a new `--export <path>` before-state file, then verifies original write expectations and checks refreshed population/source drift. | `--project <title>`, `--owner <login>`, `--direction <project-to-issue\|issue-to-project>`, `--write`, `--export <path>` |
 
 For `copy-fields`, `Items scanned` counts the original plan population. In write
@@ -795,6 +796,14 @@ repository/action/result table; `--format json` emits the stable schema-versione
 report documented at
 [`docs/schemas/workspace-update.json`](schemas/workspace-update.json). Failures include
 concise repository and exit details.
+
+Setup Git probes, workspace origin detection, update checks and pulls, and
+matrix checkout identification use the selected repository. They ignore
+inherited repository-local variables listed by `git rev-parse --local-env-vars`,
+including `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and command-scoped
+`GIT_CONFIG_COUNT` overrides. Use normal credential helpers or transport
+settings such as `GIT_SSH_COMMAND` for authentication. The parent environment
+is unchanged. Workspace update keeps Git noninteractive and uses the C locale.
 
 Use `basectl workspace update --dry-run -v` to see each Git probe, its working
 directory and its outcome on stderr. Without `--dry-run`, the trace also shows

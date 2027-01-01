@@ -507,9 +507,13 @@ and retention scope.
 
 Use a source checkout for contribution or dogfooding. The canonical recipe
 installs from `~/work/base` (or a chosen path) and keeps profile integration
-opt-in. For a stable no-Homebrew install, pin the published release:
+opt-in. For a fresh stable install without Homebrew, fetch the pinned Bash
+libraries first. The v1.12.0 installer does not fetch them. If you already
+have a library checkout, see the [reuse guidance](docs/bootstrap.md#quick-start).
 
 ```bash
+git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs &&
+git -C ~/work/base-bash-libs checkout --detach bad4a77d87750341fd344f660ff155088d40d8b7 &&
 curl -fsSL https://raw.githubusercontent.com/basefoundry/base/v1.12.0/install.sh \
   | bash -s -- --branch v1.12.0
 ```

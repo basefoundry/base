@@ -299,6 +299,28 @@ query($projectId: ID!) {
 }
 """
 
+VERIFY_ITEM_FIELDS = """
+query($itemId: ID!) {
+  node(id: $itemId) {
+    ... on ProjectV2Item {
+      id
+      project { id }
+      content { ... on Issue { id } }
+      fieldValues(first: 100) {
+        pageInfo { hasNextPage }
+        nodes {
+          ... on ProjectV2ItemFieldSingleSelectValue {
+            name
+            optionId
+            field { ... on ProjectV2SingleSelectField { id name isIssueField } }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
 FIND_PROJECT_ITEM_WITH_FIELDS = """
 query($projectId: ID!) {
   node(id: $projectId) {

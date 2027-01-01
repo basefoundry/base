@@ -130,6 +130,19 @@ def write_issue_field_values(
     )
 
 
-def read_issue_field_values(owner: str, repo: str, issue_number: int) -> dict[str, str]:
+def read_issue_field_values(
+    owner: str, repo: str, issue_number: int, *, expected_ids: dict[str, int] | None = None
+) -> dict[str, str]:
     payload = run_issue_fields_api(f"repos/{owner}/{repo}/issues/{issue_number}/issue-field-values")
-    return issue_field_value_map(payload)
+    if expected_ids is None:
+        return issue_field_value_map(payload)
+    rows = payload.get("issue_field_values") if isinstance(payload, dict) else payload
+    if not isinstance(rows, list):
+        raise ProjectError("Invalid issue field readback.")
+    selected = []
+    for name, field_id in expected_ids.items():
+        matches = [row for row in rows if row.get("issue_field_id") == field_id]
+        if len(matches) != 1 or matches[0].get("issue_field_name") != name:
+            raise ProjectError("Missing or ambiguous issue field.")
+        selected.append(matches[0])
+    return issue_field_value_map(selected)
