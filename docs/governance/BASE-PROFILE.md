@@ -158,8 +158,8 @@ GitHub, so a clean result does not replace this table.
 
 **Governance exception.** Until Ramesh completes the #2989 review, naming a
 governance issue in a batch counts as his approval to set it Ready and merge its
-PR. It never covers work that also touches another row in this table. An agent may
-prepare a decision record in such a PR, and Ramesh accepts it before the merge.
+PR. It never covers work that also touches another row in this table.
+Apply [DESIGN §11](DESIGN.md#11-decision-records) to pending governance proposals.
 He also approves the exact PR that changes the protected paths list. After that
 review, all governance work needs his own approval again.
 

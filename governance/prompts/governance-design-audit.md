@@ -11,7 +11,7 @@ This transfer executes no audit and activates no tooling.
 
 ## Appendix C. Issue-history drift audit prompt
 
-Carried from Memo v12 §21 without loss; the context-target qualification below follows #2860. It finds durable decisions recorded in closed issues and merged PRs that never reached the docs. Run it after the docs-vs-code audit settles, with Codex and Claude Code independently, and compare: findings both report are high confidence. Confirmed findings become documentation issues and, when durable decisions are involved, decision records (§11.5). Keep it as a repo-owned read-only audit prompt. It may inform the drift-check work described in §12.10 after the documentation inventory is complete.
+Carried from Memo v12 §21 without loss; the context-target qualification below follows #2860. It finds durable decisions recorded in closed issues and merged PRs that never reached the docs. Run it after the docs-vs-code audit settles, with Codex and Claude Code independently, and compare: findings both report are high confidence. Confirmed findings become documentation issues. Follow [DESIGN §11](../../docs/governance/DESIGN.md#11-decision-records) for their destination. Keep it as a repo-owned read-only audit prompt. It may inform the drift-check work described in §12.10 after the documentation inventory is complete.
 
 **Prompt (copy as-is):**
 
