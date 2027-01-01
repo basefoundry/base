@@ -257,8 +257,9 @@ applicable changed; retain all mandatory truthful evidence/provenance.
 
 1. **Pin the handoff.** Record the repository, date, owning issue and
    fingerprint, planned slice, base and full head SHAs, round, and both
-   tools, models and session IDs. Link the [reviewer map](../governance/rules/README.md)
-   and [PR prompt](../governance/rules/pr.md) at the trusted base revision.
+   tools, models and session IDs. At the trusted base revision, link the
+   [reviewer map](../governance/rules/README.md), [PR rules](../governance/rules/pr.md)
+   and [PR review prompt](../governance/prompts/pr-review.md).
    For the pilot, give a fresh eligible Claude Code reviewer the redacted material under the
    [attended handoff](governance/DESIGN.md#attended-handoff). Exclude the
    Codex author's transcript, state and persistent memory. Stop and ask
@@ -332,9 +333,10 @@ to an eligible isolated reviewer, preserve the round count and verify the
 returned identifiers. Stop if transfer is unsafe. Record live relay evidence
 separately from manual results and the #2929 offline rehearsal.
 
-Link the [issue](https://github.com/basefoundry/base/issues/2576) and
-[PR](https://github.com/basefoundry/base/issues/2573) pilot records for real first-party governance
-work. Together cover eligible self-review and mandatory independent review,
+For real first-party governance work, link the pilot records on
+[issue #2576 (issue review)](https://github.com/basefoundry/base/issues/2576)
+and [issue #2573 (PR review)](https://github.com/basefoundry/base/issues/2573).
+Together cover eligible self-review and mandatory independent review,
 including independent evidence for this PR loop. If no eligible sample
 exists, keep exit open and ask Ramesh for another. Preserve assessed risk.
 
