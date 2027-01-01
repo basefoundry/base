@@ -16,7 +16,7 @@ from base_projects.command_helpers import ProjectUsageError
 from .project_config_resolution import ResolvedProjectConfig, render_config_resolution, resolve_project_config
 from .project_errors import ProjectAuthError
 from .project_errors import ProjectDuplicateItemError
-from .project_errors import ProjectError
+from .project_errors import ProjectError, guarded_field_update
 from .project_errors import ProjectTransportError
 from .project_model import FieldUpdate
 from .project_model import OwnerInfo
@@ -314,46 +314,46 @@ class RestProjectTransport:
             field_ids=field_ids,
         )
         item = self.find_project_item(lookup)
-        if item is None:
-            try:
-                item_id = self.add_project_item(project, str(issue["id"]))
-            except ProjectDuplicateItemError:
-                item_id = ""
-            item = self.find_project_item(
+        with guarded_field_update(request.issue_number, (u.field_name for u in updates)):
+            if item is None:
+                try:
+                    item_id = self.add_project_item(project, str(issue["id"]))
+                except ProjectDuplicateItemError:
+                    item_id = ""
+                item = self.find_project_item(
+                    RestItemLookup(
+                        project=project,
+                        issue_id=str(issue["id"]),
+                        repo=f"{request.repo_owner}/{request.repo_name}",
+                        field_ids=field_ids,
+                        item_id=item_id or None,
+                    )
+                )
+            if item is None:
+                raise ProjectError(
+                    f"REST Project item for issue #{request.issue_number} could not be located "
+                    "after bounded recovery attempts."
+                )
+            item_id = str(item.get("id", ""))
+            if not item_id:
+                raise ProjectError("REST Project item did not return an item id.")
+
+            current_values = _item_field_values(item, field_ids)
+            pending = tuple(update for update in updates if current_values.get(update.field_name) != update.option_name)
+            if pending:
+                self.update_project_item(project, item_id, pending)
+            verified = self.find_project_item(
                 RestItemLookup(
                     project=project,
                     issue_id=str(issue["id"]),
                     repo=f"{request.repo_owner}/{request.repo_name}",
                     field_ids=field_ids,
-                    item_id=item_id or None,
+                    item_id=item_id,
                 )
             )
-        if item is None:
-            raise ProjectError(
-                f"REST Project item for issue #{request.issue_number} could not be located "
-                "after bounded recovery attempts."
-            )
-        item_id = str(item.get("id", ""))
-        if not item_id:
-            raise ProjectError("REST Project item did not return an item id.")
-
-        current_values = _item_field_values(item, field_ids)
-        pending = tuple(update for update in updates if current_values.get(update.field_name) != update.option_name)
-        if pending:
-            self.update_project_item(project, item_id, pending)
-        verified = self.find_project_item(
-            RestItemLookup(
-                project=project,
-                issue_id=str(issue["id"]),
-                repo=f"{request.repo_owner}/{request.repo_name}",
-                field_ids=field_ids,
-                item_id=item_id,
-            )
-        )
-        if verified is None or any(
-            _item_field_values(verified, field_ids).get(update.field_name) != update.option_name for update in updates
-        ):
-            raise ProjectError("REST Project field validation failed after the update.")
+            if verified is None or not _item_matches(verified, lookup.issue_id, item_id):
+                raise ProjectError("REST Project item verification failed.")
+            _verify_item_fields(verified, updates)
         print(f"✓ Updated Project metadata for issue #{request.issue_number} (REST fallback)")
         return base_cli.ExitCode.SUCCESS
 
@@ -480,6 +480,17 @@ def _item_matches(item: Any, issue_id: str, item_id: str | None) -> bool:
         return False
     content = item.get("content")
     return isinstance(content, dict) and str(content.get("id", "")) == issue_id
+
+
+def _verify_item_fields(item: Mapping[str, Any], updates: tuple[FieldUpdate, ...]) -> None:
+    for update in updates:
+        matches = [f for f in item["fields"] if str(f.get("id")) == update.field_id]
+        if (
+            len(matches) != 1 or "issue_field_id" in matches[0]
+            or matches[0]["value"]["id"] != update.option_id
+            or _item_field_values(item, (update.field_id,)).get(update.field_name) != update.option_name
+        ):
+            raise ProjectError("REST Project field verification failed.")
 
 
 def _item_field_values(

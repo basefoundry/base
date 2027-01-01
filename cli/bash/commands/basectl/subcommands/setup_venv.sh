@@ -162,7 +162,13 @@ setup_virtualenv_healthy_path() {
 
 setup_virtualenv_healthy() {
     setup_ensure_cached_paths
-    setup_virtualenv_healthy_path "$_BASE_SETUP_VENV_DIR_CACHE"
+    setup_virtualenv_healthy_path "$_BASE_SETUP_VENV_DIR_CACHE" || return 1
+    # Only Base needs pip to install its bootstrap packages. An interrupted
+    # ensurepip can leave a runnable Python and even an importable pip package.
+    if ! "$_BASE_SETUP_VENV_DIR_CACHE/bin/python" -I -m pip --version >/dev/null 2>&1; then
+        _BASE_SETUP_VENV_HEALTH_MESSAGE="Cannot run pip in the Base virtual environment at '$_BASE_SETUP_VENV_DIR_CACHE'."
+        return 1
+    fi
 }
 
 setup_venv_dir() {
@@ -248,14 +254,16 @@ setup_recovery_platform_python() {
 }
 
 setup_create_virtualenv() {
-    local venv_dir python_bin
+    local venv_dir python_bin status
 
     setup_ensure_cached_paths
     venv_dir="$_BASE_SETUP_VENV_DIR_CACHE"
 
     if setup_virtualenv_exists && ! setup_base_recreate_venv_enabled; then
-        setup_virtualenv_healthy ||
-            base_std_fatal_error "$_BASE_SETUP_VENV_HEALTH_MESSAGE $(setup_recovery_venv)"
+        if ! setup_virtualenv_healthy; then
+            base_std_log_error "$_BASE_SETUP_VENV_HEALTH_MESSAGE $(setup_recovery_venv)"
+            return 1
+        fi
         base_std_log_info "Virtual environment already exists at '$venv_dir'."
         return 0
     fi
@@ -271,11 +279,18 @@ setup_create_virtualenv() {
         return 0
     fi
 
-    python_bin="$(setup_find_platform_python_bin)" || base_std_fatal_error "Unable to locate a python3 executable after installation. $(setup_recovery_platform_python)"
+    if ! python_bin="$(setup_find_platform_python_bin)"; then
+        base_std_log_error "Unable to locate a python3 executable after installation. $(setup_recovery_platform_python)"
+        return 1
+    fi
 
-    base_std_safe_mkdir -p "$(dirname "$venv_dir")"
+    base_std_safe_mkdir -p "$(dirname "$venv_dir")" || return 1
     base_std_log_info "Creating Python virtual environment at '$venv_dir'."
-    "$python_bin" -m venv "$venv_dir"
+    "$python_bin" -m venv "$venv_dir" || {
+        status=$?
+        base_std_log_error "Failed to create Python virtual environment at '$venv_dir' with '$python_bin -m venv'."
+        return "$status"
+    }
 }
 
 setup_upgrade_pip_in_virtualenv() {
@@ -620,7 +635,7 @@ setup_collect_ci_runtime_check_results() {
 setup_run_shared_python_install_sequence() {
     local seed_user_config="${1:-false}"
 
-    setup_create_virtualenv
+    setup_create_virtualenv || return $?
     setup_upgrade_base_pip || return $?
     setup_install_pyyaml
     setup_install_click

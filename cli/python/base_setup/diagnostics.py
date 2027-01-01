@@ -25,6 +25,7 @@ from .check_records import CHECK_RECORD_SCHEMA_VERSION, CheckRecordContext
 from .checks import DIAGNOSTIC_JSON_SCHEMA_VERSION
 from .checks import VALID_STATUSES
 from .checks import merge_statuses
+from .finding_list import read_findings
 from .safe_writes import ensure_safe_write_path
 
 
@@ -47,6 +48,8 @@ BASE_CHECK_FINDING_IDS = {
     "jq": "BASE-D014",
     "go": "BASE-D015",
     "linux_release_baseline": "BASE-D016",
+    "profile_layer": "BASE-D109",
+    "project_layer": "BASE-P003",
 }
 BASE_CHECK_DISPLAY_NAMES = {
     "homebrew": "Homebrew",
@@ -189,7 +192,8 @@ def render_base_diagnostic_payload(
     project: str | None = None,
     embedded_payloads: tuple[tuple[str, str], ...] = (),
 ) -> str:
-    embedded = tuple((key, json.loads(payload_text)) for key, payload_text in embedded_payloads)
+    parse = read_findings if item_key == "findings" else json.loads
+    embedded = tuple((key, parse(payload_text)) for key, payload_text in embedded_payloads)
     base_status = merge_statuses(*(check.status for check in checks))
     status = merge_statuses(base_status, *(payload_status(payload) for _key, payload in embedded))
     payload: dict[str, Any] = {

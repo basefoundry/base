@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import base_cli
+# First-run setup can fail before the CLI provider is available.
+SUCCESS = 0
+USAGE_ERROR = 2
 
 
 LOG_LINE_RE = re.compile(
@@ -109,8 +111,8 @@ def main(argv: list[str] | None = None) -> int:
                 stderr_file=args.stderr_file,
             )
         )
-        return base_cli.ExitCode.SUCCESS
-    return base_cli.ExitCode.USAGE_ERROR
+        return SUCCESS
+    return USAGE_ERROR
 
 
 if __name__ == "__main__":

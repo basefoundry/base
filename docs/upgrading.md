@@ -44,6 +44,12 @@ shell integration; it is not an upgrade operation. Refresh the profile when
 the installation path or managed shell configuration changes, then start a
 fresh shell. An ordinary same-path upgrade does not require a profile rewrite.
 
+The source installer reuses a usable sibling `base-bash-libs` checkout
+without updating it. Review library upgrades separately against the
+target release. If the sibling is absent, follow the
+[source installation instructions](bootstrap.md#stable-source-install-recipe)
+for the library steps before running setup.
+
 ## Homebrew
 
 Preview, then apply through the Homebrew-managed executable:

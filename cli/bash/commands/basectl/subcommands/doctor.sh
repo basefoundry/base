@@ -247,13 +247,70 @@ base_doctor_run_ci_runtime_text() {
     return 1
 }
 
+# Both Python layers use Base's interpreter, even when the renderer falls back
+# to Bash. Never put the raw bytes into a shell variable or a JSON document.
+base_doctor_read_layer() {
+    local raw="$1" rc="$2" python_bin validated
+    local -n findings="$3" severity="$4"
+
+    findings='[]'
+    severity=ok
+    [[ -s "$raw" ]] || return 1
+    python_bin="$(setup_base_venv_python_bin "$_BASE_SETUP_VENV_DIR_CACHE")" || return 1
+    validated="$("$python_bin" -I "$BASE_HOME/cli/python/base_setup/finding_list.py" < "$raw")" || return 1
+    case "$validated" in
+        ok$'\n'\[*\]|warn$'\n'\[*\]|error$'\n'\[*\]) ;;
+        *) return 1 ;;
+    esac
+    severity="${validated%%$'\n'*}"
+    # shellcheck disable=SC2034 # Output through a nameref.
+    findings="${validated#*$'\n'}"
+    ((rc == 0)) || [[ "$severity" == error ]]
+}
+
+base_doctor_project_layer() {
+    local dir="$1" remote_network="$2" rc
+    local -n result_json="$4" result_severity="$5"
+    local -a context=()
+
+    # Keep fatal exits inside the layer. Return project and history context
+    # separately from stdout, with NUL delimiters to preserve paths verbatim.
+    (
+        setup_run_project_artifact_doctor_json "$remote_network"
+        rc=$?
+        printf '%s\0' "${BASE_SETUP_PROJECT_NAME:-}" "${BASE_CLI_HISTORY_PROJECT:-}" \
+            "${BASE_CLI_HISTORY_PROJECT_ROOT:-}" "${BASE_CLI_HISTORY_MANIFEST:-}" \
+            "${_BASE_SETUP_PROJECT_ARTIFACT_VENV_FINDING:-}" > "$dir/context" || exit 1
+        exit "${_BASE_SETUP_PROJECT_ARTIFACT_PREDOCTOR_RC:-$rc}"
+    ) > "$dir/project.json"
+    rc=$?
+    if [[ -f "$dir/context" ]]; then
+        mapfile -d '' -t context < "$dir/context"
+        if ((${#context[@]} == 5)); then
+            export BASE_SETUP_PROJECT_NAME="${context[0]}"
+            export BASE_CLI_HISTORY_PROJECT="${context[1]}"
+            export BASE_CLI_HISTORY_PROJECT_ROOT="${context[2]}"
+            export BASE_CLI_HISTORY_MANIFEST="${context[3]}"
+        fi
+    fi
+
+    if ! base_doctor_read_layer "$dir/project.json" "$rc" result_json result_severity; then
+        setup_add_check_result_with_status project_layer error \
+            "Could not run project checks for $(base_inspection_json_escape "$3")." \
+            "Check Base Python, the project name and the manifest path. Retry doctor in text mode."
+    fi
+    if [[ -n "${context[4]:-}" ]]; then
+        setup_diagnostics_fallback_append_item result_json "$result_json" "${context[4]}"
+        # shellcheck disable=SC2034 # Output through a nameref.
+        result_severity=error
+    fi
+}
+
 base_doctor_run_json() {
     local args=()
-    local check_result_dir check_result_file check_result_paths
-    local profile_json="[]"
-    local project="$1"
-    local project_json="[]"
-    local project_json_file project_status=0 requested_project="$1"
+    local check_result_dir check_result_file check_result_paths rc
+    local profile_json="[]" profile_severity=ok
+    local project="$1" project_json="[]" project_severity=ok
     local remote_network="${2:-${BASE_SETUP_REMOTE_NETWORK:-}}"
 
     BASE_SETUP_XCODE_HOMEBREW_DIAGNOSTICS=true setup_collect_base_check_results warn || true
@@ -261,28 +318,24 @@ base_doctor_run_json() {
         base_std_fatal_error "Unable to create temporary Base doctor JSON result directory."
 
     if setup_profiles_enabled; then
-        if ! profile_json="$(setup_run_base_dev_layer doctor --format json)"; then
-            [[ -n "$profile_json" ]] || profile_json="[]"
+        (setup_run_base_dev_layer doctor --format json) > "$check_result_dir/profile.json"
+        rc=$?
+        if ! base_doctor_read_layer "$check_result_dir/profile.json" "$rc" profile_json profile_severity; then
+            setup_add_check_result_with_status profile_layer error \
+                "Could not run profile checks for $(base_inspection_json_escape "$(setup_profiles_csv)")." \
+                "Check Base Python and retry doctor with these profiles in text mode."
         fi
     fi
 
     if [[ -n "$project" || -n "${BASE_SETUP_MANIFEST:-}" ]]; then
-        project_json_file="$check_result_dir/project.json"
-        setup_run_project_artifact_doctor_json "$remote_network" > "$project_json_file"
-        project_status=$?
-        project_json="$(<"$project_json_file")"
-        if ((project_status)) && [[ -z "$project_json" ]]; then
-            if [[ -z "$requested_project" && -n "${BASE_SETUP_MANIFEST:-}" ]]; then
-                return 1
-            fi
-            project_json="[]"
-        fi
+        base_doctor_project_layer "$check_result_dir" "$remote_network" \
+            "${project:-$BASE_SETUP_MANIFEST}" project_json project_severity
         project="${BASE_SETUP_PROJECT_NAME:-$project}"
     fi
 
     args+=(doctor-json)
     if [[ -n "$project" ]]; then
-        args+=(--project "$project")
+        args+=("--project=$project")
     fi
     check_result_paths="$(setup_write_collected_check_result_files "$check_result_dir")" || return 1
     if [[ -n "$check_result_paths" ]]; then
@@ -293,10 +346,12 @@ base_doctor_run_json() {
     if setup_profiles_enabled; then
         args+=(--embedded-payload "$(setup_profile_json_key findings)" "$profile_json")
     fi
-    if [[ -n "$project" ]]; then
+    if [[ -n "$project" || -n "${BASE_SETUP_MANIFEST:-}" ]]; then
         args+=(--embedded-payload "project_findings" "$project_json")
     fi
-    setup_run_diagnostics_json "${args[@]}"
+    # The fallback must never infer status from arbitrary text in a finding.
+    BASE_DOCTOR_LAYER_STATUS="$(setup_merge_diagnostic_status "$profile_severity" "$project_severity")" \
+        setup_run_diagnostics_json "${args[@]}"
 }
 
 base_doctor_subcommand_main() {

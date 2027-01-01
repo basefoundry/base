@@ -94,8 +94,30 @@ the body digest, Type, Ready event, risk, verdict, later discussion and
 edit chain against GitHub. Never confirm an unresolved hold or objection.
 Resolve failed checks before trying again.
 
+For [directed v1.13.0 starts](https://github.com/basefoundry/base/issues/3006#issuecomment-8246888021),
+the operator checks Ramesh’s interactive implementation direction before
+**each** issue. It must name the issue or a finite list. Verify the open
+issue still belongs to v1.13.0 and check for revocation, publication of
+v1.13.0 or activation of a permanent reviewed mechanism. Any of these
+ends the temporary direction. The ordinary [personal Ready policy](decisions/0004-personal-ready.md)
+continues independently. A tracker comment alone grants no CLI authority.
+Keep direction separate from issue discussion. The CLI checks evidence
+and rereads it before writing. It cannot verify a conversation.
+
+For example, given an explicit direction to implement #123 and #124 in
+v1.13.0, start #123 as above if eligible. Before #124, repeat the operator
+checks and read-only inspection. Stop if direction expired or was withdrawn,
+a dependency reopened, approval expired, the contract changed or a hold
+appeared. Do not carry the first result forward. Only Ramesh can reconcile
+an exception at the terminal. Stop on uncertain write or readback and
+reconcile the Project before any retry.
+
 Apply the [temporary decision](#if-you-act-under-the-temporary-v1120-decision)
-at the time of the Ready event, even after expiry. During its window,
+at the time of the Ready event, even after expiry. The window opened at
+05:40:08 UTC on 28 December 2026 and ended with [v1.12.0 publication](https://github.com/basefoundry/base/releases/tag/v1.12.0)
+at 14:30:54 UTC that day, before the calendar deadline. Treat the entire
+publication second as uncertain. Later personal events need no exception
+solely for that decision. Reject conflicting delegation records. During its window,
 the named issues, scope change and possible new release preparation work
 require attended checks. If no record exists, Ramesh may confirm only
 that he set Ready himself. A known delegated transition needs one unedited
@@ -230,6 +252,62 @@ material changes require re-review. Current integration, actual merge result,
 check freshness and applicable validation still gate merge; an unchanged approved
 head alone is insufficient. Do not manufacture change records when nothing
 applicable changed; retain all mandatory truthful evidence/provenance.
+
+### Inspect a reviewed revision before merge
+
+From a trusted full Base checkout with the reviewed and current objects already
+available, use this optional [P3](../governance/rules/pr.md#p3-verify-revisions-and-integration-separately)
+inspection. Obtain PR objects separately with [review fetch](#review-worktrees).
+Never run the inspection from a PR checkout or pipe a submitted comment into it.
+
+```bash
+./bin/basectl gh pr review-evidence 2966 --trusted-record --format json < trusted-review.json
+```
+
+This historical example illustrates the record shape. A merged PR cannot be
+used for a live check. For an open PR, independently verify the reviewer,
+exclusions, exact verdict and revision, history, issue discussion, disputes
+and current holds. Use the latest PR `updatedAt` from that inspection and
+the review ID from the GitHub review link. Replace the timestamp placeholder
+with the live value from `gh pr view NUMBER --repo basefoundry/base --json updatedAt --jq .updatedAt`
+when checking that discussion. The operator supplies the trust
+decision. A login and a verdict string cannot establish independence.
+
+```json
+{
+  "repository": "basefoundry/base", "pr": 2966, "issue": 2669, "slice": "S1",
+  "fingerprint": "v1:sha256:2ed2de1a2e1a45c6ba0197656a8ee9760e8b2d11dcc3a8ce5174a6dde9c952d4",
+  "base": "550005be6ba4f02c34e629370276d262d1d1f4cb",
+  "head": "8be95dee4f2536727cc11eea10fba920ed266c68",
+  "review": 6522712952, "updated_at": "<current PR updatedAt>", "disposition": "reviewed"
+}
+```
+
+Use `hold` for any hold or dispute and `none` if no review qualifies.
+In either case set `review`, `head` and `base` to JSON null. Only use
+`reviewed` for an independently verified record. The command requires
+the latest unedited shared-account COMMENT review to match the trusted
+ID, approval line, head, base, issue, slice and current fingerprint. It
+supports a sole `Fixes #N` or `Part of #N` owner and one explicit slice
+in the PR's `## Issue` section. Check other formats and lightweight
+continuity chains manually. Never replace an old fingerprint in a verdict.
+
+With unchanged content, target movement alone preserves review. For a
+changed head the inspector requires identical non-merge commits in order,
+an unchanged range-diff, a first-parent chain of base updates with advancing
+base parents, empty remerge patches and matching merge trees. Unsupported
+Git or uncertain history requires a full review. Git runs against local
+objects through a temporary bare repository without checkout filters,
+repository helpers, hooks or network fetches.
+
+For [#2966](https://github.com/basefoundry/base/pull/2966), comparing
+the first approval to the final head checks all five merges in one call.
+It cannot supply any of the five independent re-verifications. The reviewer
+still verifies the full head, contract and evidence under §§8.5–8.6.
+Ramesh checks holds, provenance, resolution order, integration, validation
+and current required checks before a personal merge. A green rollup is
+only an observation on the stated merge result. See [output and exit
+states](inspection-json.md#gh-pr-review-evidence).
 
 ### Conversation resolution on Base main
 
@@ -1075,11 +1153,19 @@ rollback; after resolving the cause, rerun with a new export path to copy only
 remaining differences. See the [command reference](command-reference.md#repository-and-github-workflow)
 for count meanings.
 
-When GraphQL quota or transport pressure is classified, `project doctor` and
+When GraphQL quota or transport pressure is classified before mutation,
+`project doctor` and
 `project issue set-fields` recover through the REST Projects API. REST recovery
 resolves the exact owner and Project, handles duplicate or delayed item
 visibility with bounded retries, and reads back the fields before reporting
-success. Because the REST API does not expose the GraphQL linked-repository
+success. On both paths, `set-fields` verifies each attempted Project option
+on the selected item and each native field on the issue by ID and value.
+A missing, ambiguous, stale or unreadable result returns a nonzero status.
+Changes may be partial. The command neither replays writes nor rolls them
+back. Inspect the issue fields and the Project item, then rerun with
+`--no-defaults` and only the outstanding changes.
+
+Because the REST API does not expose the GraphQL linked-repository
 list, recovery fails closed for cross-owner repositories unless
 `--allow-cross-repo` is supplied; Project configuration and replacement remain
 GraphQL-only. If `basectl gh issue create` has already created the issue but

@@ -380,6 +380,10 @@ def test_component_pins_match_the_release_train_manifest() -> None:
 
     libs_commit = participants["basefoundry/base-bash-libs"]["resolved_ref"]
     assert BASE_BASH_LIBS_GA_COMMIT == libs_commit
+    installer = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+    assert re.findall(r"^BASE_INSTALL_BASH_LIBS_COMMIT=([a-f0-9]{40})$", installer, re.MULTILINE) == [libs_commit]
+    bootstrap = (REPO_ROOT / "bootstrap.sh").read_text(encoding="utf-8")
+    assert f'BASE_BOOTSTRAP_BASH_LIBS_COMMIT="{libs_commit}"' in bootstrap
     checkouts = {
         f"{path.name}:{job}:{index}": step["with"].get("ref")
         for path in workflow_files()

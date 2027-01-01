@@ -84,7 +84,7 @@ assert_base_init_loads() {
         BASE_HOME="$install_dir" \
         PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
         "$BASH" -c '\
-            source "$BASE_HOME/base_init.sh"; \
+            source "$BASE_HOME/base_init.sh" || exit 1; \
             printf "BASE_HOME=%s\n" "$BASE_HOME"; \
             if declare -F import_base_lib >/dev/null 2>&1; then \
                 printf "IMPORT_BASE_LIB=1\n"; \
@@ -333,6 +333,7 @@ assert_base_init_loads() {
 }
 
 @test "installer clones and sets up Base in a fresh directory" {
+    copy_base_bash_libs_fixture "$TEST_HOME/work/base-bash-libs/lib/bash"
     create_supported_bash_stub
     local install_dir="$TEST_HOME/work/base"
     local repo_url
@@ -355,6 +356,7 @@ assert_base_init_loads() {
 }
 
 @test "installer reruns idempotently on an existing Base checkout" {
+    copy_base_bash_libs_fixture "$TEST_HOME/work/base-bash-libs/lib/bash"
     create_supported_bash_stub
     local install_dir="$TEST_HOME/work/base"
     local repo_url
@@ -377,6 +379,7 @@ assert_base_init_loads() {
 @test "installer uses BASE_HOME as the default install directory" {
     create_supported_bash_stub
     local install_dir="$TEST_HOME/base-home-install"
+    copy_base_bash_libs_fixture "$TEST_HOME/base-bash-libs/lib/bash"
     local repo_url
     repo_url="$(create_install_source_repo)"
 
@@ -415,6 +418,7 @@ assert_base_init_loads() {
 @test "installer leaves basectl executable and base_init loadable after install" {
     create_supported_bash_stub
     local install_dir="$TEST_HOME/loadable/base"
+    copy_base_bash_libs_fixture "$TEST_HOME/loadable/base-bash-libs/lib/bash"
     local repo_url
     repo_url="$(create_install_source_repo)"
 
@@ -424,4 +428,136 @@ assert_base_init_loads() {
     [ -x "$install_dir/bin/basectl" ]
     [ -f "$install_dir/base_init.sh" ]
     assert_base_init_loads "$install_dir"
+}
+
+prepare_library_install() {
+    create_supported_bash_stub
+    base_source="$(create_install_source_repo)"
+    base_path="$TEST_HOME/work space/base"
+    sibling="$TEST_HOME/work space/base-bash-libs"
+    mirror="$TEST_TMPDIR/libs"
+    init_git_repo "$mirror"
+    copy_base_bash_libs_fixture "$mirror/lib/bash"
+    commit_all "$mirror"
+    pin="$(git -C "$mirror" rev-parse HEAD)"
+    # Only the disposable copy can accept the test repository's commit.
+    sed "s/^BASE_INSTALL_BASH_LIBS_COMMIT=.*/BASE_INSTALL_BASH_LIBS_COMMIT=$pin/" \
+        "$BASE_REPO_ROOT/install.sh" > "$TEST_TMPDIR/install.sh"
+}
+
+isolated_install() {
+    run env -i HOME="$TEST_HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
+        BASE_INSTALL_TEST_BASH_VERSION=32 BASE_INSTALL_BASH_CANDIDATES="$TEST_MOCKBIN/bash" \
+        BASE_INSTALL_TEST_COMMAND_LOG="$TEST_COMMAND_LOG" BASE_INSTALL_BASH_LIBS_REPO_URL="$mirror" \
+        "$@" "$BASH" "$TEST_TMPDIR/install.sh" --repo-url "$base_source" --dir "$base_path" --no-profile
+}
+
+@test "source libraries load in a clean shell at the pinned commit despite a newer mirror tip" {
+    prepare_library_install
+    echo newer > "$mirror/newer"
+    commit_all "$mirror"
+    mkdir -p "$TEST_HOME/opt/base-bash-libs/libexec/lib/bash/std"
+    touch "$TEST_HOME/opt/base-bash-libs/libexec/lib/bash/std/lib_std.sh"
+    isolated_install
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$sibling" rev-parse HEAD)" = "$pin" ]
+    assert_base_init_loads "$base_path"
+}
+
+@test "source libraries reject a mirror without the pin before setup and clean the temporary clone" {
+    prepare_library_install
+    mirror="$TEST_TMPDIR/wrong"
+    init_git_repo "$mirror"
+    touch "$mirror/other"
+    commit_all "$mirror"
+    local actual
+    actual="$(git -C "$mirror" rev-parse HEAD)"
+    isolated_install BASE_INSTALL_BASH_LIBS_COMMIT="$actual"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"$pin"* && "$output" == *"$actual"* ]]
+    [ ! -e "$TEST_COMMAND_LOG" ]
+    [ "$(ls -A "$TEST_HOME/work space")" = base ]
+}
+
+@test "source libraries leave an existing usable sibling untouched" {
+    prepare_library_install
+    mkdir -p "$sibling/lib/bash/std"
+    echo local > "$sibling/lib/bash/std/lib_std.sh"
+    mirror="$TEST_TMPDIR/missing"
+    isolated_install
+    [ "$status" -eq 0 ]
+    [ "$(cat "$sibling/lib/bash/std/lib_std.sh")" = local ]
+    [ ! -e "$sibling/.git" ]
+}
+
+@test "source libraries respect a valid explicit directory without creating a sibling" {
+    prepare_library_install
+    isolated_install BASE_BASH_LIBS_DIR="$mirror/lib/bash"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"BASE_BASH_LIBS_DIR"* ]]
+    [ ! -e "$sibling" ]
+}
+
+@test "source libraries reject an invalid explicit directory without falling back" {
+    prepare_library_install
+    isolated_install BASE_BASH_LIBS_DIR="$mirror"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"std/lib_std.sh"* ]]
+    [ ! -e "$sibling" ]
+    [ ! -e "$TEST_COMMAND_LOG" ]
+}
+
+@test "source libraries preserve incomplete folders, files and broken or unusable links" {
+    prepare_library_install
+    mkdir -p "$TEST_HOME/work space" "$TEST_HOME/incomplete"
+    local item before
+    for item in folder file broken link; do
+        sibling="$TEST_HOME/work space/$item/base-bash-libs"
+        base_path="$TEST_HOME/work space/$item/base"
+        mkdir -p "$(dirname "$sibling")"
+        case "$item" in
+            folder) mkdir "$sibling" ;;
+            file) echo original > "$sibling" ;;
+            broken) ln -s "$TEST_HOME/absent" "$sibling" ;;
+            link) ln -s "$TEST_HOME/incomplete" "$sibling" ;;
+        esac
+        before="$(ls -lid "$sibling")"
+        isolated_install
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"$sibling"* && "$output" == *"move"* ]]
+        [ "$(ls -lid "$sibling")" = "$before" ]
+        [ ! -e "$TEST_COMMAND_LOG" ]
+        if [[ -d "$sibling" ]]; then [ -z "$(ls -A "$sibling")" ]; fi
+        if [[ -f "$sibling" ]]; then [ "$(cat "$sibling")" = original ]; fi
+    done
+}
+
+check_source_retry() {
+    prepare_library_install
+    local revision
+    isolated_install BASE_INSTALL_BASH_LIBS_REPO_URL="$mirror-missing"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"base-bash-libs"* && "$output" == *"install.sh"* ]]
+    [ ! -e "$TEST_COMMAND_LOG" ]
+    revision="$(git -C "$base_path" rev-parse HEAD)"
+    if [[ "$1" == detached ]]; then git -C "$base_path" checkout --detach; fi
+    git -C "$base_source" -c user.name=test -c user.email=test@example.com commit --allow-empty -m newer
+    # Only the repair clone runs here. Check template inheritance without installing hooks.
+    mkdir "$TEST_TMPDIR/template"
+    touch "$TEST_TMPDIR/template/caller-marker"
+    isolated_install GIT_TEMPLATE_DIR="$TEST_TMPDIR/template"
+    [ "$status" -eq 0 ]
+    [ ! -e "$sibling/.git/caller-marker" ]
+    [ "$(git -C "$base_path" rev-parse HEAD)" = "$revision" ]
+    [ "$(git -C "$sibling" rev-parse HEAD)" = "$pin" ]
+    grep -Fqx "$base_path/bin/basectl setup" "$TEST_COMMAND_LOG"
+    assert_base_init_loads "$base_path"
+}
+
+@test "source libraries retry without pulling a branch" {
+    check_source_retry branch
+}
+
+@test "source libraries retry without pulling a detached release" {
+    check_source_retry detached
 }
