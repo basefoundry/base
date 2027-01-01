@@ -73,12 +73,17 @@ base_setup_print_ci_json() {
     local stdout_file="$2"
     local stderr_file="$3"
     local python_bin
+    local renderer=()
 
-    python_bin="$(setup_diagnostics_python_bin)" ||
-        base_std_fatal_error "Python is required to render Base CI setup JSON."
-    setup_ensure_cached_paths
-    env BASE_HOME="$BASE_HOME" PYTHONPATH="$_BASE_SETUP_PYTHONPATH_CACHE" \
-        "$python_bin" -I "$BASE_HOME/cli/python/base_cli_adapters/module_entrypoint.py" base_setup.ci_json setup-json \
+    if python_bin="$(setup_diagnostics_python_bin)"; then
+        renderer=("$BASE_HOME/cli/python/base_cli_adapters/module_entrypoint.py" base_setup.ci_json)
+    else
+        # A first setup can fail before it installs the CLI provider.
+        python_bin="$(setup_find_platform_python_bin)" ||
+            base_std_fatal_error "Python is required to render Base CI setup JSON."
+        renderer=("$BASE_HOME/cli/python/base_setup/ci_json.py")
+    fi
+    "$python_bin" -I "${renderer[@]}" setup-json \
         --project "${BASE_SETUP_PROJECT_NAME:-}" \
         --exit-code "$exit_code" \
         --stdout-file "$stdout_file" \

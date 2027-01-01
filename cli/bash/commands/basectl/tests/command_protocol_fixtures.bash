@@ -5,7 +5,16 @@
 # those stubs model. Real Python integration tests exercise the actual launcher.
 if [[ "${BASE_TEST_PRESERVE_PYTHON_ENTRYPOINT:-}" != 1 &&
     "${0##*/}" == python* && "${1:-}" == -I ]]; then
+    # Healthy interpreter stubs answer Base's isolated offline pip probe.
+    # Broken interpreter fixtures preserve the original arguments instead.
+    if [[ "$*" == "-I -m pip --version" ]]; then
+        exit 0
+    fi
     shift
+    # Exercise the real standard-library validator even under fake layer interpreters.
+    if [[ -n "${BASE_TEST_REAL_PYTHON:-}" && "${1:-}" == "$BASE_HOME/cli/python/base_setup/finding_list.py" ]]; then
+        exec "$BASE_TEST_REAL_PYTHON" -I "$1"
+    fi
     if [[ "${1:-}" == */base_cli_adapters/module_entrypoint.py ]]; then
         shift
         set -- -m "$@"

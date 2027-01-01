@@ -260,11 +260,14 @@ def start_basis(issue: Row, ready: Row, facts: Row, subsequent: list[Row]) -> Ro
     if "self_review" in facts:
         return {"start_basis": "attended_required", "delegation_record": None,
                 "confirmation_reasons": ["Ramesh must verify personal Ready and §6.5 self-review eligibility."]}
-    # #2925 temporary authority, inclusive through the last minute in IST.
+    # https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728
+    # Immutable release 500994948 preceded the deadline. GitHub timestamps
+    # cannot order two events within the publication second, so include it.
+    # https://github.com/basefoundry/base/releases/tag/v1.12.0
     # The release preparation issue had no number when the decision was made.
     number = issue["number"]
     possible = (number in {2975, 2976, 2982, 2988, 2990} or number > 2995) and (
-        "2026-12-28T05:40:08Z" <= ready["createdAt"] < "2026-12-29T18:30:00Z")
+        "2026-12-28T05:40:08Z" <= ready["createdAt"] <= "2026-12-28T14:30:54Z")
     marker = re.compile(r"^(?:Delegated Ready for (?:Feature|Task|Bug) #|Ready event:|Gates read at:)", re.M | re.I)
     records = [c for c in subsequent if marker.search(visible_prose(c["body"]))]
     reasons = []

@@ -2,6 +2,7 @@
 
 # Base shell standards require explicit error handling instead of shell strict mode.
 
+BASE_INSTALL_BASH_LIBS_COMMIT=bad4a77d87750341fd344f660ff155088d40d8b7
 BASE_DEFAULT_HOMEBREW_INSTALLER_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 
 install_script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -22,6 +23,10 @@ Options:
   --no-profile       Skip basectl update-profile after setup.
   --dry-run          Print planned actions without making changes.
   -h, --help         Show this help text.
+
+Environment:
+  BASE_INSTALL_BASH_LIBS_REPO_URL  Mirror of basefoundry/base-bash-libs (same pinned commit).
+  BASE_BASH_LIBS_DIR              Use an existing lib/bash directory instead of cloning.
 
 Supported macOS: 14 Sonoma or newer. Older macOS versions stop before any
 Homebrew, Git, Bash, or Base installation action is attempted.
@@ -378,6 +383,68 @@ install_run_basectl() {
     install_run "$bash_bin" "$install_dir/bin/basectl" "$@" || install_die "basectl $* failed."
 }
 
+# Keep temporary state and cleanup local to this clone. Never check out the
+# mirror's default branch or run setup with an unverified revision.
+install_fetch_bash_libs() (
+    local target="$1" tmp actual
+    local url="${BASE_INSTALL_BASH_LIBS_REPO_URL:-https://github.com/basefoundry/base-bash-libs.git}"
+    local pin="$BASE_INSTALL_BASH_LIBS_COMMIT"
+
+    install_log "Installing base-bash-libs at '$target' ($pin)."
+    if [[ "$BASE_INSTALL_DRY_RUN" == true ]]; then
+        install_log "[DRY-RUN] Would clone base-bash-libs and verify $pin before setup."
+        return 0
+    fi
+
+    tmp="$(mktemp -d "$target.tmp.XXXXXXXX")" || install_die "Cannot stage base-bash-libs beside '$target'."
+    trap 'rm -rf -- "$tmp"' EXIT
+    # A caller inside another Git repository must not redirect checkout or verification.
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+    unset GIT_TEMPLATE_DIR
+    export GIT_NO_REPLACE_OBJECTS=1
+    git clone --no-checkout --no-local -- "$url" "$tmp" ||
+        install_die "Failed to clone basefoundry/base-bash-libs. Retry with: $install_retry"
+    if ! git -C "$tmp" checkout --quiet --detach "$pin"; then
+        actual="$(git -C "$tmp" rev-parse HEAD)" || actual=unknown
+        install_die "base-bash-libs expected $pin but could not check it out (HEAD $actual)."
+    fi
+    actual="$(git -C "$tmp" rev-parse HEAD)" || install_die "Cannot verify base-bash-libs HEAD."
+    [[ "$actual" == "$pin" ]] || install_die "base-bash-libs expected $pin but got $actual."
+    [[ -f "$tmp/lib/bash/std/lib_std.sh" ]] || install_die "base-bash-libs $pin lacks std/lib_std.sh."
+    if [[ -e "$target" || -L "$target" ]]; then
+        install_die "Cannot install base-bash-libs. Check and move '$target' first."
+    fi
+    if ! mv -n -- "$tmp" "$target" || [[ -d "$tmp" ]]; then
+        install_die "Could not install '$target'."
+    fi
+)
+
+# A retry must also work on a detached release. Only update an existing
+# checkout if its libraries were already present at the start of this run.
+install_prepare_bash_libs() {
+    local target
+    if [[ -n "${BASE_BASH_LIBS_DIR:-}" ]]; then
+        [[ -f "$BASE_BASH_LIBS_DIR/std/lib_std.sh" ]] ||
+            install_die "BASE_BASH_LIBS_DIR '$BASE_BASH_LIBS_DIR' lacks std/lib_std.sh."
+        install_log "Keep BASE_BASH_LIBS_DIR set to '$BASE_BASH_LIBS_DIR' in new shells."
+        return 0
+    fi
+    if [[ -d "$1" ]]; then
+        target="$(cd -P -- "$1/.." && pwd -P)" || install_die "Cannot locate the Base parent directory."
+    else
+        target="$(dirname -- "$1")" || install_die "Cannot locate the Base parent directory."
+    fi
+    target="$target/base-bash-libs"
+    if [[ -f "$target/lib/bash/std/lib_std.sh" ]]; then
+        return 0
+    fi
+    if [[ -e "$target" || -L "$target" ]]; then
+        install_die "Please move '$target' aside. It does not contain lib/bash/std/lib_std.sh."
+    fi
+    install_fetch_bash_libs "$target" || exit 1
+    repaired_libs=true
+}
+
 install_clone_or_update() {
     local repo_url="$1"
     local install_dir="$2"
@@ -388,6 +455,11 @@ install_clone_or_update() {
     fi
 
     if [[ -d "$install_dir/.git" ]]; then
+        install_prepare_bash_libs "$install_dir"
+        if [[ "$repaired_libs" == true ]]; then
+            install_log "Keeping the existing Base revision during library recovery."
+            return 0
+        fi
         install_log "Updating existing Base checkout at '$install_dir'."
         install_run git -C "$install_dir" pull --ff-only || install_die "Failed to update existing Base checkout."
         return 0
@@ -404,6 +476,7 @@ install_clone_or_update() {
     else
         install_run git clone "$repo_url" "$install_dir" || install_die "Failed to clone Base repository."
     fi
+    install_prepare_bash_libs "$install_dir"
 }
 
 install_run_base_setup() {
@@ -422,6 +495,13 @@ install_run_update_profile() {
 }
 
 install_main() {
+    local repaired_libs=false install_retry
+    if [[ -f "${BASH_SOURCE[0]:-}" ]]; then
+        printf -v install_retry '%q ' bash "${BASH_SOURCE[0]}" "$@"
+    else
+        printf -v install_retry '%q ' bash ./install.sh "$@"
+        install_retry="download the same installer as ./install.sh and run $install_retry"
+    fi
     local repo_url="${BASE_INSTALL_REPO_URL:-https://github.com/basefoundry/base.git}"
     local install_dir="${BASE_INSTALL_DIR:-${BASE_HOME:-$HOME/work/base}}"
     local branch="${BASE_INSTALL_BRANCH:-}"

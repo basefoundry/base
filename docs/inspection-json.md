@@ -7,6 +7,7 @@ that are useful in CI, release gates, agent handoffs, and dashboards. Use
 - `basectl repo check`
 - `basectl release check`
 - `basectl gh issue readiness`
+- `basectl gh pr review-evidence`
 - `basectl gh branch stale`
 
 Use `basectl version --all --json` for the component inspection envelope. The
@@ -38,7 +39,7 @@ The five top-level keys and their types are stable:
 
 - `schema_version` is the integer `1` for this payload family.
 - `command` is one of `repo check`, `release check`,
-  `gh issue readiness`, `gh branch stale`, or `version`.
+  `gh issue readiness`, `gh pr review-evidence`, `gh branch stale`, or `version`.
 - `status` is `ok`, `warn`, or `error`.
 - `data` is a command-specific object.
 - `error` is `null` for a completed inspection. A controlled usage,
@@ -220,6 +221,23 @@ field values are `null`.
   "error": null
 }
 ```
+
+## `gh pr review-evidence`
+
+The experimental [P3 inspection](github-workflow.md#inspect-a-reviewed-revision-before-merge)
+uses the v1 envelope with `"command": "gh pr review-evidence"`. The payload
+includes the trusted record, `live_base`, `live_head`, `range_diff`, verified
+`merges`, `needs_full_head_evidence` and `result`. A failed comparison can
+include a `reason`. Exit 0 (`ok`) means `unchanged_head` only. Exit 3
+(`warn`) distinguishes `hold`, `no_usable_approval`, `pending_reverification`
+and `full_review_required`. Exit 1 signals incomplete or inconsistent
+evidence and 2 invalid arguments or malformed JSON. No result grants approval.
+
+`integration` reports GitHub mergeability, unresolved thread count (null for
+incomplete coverage), and a potential merge SHA and validation rollup only
+when its two parents match the current base and head. Missing results
+remain null with validation `unavailable`. Required-check freshness remains
+`unverified` until the separate merge check. Check thread order manually.
 
 ## `gh branch stale`
 

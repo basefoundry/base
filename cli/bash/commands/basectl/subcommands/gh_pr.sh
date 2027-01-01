@@ -13,6 +13,7 @@ Usage:
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
   basectl gh pr protected-paths <number>
+  basectl gh pr review-evidence <number> --trusted-record [--format <text|json>]
 
 Purpose:
   Create, inspect, ready, and merge pull requests with Base's issue-linked PR workflow.
@@ -167,6 +168,25 @@ base_gh_pr_main() {
                 return 0
             fi
             base_cli_gh_run pr merge "$@"
+            ;;
+        review-evidence)
+            if base_gh_args_request_help "$@"; then
+                cat <<'EOF'
+Usage:
+  basectl gh pr review-evidence <number> --trusted-record [--format <text|json>]
+
+Purpose:
+  Inspect Base review evidence from trusted JSON on stdin. Never approves a PR.
+
+Options:
+  --trusted-record     Confirm independently verified provenance, revisions and holds.
+  --format <text|json> Select human text or inspection JSON. Defaults to text.
+  -h, --help           Show this help text.
+EOF
+                return 0
+            fi
+            BASE_CLI_DISPLAY_COMMAND="basectl gh" "$BASE_HOME/bin/base-wrapper" --project base \
+                base_github_projects.review_evidence "$@"
             ;;
         protected-paths)
             base_gh_load_module base_gh_protected_paths_main gh_protected_paths.sh "gh protected paths helper" || return 1

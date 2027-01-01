@@ -63,13 +63,23 @@ pinning fails closed.
 
 On macOS, the bootstrapper verifies macOS, installs missing first-mile
 prerequisites, and then prints the exact commands needed to finish setup. For
-the default source checkout path, the handoff usually looks like:
+a fresh source checkout, bootstrap prints the library steps for you to run.
+It does not clone the libraries. Use these commands for the default path.
 
 ```bash
-~/work/base/bin/basectl setup
-~/work/base/bin/basectl update-profile
+git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs &&
+git -C ~/work/base-bash-libs checkout --detach bad4a77d87750341fd344f660ff155088d40d8b7 &&
+~/work/base/bin/basectl setup &&
+~/work/base/bin/basectl update-profile &&
 exec "$SHELL" -l
 ```
+
+Skip the clone and checkout if you already have a usable sibling or have
+exported `BASE_BASH_LIBS_DIR` pointing to a directory containing
+`std/lib_std.sh`. Keep that variable set in future shells if you rely on it.
+If another file, directory or broken link occupies `~/work/base-bash-libs`,
+inspect it and move it aside before retrying. A source checkout cannot use
+a Homebrew copy automatically.
 
 `bootstrap.sh` does not edit shell startup files automatically. Shell profile
 integration remains an explicit `basectl update-profile` step so the user can
@@ -245,16 +255,14 @@ focused `--ensure-bash --yes` path that installs only Bash.
 ## Contributor Path
 
 Contributors should first complete the [source checkout install recipe](#source-checkout-install-recipe),
-then add the sibling library checkout and contributor profile:
+then add the contributor profile. The recipe already supplies the libraries.
 
 ```bash
-git clone https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs
 ~/work/base/bin/basectl setup --profile dev
 ```
 
 The sibling `base-bash-libs` checkout gives the source-tree BATS suite the
-reusable Bash libraries it validates against. If that checkout already exists,
-update it before running the full contributor test contract. The `dev` profile
+reusable Bash libraries it validates against. The `dev` profile
 installs contributor prerequisites such as BATS, ShellCheck, and GitHub CLI. On
 Ubuntu/Debian, GitHub CLI is installed through GitHub CLI's official
 Debian/Ubuntu apt repository/keyring, while authentication remains user-owned.
@@ -314,13 +322,17 @@ upgrade alone does not reconcile an existing managed Base environment.
 
 ### Stable Source Install Recipe
 
-Use this path when you want the published release without Homebrew. Keep both
-the installer script and the cloned checkout on the same immutable release ref:
+Use this path for a fresh installation of the published release without
+Homebrew. The v1.12.0 installer does not fetch the shared Bash libraries.
+Prepare the pinned library checkout first. If you already have a provider,
+follow the [reuse guidance](#quick-start) before running these commands.
 
 ```bash
-git clone --branch v1.12.0 https://github.com/basefoundry/base.git ~/work/base
-~/work/base/bin/basectl setup
-~/work/base/bin/basectl update-profile
+git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs &&
+git -C ~/work/base-bash-libs checkout --detach bad4a77d87750341fd344f660ff155088d40d8b7 &&
+git clone --branch v1.12.0 https://github.com/basefoundry/base.git ~/work/base &&
+~/work/base/bin/basectl setup &&
+~/work/base/bin/basectl update-profile &&
 exec "$SHELL" -l
 ```
 
@@ -332,12 +344,16 @@ including the fallback for versions without `update --release`.
 ### Source Checkout Install Recipe
 
 Use this path when contributing to Base or intentionally dogfooding mutable
-development code. Naming `main` makes the moving source identity explicit:
+development code. This example starts with an empty workspace. For existing
+libraries, follow the [reuse guidance](#quick-start). Naming `main` makes
+the moving source identity explicit.
 
 ```bash
-git clone --branch main https://github.com/basefoundry/base.git ~/work/base
-~/work/base/bin/basectl setup
-~/work/base/bin/basectl update-profile
+git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs &&
+git -C ~/work/base-bash-libs checkout --detach bad4a77d87750341fd344f660ff155088d40d8b7 &&
+git clone --branch main https://github.com/basefoundry/base.git ~/work/base &&
+~/work/base/bin/basectl setup &&
+~/work/base/bin/basectl update-profile &&
 exec "$SHELL" -l
 ```
 
@@ -355,15 +371,22 @@ For a direct Homebrew install, use the
 
 Use `install.sh` when you specifically want the source-install script to clone
 or update Base and run setup/profile commands in one path. Pin the installer
-script and checkout together for a stable install:
+script and checkout together for a fresh stable install. Prepare the shared
+libraries first, as in the [stable source recipe](#stable-source-install-recipe).
 
 ```bash
+git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs &&
+git -C ~/work/base-bash-libs checkout --detach bad4a77d87750341fd344f660ff155088d40d8b7 &&
 curl -fsSL https://raw.githubusercontent.com/basefoundry/base/v1.12.0/install.sh \
   | bash -s -- --branch v1.12.0
 ```
 
 Use the `HEAD` installer only for an intentional contributor or dogfood
-checkout, and pass `--branch main` or another explicit ref. `bootstrap.sh` is
+checkout, and pass `--branch main` or another explicit ref. The development
+installer fetches missing libraries beside Base and verifies their revision
+before setup. Set `BASE_INSTALL_BASH_LIBS_REPO_URL` to use a mirror that
+provides the same pinned commit. If only the libraries are missing, rerun
+the development installer to repair them without updating Base. `bootstrap.sh` is
 the more complete first-mile path for blank machines.
 
 ## Boundaries

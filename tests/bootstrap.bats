@@ -471,7 +471,7 @@ sha256_file() {
 @test "bootstrap linux-debian dry-run prints manual source checkout path" {
     local install_dir="$TEST_HOME/work/base"
 
-    run env \
+    run env -u BASE_BASH_LIBS_DIR \
         HOME="$TEST_HOME" \
         PATH="$TEST_MOCKBIN:/usr/bin:/bin:/usr/sbin:/sbin" \
         BASE_BOOTSTRAP_TEST_PLATFORM=linux-debian \
@@ -611,4 +611,77 @@ sha256_file() {
 
     [ "$status" -eq 1 ]
     [[ "$output" == *"bootstrap.sh --ensure-bash currently supports macOS and Ubuntu/Debian Linux only."* ]]
+}
+
+check_source_handoff() {
+    local scenario="$1" platform dry_run
+    local libs="$TEST_HOME/work/base-bash-libs"
+    local pin="bad4a77d87750341fd344f660ff155088d40d8b7"
+    local -a options
+
+    create_git_stub
+    create_brew_stub
+    for platform in macos linux-debian; do
+        for dry_run in true false; do
+            options=(--source --install-dir "$TEST_HOME/work/base")
+            if [[ "$dry_run" == true ]]; then
+                options+=(--dry-run)
+            fi
+            run env -i HOME="$TEST_HOME" PATH="$TEST_MOCKBIN:/usr/bin:/bin" \
+                BASE_BOOTSTRAP_TEST_PLATFORM="$platform" BASE_BOOTSTRAP_TEST_MACOS_VERSION=14.0 \
+                BASE_BOOTSTRAP_TEST_COMMAND_LOG="$TEST_COMMAND_LOG" BASE_BOOTSTRAP_TEST_BASH_VERSION=42 \
+                BASE_BOOTSTRAP_TEST_BREW_PREFIX="$TEST_TMPDIR/brew" \
+                BASE_BASH_LIBS_DIR="${2:-}" "$BASH" "$BASE_REPO_ROOT/bootstrap.sh" "${options[@]}"
+            [ "$status" -eq 0 ]
+            if [[ -e "$TEST_COMMAND_LOG" ]]; then
+                ! grep -q base-bash-libs "$TEST_COMMAND_LOG"
+            fi
+            case "$scenario" in
+                missing)
+                    [[ "$output" == *"git clone https://github.com/basefoundry/base-bash-libs.git $libs"*"$libs checkout --detach $pin"*"basectl setup"* ]]
+                    [ ! -e "$libs" ]
+                    ;;
+                occupied)
+                    [[ "$output" == *"Move "*"$libs"* ]]
+                    [[ "$output" != *"git clone https://github.com/basefoundry/base-bash-libs.git"* ]]
+                    [[ "$output" != *"basectl setup"* ]]
+                    ;;
+                usable)
+                    [[ "$output" != *"github.com/basefoundry/base-bash-libs.git"* ]]
+                    [[ "$output" == *"basectl setup"* ]]
+                    ;;
+                invalid)
+                    [[ "$output" == *"BASE_BASH_LIBS_DIR"*"std/lib_std.sh"* ]]
+                    [[ "$output" != *"basectl setup"* ]]
+                    ;;
+            esac
+        done
+    done
+}
+
+@test "bootstrap source prints a pinned library checkout before setup without running it" {
+    check_source_handoff missing
+}
+
+@test "bootstrap source reuses a usable sibling" {
+    mkdir -p "$TEST_HOME/work/base-bash-libs/lib/bash/std"
+    touch "$TEST_HOME/work/base-bash-libs/lib/bash/std/lib_std.sh"
+    check_source_handoff usable
+}
+
+@test "bootstrap source asks to move an unusable sibling before setup" {
+    mkdir -p "$TEST_HOME/work"
+    ln -s "$TEST_HOME/absent" "$TEST_HOME/work/base-bash-libs"
+    check_source_handoff occupied
+    [ -L "$TEST_HOME/work/base-bash-libs" ]
+}
+
+@test "bootstrap source respects an explicit library location" {
+    mkdir -p "$TEST_HOME/override/std"
+    touch "$TEST_HOME/override/std/lib_std.sh"
+    check_source_handoff usable "$TEST_HOME/override"
+}
+
+@test "bootstrap source diagnoses a broken explicit library location" {
+    check_source_handoff invalid "$TEST_HOME/absent"
 }

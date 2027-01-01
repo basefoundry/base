@@ -256,6 +256,7 @@ base_test_diagnostics_module() {
             while (($#)); do
                 case "$1" in
                     --project) project="${2:-}"; shift 2 ;;
+                    --project=*) project="${1#--project=}"; shift ;;
                     --check|--finding)
                         check_names+=("${2:-}")
                         check_statuses+=("${3:-}")

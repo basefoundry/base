@@ -94,6 +94,11 @@ Doctor commands use the same diagnostic item fields. The top-level
 `status`, and keeps doctor-specific arrays named `findings`,
 `profile_findings`, and `project_findings`.
 
+When a requested layer cannot run, returns invalid findings or exits unsuccessfully
+without an error finding, JSON doctor adds an error to the top-level `findings`
+and exits nonzero. It keeps valid layer findings and discards unusable lists.
+Run doctor in text mode to inspect the failure.
+
 ## Namespaces
 
 | Prefix | Scope |
@@ -131,10 +136,15 @@ Doctor commands use the same diagnostic item fields. The top-level
 | `BASE-D106` | GitHub CLI authentication status |
 | `BASE-D107` | AI developer tool availability and version status |
 | `BASE-D108` | Multipass availability and version status for the `linux-lab` profile |
+| `BASE-D109` | Profile check could not run reliably. Check Base Python and retry with `basectl doctor --profile <list>`. |
 
 `BASE-D004` checks the environment's current Python executable, configuration,
 Python home, and Homebrew architecture compatibility. `BASE-P050` uses the same
-health policy for project venvs when `--verify-project-runtime` is requested.
+checks for project venvs when `--verify-project-runtime` is requested.
+Only `BASE-D004` also runs `python -I -m pip --version` in the Base environment.
+If pip is missing or broken, run `basectl setup --recreate-venv` to back up
+and rebuild the environment. `BASE-P050` does not require pip.
+
 The `executable` entry in `pyvenv.cfg` records the interpreter used when the
 environment was created; that historical file does not need to remain installed.
 A Homebrew Python patch upgrade can remove it while the environment continues
@@ -153,6 +163,7 @@ Missing or failing environment Python and an invalid Python home remain errors.
 | --- | --- |
 | `BASE-P001` | Empty project manifest artifact set |
 | `BASE-P002` | Project manifest validity |
+| `BASE-P003` | Project check could not run reliably. Verify the project name, manifest path and Base Python. |
 | `BASE-P010` | Brewfile path validity |
 | `BASE-P011` | Brewfile platform or Homebrew availability |
 | `BASE-P012` | Brewfile dependency status |

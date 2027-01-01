@@ -72,15 +72,25 @@ ensure_workspace() {
 }
 
 install_or_update_base() {
+    local sibling="$BASE_DIR/../base-bash-libs"
+    local libraries="${BASE_BASH_LIBS_DIR:-$sibling/lib/bash}"
+
     require_command git
 
     if [[ -d "$BASE_DIR/.git" ]]; then
-        log "Updating Base at '$BASE_DIR'."
-        run git -C "$BASE_DIR" pull --ff-only || die "Failed to update Base at '$BASE_DIR'."
-        return 0
-    fi
-
-    if [[ -e "$BASE_DIR" ]]; then
+        if [[ -f "$libraries/std/lib_std.sh" ]]; then
+            log "Updating Base at '$BASE_DIR'."
+            run git -C "$BASE_DIR" pull --ff-only || die "Failed to update Base at '$BASE_DIR'."
+            return 0
+        fi
+        if [[ -n "${BASE_BASH_LIBS_DIR:-}" ]]; then
+            die "BASE_BASH_LIBS_DIR '$libraries' lacks std/lib_std.sh. Fix or unset it before retrying."
+        fi
+        if [[ -e "$sibling" || -L "$sibling" ]]; then
+            die "Move '$sibling' aside before retrying. It does not contain lib/bash/std/lib_std.sh."
+        fi
+        log "Missing Bash libraries. Running the Base installer to repair this checkout without pulling."
+    elif [[ -e "$BASE_DIR" ]]; then
         die "Base path '$BASE_DIR' exists but is not a Git checkout."
     fi
 

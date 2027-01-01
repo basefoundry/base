@@ -8,9 +8,36 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Directed issue starts no longer ask for terminal confirmation solely
+  because a personal Ready event followed v1.12.0 publication but preceded
+  the original delegation deadline.
+  Breaking / action required: no.
+
+- The source installer fetches the pinned shared Bash libraries before
+  setup and can repair a missing checkout without updating Base.
+  Breaking / action required: no.
+- `basectl setup` stops when it cannot create its virtual environment and
+  reports how to repair an existing one with missing or broken pip.
+  Breaking / action required: no.
+
+- `basectl doctor --format json` now reports an error when a project or profile
+  check cannot run. CI jobs that previously passed because the failure was
+  hidden will now fail.
+  Breaking / action required: no.
+
 ## [1.12.0] - 2026-12-28
 
 ### Release process
+
+- The v1.12.0 upgrade changes `base_manifest.yaml`, so an earlier approval to run
+  Base's tests from source can stop applying.
+  Breaking / action required: yes, for Base contributors. After upgrading, run
+  `basectl trust status base`. Review any changes it reports and approve them if
+  required before running `basectl test base`. Upgrading does not approve them. See
+  [readiness and trust](docs/upgrading.md#readiness-trust-and-recovery).
+  Corrected after publication: the v1.12.0 GitHub Release omits this entry.
 
 - Base 1.12.0 selects base-bash-libs 2.3.0, an immutable release. base-cli
   0.5.1, base-demo 0.2.1, base-cli-demo 0.2.0 and base-bash-libs-demo 0.1.2 are
@@ -121,7 +148,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   you have authority for the cleanup, then preview, verify and report it.
 
 - `basectl gh pr create` and GitHub now draft Base pull requests from the same
-  template. Breaking / action required: no.
+  template, and its required sections changed.
+  Breaking / action required: yes, for Base contributors. Update existing drafts
+  and custom automation to the current
+  [template](.github/pull_request_template.md), including the
+  [conditional sections](base_manifest.yaml) for labels and changed paths.
+  Corrected after publication: the v1.12.0 GitHub Release says no action is
+  required.
 
 - New Project Status fields start with Backlog and separate planning, approved
   work and review. Existing Projects keep their options.
