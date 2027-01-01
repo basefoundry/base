@@ -75,13 +75,19 @@ for new work. Swap the inputs and results by role, preserve all prior
 contributor exclusions and require fresh different-tool sessions. Neither
 implementation nor live validation of this pairing is authorized here.
 
+The shared account remains the attended path until separately authorized
+cutover. Base 1.13 requires [verified operation by both tools](IMPLEMENTATION-PLAN.md#base-identity-pilot)
+before release. Apply the [role and evidence limits](DESIGN.md#tool-identities-for-base-113).
+Loss of a required identity pauses agent writes. Retain human control and
+never fall back to shared credentials for agent operations after cutover.
+
 Package 26 may change the posting identity only after its own decision and
 verified readback under [PLAN §4.3](IMPLEMENTATION-PLAN.md#optional-capabilities).
 Hosting is a separate decision.
 The maintainer audits shared-account provenance and author resolution versus
-maintainer override. After the switch the App separates the reviewer, while
-GitHub still cannot distinguish author-agent actions from maintainer actions
-through `codeforester`. No account name proves model/session identity.
+maintainer override. A reviewer App alone separates only the publisher.
+The author and maintainer remain indistinguishable while sharing an account.
+No account name proves model/session identity.
 
 Stage 1 uses shared-account comments. Later App reviews remain COMMENT-only with zero required approvals.
 APPROVE, REQUEST_CHANGES and dismissal wait for a ruleset test/new maintainer

@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.32 · 1 January 2027 · Owner: maintainer.
+Version 1.33 · 1 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -1418,6 +1418,70 @@ A local review can use an authorized separate publisher. Hosted execution
 requires its own approval even if the App exists. Neither option establishes
 independence or exempts a reviewer from §6.1.
 
+#### Tool identities for Base 1.13
+
+Base must verify separate Codex and Claude identities in normal use before
+releasing 1.13. The [pilot and cutover plan](IMPLEMENTATION-PLAN.md#base-identity-pilot)
+does not change today's account bindings. A tool keeps its identity when
+it changes roles on a different artifact. Generic author and reviewer
+accounts would hide which tool acted. A separate login alone cannot prove
+independence, restrict a session or identify a human decision.
+
+Evaluate both official integrations first. Prefer an existing facility or
+a small terminal handoff change over operating an identity service. Only
+a demonstrated essential gap after reasonable adaptation and a separate
+maintainer decision can justify custom identity work. Adopters choose
+their own supported identities without trusting Base-operated accounts.
+
+**Actor and action matrix.** These are requirements to prove before use.
+For each assignment, controls outside the worker must limit the tool to
+the authorized repository, object, revision, actions and lifetime. Deny
+everything else, including access to human and other-role credentials.
+
+| Actor in this assignment | Permitted within scope | Boundary to verify |
+| --- | --- | --- |
+| Author using either tool | Read the contract, create or edit an assigned issue, propose a branch, commit, push and open a PR. Reply to feedback. | No independent verdict on own work. Resolve a thread only after reviewer confirmation or withdrawal (§8.5). Push access must not confer usable merge authority. |
+| Independent reviewer using the other tool | Inspect the exact revision in a fresh session and return findings, replies and verdict. | Check full contribution history (§6.1). No edits, resolution, lifecycle writes or posting credentials in the analysis session. |
+| Authorized publisher | Relay the exact review and read back its actor, content, target and revision. | Record the reviewer separately. Refuse substitution, changed content or a stale target. The author cannot issue a verdict for the reviewer. |
+| Authorized operator | Perform only the named Project or issue-field transition under §§5 and 14.7 and verify the result. | No authority from a tool name, a switch alone or possession of write access. |
+| Maintainer | Decide reserved actions, access and cutover through the human account. | Neither tool may impersonate the maintainer or approve its own access. |
+
+Record the actual GitHub actor and publisher alongside the tool, model,
+session, role and target. Attribute Git author, committer and any genuine
+co-authors separately. Neither Git credit nor shared-account history
+authenticates a human. Preserve historical attribution as recorded.
+
+**Interim decision evidence.** The maintainer grants, narrows or revokes
+each authority below. Use GitHub comments in good faith where decisions
+are recorded there. Retain the personal Ready event and attended paths
+under §§6.4 and 14.7. No additional comment is required for an eligible
+personal Ready. Editing or deletion can obscure history, including a
+withdrawal. Base cannot guarantee recovery.
+
+| Decision | Evidence to check immediately before use |
+| --- | --- |
+| Ready | Exact Type, fingerprint and body, risk, current review, resolved findings and eligible actor. Verify the resulting Project event before relying on it. |
+| Start | Verify that event, separate named direction, worker, slices, dependencies, stopping point and continuation limits. Ready alone grants no start. |
+| Delegation | Check the named items, action, current trusted settings, permitted risk and required unedited records. Verify expiry and revocation. Never issue a grant whose revocation cannot be verified. |
+| Merge | Recheck actual scope, protected effects, exact head, review, thread order, current merge result, checks and applicable human or delegated authority. |
+| Extra review rounds | Verify loop, open findings, bounded reasons, grant and remaining count under §6.2. |
+| Exception or override | Verify the maintainer's scope, rationale, expiry or recheck condition and linked artifact. Preserve mandatory reviews. |
+| Release | Verify the exact candidate, exit evidence and separate publication decision. |
+
+For each, verify actor and provenance, repository, target, action, exact
+contract or revision, applicable review and risk, trusted policy revision,
+time, bounds, freshness, holds and revocation. Distinguish a past decision
+from current authority. Never infer a deleted revocation or its absence.
+If required evidence is missing, changed, ambiguous, stale or unverifiable,
+stop before writing. Obtain fresh attended confirmation and valid evidence
+under the existing rules. A replay, archive or restart cannot renew a grant.
+
+**Formal approvals (O2).** Keep comment reviews and zero required native
+approvals. Approval can survive a push, GitHub review does not track an
+issue-only edit, and a shared PR opener cannot self-approve. Separating
+actors addresses only the last obstacle. Keep exact-revision review and
+require separate ruleset proof and a new decision before changing enforcement.
+
 <a id="132-git-history-and-github-activity--decided"></a>
 ### 13.2 Git history and GitHub activity
 
@@ -1855,7 +1919,8 @@ evidence and maintainer authorization. Repository-local work keeps local milesto
 The [PLAN stage runbooks](IMPLEMENTATION-PLAN.md#4-governance-stage-runbooks)
 sequence attended pilots, deterministic checks, pinned drift checks and
 effectiveness assessment, then repository adoption. Neither a dedicated
-identity nor hosted AI review is a stage prerequisite. See
+identity nor hosted AI review is a stage prerequisite. Base 1.13 separately
+requires [operational identity separation](#tool-identities-for-base-113) for release. See
 [ADR-0002](../decisions/0002-attended-review-handoffs.md). The plan distinguishes the completed Base field cutover from
 remaining Status work and later repository migrations. The former generated
 AI-context replacement gave way to command retirement. Cleanup waits for released
@@ -1985,6 +2050,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.33, 1 January 2027 | Define tool identities, interim authority checks and the Base release boundary. | [Scope](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050), [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975) |
 | 1.32, 1 January 2027 | Link contributor tasks and put review, merge and completion in order. | [#3016](https://github.com/basefoundry/base/issues/3016) |
 | 1.31, 1 January 2027 | Align issue classification, planning and PR evidence with the shipped forms. | [#3015](https://github.com/basefoundry/base/issues/3015) |
 | 1.30, 1 January 2027 | Separate binding rules from rollout evidence, expired exceptions and open decisions. | [#3017](https://github.com/basefoundry/base/issues/3017) |
