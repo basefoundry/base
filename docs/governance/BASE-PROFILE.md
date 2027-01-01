@@ -201,8 +201,10 @@ Keep Pull request linked to issue and Sync with issue status off. Enabling
 either requires a maintainer decision and DESIGN amendment. The other five
 built-in workflows remain enabled subject to behavior tests/audit. These
 observations do not claim a fresh UI rehearsal of each workflow or sync flag.
-O15/#2673 decides future writers, migration, rollback and manual override;
-do not disable writers on the strength of a proposal. [DESIGN §14.7](DESIGN.md#147-human-approval-gates)
+Apply [DESIGN §5.2](DESIGN.md#52-status-derivation-and-ownership) to
+all required slices. The maintainer owns non-PR exceptions and corrections.
+Keep the existing writers and audit controls while O15 remains open.
+[DESIGN §14.7](DESIGN.md#147-human-approval-gates)
 decides who sets Ready. The Risk field alone delegates nothing.
 
 ## Metadata and current sources

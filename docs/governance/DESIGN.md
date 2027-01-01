@@ -419,7 +419,19 @@ Public support is an activity; Triage is Base's internal planning stage. [Commun
 <a id="52-status-derivation-and-ownership--decided"></a>
 ### 5.2 Status derivation and ownership
 
-The approved issue plan is authoritative for delivery slices. Each PR names one slice; the latest non-superseded PR for that slice is current. Status is not inferred from silence. Project Intake writes Backlog on open/reopen; the author agent records Triage when it starts the issue plan, In Progress only after Ready is set and the maintainer has directed the work, and In Review when every planned slice has reviewable evidence. §14.7 decides who sets Ready. The maintainer owns Done, plus every override and manual Status correction. Existing automation may also write Status as described below; during Stage 1, the maintainer audits agent transitions and the pilot records unexpected automation changes.
+Use the named, required slices in the approved issue plan. A single PR
+can be ready while other work remains. Whether delivery is sequential or
+parallel, the authoring agent checks each slice against its latest
+non-superseded [owning PR](#82-linking--decided) and the live evidence.
+A draft, abandoned, superseded or closed-unmerged PR alone never counts.
+
+Keep Ready until the maintainer directs implementation and the authoring
+agent starts the issue. Check the current contract, authority and dependencies
+first. Recheck coverage when evidence changes and verify Status after each
+write. Reviewer agents never write Status. Stop and refer ambiguous links,
+conflicting writers, manual corrections and unclear authority to the
+maintainer. Never reverse a maintainer decision. During Stage 1 the maintainer
+audits agent transitions.
 
 Current Base writers, observed transitions and audit limitations are maintained
 in the [profile](BASE-PROFILE.md#status-writers-and-audit). Record unexpected
@@ -433,7 +445,7 @@ The owner of each transition is:
 | **Triage** | The author agent records it with `basectl gh project issue set-fields --status` when it starts the issue plan. The maintainer resolves disputes and owns any manual correction. |
 | **Ready** | For new and Backlog/Triage issues, whoever sets Ready first requires a current reviewer Ready verdict, answered blocking questions, resolved findings and a matching fingerprint or verified §5.4 continuity to that fingerprint. The [existing set](#existing-set) keeps its maintainer Ready under that transition, without an invented independent verdict. The maintainer sets Ready. An agent may do so only for an issue in a named batch, when the gate in §14.7 allows it. The Risk field alone delegates nothing. |
 | **In Progress** | After Ready is set and the maintainer has directed work, the author agent runs `basectl gh issue start <N>` without `--no-project`. If evidence later regresses while that work remains authorized (for example, a PR returns to draft), the author agent records In Progress with the manual `set-fields --status` command. An issue still at Ready while a linked non-draft PR exists (linked as defined in §8.2) is a Stage 1 process-miss signal: a Status transition was skipped, but the signal does not establish whether issue start, In Review, or both were missed. |
-| **In Review** | The author agent records it with `basectl gh project issue set-fields --status` when every planned slice has a non-draft PR or reviewable non-PR evidence. If a `github-project-automation` change moves an In Review issue, the maintainer restores In Review when the evidence still satisfies this rule. |
+| **In Review** | The authoring agent uses `basectl gh project issue set-fields --status` when every required slice has a current open non-draft or merged PR. This includes all PRs merged pending acceptance. Only the maintainer may advance a non-PR exception as described below. If automation moves the issue despite continued coverage, the maintainer restores In Review. |
 | **Done** | The maintainer closes the issue only after every slice is merged or has an explicitly approved terminal disposition and required evidence is recorded. Since close-trigger automation can set Done regardless of close reason, the maintainer verifies the reason and resulting Status. |
 
 **Precedence.** Apply [§5.4](#54-returning-to-triage) before deriving Status from slices. While
@@ -441,20 +453,34 @@ Ready is invalid, a draft, an old review request or repeated reconciliation
 cannot advance the issue or restore authorization. After renewed Ready
 wait for explicit resumption authority, even if old PRs still exist.
 
-**Work without a PR.** A slice may omit a PR only if it changes no repository content. The issue plan names the reviewable evidence and its acceptance owner. After Ready is set and the maintainer directs the work, the author agent runs `basectl gh issue start <N>` to record In Progress. The author attaches the evidence to the issue, answers reviewer findings through the same bounded review loop, and records In Review when every planned slice has reviewable evidence. The maintainer accepts the evidence separately and closes the issue as Done, or records an approved terminal disposition. Any repository change requires a PR.
+**Work without a PR.** Every repository change requires a PR. For other
+work without a PR the plan must name reviewable evidence and its acceptance owner.
+After the usual authorized start, attach the evidence to the issue and
+answer findings through the same bounded independent review loop.
+
+Keep In Progress while any required work lacks reviewable evidence. When
+one or more legitimate non-PR slices are the sole obstacle, the authoring
+agent asks the maintainer on the issue whether to move it to In Review.
+Name each exception, link its evidence and identify its acceptance owner.
+Stay In Progress pending that decision. Refer ambiguous or decision-only
+cases to the maintainer. The move grants no acceptance. The maintainer
+accepts the evidence separately.
 
 **OPEN — [O15](#21-open-questions).** Future per-transition writer ownership, migration,
 rollback and manual overrides require an accepted reconciler design and
 behavior-tested current writers before any writer is disabled. The sole-writer
 proposal is preserved in the [Status proposal record](#proposals-and-authority); it is not active policy.
 
-| Evidence across all planned slices after implementation starts | Derived issue Status |
-|---|---|
-| At least one slice is being implemented, has a draft/not-ready PR, or has no reviewable evidence yet | **In Progress** |
-| Every slice has a non-draft PR or reviewable non-PR evidence, and no slice is blocked by an unresolved closed-unmerged PR | **In Review** |
-| Every slice is merged or has an explicit maintainer-approved terminal disposition and all required evidence is recorded | **Done** |
+**Regression and completion.** Keep In Progress after start until the
+In Review rule is met. For a closed-unmerged PR the maintainer records
+whether the work is superseded, replanned or cancelled. If replacement
+work is owed, the authoring agent uses `basectl gh issue start <N>` for the
+replacement only while authorization remains current. Outstanding replacement
+work prevents completion. Present evidence for every slice. Only the maintainer
+accepts Done and verifies the close reason and resulting Status. Neither
+a merge nor an automated update establishes acceptance.
 
-A closed-unmerged PR does not complete its slice. The maintainer records superseded, replanned or cancelled. If replacement work is planned, the author agent records In Progress with `basectl gh issue start <N>` while the original Ready authorization remains current, until the replacement PR is ready or its non-PR evidence is reviewable. An issue may return to Backlog only from Triage when the maintainer defers analysis; it never returns from Ready, In Progress or In Review. Abandoned work is closed as Not planned. A Done issue whose PRs merged is never reopened or moved back; later work gets a new linked issue.
+An issue may return to Backlog only from Triage when the maintainer defers analysis; it never returns from Ready, In Progress or In Review. Abandoned work is closed as Not planned. A Done issue whose PRs merged is never reopened or moved back; later work gets a new linked issue.
 
 **Risk at closure and Start date — RD3–RD4.** Wherever the repository's field-source setting is set, every issue ends with a Risk tier: assess it for Ready, or the maintainer supplies a missing tier when or after closing an issue that never reached Ready or was in flight at cutover, using §7.1's rubric. Record the closure-time tier, rubric row and evidence in a comment; IssueFieldAddedEvent and ClosedEvent timestamps can corroborate it, including automatic closes. This is a manual convention, not a new automatic writer. A closed issue's Risk or Start date write changes only that issue field: Status, native state, Area, Initiative, Priority and Effort stay, and no Project item is added. Use `basectl gh project issue set-fields ... --no-defaults` or a direct issue-field write; each batch's dry run must show only the intended field. `basectl gh issue start` fills an empty Start date before PR work; Start date remains optional and has no backfill after the [one-time sweep](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). Its Not planned/Duplicate close-date convention is excluded from Start-date metrics (§10.2).
 
@@ -741,7 +767,11 @@ Use exactly one owning association in the PR description. Check all applicable e
 <a id="83-draft-and-review-state--decided"></a>
 ### 8.3 Draft and review state
 
-A draft PR indicates work in progress only while implementation remains authorized (§5.4). It does not count toward In Review. The issue moves to In Review only when every planned slice has a non-draft PR or reviewable non-PR evidence, or is already merged. If a PR is converted back to draft or its evidence otherwise regresses, the author agent records In Progress under §5.2 while the maintainer's original Ready authorization remains current. The separate Project queue remains the canonical maintainer view; PRs are not Project items.
+Individual PR reviews can start before the issue reaches In Review.
+Apply the [whole-issue rule](#52-status-derivation-and-ownership) to all
+required slices. If a PR returns to draft or coverage otherwise regresses,
+the authoring agent records In Progress while work remains authorized.
+The separate Project queue remains the canonical maintainer view; PRs are not Project items.
 
 <a id="84-pull-request-template--decided"></a>
 ### 8.4 Pull request template
@@ -1982,6 +2012,7 @@ to a revision they did not introduce.
 
 These changes have no separate revision number. Dates follow Git commit dates.
 
+- 1 January 2027 — Determine Status across required slices and reserve non-PR exceptions for the maintainer. [Scope decision](https://github.com/basefoundry/base/issues/2673#issuecomment-8285914108).
 - 28 December 2026 — Allow an eligible personal Ready to stand without repeat confirmation. Separate direction and attended exceptions remain. [PR #2997](https://github.com/basefoundry/base/pull/2997).
 - 28 December 2026 — Add the post-rollout capability review to the release checklist. [PR #2972](https://github.com/basefoundry/base/pull/2972).
 - 27 December 2026 — Separate the elapsed-time exception from required checks and reviews. [PR #2945](https://github.com/basefoundry/base/pull/2945).
@@ -2027,7 +2058,7 @@ for sequencing. These are responsibility assignments, not activation records.
 | --- | --- |
 | §§0, 9 and 12.13 | Reviewer rules and prompts [#2680](https://github.com/basefoundry/base/issues/2680), contributor map [#2681](https://github.com/basefoundry/base/issues/2681). Document contracts [#2666](https://github.com/basefoundry/base/issues/2666) and reviewer rules retain the proposed escalation mechanism. |
 | §§3–4 | Comparative research [#2841](https://github.com/basefoundry/base/issues/2841) after accepted S3. One-off consolidation [#2803](https://github.com/basefoundry/base/issues/2803), common form [#2667](https://github.com/basefoundry/base/issues/2667), intake [#2571](https://github.com/basefoundry/base/issues/2571) and PR validation [#2572](https://github.com/basefoundry/base/issues/2572). |
-| §§5–7, 10 and 18 | Configuration and freshness [#2668](https://github.com/basefoundry/base/issues/2668), field cutover [#2704](https://github.com/basefoundry/base/issues/2704), Status order [#2672](https://github.com/basefoundry/base/issues/2672), reconciliation [#2673](https://github.com/basefoundry/base/issues/2673), RD3–RD4 cleanup [#2745](https://github.com/basefoundry/base/issues/2745) and review bootstrap [#2928](https://github.com/basefoundry/base/issues/2928). |
+| §§5–7, 10 and 18 | Configuration and freshness [#2668](https://github.com/basefoundry/base/issues/2668), field cutover [#2704](https://github.com/basefoundry/base/issues/2704), Status order [#2672](https://github.com/basefoundry/base/issues/2672), slice Status guidance [#2673](https://github.com/basefoundry/base/issues/2673), RD3–RD4 cleanup [#2745](https://github.com/basefoundry/base/issues/2745) and review bootstrap [#2928](https://github.com/basefoundry/base/issues/2928). |
 | §§10 and 12 | Vocabulary and remap [#2832](https://github.com/basefoundry/base/issues/2832), inventory [#2675](https://github.com/basefoundry/base/issues/2675), reorganization [#2834](https://github.com/basefoundry/base/issues/2834), profile adoption [#2684](https://github.com/basefoundry/base/issues/2684). Installation layout and README reconciliation [#2900](https://github.com/basefoundry/base/issues/2900). |
 | §§12.8–12.10 | Generation [#2839](https://github.com/basefoundry/base/issues/2839), path map [#2676](https://github.com/basefoundry/base/issues/2676), behavior [#2677](https://github.com/basefoundry/base/issues/2677), guide drift [#2678](https://github.com/basefoundry/base/issues/2678), decision links [#2679](https://github.com/basefoundry/base/issues/2679), pin enforcement [#2683](https://github.com/basefoundry/base/issues/2683). PR entries [#2572](https://github.com/basefoundry/base/issues/2572) and release assembly and completeness [#2670](https://github.com/basefoundry/base/issues/2670). |
 | §§12.9 and 18 | Generated export proposals [#2686](https://github.com/basefoundry/base/issues/2686) and [#2687](https://github.com/basefoundry/base/issues/2687) closed as Not planned. Compatibility and retirement [#2875](https://github.com/basefoundry/base/issues/2875) precede cleanup [#2688](https://github.com/basefoundry/base/issues/2688). |
