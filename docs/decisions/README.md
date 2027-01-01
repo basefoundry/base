@@ -11,7 +11,6 @@ design together. For older decisions also consult the
 | ADR-0002 | [Separate attended handoffs from identity and hosting](0002-attended-review-handoffs.md) | 2026-12-28 | Development Governance | Accepted |
 | ADR-0003 | [Let a repository setting decide when agents may set Ready and merge](0003-human-approval-gates.md) | 2026-12-28 | Development Governance | Accepted |
 | ADR-0004 | [Start directed work from personal Ready evidence](0004-personal-ready.md) | 2026-12-28 | Development Governance | Accepted |
-| ADR-0006 | [Verify issue self-review against main and a live maintainer decision](0006-issue-self-review-evidence.md) | 2026-12-28 | Development Governance | Proposed |
 
 ## Adding a decision
 

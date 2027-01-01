@@ -108,17 +108,17 @@ Provisioning areas. Also exclude the legacy CI, Security, Setup and Packaging
 areas and the `area: release` label. Apply every [§6.5 trigger](governance/DESIGN.md#65-base-review-routing)
 even if metadata fails to identify it.
 
-Ramesh checks the decision, current rules, actual scope, authorship, linked
+The maintainer checks the decision, current rules, actual scope, authorship, linked
 passing deterministic checks, coverage, reversal and findings before setting
 Ready personally. A fresh review must precede Ready and be under 30 days old.
-Ramesh directs implementation once in interactive chat for the named issue.
+The maintainer directs implementation once in interactive chat for the named issue.
 The agent checks that direction and the full discussion, inspects readiness,
 then runs `basectl gh issue start <number>` on a clean result. Start rereads
 the evidence before writing. Verify readback and record the public evidence
 on the issue. Never publish the private direction. There is no terminal
 challenge or repeated authorization for this path.
 
-Stop and surface later discussion or uncertainty to Ramesh in chat. Ask
+Stop and surface later discussion or uncertainty to the maintainer in chat. Ask
 only about the exception. A chat response cannot waive failed checks.
 Multiple comments fall outside this self-review format and require independent
 review. Reassess the PR separately and pause on risk or scope growth.
@@ -140,7 +140,7 @@ Repeat separately when beginning #124. Never use start for inspection.
 Both readiness modes leave stdin untouched. In before-start JSON,
 `data.readiness` is `ready`, `not_ready` for failed checks or
 `needs_confirmation` for human judgment. For example, a later question
-requires Ramesh to assess it. For independent and historical review
+requires the maintainer to assess it. For independent and historical review
 exceptions, only start can ask at a terminal. Review
 the body digest, Type, Ready event, risk, review result, later discussion and
 edit chain against GitHub. Never confirm an unresolved hold or objection.
@@ -160,8 +160,9 @@ For example, given an explicit direction to implement #123 and #124 in
 v1.13.0, start #123 as above if eligible. Before #124, repeat the operator
 checks and read-only inspection. Stop if direction expired or was withdrawn,
 a dependency reopened, approval expired, the contract changed or a hold
-appeared. Do not carry the first result forward. Surface exceptions in chat. Never answer an existing
-human-only terminal prompt for Ramesh. Stop on uncertain write or readback and
+appeared. Do not carry the first result forward. Surface exceptions in chat.
+Never answer a human-only terminal prompt for the maintainer. Stop on
+uncertain write or readback and
 reconcile the Project before any retry.
 
 Apply the [temporary decision](#if-you-act-under-the-temporary-v1120-decision)

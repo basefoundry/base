@@ -700,7 +700,8 @@ def test_self_review_discussion_stops_for_chat(monkeypatch, routine, start):
     monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
     result = gate.run(start)
     assert result["readiness"] == "not_ready"
-    assert "chat" in result["findings"][0] and "independent" in result["findings"][0]
+    assert "maintainer in chat" in result["findings"][0]
+    assert "independent" in result["findings"][0]
 
 
 def personal_event(sample, start, monkeypatch, when, number=3015):

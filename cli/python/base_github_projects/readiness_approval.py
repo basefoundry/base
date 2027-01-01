@@ -108,7 +108,7 @@ def _routine_history(issue: Row) -> bool:
 def _self_review(issue: Row, ready: Row, days: int) -> Row:
     comments = issue["comments"]
     if len(comments) > 1 and any(c["body"].startswith("Self-review: ") for c in comments):
-        raise EvidenceError("Additional discussion on a self-review. Surface it to Ramesh in chat "
+        raise EvidenceError("Additional discussion on a self-review. Surface it to the maintainer in chat "
                             "and obtain independent review before starting.")
     activation = issue.get("activation")
     if not activation or not _routine_history(issue):
@@ -257,7 +257,7 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
     _check_discussion(subsequent)
     facts.update(start_basis(issue, ready, facts, subsequent))
     if "self_review" in facts and facts["confirmation_reasons"]:
-        raise EvidenceError("Reconcile uncertain personal Ready with Ramesh in chat. Require independent review.")
+        raise EvidenceError("Check uncertain personal Ready with the maintainer in chat. Require independent review.")
     return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],
             "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
             "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}

@@ -109,12 +109,12 @@ when applicable.
 
 ### Issue self-review evidence
 
-[ADR-0006](../decisions/0006-issue-self-review-evidence.md) proposes the
-following contract. **Inactive.** Accept the ADR and complete the
+**Inactive.** Follow the [issue-start safeguards](DESIGN.md#starting-work-after-issue-self-review)
+and complete the
 [activation checklist](IMPLEMENTATION-PLAN.md#activation-and-rollback)
 before enabling it. Only the trusted Base CLI reads this evidence.
 
-1. Ramesh records the dated evidence on #2924. His final unedited decision
+1. The maintainer records dated evidence on #2924. The final unedited decision
    comment must be the latest comment, visible under `codeforester`, with
    exactly `Activate Base issue self-review v1@<tree> until <expiry>`.
    Use the Git tree OID of `governance/rules` on trusted main (40 lowercase
@@ -126,7 +126,7 @@ before enabling it. Only the trusted Base CLI reads this evidence.
    `https://github.com/basefoundry/base/issues/2924#issuecomment-<id>` URL.
    Never accept a local file, PR ref, date alone, label or CLI flag.
 3. Verify the [review evidence](../github-workflow.md#checking-a-self-review)
-   before personal Ready. Ramesh directs the agent once in interactive chat
+   before personal Ready. The maintainer directs the agent once in interactive chat
    for the named issue. The agent checks current direction, scope and discussion,
    inspects readiness and runs start. No repeat prompt. Start repeats the
    GitHub reads before writing. Any drift stops the write. Report exceptions
@@ -142,7 +142,7 @@ Keep decisions and review evidence on GitHub. The shared account cannot
 distinguish Ramesh from an agent. Under [ADR-0004](../decisions/0004-personal-ready.md)
 a valid personal Ready event on Project #10 suffices for a directed start
 when no delegation or other uncertainty applies. For eligible self-review,
-Ramesh judges eligibility before personal Ready. This accepts the residual
+The maintainer judges eligibility before personal Ready. This accepts the residual
 risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
 Follow the [start procedure](../github-workflow.md#confirming-the-evidence).
