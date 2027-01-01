@@ -4,7 +4,7 @@
 - Date: 2027-01-01
 - Area: Development Governance
 - Originating issue: [#2977](https://github.com/basefoundry/base/issues/2977)
-- Originating PR: Pending S1 opening
+- Originating PR: [#3094](https://github.com/basefoundry/base/pull/3094)
 - Affected design documents: [Attended handoff](../governance/DESIGN.md#attended-handoff), [Pilot evidence](../governance/IMPLEMENTATION-PLAN.md#73-pilot-evidence)
 - Supersedes: None
 - Superseded by: None
