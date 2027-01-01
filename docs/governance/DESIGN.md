@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.30 · 31 December 2026 · Owner: maintainer.
+Version 1.31 · 1 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -41,8 +41,9 @@ Contents
 - [17. Testing and proof](#17-testing-and-proof)
 - [18. Rollout](#18-rollout)
 - [19. Phase 2: governance as a product](#19-phase-2-governance-as-a-product)
+  - [19.5 Approved safeguards for external contributors](#195-external-contributors)
 - [20. Later and out of scope](#20-later-and-out-of-scope)
-- [21. Open questions](#21-open-questions)
+- [21. Decision status and open questions](#21-open-questions)
 - [Appendix A. Superseded positions](#appendix-a-superseded-positions)
 - [Appendix B. Reconciliations made during consolidation](#appendix-b-reconciliations-made-during-consolidation)
 - [Appendix C. Issue-history drift audit prompt](#appendix-c-issue-history-drift-audit-prompt)
@@ -185,7 +186,7 @@ These constraints apply across the technical design:
 
 **PROPOSED; not adopted.** All nine original candidate principles are preserved
 in the [PRD proposal record](#proposals-and-authority),
-under exclusive maintainer PRD authority. The document-contract owner must dispose of or transfer that
+under exclusive maintainer PRD authority. The [document-contract owner](#delivery-owners) must dispose of or transfer that
 record before terminal closure. Retention does not edit or adopt the PRD.
 
 ## 3. The flow
@@ -241,7 +242,8 @@ Tracker-specific access belongs to the adapter (§15.4).
 - For a decision, link the record and [decision index](../decisions/README.md) in category 9 of the PR (§8.4).
 
 <a id="35-relationship-to-spec-kit-and-kiro--decided"></a>
-### 3.5 Relationship to Spec Kit and Kiro
+<a id="35-relationship-to-spec-kit-and-kiro"></a>
+### 3.5 Base requirements and separate comparative research
 
 The technical requirements are an independent issue review, a plan in the issue
 body, permanent area contracts, numbered observable acceptance criteria,
@@ -251,7 +253,7 @@ a fixed sequence of conversational commands. The pilot must verify these
 requirements and the affected-area checks with evidence. Native issue/Project
 boundaries remain intact; issue metadata is not mirrored onto PRs.
 
-Comparative research remains separate under the [delivery crosswalk](IMPLEMENTATION-PLAN.md#delivery-and-verification-crosswalk) and waits for accepted S3.
+The [delivery crosswalk](IMPLEMENTATION-PLAN.md#delivery-and-verification-crosswalk) separates comparison with Spec Kit and Kiro from these requirements. Acceptance of the [governance consolidation](#consolidation-and-transition-decisions) was a prerequisite for that research. It supplies no comparative findings.
 This section makes no claim about another tool's current capabilities.
 
 ## 4. Issues
@@ -763,8 +765,8 @@ multi-PR dashboard gap and one-PR after-merge-link requirements.
 
 ## 9. Reviewer rule sets
 
-The [v1 reviewer map](../../governance/rules/README.md) published under
-[Package 16](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) pairs each review with its rules and prompt. Use one trusted base
+The [v1 reviewer map](../../governance/rules/README.md)
+pairs each review with its rules and prompt. Use one trusted base
 revision for the whole set. For both issue and PR reviews, R4 requires
 finding IDs and a distinction between blockers and optional suggestions.
 Any finer severity scale remains a proposal.
@@ -782,7 +784,7 @@ Identify which callers would then accept different inputs. Check whether
 a distinct contract justifies a separate path.
 
 These duties apply to both §6.1 transports. Use the trusted base's
-[versioned rules and prompts](../../governance/rules/README.md) under package 16.
+[versioned rules and prompts](../../governance/rules/README.md).
 They grant no authority to run a hosted reviewer or additional agent.
 
 Keep finding identifiers stable across author responses and manual transfers.
@@ -801,7 +803,7 @@ Until §6.5 activation, every PR requires independent review. Preserve all
 applicable maintainer decisions.
 
 These duties apply to both §6.1 transports. Use the trusted base's
-[versioned rules and prompts](../../governance/rules/README.md) under package 16.
+[versioned rules and prompts](../../governance/rules/README.md).
 They grant no authority to run a hosted reviewer or additional agent.
 
 <a id="93-review-discipline--decided"></a>
@@ -882,7 +884,7 @@ authorized rollback recipe has one operational home:
 [Rollback after issue-field migration](../github-workflow.md#rollback-after-issue-field-migration).
 
 Start date stays optional and issue start fills it only when empty before PR
-work. The one-time package 27 backfill and its metric exclusions are in the profile;
+work. The one-time [Start date backfill](BASE-PROFILE.md#metadata-and-current-sources) and its metric exclusions are in the profile;
 later closures receive no Start date backfill. Closed-issue field writes retain
 §5.2's no-defaults/direct-field restriction. Future removal of the legacy source
 path waits for all migrations and the prior release's deprecation note (PLAN).
@@ -957,10 +959,10 @@ authorization gates; no new approval mechanism is introduced.
 
 These prospective rules apply to proposals outside the [Base Area remap](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) (package 22). They do not requalify
 the current vocabulary, alter classifications or add gates to that remap's proposal
-approval, renewed approvals or S2. Its
+approval, renewed approvals or implementation. Its
 [effective vocabulary and boundaries](../design/development-governance.md#effective-vocabulary-and-boundaries),
 [historical options and replacement rules](../design/development-governance.md#historical-options-and-replacement)
-and accepted S2 option ordering remain unchanged, as do shared purposes and
+and approved order of Area options remain unchanged, as do shared purposes and
 [definition propagation](../repo-baseline.md#area-definitions-and-propagation).
 
 Keep the existing shared/repository field catalogs until a reviewed migration;
@@ -995,8 +997,8 @@ Triage. O10 is resolved by the [accepted support record](#support-and-handoff).
 [Community Support and Contributions](../community-triage.md) describes the
 handoff into Base's canonical lifecycle without adopting it in other repositories.
 
-**PROPOSED — packages 1 and 16:** the `needs decision` escalation label/view and scratch
-verification method remain retained proposals, not implemented requirements.
+**PROPOSED.** The [document and review owners](#delivery-owners) retain the `needs decision` escalation label/view and scratch
+verification method as proposals only.
 Disputes and loop exhaustion still require maintainer escalation (§6.2).
 
 ## 11. Decision records
@@ -1050,7 +1052,7 @@ later consequential changes. Transient discussion does not become policy. Other 
 as frozen summaries or live navigation/prompts under §12.9; retention does not
 require refreshing duplicate prose. Later removal follows the [retirement and cleanup gates](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk).
 
-The scoped S3 moves in §12.13 do not authorize a formation-history ADR sweep or
+The three document transfers in §12.13 do not authorize a formation-history ADR sweep or
 the broader corpus reorganization. PLAN assigns residual work and dependencies.
 
 ## 12. Documentation design
@@ -1165,7 +1167,7 @@ Living documents: they describe **how an area works today**, only what is implem
 <a id="128-reference-and-release-notes--decided"></a>
 ### 12.8 Reference and release notes
 
-Command, option, manifest, configuration and JSON reference should be generated from authoritative help, schemas or code where practical. Until a generator and comparison check exist for that specific artifact, authors maintain it manually and each PR verifies changes against shipped implementation. A genuine generated artifact identifies its generator/version, inputs/schema or source revision, and a reproducible comparison method; do not claim ownership or prohibit hand edits before that path exists. Preserve existing manual and machine-read sources until reviewed replacements ship. The [generation work](#delivery-owners) covers markers, unprivileged reproducibility fixtures and staged enforcement. Packages 11 and 20 retain the path-map, drift and pin gates.
+Command, option, manifest, configuration and JSON reference should be generated from authoritative help, schemas or code where practical. Until a generator and comparison check exist for that specific artifact, authors maintain it manually and each PR verifies changes against shipped implementation. A genuine generated artifact identifies its generator/version, inputs/schema or source revision, and a reproducible comparison method; do not claim ownership or prohibit hand edits before that path exists. Preserve existing manual and machine-read sources until reviewed replacements ship. The [generation work](#delivery-owners) covers markers, unprivileged reproducibility fixtures and staged enforcement. The [work-package crosswalk](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) keeps path mapping and drift checks separate from enforcement with a released pin.
 
 Release-note assembly must consume reviewed PR entries and preserve the existing read-only extraction contract, whose shipped behavior is recorded in the profile. [Package 5](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) owns additive assembly. Keep PR-entry validation (package 7), release completeness (package 5) and decision-link checking (package 11) distinct. Release preparation may improve wording but cannot invent unrecorded changes. Every implementation PR supplies a user-facing release-note line or a reasoned none.
 
@@ -1194,19 +1196,19 @@ frozen PROJECT/STATUS copies. No date/version boundary restarts that work.
 
 [The Base profile](BASE-PROFILE.md#current-command-and-platform-boundaries) owns
 this Base-specific interim split; it does not change other repositories' adopted
-contracts. The M1–M6 decision
+contracts. The decision to end routine context maintenance
 is recorded in [Version History](#version-history) and the live decision register.
 
 The earlier generated-export [proposals](#delivery-owners) are closed Not planned.
 Their former installed-CLI, allowlisted-source, external-output and privacy/failure
 constraints remain historical design evidence in those proposals and Git history,
-not permission to implement a generator. Package 13 owns later dependency/compatibility
+not permission to implement a generator. The [retirement plan](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) covers dependency/compatibility
 review and command retirement, targeting v1.16.0 only where stability obligations
-permit. Keep the command working through the governance rollout. Package 14 and local
-cleanup trains wait for released and verified retirement plus migration of needed
+permit. Keep the command working through the governance rollout. Repository and local
+cleanup efforts wait for released and verified retirement plus migration of needed
 decisions, prompts and consumers; a deprecation notice or merged/unreleased change
-is insufficient. No retirement/removal is performed by the M1–M6 change, and later work does
-not delay v1.11 maintenance relief. Each later train retains its own approval gates.
+is insufficient. Ending routine maintenance neither retires the command nor removes retained files.
+Retirement and cleanup each require separate approval.
 
 <a id="1210-documentation-impact-and-drift-checks--proposed"></a>
 ### 12.10 Documentation impact and drift checks
@@ -1233,7 +1235,7 @@ never silently rewrite policy and retain §14's read-only/warn-first/pin gates.
 <a id="1211-when-code-and-docs-disagree--proposed-from-codexs-111-draft"></a>
 ### 12.11 When code and docs disagree
 
-**PROPOSED — package 1.** The complete source-authority/mismatch protocol remains
+**PROPOSED.** The complete source-authority/mismatch protocol remains
 unadopted in the [preservation record](#proposals-and-authority). Separately adopted duties
 still apply: fold lasting facts into their canonical homes (§3.4), verify
 reference against shipped behavior (§12.8), and distinguish approved requirements
@@ -1255,7 +1257,13 @@ retained the architecture overview and FAQ index and published the Area designs.
 Update the current home in the same PR. A proposed location alone does not
 authorize moving or duplicating content.
 
-AR1-D10 authorizes exactly three S3 exceptions: the single binding-prose `docs/governance/BASE-PROFILE.md`, the complete rollback subsection in `docs/github-workflow.md`, and the complete `governance/prompts/governance-design-audit.md`. Establish their replacements and transfer atomically; no whole inventory or reorganization completion gate applies to those three homes. No broader corpus relocation is authorized. [Package 12](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) later adopts or extends the same profile. Package 16 later adopts or versions the same prompt with compatibility if moved. This establishes no Stage-4 adoption, second profile, unsupported manifest key or new schema.
+The [maintainer’s consolidation decision](#consolidation-and-transition-decisions) authorized exactly three transfers ahead of the wider inventory and reorganization. Each required an atomic transfer to its replacement. Keep these homes intact.
+
+- The [Base profile](BASE-PROFILE.md) is the single source for binding Base prose. Future profile adoption extends or adopts that file.
+- The [rollback procedure](../github-workflow.md#rollback-after-issue-field-migration) stays together in the GitHub workflow.
+- The [complete governance audit prompt](../../governance/prompts/governance-design-audit.md) has one home. The [reviewer rules](../../governance/rules/README.md) point to it for separately commissioned audits. Preserve compatibility if a later version moves it.
+
+The [delivery plan](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) owns follow-up work. These transfers authorize no wider relocation, Stage 4 adoption, second profile, unsupported manifest key or new schema.
 
 | Document kind | Current/interim home | Ownership and next step |
 |---|---|---|
@@ -1263,13 +1271,13 @@ AR1-D10 authorizes exactly three S3 exceptions: the single binding-prose `docs/g
 | Architecture overview and current contracts | [docs/architecture.md](../architecture.md) and [fourteen Area designs](../architecture.md#area-designs) in `docs/design/` | The overview connects Areas. Each Area owner maintains implemented behavior and contracts in the corresponding design (§12.6). |
 | Governance design/plan | docs/governance/DESIGN.md and IMPLEMENTATION-PLAN.md | Maintainer owns governance decisions; each change has its own issue/PR. |
 | Normative contributor rules | STANDARDS.md, CONTRIBUTING.md, AGENTS.md | STANDARDS.md remains normative; the other files link to the canonical rule and workflow. |
-| Contributor/agent map | [Contributor map](../README.md#contributor-and-agent-map) and this §0 summary | The delivered map links to this summary rather than adding a separate METHOD.md; implementation remains with package 16. |
+| Contributor/agent map | [Contributor map](../README.md#contributor-and-agent-map) and this §0 summary | Keep the existing map linked to the work loop here. Maintain that route without adding a separate METHOD.md. |
 | User guides and public support | README.md, docs/* guides, docs/community-support.md, docs/community-triage.md | Area owner maintains tested guidance; [Community Support and Contributions](../community-triage.md) follows the [accepted support record](#support-and-handoff) and canonical §5 lifecycle. |
 | Command/config reference | docs/command-reference.md and authoritative CLI/schema | Code/schema is exact behavior; reference is verified/generated as described in §12.8. |
 | FAQ | [FAQ.md](../../FAQ.md) at the repository root | Keep answers brief and link to the owning topic guides for details (§12.7). |
 | Decision records | [ADR index](../decisions/README.md) and live earlier register (§11.5) | Authors update the record and index together. The maintainer accepts each migration. |
-| Release notes | CHANGELOG.md and PR release-note entries | PR line is reviewed evidence; package 5 adds assembly without changing the current read-only command. |
-| Retained AI context | Base tracked .ai-context/ contains frozen snapshots and live navigation/decisions/prompts | No routine summary/version-sync/checklist duty. Preserve bundling; Package 13 owns compatibility-reviewed retirement and package 14 cleanup after released/verified retirement and needed migrations. |
+| Release notes | CHANGELOG.md and PR release-note entries | PR line is reviewed evidence; [planned assembly](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) adds release notes without changing the current read-only command. |
+| Retained AI context | Base tracked .ai-context/ contains frozen snapshots and live navigation/decisions/prompts | No routine summary/version-sync/checklist duty. Preserve bundling. Follow the [compatibility and retirement plan](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk), then cleanup after released/verified retirement and needed migrations. |
 
 ## 13. Identities and attribution
 
@@ -1323,13 +1331,13 @@ Every verdict record includes author and reviewer identities (tool/model/session
 <a id="141-detect-and-correct-never-silent--decided"></a>
 ### 14.1 Detect and correct, never silent
 
-GitHub cannot prevent every manual issue/Project-field edit. Detect violations using observable evidence:
+GitHub cannot prevent every manual issue or Project edit. The following design describes how to detect violations. Check the [current writers](BASE-PROFILE.md#status-writers-and-audit) and [rollout plan](IMPLEMENTATION-PLAN.md#4-governance-stage-runbooks) before relying on automation. Closing a delivery issue does not activate a control.
 
 1. **Event-triggered Action:** runs right after a change it can observe (issue closed, reopened, edited; PR events). If the change breaks a rule, it comments with the rule and the fix.
 2. **Scheduled Action** (for example hourly): for changes Actions can't trigger on, likely Project field edits such as Status. Sweeps for violations and comments the same way.
 3. The Author verifies which events GitHub Actions can trigger on for an organization Project, to decide what is instant and what is swept.
 
-Rules enforced this way include: Done with an open linked PR; a Done issue with merged PRs reopened or moved back; a Status move with no matching signal; retired values on open items; a PR linked to zero or several issues.
+Check for Done with an open linked PR; a Done issue with merged PRs reopened or moved back; a Status move with no matching signal; retired values on open items; a PR linked to zero or several issues.
 
 <a id="142-warn-first-revert-later--decided"></a>
 ### 14.2 Warn first, revert later
@@ -1341,35 +1349,37 @@ Rules enforced this way include: Done with an open linked PR; a Done issue with 
 <a id="143-override--decided"></a>
 ### 14.3 Override
 
+An override is an explicit maintainer decision with a reason, scope, expiry or recheck condition, and linked issue/PR. During the manual stage the maintainer records it in the review thread or issue. Agents may explain a proposed exception but must not create, approve, or post an override as if it were a maintainer decision. When the author agent and maintainer share an account, GitHub cannot distinguish author-thread resolutions from maintainer overrides; the maintainer audits the actor sequence and evidence. After verified configuration/readback, the reviewer App is the separate reviewer identity. No override waives a required issue or PR loop; the existing-set transition is the explicit decision in §6. Do not use an `override` label.
+
+**Timing only.** The [Base timing exception](../release-stabilization-policy.md#base-timing-exception) affects elapsed time only. Every required review and check still applies.
+
 **Expired at Base 1.11.0 publication.** Ramesh’s [explicit release direction](#release-authority)
 superseded the ordinary loop and bake requirements only for the remaining
 named 1.11.0 work. It retained final automated, artifact and compatibility
 checks. This release-specific decision gives no authority to waive a
 required loop for new work. The [release-train exception](../release-train.md#base-1110-legacy-carry-25-december-2026)
 records the exact scope, evidence and expiry. Subsequent work follows the
-ordinary review rules. The separate [Base timing exception](../release-stabilization-policy.md#base-timing-exception)
-affects elapsed time only. Every required review and check still applies.
+ordinary review rules.
 
-**Base 1.12.0 only:** Ramesh's [release decision](#release-authority)
-lets agents set Ready and merge for the issues it names, on the conditions it
-states. It does not depend on the gates in §14.7. It ends when v1.12.0 is
-published or at 23:59 IST on 29 December 2026, whichever comes first. It waives
-no independent review and no required check.
-
-An override is an explicit maintainer decision with a reason, scope, expiry or recheck condition, and linked issue/PR. During the manual stage the maintainer records it in the review thread or issue. Agents may explain a proposed exception but must not create, approve, or post an override as if it were a maintainer decision. When the author agent and maintainer share an account, GitHub cannot distinguish author-thread resolutions from maintainer overrides; the maintainer audits the actor sequence and evidence. After verified configuration/readback, the reviewer App is the separate reviewer identity. No override waives a required issue or PR loop; the existing-set transition is the explicit decision in §6. Do not use an `override` label.
+**Expired at Base 1.12.0 publication.** Ramesh’s [release decision](#release-authority)
+allowed agents to set Ready and merge only for the named issues under its own
+conditions, independently of §14.7. It ended at publication on 28 December 2026,
+before the fallback deadline of 23:59 IST on 29 December 2026. It waived
+no independent review or required check.
 
 <a id="144-pinned-enforcement--decided-stage-2"></a>
 ### 14.4 Pinned enforcement
 
 - Enforcement checks (readiness, PR checks, status rules) run a **pinned, released** version of Base from their first automated use, not whatever just merged to `main`. A bad merge can't break its own gate. The first rollout remains warn-only; blocking or reverting is a separate, evidence-backed promotion for each rule under §14.2.
 - The pin is upgraded deliberately, after a release proves itself.
-- Same idea as the second laptop running only released Base: the checker isn't the thing being changed.
+
+Check the released pin and rule-specific promotion evidence before relying on a blocking check.
 
 <a id="145-branch-protection--decided"></a>
 ### 14.5 Branch protection
 
 Maintain stable required contexts and explicit mandatory validation lanes.
-For Base, the live required contexts are `base/issue-branch-policy` and
+The [Base profile](BASE-PROFILE.md#required-checks-and-security-evidence) records the verified contexts `base/issue-branch-policy` and
 `Core product validation`; the profile pins the ruleset and aggregate inventory.
 Tests/scanners are mandatory underlying validation, not automatically separate
 required contexts. Future mandatory lanes must be represented in the aggregate;
@@ -1387,9 +1397,9 @@ changes. This exception changes neither review intensity nor release gates.
 
 On the default branch require reviewed PRs, no direct pushes, squash merge and
 the applicable checks. Required approving reviews remain zero during Stage 1
-and later comment-only App operation. The separate [package 9](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) train must enable and
-verify conversation resolution before the pilot; until then resolution is a
-manual merge gate. Formal App reviews require a ruleset test/new decision.
+and later comment-only App operation. **Conversation resolution remains a manual merge gate**
+until the setting is enabled and verified on the default branch. The completed preflight
+found it off. The [live exercise](#delivery-owners) must verify the setting before the pilot under [package 9](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). Formal App reviews require a ruleset test and new decision.
 Whoever merges under §14.7 verifies the current-head review record and §8.6 merge evidence.
 This documentation changes no ruleset.
 
@@ -1408,7 +1418,7 @@ Keep repository Contents read-only for the reviewer App. Reviewer credentials
 must not push code, change protection, approve their own work, merge, release or
 access deployment secrets. The App must not resolve findings; §8.5 owns that
 procedure. Technical permission and policy authorization are distinct: the
-profile preserves exactly what the scratch installation did and did not prove.
+[profile](BASE-PROFILE.md#required-checks-and-security-evidence) records what the scratch installation did and did not prove.
 The reviewer must not edit issue/PR bodies, other users' comments, arbitrary
 labels, or open/close work items merely because its technical permissions permit
 them. Proposed brokers and escalation-label mechanics do not grant that authority.
@@ -1480,13 +1490,17 @@ expiry passes or when the maintainer stops it.
   work on the same action.
 - Read the gates from the current main branch, never from the PR under review.
 
-**Temporary authority.** The Base 1.12.0 decision in §14.3 is separate from the
-gates. Until it ends, it lets agents act on the issues it names, on its own
-conditions, whatever the gates say. It does not cover a PR that creates or changes
-the protected paths list, which needs the maintainer's own approval. Where a Base
-governance document says that Ready or merge follows §14.7, that includes this
-decision. The [steps for both](../github-workflow.md#delegated-ready-and-merge)
-are in the workflow guide.
+Apply the [delegation procedure](../github-workflow.md#delegated-ready-and-merge) using current gates. The release route there is historical. Check [Base’s binding procedure](BASE-PROFILE.md#human-approval-gates) before acting.
+
+**Historical wording — expired at publication on 28 December 2026 (§14.3).**
+
+> The Base 1.12.0 decision in §14.3 is separate from the
+> gates. Until it ends, it lets agents act on the issues it names, on its own
+> conditions, whatever the gates say. It does not cover a PR that creates or changes
+> the protected paths list, which needs the maintainer's own approval. Where a Base
+> governance document says that Ready or merge follows §14.7, that includes this
+> decision.
+
 
 **What always needs the maintainer.** No gate or batch delegates these:
 
@@ -1599,7 +1613,7 @@ the GitHub PR contract; it is not moved into general governance settings.
 For first-party repositories, rich policy may use `governance/`. Consumers may
 keep small settings in their existing manifest without creating that directory.
 Defaults arrive through explicit versioned configure/upgrade PRs, never live
-inheritance. Base uses §11.1 for ADRs and retains §12.13's three approved S3 homes.
+inheritance. Base uses §11.1 for ADRs and retains §12.13's three approved document homes.
 The remaining illustrative schema, layout and broader design destinations
 stay PROPOSED under packages 3, 10 and 16.
 Environment/tooling use does not itself opt a project into governance; exact
@@ -1624,7 +1638,7 @@ AGENTS.md is a map, not a manual. It points to the issue-first process, plain ti
 ### 15.4 Tracker neutrality
 
 The §6.1 handoff defines roles and evidence. Keep tool-specific adapters
-separate from package 16 prompts and from the credentialed publication step.
+separate from the [versioned review prompts](../../governance/rules/README.md) and from the credentialed publication step.
 Reversing roles requires a reviewed profile change and fresh eligibility
 checks for both artifacts. It creates no new tracker or configuration keys.
 
@@ -1633,13 +1647,13 @@ The issue contract, review loop, document-impact categories and decision lifecyc
 <a id="155-repository-owned-loop-configuration--decided"></a>
 ### 15.5 Repository-owned loop configuration
 
-Repository-scoped configuration must read/write the tracked `base_manifest.yaml`
-and produce an ordinary reviewable diff, preserving existing machine-local
+Repository configuration must read and write the tracked `base_manifest.yaml`.
+Changes must produce an ordinary reviewable diff and preserve existing machine-local
 `basectl config` behavior. Support separate issue and PR round limits, each
 initially three, Ready freshness initially 30 days, reviewer independence and
 review policy. The human approval gates in §14.7 are the first part of the
 `governance` section, and the [gate contract](#147-human-approval-gates) fixes their keys and schema version. All other
-keys, numeric bounds and CLI/API syntax remain OPEN under O4 (package 3); validate versions/ranges and reject invalid input clearly.
+keys, numeric bounds and CLI/API syntax remain OPEN under [O4](#21-open-questions); validate versions/ranges and reject invalid input clearly.
 
 Consumers receive then-current defaults only through an explicit versioned
 configure/upgrade PR, preserving project choices. No moving runtime inheritance
@@ -1649,7 +1663,7 @@ or unsupported schema write is authorized. The original illustrative YAML remain
 <a id="16-skills--deferred"></a>
 ## 16. Skills
 
-**DEFERRED.** Do not add a skill framework during the initial rollout. PLAN §9
+**DEFERRED.** Do not add a skill framework during the initial rollout. [PLAN §9](IMPLEMENTATION-PLAN.md#9-deferred-scope-and-non-goals)
 retains the complete evidence/independent-security-review trigger for reconsideration.
 
 ## 17. Testing and proof
@@ -1675,17 +1689,17 @@ Unit; integration (`tests/integration/`, temporary homes and fake projects); con
 
 The binding released-only Homebrew environment, exact targets and trust preflight
 are maintained in [the Base profile](BASE-PROFILE.md#dogfooding-and-trust-preflight).
-This section preserves the dogfooding-environment responsibility; PLAN owns delivery
-and evidence. A consumer target does not imply that it has been tested.
+Use the [stage runbooks](IMPLEMENTATION-PLAN.md#4-governance-stage-runbooks) to find the required runs
+and evidence. Listing a consumer target does not show that it was tested.
 
 <a id="174-proof-plan-and-metrics--decided"></a>
 ### 17.4 Proof plan and metrics
 
-- Prove Base through essential governance work and repository-local adoption; record duration, friction and limitations. There is no feature freeze or fixed calendar duration. Decision 38 prioritizes governance without prohibiting lower-priority work; such work is not stage exit evidence.
+- Prove Base through essential governance work and repository-local adoption; record duration, friction and limitations. There is no feature freeze or fixed calendar duration. Governance takes priority. Other permitted work supplies no stage exit evidence (§18.1).
 - **Metrics:** drift incidents per month; post-merge rework; follow-up issues linked to Done issues; spec-gap rate; small-change misclassification; maintainer interventions; share of PRs with real findings; reviewer/author tools and outcomes; user-found bug fixes using the test-impossibility exception and reasons; and rules that never caught anything.
-- **Token economy:** use deterministic scripts and linters for mechanical checks. Reviewers inspect the diff and only relevant rules/standards. Loops stay capped. Eligible base-only updates are re-verified without another full round; light-path changes use one pass and less impact detail. Stage 1 records reported token use per issue/PR and per review round; if a CLI does not report it, mark it unavailable rather than estimate. The restored metrics-report issue owns ongoing data; it is not package 17's pre-pilot baseline or the separate retrieval-eval baseline.
+- **Token economy:** use deterministic scripts and linters for mechanical checks. Reviewers inspect the diff and only relevant rules/standards. Loops stay capped. Eligible base-only updates are re-verified without another full round; light-path changes use one pass and less impact detail. Stage 1 records reported token use per issue/PR and per review round; if a CLI does not report it, mark it unavailable rather than estimate. Keep [ongoing metrics reporting](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk), the pre-pilot sample below and the retrieval evaluation baseline separate.
 - Stage 2 derives a comparable-work warning threshold from Stage 1 observations (for example, above twice the median). It warns only; it never gates, cuts off or changes the review loop.
-- **Pre-pilot baseline:** package 17 records available measures from a declared historical sample before pilots, including the source/sample limits, the historical review-finding estimate and its attribution in PLAN package 17, and counts of disconnects found by hand testing and docs-vs-code drift audits. If a historical count cannot be reconstructed from source records, mark it unavailable rather than estimate it.
+- **Pre-pilot baseline:** the [baseline owner](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) records available measures from a declared historical sample before pilots, including the source/sample limits, the historical review-finding estimate and its attribution in PLAN package 17, and counts of disconnects found by hand testing and docs-vs-code drift audits. If a historical count cannot be reconstructed from source records, mark it unavailable rather than estimate it.
 
 <a id="175-self-assessment-and-self-healing--decided"></a>
 ### 17.5 Self-assessment and self-healing
@@ -1722,14 +1736,16 @@ sequence attended pilots, deterministic checks, pinned drift checks and
 effectiveness assessment, then repository adoption. Neither a dedicated
 identity nor hosted AI review is a stage prerequisite. See
 [ADR-0002](../decisions/0002-attended-review-handoffs.md). The plan distinguishes the completed Base field cutover from
-remaining package 8 Status work and later repository migrations. The former generated
-AI-context replacement is superseded by package 13; later cleanup waits for released
+remaining Status work and later repository migrations. The former generated
+AI-context replacement gave way to command retirement. Cleanup waits for released
 and verified command retirement and asset migration (§12.9). Local checks may
 precede a pin; hosted enforcement waits for its released artifact. Each package
 still needs its own reviewed issue/PR and maintainer direction.
 
 <a id="19-phase-2-governance-as-a-product--deferred"></a>
 ## 19. Phase 2: governance as a product
+
+The consumer product in §§19.1–19.4 is deferred. The [external-contributor safeguards](#195-external-contributors) already apply to Base.
 
 ### 19.1 Purpose
 
@@ -1752,7 +1768,7 @@ constraints remain in §15; this pointer does not activate consumer product work
 
 ### 19.5 External contributors
 
-The approved fork baseline requires an accountable human contributor, exactly
+**Approved safeguards.** The fork baseline requires an accountable human contributor, exactly
 one owning issue, applicable validation, Assisted-by disclosure (including `none`)
 and the same independent-review/security/human-merge gates; Base supplies the
 independent reviewer. Distinguish forks using trusted head/base repository
@@ -1763,10 +1779,14 @@ particular AI vendor/two-tool ownership. Remote metadata cannot prove worktree u
 Fork workflows receive no secrets and run no auto-fix agents (§14.6). Preserve
 the required branch-policy check and its SHA-scoped peer aggregation/revalidation,
 trusted default-branch reads and all non-naming gates. Never execute untrusted
-fork code with privileged credentials. The [fork and preflight owners](#delivery-owners) cover shared association parsing,
+fork code with privileged credentials.
+
+**Implementation to verify.** The [fork and preflight owners](#delivery-owners) cover shared association parsing,
 fork validator/CI implementation and activation/compatibility choices. Until they
 ship, describe current check limitations rather than claiming the fork policy is
-implemented. The §19.5 maintainer-request/isolation integration remains OPEN for the fork owner. Its complete deferred wording is retained in the [fork proposal record](#proposals-and-authority). This S3 text adopts no
+implemented.
+
+**Open integration decision.** The fork owner still needs to settle maintainer requests, isolation and activation. The [fork proposal record](#proposals-and-authority) preserves the full deferred wording. This section makes no
 additional activation decision or release assignment.
 
 ## 20. Later and out of scope
@@ -1777,29 +1797,28 @@ owns that verification. [PLAN §§9–10](IMPLEMENTATION-PLAN.md#9-deferred-scop
 retain later MCP/retrieval, matrix, controller authoring, agent policy, event
 ledger, recovery, consumer presets and other-tracker work under their distinct
 owners. Human review loops, the round ledger and a pre-pilot baseline do not
-implement controllers, durable event stores or adoption evidence. Fork trust
-constraints remain in §§14.6/19.5.
+implement controllers, durable event stores or adoption evidence. Deferral leaves
+[fork safeguards](#195-external-contributors) and [secret isolation](#146-automated-review-and-fix-security) in force.
 
 ## 21. Open questions
 
-| # | Question | When/how to settle |
-|---|---|---|
-| O1 | Which GitHub events expose Project field changes reliably, and which require scheduled reconciliation? | Read-only implementation spike before lifecycle automation. |
-| O2 | Can GitHub rulesets safely enforce formal reviews from the reviewer App while preserving current-head freshness? | Stage 1 remains comment-only with zero required approvals. Test formal review/ruleset behavior and obtain a new maintainer decision before enabling it. |
-| O3 | Which hosted AI providers, credentials, data-retention terms and network controls are acceptable for automated review/fixes? | Security review before any hosted-model workflow. |
-| O4 | What exact `basectl config` syntax and schema bounds should expose the repository governance settings? | Config implementation issue; preserve current local config behavior. |
-| O5 | Which provider CLIs and privacy/offline modes will `export-context` support? | Threat model and implementation issue before release. |
-| O6 | What is the final area list, ownership map and path mapping? | Inventory issue; preserve the shared defaults in `project_model.py` and repository-specific area/initiative extras and issue defaults in `.github/base-project.yml` until migration. |
-| O7 | Base ADR home, format and initial migration resolved by the ADR decision in §11. | Base retained its architecture overview and FAQ index and published its Area designs (§§12.6–12.7, 12.13). Initiative documents, wider design and guide choices still require separate approval against the inventory. See [Documentation](../design/documentation.md#known-limits-and-open-questions) for installation layout and README reconciliation. |
-| O8 | Should the `blocked` label be replaced by native issue dependency relationships? | Metadata migration issue after live-use review. |
-| O9 | Which governance defaults are stable enough for Base-supported projects? | Phase 2 design after first-party evidence. |
-| O10 | Resolved: which public wording distinguishes support activity from internal Triage? The alternatives were retain public “triage”, “community support” plus a handoff (recommended), or another plain-language term with that handoff. | [Q1–Q5](#support-and-handoff) select **Community Support and Contributions**, support as activity, one Base lifecycle, retained paths/anchors and Base-only edits. R3-F1 defines fork direction; S1 evidence was independently verified and accepted by Ramesh. No community-specific state/approval or early downstream adoption. |
-| O12 | Should native Issue Types replace any current category-label branch routing, and should `Feature` become `Enhancement`? | Dedicated migration decision; no type or branch-policy migration is implied here. |
-| O13 | After the Risk field exists, may an author agent set Ready for a Low-risk issue after a current Ready verdict, or does the maintainer retain every Ready transition? | Resolved by [ADR-0003](../decisions/0003-human-approval-gates.md). The gates in §14.7 decide it for each risk set, for issues in a named batch. |
-| O14 | How should the original [controller](IMPLEMENTATION-PLAN.md#10-decisions-that-remain-open-for-their-own-reviewed-issues) work assign Status ownership, choose one or several ledgers, define controller levels and authoring authority, and stage MCP/retrieval? | Resolve each question in a reviewed issue/design amendment before assigning the affected original work to a release; see implementation plan §10. |
-| O15 | After the Status reconciler is introduced, which component owns each Status transition, and which current Project Intake or built-in Project writers remain enabled? | Decide in the reconciler design after every current writer has been behavior-tested; specify migration, rollback and manual override behavior before disabling any writer. |
-
-O11 is retired: it was used for the 1.x freeze question in an earlier review, which the maintainer resolved by confirming there is no freeze and the schedule is flexible (the immutable Appendix E decision 13). Its identifier is not reused.
+| ID | Status | Question or disposition | Authority and next step |
+|---|---|---|---|
+| O1 | Open | Which GitHub events expose Project field changes reliably, and which require scheduled reconciliation? | [§14.1](#141-detect-and-correct-never-silent). Read-only implementation spike before lifecycle automation. |
+| O2 | Open | Can GitHub rulesets safely enforce formal reviews from the reviewer App while preserving current-head freshness? | [§14.5](#145-branch-protection). Stage 1 remains comment-only with zero required approvals. Test formal review/ruleset behavior and obtain a new maintainer decision before enabling it. |
+| O3 | Open | Which hosted AI providers, credentials, data-retention terms and network controls are acceptable for automated review/fixes? | [§14.6](#146-automated-review-and-fix-security). Security review before any hosted-model workflow. |
+| O4 | Open | What exact `basectl config` syntax and schema bounds should expose the repository governance settings? | [§15.5](#155-repository-owned-loop-configuration). Config implementation issue; preserve current local config behavior. |
+| O5 | Awaiting maintainer decision | [PLAN §10](IMPLEMENTATION-PLAN.md#10-decisions-that-remain-open-for-their-own-reviewed-issues) still lists provider CLIs, flags, consent and disclosure. Should the earlier provider and privacy/offline question be retired or revived? | Under [§4.6](#46-creating-issues) and [§12.9](#129-ai-context), `export-context` bundles retained files pending retirement and must never invoke a provider CLI. [ADR-0001](../decisions/0001-legacy-context-maintenance.md) preserves the bundler. No provider work is authorized. Either disposition requires a separate maintainer decision. |
+| O6 | Open | What is the final area list, ownership map and path mapping? | [§10.3](#103-areas-labels-and-views). Inventory issue; preserve the shared defaults in `project_model.py` and repository-specific area/initiative extras and issue defaults in `.github/base-project.yml` until migration. |
+| O7 | Partial | [Base ADR](#11-decision-records) home, format and initial migration resolved by the ADR decision in §11. Which initiative documents, wider designs and guides should Base adopt? | Base retained its architecture overview and FAQ index and published its [Area designs](#1213-interim-document-homes-and-ownership) (§§12.6–12.7, 12.13). Initiative documents, wider design and guide choices still require separate approval against the inventory. See [Documentation](../design/documentation.md#known-limits-and-open-questions) for installation layout and README reconciliation. |
+| O8 | Open | Should the `blocked` label be replaced by native issue dependency relationships? | [§10.1](#101-github-metadata-responsibilities). Metadata migration issue after live-use review. |
+| O9 | Open | Which governance defaults are stable enough for Base-supported projects? | [§19.1](#191-purpose). Phase 2 design after first-party evidence. |
+| O10 | Resolved | Which public wording distinguishes support activity from internal Triage? The alternatives were retain public “triage”, “community support” plus a handoff (recommended), or another plain-language term with that handoff. | [Q1–Q5](#support-and-handoff) select **Community Support and Contributions**, support as activity, one Base lifecycle, retained paths/anchors and Base-only edits. The same record preserves fork direction, independent verification and Ramesh’s acceptance. No community-specific state/approval or early downstream adoption. |
+| O11 | Retired | There is no 1.x freeze. The schedule is flexible. | The maintainer settled this in [Appendix E](#appendix-e-maintainer-clarifications-recorded-8-november9-december-2026), decision 13. Do not reuse this ID. |
+| O12 | Open | Should native Issue Types replace any current category-label branch routing, and should `Feature` become `Enhancement`? | [§4.5](#45-issue-type-category-labels-and-branch-policy). Dedicated migration decision; no type or branch-policy migration is implied here. |
+| O13 | Resolved | After the Risk field exists, may an author agent set Ready for a Low-risk issue after a current Ready verdict, or does the maintainer retain every Ready transition? | Resolved by [ADR-0003](../decisions/0003-human-approval-gates.md). The gates in §14.7 decide it for each risk set, for issues in a named batch. |
+| O14 | Open | How should the original [controller](IMPLEMENTATION-PLAN.md#10-decisions-that-remain-open-for-their-own-reviewed-issues) work assign Status ownership, choose one or several ledgers, define controller levels and authoring authority, and stage MCP/retrieval? | Resolve each question in a reviewed issue/design amendment before assigning the affected original work to a release; see implementation plan §10. |
+| O15 | Open | After the Status reconciler is introduced, which component owns each Status transition, and which current Project Intake or built-in Project writers remain enabled? | [Writer proposal](#proposals-and-authority) and §5.2. Decide in the reconciler design after every current writer has been behavior-tested; specify migration, rollback and manual override behavior before disabling any writer. |
 
 ## Appendix A. Superseded positions
 
@@ -1845,7 +1864,8 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
-| 1.30, 31 December 2026 | Align issue classification, planning and PR evidence with the shipped forms. | [#3015](https://github.com/basefoundry/base/issues/3015) |
+| 1.31, 1 January 2027 | Align issue classification, planning and PR evidence with the shipped forms. | [#3015](https://github.com/basefoundry/base/issues/3015) |
+| 1.30, 1 January 2027 | Separate binding rules from rollout evidence, expired exceptions and open decisions. | [#3017](https://github.com/basefoundry/base/issues/3017) |
 | 1.29, 31 December 2026 | Show the fingerprint, commit ID and withdrawal reason in rendered review examples. | [#3014](https://github.com/basefoundry/base/issues/3014) |
 | 1.28, 31 December 2026 | Separate the rules from their sources and restore links to unnumbered changes. | [#3013](https://github.com/basefoundry/base/issues/3013), [placement direction](https://github.com/basefoundry/base/issues/3013#issuecomment-8195255194) |
 | 1.27, 28 December 2026 | Record the accepted architecture overview, Area designs and FAQ index. | [#2963](https://github.com/basefoundry/base/issues/2963), [#2834](https://github.com/basefoundry/base/issues/2834), [PR #3005](https://github.com/basefoundry/base/pull/3005) |
@@ -1919,7 +1939,7 @@ for sequencing. These are responsibility assignments, not activation records.
 | §§10 and 12 | Vocabulary and remap [#2832](https://github.com/basefoundry/base/issues/2832), inventory [#2675](https://github.com/basefoundry/base/issues/2675), reorganization [#2834](https://github.com/basefoundry/base/issues/2834), profile adoption [#2684](https://github.com/basefoundry/base/issues/2684). Installation layout and README reconciliation [#2900](https://github.com/basefoundry/base/issues/2900). |
 | §§12.8–12.10 | Generation [#2839](https://github.com/basefoundry/base/issues/2839), path map [#2676](https://github.com/basefoundry/base/issues/2676), behavior [#2677](https://github.com/basefoundry/base/issues/2677), guide drift [#2678](https://github.com/basefoundry/base/issues/2678), decision links [#2679](https://github.com/basefoundry/base/issues/2679), pin enforcement [#2683](https://github.com/basefoundry/base/issues/2683). PR entries [#2572](https://github.com/basefoundry/base/issues/2572) and release assembly and completeness [#2670](https://github.com/basefoundry/base/issues/2670). |
 | §§12.9 and 18 | Generated export proposals [#2686](https://github.com/basefoundry/base/issues/2686) and [#2687](https://github.com/basefoundry/base/issues/2687) closed as Not planned. Compatibility and retirement [#2875](https://github.com/basefoundry/base/issues/2875) precede cleanup [#2688](https://github.com/basefoundry/base/issues/2688). |
-| §§14–15 | Documentation route [#2932](https://github.com/basefoundry/base/issues/2932), conversation resolution [#2674](https://github.com/basefoundry/base/issues/2674), repair and authoring gates [#2581](https://github.com/basefoundry/base/issues/2581) and [#2785](https://github.com/basefoundry/base/issues/2785), human approval keys [#2988](https://github.com/basefoundry/base/issues/2988). |
+| §§14–15 | Documentation route [#2932](https://github.com/basefoundry/base/issues/2932), conversation resolution [preflight](https://github.com/basefoundry/base/issues/2674) and [live verification](https://github.com/basefoundry/base/issues/2973), repair and authoring gates [#2581](https://github.com/basefoundry/base/issues/2581) and [#2785](https://github.com/basefoundry/base/issues/2785), human approval keys [#2988](https://github.com/basefoundry/base/issues/2988). |
 | §§17–21 | CodeQL [#2838](https://github.com/basefoundry/base/issues/2838), nightly reporting [#2564](https://github.com/basefoundry/base/issues/2564), retrieval baseline [#2585](https://github.com/basefoundry/base/issues/2585), fork validation [#2840](https://github.com/basefoundry/base/issues/2840), association preflight [#2570](https://github.com/basefoundry/base/issues/2570) and original controller [#2555](https://github.com/basefoundry/base/issues/2555). |
 
 ## References
