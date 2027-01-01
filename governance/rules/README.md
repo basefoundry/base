@@ -108,6 +108,36 @@ relay, App, hosted job or repair agent. Keep automated fixes deferred.
 Any separately authorized repair requires independent review of the
 new head. A repair agent cannot approve or resolve its own changes.
 
+### Check capability before independent review
+
+Keep one record with R4. The operator verifies the actual client/version,
+model ID and effort (if exposed) against launch and response metadata.
+A model's self-description cannot establish identity. Pin the isolation
+controls, access mode, trusted base and rules, supplied sources and
+revisions, unavailable capabilities and required checks. Confirm the
+reviewer received the complete inputs. Stop on a mismatch, truncation
+or missing required capability.
+
+1. Supply the contract, decisions, authority and eligibility evidence,
+   relevant canonical sources and, for a PR, the entire pinned diff.
+   Keep author conclusions, responses and the PR description for the
+   second pass. Never withhold a stop, exclusion or scope constraint.
+   The reviewer records initial observations and missing evidence first.
+2. Supply the remaining discussion, PR description, author evidence,
+   prior findings and checks. Reconcile every difference and finish
+   the applicable rules before issuing one report in the same round.
+   Distinguish reviewer inspection, independent operator probes, author
+   claims and CI by source, revision, result and limits.
+3. At either pass request missing trusted context or specify an observable
+   probe and expected behavior. A separate authorized operator can supply
+   independently produced, sanitized evidence from a permitted environment.
+   R3 still forbids reviewer execution, even on first-party work. Keep
+   fork restrictions. If proof is insufficient, withhold the verdict and
+   escalate to Ramesh. For a transport outage use the
+   [manual handoff](../../docs/governance/DESIGN.md#attended-handoff)
+   with the same safe inputs, findings and round. Recheck pins and
+   eligibility in fresh isolation. Stop if no safe route exists.
+
 ## R4 · Return verifiable evidence
 
 Include date, checkpoint, route, rule version and trusted SHA, risk and
@@ -122,6 +152,20 @@ Reference
 [§13.3](../../docs/governance/DESIGN.md#133-verdict-provenance)
 for attribution. Record unavailable data honestly. Missing required proof
 blocks approval.
+
+For attended independent review, return complete public-safe text for
+each destination, including actionable PR thread comments under P4.
+Before posting, compare each payload with the reviewer original and
+current pins. Relay verbatim. Keep operator notes and author answers
+separate. Verify published text by readback, including IDs, findings,
+dispositions, limitations, provenance and verdict. Preserve the final
+verdict line. Never publish private transcripts. On sensitive content,
+omission, truncation or conflicting provenance, stop use and publication.
+Request a complete safe replacement from the reviewer. Link corrections
+to the original public evidence, preserving both and all outstanding
+findings. Escalate exposure privately without repeating sensitive material.
+
+Before counting results apply the [pilot checks](pilot.md).
 
 Give each finding an ID, cite a rule here or its canonical section,
 locate the evidence and state the observed condition, consequence and

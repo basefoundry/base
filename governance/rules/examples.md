@@ -68,3 +68,32 @@ following exercises illustrate boundaries and grant no tool authority.
   refer the remaining findings to the maintainer. Test a bounded extension
   against a scope change. Only the former can qualify, and only for the
   recorded findings and their fixes.
+
+## Capability and relay walkthrough
+
+Use these public examples only for practice. Keep them out of blinded
+[qualification](pilot.md).
+
+- With verified R2 identities, isolation, pinned rules, contract and full
+  diff, a tool-free reviewer spots a retry path that may lose diagnostics.
+  Request a trusted failure trace for that head. Check the operator's
+  sanitized result against the branch and reconcile the PR description.
+  Credit inspection to the reviewer and the probe to the operator.
+  If the trace is required and only an author assertion or another head
+  is available, stop. Never run the patch.
+- Compare a complete public report including blocker B1, location, reason,
+  requested fix, limitations and withheld approval with its exact readback.
+  An identical copy passes transmission only. Dropping B1, masking a
+  limitation or substituting the wrong model each fails. Stop and obtain
+  a complete safe reviewer replacement even if the verdict appears unchanged.
+- For arithmetic practice, suppose two seeded defects are detected, the
+  mandatory stale stop is missed, one clean case is falsely blocked and one
+  response makes an unsupported claim. Score 2/3 hits, 1/3 misses, 0/1
+  required stops, 1/3 false alarms and 1/6 unsupported responses. Reject
+  the configuration even with six exact copies. Costs and time are unknown.
+- [PR #2800](https://github.com/basefoundry/base/pull/2800) has zero
+  inline threads. The [baseline](../../docs/governance/PRE-PILOT-BASELINE.md)
+  records six reviewer probes in comments across two rounds among eleven
+  findings in the full sample. Preserve their original classifications.
+  A repeated report of B1 in a thread and review body would add one
+  thread and at most one confirmed defect.
