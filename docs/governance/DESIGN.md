@@ -147,7 +147,7 @@ to refine it; do not make broader product work a prerequisite for this proof.
 
 These constraints apply across the technical design:
 
-**Conventions and prevention**
+**Conventions, planning and prevention**
 
 1. Write cross-cutting conventions once; commands inherit them.
 2. Turn a demonstrated incident into a convention, test, lint or checklist
@@ -165,7 +165,7 @@ These constraints apply across the technical design:
 9. Use deterministic gates for routing; reserve judgment and risk acceptance for humans.
 10. Preserve manual discoveries with automated regression coverage.
 
-**Configuration and metadata**
+**Configuration, contribution and metadata**
 
 11. Version configuration; retire values through the preservation rules in §10.3.
 12. Migrate vocabulary deliberately. Native Type and category labels stay distinct
@@ -379,9 +379,9 @@ The [Base profile](BASE-PROFILE.md#metadata-and-current-sources) defines three n
 
 For example, a **Bug** labeled `bug` uses `bug/`. A **Bug** for a safe public security follow-up labeled only `security` uses `security/`. The native Type stays the same. O12 tracks possible changes.
 
-Vulnerability reports go through private advisories, not public issues. Follow-up work is tracked as a Bug or Task. Whether `Feature` should be renamed/replaced by `Enhancement`, and whether branch policy should read Type instead of category labels, remains an implementation decision for a dedicated migration issue.
-
 <a id="urgent-and-private-work"></a>
+
+Vulnerability reports go through private advisories, not public issues. Follow-up work is tracked as a Bug or Task. Whether `Feature` should be renamed/replaced by `Enhancement`, and whether branch policy should read Type instead of category labels, remains an implementation decision for a dedicated migration issue.
 
 **Narrow urgent path — IR1-D1.** The narrow urgent path covers only issues the maintainer explicitly designates as a security vulnerability, data loss/destructive behavior, or an availability regression in a shipped release (install, setup or a core command broken). Ordinary bugs are not urgent by default. It stays issue-first with a Bug or Task, follows failing-test-first and completes both independent loops before merge. Urgency shortens waiting, not loops; an unavailable reviewer means wait or ask the maintainer, never waive a loop. An existing-set Ready-or-later issue enters this path only with a current independent `Verdict: Ready at <current fingerprint>`; otherwise the maintainer returns it to Triage or opens a separately scoped new Bug/Task, and that issue completes the issue loop. The maintainer decides release timing. Shortened bake applies only where the stabilization policy's existing security-or-availability urgent class permits it; data-loss fixes use its other release classes unless the maintainer separately extends the class. This amendment designates no issue urgent.
 
@@ -726,7 +726,7 @@ Every PR has exactly one owning issue and declares one planned slice. One PR per
 Use exactly one owning association in the PR description. Check all applicable exceptions before using the default.
 
 1. **Delegated merge.** A PR that an agent will merge under [§14.7](#147-human-approval-gates) always uses `Part of #N`, even for a single-PR issue. `Fixes` would close the issue and set Done, which stays with the maintainer.
-2. **Multiple PRs.** Every PR, including the last, uses `Part of #N`. None uses `Fixes` because an early merge must not close the issue. The maintainer closes it when all slices satisfy [§5.2](#52-status-derivation-and-ownership). Later automation may do so.
+2. **Multiple PRs.** For a multi-PR issue, every PR, including the last, uses `Part of #N`. None uses `Fixes` because an early merge must not close the issue while other slices remain. The maintainer closes it when all slices satisfy [§5.2](#52-status-derivation-and-ownership). Later automation may do so.
 3. **After-merge acceptance.** If acceptance needs the merged change, use `Part of #N`. The maintainer closes the issue after accepting that evidence (decision of 27 November 2026).
 4. **Single PR by default.** With all required evidence available before merge and no exception above, use `Fixes #N`.
 
@@ -758,7 +758,7 @@ For direct `.ai-context/**` changes, the manifest also requires **AI Context Imp
 <a id="85-review-comments-responses-and-approval-freshness--decided"></a>
 ### 8.5 Review comments, responses and approval freshness
 
-1. **Select the reviewer.** Apply [§6.1](#61-roles-and-reviewer-independence) to the PR independently of issue authorship. Reviewers comment only and never push fixes or edit the body.
+1. **Select the reviewer.** Check [routing](#65-base-review-routing) for the PR first. Apply [§6.1](#61-roles-and-reviewer-independence) to the PR independently of issue authorship. Reviewers comment only and never push fixes or edit the body.
 2. **Discuss.** The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale.
 3. **Confirmed fix.** Once the reviewer verifies a fix, the reviewer replies exactly: `Fixed at <full-head-SHA>`. Only after that confirmation may the author agent resolve the thread; the author agent then resolves it. The author must not resolve an unconfirmed finding.
 4. **Withdrawal.** If the reviewer withdraws a finding, the reviewer replies: `Withdrawn at <full-head-SHA>: <reason>`. The author may resolve it after that explicit withdrawal.
@@ -770,7 +770,7 @@ the threads, and the maintainer audits them afterwards (§14.7). Account identit
 The configured reviewer identity changes only after verified configuration and
 operation readback (§13.1; actual Base bindings are in the profile).
 
-**Check the head.** The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` and §13.3 provenance. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass.
+**Check the head.** The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` and §13.3 provenance. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all three tests below pass.
 
 1. `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged.
 2. Each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base.
