@@ -94,8 +94,30 @@ the body digest, Type, Ready event, risk, verdict, later discussion and
 edit chain against GitHub. Never confirm an unresolved hold or objection.
 Resolve failed checks before trying again.
 
+For [directed v1.13.0 starts](https://github.com/basefoundry/base/issues/3006#issuecomment-8246888021),
+the operator checks Ramesh’s interactive implementation direction before
+**each** issue. It must name the issue or a finite list. Verify the open
+issue still belongs to v1.13.0 and check for revocation, publication of
+v1.13.0 or activation of a permanent reviewed mechanism. Any of these
+ends the temporary direction. The ordinary [personal Ready policy](decisions/0004-personal-ready.md)
+continues independently. A tracker comment alone grants no CLI authority.
+Keep direction separate from issue discussion. The CLI checks evidence
+and rereads it before writing. It cannot verify a conversation.
+
+For example, given an explicit direction to implement #123 and #124 in
+v1.13.0, start #123 as above if eligible. Before #124, repeat the operator
+checks and read-only inspection. Stop if direction expired or was withdrawn,
+a dependency reopened, approval expired, the contract changed or a hold
+appeared. Do not carry the first result forward. Only Ramesh can reconcile
+an exception at the terminal. Stop on uncertain write or readback and
+reconcile the Project before any retry.
+
 Apply the [temporary decision](#if-you-act-under-the-temporary-v1120-decision)
-at the time of the Ready event, even after expiry. During its window,
+at the time of the Ready event, even after expiry. The window opened at
+05:40:08 UTC on 28 December 2026 and ended with [v1.12.0 publication](https://github.com/basefoundry/base/releases/tag/v1.12.0)
+at 14:30:54 UTC that day, before the calendar deadline. Treat the entire
+publication second as uncertain. Later personal events need no exception
+solely for that decision. Reject conflicting delegation records. During its window,
 the named issues, scope change and possible new release preparation work
 require attended checks. If no record exists, Ramesh may confirm only
 that he set Ready himself. A known delegated transition needs one unedited
