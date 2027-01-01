@@ -1008,10 +1008,9 @@ Project metadata. Priority and effort locations depend on the repository's
 Backlog holds queued work. Triage is internal planning. Requests for help
 use [Community Support and Contributions](community-triage.md). Ready means
 the maintainer has approved the current issue contract. Start implementation
-only with direction. Mark In Progress when work begins on a planned slice.
-A draft PR alone cannot move the issue to In Review. Every slice needs a
-non-draft PR or other reviewable evidence. Done requires a merge or an
-approved terminal disposition for every slice and all required evidence.
+only with maintainer direction. Keep Ready until authorized start. The
+authoring agent checks authority, dependencies and the approved contract,
+then uses issue start to record In Progress. Reviewers never write Status.
 See [Status ownership](governance/DESIGN.md#52-status-derivation-and-ownership)
 and [how shared defaults apply](repo-baseline.md#status-options).
 
@@ -1049,15 +1048,23 @@ issue still needs normal triage.
 
 Keep the issue's `Status` field aligned with the implementation train:
 
-- Set `Status` to `In Progress` before creating the implementation branch or
-  starting work in a worktree.
-- Set `Status` to `In Review` only when every planned slice has a non-draft PR,
-  reviewable non-PR evidence, or accepted merged evidence. Individual PR reviews
-  may start earlier; opening a first or draft PR alone is insufficient. A return
-  to draft or other evidence regression requires In Progress while the approved
-  authorization remains current (DESIGN §5.2).
-- After the pull request merges and the issue closes, verify `Status` is
-  `Done`; update it explicitly if automation did not. Where field_source is set,
+- Check the approved plan against the current owning PR for each required
+  slice, including `Part of` associations. Apply the same rule to parallel
+  and sequential delivery. Keep In Progress until every slice has an open
+  non-draft or merged PR, then record In Review pending acceptance.
+- Recheck when evidence changes. Draft, abandoned, superseded and closed-unmerged
+  PRs alone do not count. On lost coverage return to In Progress while work
+  remains authorized. Verify each write. Stop on ambiguity, invalid Ready or
+  conflicting updates and refer them to the maintainer.
+- When legitimate non-PR slices alone prevent advancement, link each slice’s
+  reviewable evidence and acceptance owner on the issue. Ask the maintainer
+  to decide the move under [§5.2](governance/DESIGN.md#52-status-derivation-and-ownership).
+  Keep In Progress pending that decision. Preserve independent evidence review
+  and separate acceptance.
+- Only the maintainer accepts Done after verifying every merge or approved
+  terminal disposition and all required evidence. The maintainer checks the
+  close reason and resulting Status, correcting automation if needed.
+  Where field_source is set,
   the maintainer assesses missing Risk under DESIGN §7.1 and records the tier,
   rubric row and evidence in a comment at or after close, including automatic
   closes. That closed-issue field write changes no other metadata and adds no
