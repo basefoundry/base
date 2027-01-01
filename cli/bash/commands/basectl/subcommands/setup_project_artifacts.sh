@@ -5,6 +5,8 @@ _base_setup_project_artifacts_sourced=1
 readonly _base_setup_project_artifacts_sourced
 
 setup_project_artifact_reset() {
+    _BASE_SETUP_PROJECT_ARTIFACT_VENV_FINDING=""
+    _BASE_SETUP_PROJECT_ARTIFACT_PREDOCTOR_RC=""
     _BASE_SETUP_PROJECT_ARTIFACT_ACTION=""
     _BASE_SETUP_PROJECT_ARTIFACT_OUTPUT_FORMAT=""
     _BASE_SETUP_PROJECT_ARTIFACT_REQUESTED_PROJECT=""
@@ -181,21 +183,21 @@ setup_project_artifact_handle_unhealthy_venv() {
         ! setup_virtualenv_healthy_path "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT_VENV_DIR"; then
         if [[ "$_BASE_SETUP_PROJECT_ARTIFACT_OUTPUT_FORMAT" == json ]]; then
             if [[ "$_BASE_SETUP_PROJECT_ARTIFACT_ACTION" == doctor ]]; then
-                precheck_json="$(setup_run_project_pre_venv_layer predoctor json \
+                # Pass the predoctor result through unchanged for validation.
+                # Append the Bash finding only after the list is normalized.
+                _BASE_SETUP_PROJECT_ARTIFACT_VENV_FINDING="$(setup_diagnostics_fallback_project_venv_item \
+                    error "$_BASE_SETUP_VENV_HEALTH_MESSAGE" \
+                    "$(setup_recovery_project_venv \
+                        "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT" \
+                        "$_BASE_SETUP_PROJECT_ARTIFACT_RESOLVED_ROOT" \
+                        "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT_VENV_DIR")")"
+                (setup_run_project_pre_venv_layer predoctor json \
                     "$_BASE_SETUP_PROJECT_ARTIFACT_MANIFEST_PATH" \
                     "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT" \
                     "$_BASE_SETUP_PROJECT_ARTIFACT_RESOLVED_ROOT" \
                     "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT_VENV_DIR" \
-                    "$_BASE_SETUP_PROJECT_ARTIFACT_REMOTE_NETWORK")" || true
-                [[ -n "$precheck_json" ]] || precheck_json="[]"
-                setup_print_project_venv_doctor_json \
-                    "$precheck_json" \
-                    "error" \
-                    "$_BASE_SETUP_VENV_HEALTH_MESSAGE" \
-                    "$(setup_recovery_project_venv \
-                        "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT" \
-                        "$_BASE_SETUP_PROJECT_ARTIFACT_RESOLVED_ROOT" \
-                        "$_BASE_SETUP_PROJECT_ARTIFACT_PROJECT_VENV_DIR")"
+                    "$_BASE_SETUP_PROJECT_ARTIFACT_REMOTE_NETWORK")
+                _BASE_SETUP_PROJECT_ARTIFACT_PREDOCTOR_RC=$?
             else
                 precheck_json="$(setup_run_project_pre_venv_layer precheck json \
                     "$_BASE_SETUP_PROJECT_ARTIFACT_MANIFEST_PATH" \

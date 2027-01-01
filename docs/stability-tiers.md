@@ -50,6 +50,14 @@ serial execution, selection, failure, skip, blocked/not-run states, dry-run
 plan, and JSON-report details may evolve while workspace-wide test
 orchestration matures.
 
+`basectl gh pr review-evidence <number>` is Experimental. Its trusted
+input and advisory facts serve attended Base review. The v1 inspection
+envelope remains stable while the record and comparison details evolve.
+
+`basectl gh pr protected-paths <number>` is Experimental. It serves Base's own
+repository, and its list and output may change after the
+[#2989](https://github.com/basefoundry/base/issues/2989) review.
+
 `basectl uninstall <project>|--all` is Stable. It previews by default, applies
 changes only with `--yes`, and provides the read-only `--verify` check. Project
 uninstall removes only Base-managed trust, check state, external Base-managed

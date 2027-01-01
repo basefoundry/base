@@ -23,6 +23,15 @@ def invoke(args: list[str]) -> tuple[int, str, str]:
 
 
 class FindingExplanationTests(unittest.TestCase):
+    def test_layer_failure_findings_are_explained(self) -> None:
+        for finding_id in ("BASE-P003", "BASE-D109"):
+            with self.subTest(finding_id=finding_id):
+                status, stdout, stderr = invoke([finding_id, "--format", "json"])
+                self.assertEqual((status, stderr), (0, ""))
+                payload = json.loads(stdout)
+                self.assertTrue(payload["found"])
+                self.assertEqual(payload["id"], finding_id)
+
     def test_known_id_renders_local_text_explanation(self) -> None:
         status, stdout, stderr = invoke(["base-p050"])
 

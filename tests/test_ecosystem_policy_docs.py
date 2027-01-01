@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -84,8 +85,8 @@ def test_release_and_platform_guidance_matches_current_baselines() -> None:
     assert f"release-pinned `base-cli` v{base_cli['version']}" in testing
     assert "release-pinned `base-cli` v0.4.3" not in testing
     assert "framework is maintained in the standalone `base-cli` repository" in " ".join(ownership.split())
-    assert "1.11.0-dev+g<short-sha>" in bootstrap
-    assert "1.10.0-dev+g<short-sha>" not in bootstrap
+    development_version = (REPO_ROOT / "DEVELOPMENT_VERSION").read_text(encoding="utf-8").strip()
+    assert re.findall(r"([0-9.]+)-dev\+g<short-sha>", bootstrap) == [development_version]
     for document in (decisions, contributor, ecosystem_map):
         assert "deferred with no scheduled release" in document
     assert "release_tag=v1.10.0" in downstream

@@ -56,13 +56,28 @@ Base applies [DESIGN §6.5](DESIGN.md#65-base-review-routing) only after
 Until then Codex requests the existing independent Claude Code loops.
 After activation Codex records its own review on every issue and PR and
 requests Claude Code on both when independence is required. Ramesh owns
-risk reductions, disputes, exceptions, Ready, Done, merge and publication.
+risk reductions, disputes, exceptions, Done and publication. He also owns Ready
+and merge, which he can delegate for a named batch under the
+[human approval gates](#human-approval-gates).
 The Base exception does not change consumer bindings.
 
-Author and maintainer use `codeforester`. Reviewer sessions declare provenance
-through that shared account until reviewer App configuration and operation are
-verified/read back, then use the App identity. The switch is evidence-based,
-independent of release dates. Package 26 moves to Stage 3 (v1.14).
+Codex requests review from a fresh eligible Claude Code session. Apply
+[the attended handoff](DESIGN.md#attended-handoff) to selected independent
+reviews. The #2929 offline rehearsal supplies no live adapter. For now,
+the operator transfers redacted material manually, verifies returned pins
+and posts attributed comments through `codeforester`, shared with the author
+and maintainer. Keep GitHub credentials away from the reviewer. No App key
+is needed for either local transport. Test manual fallback under the same
+isolation and disclosure limits. Stop if independence or safety is uncertain.
+
+A reviewed profile could bind Claude Code as author and Codex as reviewer
+for new work. Swap the inputs and results by role, preserve all prior
+contributor exclusions and require fresh different-tool sessions. Neither
+implementation nor live validation of this pairing is authorized here.
+
+Package 26 may change the posting identity only after its own decision and
+verified readback under [PLAN §4.3](IMPLEMENTATION-PLAN.md#optional-capabilities).
+Hosting is a separate decision.
 The maintainer audits shared-account provenance and author resolution versus
 maintainer override. After the switch the App separates the reviewer, while
 GitHub still cannot distinguish author-agent actions from maintainer actions
@@ -94,23 +109,79 @@ when applicable.
 
 ### Attended confirmation for issue start
 
-Keep decisions and review evidence on GitHub. The shared account identifies
-the channel. It cannot distinguish Ramesh from an agent using the same login.
-For Base, the maintainer personally answers the
-[preflight prompt](../github-workflow.md#base-issue-preflight) in an attended
-terminal after reviewing the evidence. An agent must never type, simulate,
-pipe or relay this answer. A terminal check prevents accidental unattended
-use. It does not authenticate a person or protect against a hostile local
-operator. Use a trusted session under the maintainer's control. If direct
-confirmation is unavailable, stop.
+Keep decisions and review evidence on GitHub. The shared account cannot
+distinguish Ramesh from an agent. Under [ADR-0004](../decisions/0004-personal-ready.md)
+a valid personal Ready event on Project #10 suffices for a directed start
+when no delegation or other uncertainty applies. This accepts the residual
+risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
-Confirm attribution of the exact Ready event, the Risk assessment, reviewer
-eligibility over the full history, findings, edit authorization and
-materiality. An existing-set decision keeps its original basis. Confirmation
-does not create a verdict, excuse missing evidence, extend approval or grant
-implementation authority. Unresolved doubts require reconciliation. Review
-the prepared public record before posting it on the issue. Private instructions
-stay private. No local or repository evidence files are required.
+Follow the [start procedure](../github-workflow.md#confirming-the-evidence).
+The [temporary v1.13.0 direction](https://github.com/basefoundry/base/issues/3006#issuecomment-8246888021)
+requires an operator check before each named start. It leaves ADR-0004
+and Ramesh’s Ready and merge decisions intact. The earlier v1.12.0
+delegation ended at publication. Retain attended review for Ready events
+in the same second when ordering is uncertain.
+Only Ramesh can answer an exception prompt at a trusted terminal. Agents must
+never type, simulate, pipe or relay the answer. Stop if direct confirmation is
+required but unavailable. A terminal cannot authenticate a person. Never
+waive a failed check. Review the prepared record before posting. Keep private
+instructions private. No local evidence files are required.
+
+### Human approval gates
+
+[DESIGN §14.7](DESIGN.md#147-human-approval-gates) defines when an agent may set
+Ready or merge. Base's gates live in its own `base_manifest.yaml`, under
+`governance.human_approval_required`. While that section is absent, every gate
+counts as `true` and both actions stay with Ramesh, except under his temporary
+v1.12.0 decision ([DESIGN §14.3](DESIGN.md#143-override)). Read the file on current
+main to see the mode. No document states it.
+
+**What always needs Ramesh in Base**
+
+| Area | Examples |
+| --- | --- |
+| Workflows and rulesets | `.github/workflows/`, branch rules, required checks |
+| Credentials, security and trust | Secret handling, `SECURITY.md`, `cli/python/base_trust/` |
+| Installers | `install.sh`, `bootstrap.sh`, setup and update paths |
+| MCP | Any change to the tools or permissions an MCP server offers |
+| Gates and protected paths | `governance.human_approval_required`, and the protected paths list, which protects itself |
+| Governance | `docs/governance/`, `governance/`, `AGENTS.md`, with the exception below |
+| External contributions | The merge of a PR from outside the project |
+| Decisions | Accepting a decision record, risk reductions, exceptions, overrides, Done |
+| Releases | Every publication, tag and release artifact |
+
+The examples help a reviewer. The exact paths are in
+[`governance/protected-paths.txt`](../../governance/protected-paths.txt), and
+[`basectl gh pr protected-paths`](../github-workflow.md#protected-paths-check)
+compares a PR with them. Some rows have no path, such as a ruleset edited on
+GitHub, so a clean result does not replace this table.
+
+**Governance exception.** Until Ramesh completes the #2989 review, naming a
+governance issue in a batch counts as his approval to set it Ready and merge its
+PR. It never covers work that also touches another row in this table. An agent may
+prepare a decision record in such a PR, and Ramesh accepts it before the merge.
+He also approves the exact PR that changes the protected paths list. After that
+review, all governance work needs his own approval again.
+
+**How to stop.** Ramesh says "stop delegation" in any channel. Agents stop before
+the next Ready or merge, leave unfinished work as it is and report what is open.
+The stop holds until he gives a new direction.
+
+**How to go back.** Open a PR that sets the gates to `true`. Ramesh approves and
+merges it. Check the gates on main afterwards. Work that was already merged stays
+merged. If a delegated merge caused harm, revert it through the normal PR loop
+and record it on [#2989](https://github.com/basefoundry/base/issues/2989).
+
+**Trust after a gate change.** Changing a gate changes the manifest digest, so an
+existing local trust approval stops matching, even with a compatible Base version.
+Review the manifest and approve it again as described in
+[Upgrading Base](../upgrading.md#readiness-trust-and-recovery) before running
+`basectl test base` or other manifest commands.
+
+**What this does not do.** Agents and Ramesh share `codeforester`, so GitHub
+cannot tell them apart and does not enforce the gates. This is a limit on what an
+agent is authorized to do, not a technical barrier. #2978, #2986 and #2987 cover
+a separate agent identity.
 
 ## Status writers and audit
 
@@ -131,8 +202,8 @@ either requires a maintainer decision and DESIGN amendment. The other five
 built-in workflows remain enabled subject to behavior tests/audit. These
 observations do not claim a fresh UI rehearsal of each workflow or sync flag.
 O15/#2673 decides future writers, migration, rollback and manual override;
-do not disable writers on the strength of a proposal. The maintainer owns every
-Ready transition until O13 is decided, even though Risk exists.
+do not disable writers on the strength of a proposal. [DESIGN §14.7](DESIGN.md#147-human-approval-gates)
+decides who sets Ready. The Risk field alone delegates nothing.
 
 ## Metadata and current sources
 
@@ -220,7 +291,7 @@ Only the default branch ruleset's thread flag is in scope. Follow the
 [controlled change and thread audit](../github-workflow.md#conversation-resolution-on-base-main)
 and check [#2674](https://github.com/basefoundry/base/issues/2674) for dated
 readbacks and an actual PR exercise before relying on GitHub enforcement.
-Keep zero approvals and maintainer-only merge throughout.
+Keep zero approvals throughout. [DESIGN §14.7](DESIGN.md#147-human-approval-gates) decides who merges.
 
 `tests.yml` always reports the aggregate. Require successful classification,
 `stability-compatibility` and `security` on both routes. Full validation requires
@@ -248,7 +319,7 @@ the approved requirement in DESIGN §17.1. Existing scanner lanes remain mandato
 
 With that baseline, the App can post issue/PR comments, edit its own comments, submit COMMENT reviews with inline findings, reply to review threads, and add/remove needs decision. It cannot resolve or unresolve review threads with these permissions. GraphQL viewerCanResolve returned false even when resolution succeeded after broader access; do not rely on this field. Adding Contents write allowed resolution, but also allowed code pushes and converting a PR to draft; therefore Contents stays read-only. Baseline tests refused merge and push; merging with broader permissions was not tested.
 
-**Not verified/activation gates:** The scratch test did not establish required-review-rule behavior, private-key storage, Stage 3 publishing, provider credentials, fork behavior, the unavailable-App fallback, or a comparative test against GITHUB_TOKEN/machine-user accounts. Treat these as open implementation security gates, not verified capabilities. Pin workflow actions/tools where possible; cap usage; record actor, tool/model, commit SHA, prompt/rule version and outcome without storing secrets or unnecessary private data. No automated fix runs until a separate trusted trigger, isolated environment, no-secret/no-network policy (unless reviewed), patch validation, independent review and maintainer gate are approved.
+**Not verified/activation gates:** The scratch test did not establish required-review-rule behavior, private-key storage, production publishing, provider credentials, fork behavior, the unavailable-App fallback, or a comparative test against GITHUB_TOKEN/machine-user accounts. Treat these as open implementation security gates, not verified capabilities. Pin workflow actions/tools where possible; cap usage; record actor, tool/model, commit SHA, prompt/rule version and outcome without storing secrets or unnecessary private data. No automated fix runs until a separate trusted trigger, isolated environment, no-secret/no-network policy (unless reviewed), patch validation, independent review and maintainer gate are approved.
 These are the historical scratch-test observations, not a new production test.
 Keep policy prohibitions separate from technical permissions. The original
 [scratch results](https://github.com/basefoundry/base/issues/2698#issuecomment-6973635209)

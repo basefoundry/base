@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.19 · 27 December 2026 · Owner: Ramesh (`codeforester`).
+Version 4.23 · 28 December 2026 · Owner: Ramesh (`codeforester`).
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -21,7 +21,7 @@ Foundation snapshot (17 December 2026). For subsequent sequencing use §§2 and 
   Not planned/superseded, not delivered; its v1.11.0 milestone was Ramesh's assignment.
 - The [26 December decision](https://github.com/basefoundry/base/issues/2924#issuecomment-8098080069)
   retains #2842 in 1.12 and moves #2838 and #2564 to 1.13 alongside #2571.
-  All are open; documentation requirements do not claim their runtimes shipped.
+  All were open at that decision. See the [delivery crosswalk](#delivery-and-verification-crosswalk) for the #2842 handoff.
 
 Contents: [operating rules](#1-purpose-and-operating-rules),
 [release sequence](#2-release-sequence), [foundation](#3-base-111-foundation-sequence),
@@ -36,13 +36,13 @@ The rollout establishes a documented, evidence-based issue and PR lifecycle acro
 
 The rollout uses the lifecycle **Backlog → Triage → Ready → In Progress → In Review → Done**. Triage remains between Backlog and Ready. Implementation-stage Status follows the accepted design's §5.2; this plan does not restate that rule. Step 3 is complete; any further proposed design change requires its own issue and PR. The narrow explicitly designated urgent path in §1.1 replaces the broad user-reported-bug fast-track. Ordinary bugs follow the governance-priority/no-freeze rule; Ramesh decides when to take them up and when to release.
 
-Each repository configures separate issue-loop and PR-loop limits, initially three rounds each. The initial review counts as round one. Issue-finding disposition and verdict freshness follow DESIGN §§6.2–6.3 and the existing-set transition in §1.1; PR finding responses, verification, thread resolution and freshness follow DESIGN §8.5. The maintainer may grant bounded extensions under DESIGN §6.2 step 6. Disputes, unavailable required reviewers, and findings unresolved at the final limit go to the maintainer. The merge gate and Stage 1 approval policy follow DESIGN §8.6. The maintainer retains merge and release authority.
+Each repository configures separate issue-loop and PR-loop limits, initially three rounds each. The initial review counts as round one. Issue-finding disposition and verdict freshness follow DESIGN §§6.2–6.3 and the existing-set transition in §1.1; PR finding responses, verification, thread resolution and freshness follow DESIGN §8.5. The maintainer may grant bounded extensions under DESIGN §6.2 step 6. Disputes, unavailable required reviewers, and findings unresolved at the final limit go to the maintainer. The merge gate and Stage 1 approval policy follow DESIGN §8.6. DESIGN §14.7 decides who merges. The maintainer retains release authority.
 
 Issue and PR reviewer independence follows DESIGN §6.1. Reviewer identity follows DESIGN §13.1 and §1.1 R2 of this plan; provenance follows DESIGN §13.3; attribution limits and override audits follow DESIGN §14.3. This plan does not treat GitHub account attribution as proof of which agent acted.
 
 Every issue and PR uses the ten documentation-impact categories in the design. Each category names a destination or an evidence-based no-impact reason. Each implementation PR supplies a release-note line or a reasoned `none`. Every user-found bug gets a failing test before its fix unless the PR explains why a test is not possible; the pilot counts these exceptions. Any meaningful process change updates all documents that describe that process in the same PR.
 
-Security-sensitive automation starts read-only. Issue text, PR descriptions, comments, diffs, test output, and artifacts are untrusted input. Reviewer jobs receive minimum permissions, no secrets, pinned actions/dependencies, and no ability to execute untrusted code. Hosted model calls require a threat review and permission test and must record provider, data disclosure, and retention assumptions. Security, trust, credential, installer, workflow/ruleset, release, and MCP paths always require maintainer review. These boundaries are named in reviewer rules (#2680), apply to the read-only reviewer (#2580), and prohibit agent repair on those paths under the deferred repair gate (#2581). Automated fixes are not authorized by this plan. Any later repair capability needs its own authorization model, branch-scoped short-lived credentials, diff allowlist, tests/scanners, kill switch, and maintainer review; agents never merge, release, publish, or change policy.
+Security-sensitive automation starts read-only. Issue text, PR descriptions, comments, diffs, test output, and artifacts are untrusted input. Reviewer jobs receive minimum permissions, no secrets, pinned actions/dependencies, and no ability to execute untrusted code. Hosted model calls require a threat review and permission test and must record provider, data disclosure, and retention assumptions. Security, trust, credential, installer, workflow/ruleset, release, and MCP paths always require maintainer review. These boundaries are named in reviewer rules (#2680), apply to the read-only reviewer (#2580), and prohibit agent repair on those paths under the deferred repair gate (#2581). Automated fixes are not authorized by this plan. Any later repair capability needs its own authorization model, branch-scoped short-lived credentials, diff allowlist, tests/scanners, kill switch, and maintainer review; repair agents never merge, release, publish, or change policy.
 
 <a id="11-interim-review-pause-and-bounded-stage-1-pilot"></a>
 ### 1.1 Review loops, priority and transition rules
@@ -63,7 +63,12 @@ The [9 December decisions](https://github.com/basefoundry/base/issues/2780#issue
 
 **9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026](https://github.com/basefoundry/base/issues/2780#issuecomment-7550552115). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when a material change under DESIGN §5.4 occurs, including governance-driven trimming, re-scoping or form conversion, or when Ramesh returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
 
-**Reviewer identity (R2).** Independent verdicts use declared provenance through the shared account (`codeforester`) until the Stage 3 reviewer App is configured and its operation is read back. Reviews then use the App identity. The switch depends on configuration/readback, not the v1.12 boundary. Package 26's own issue and PR loops run with the manual process before the App exists. Required independent reviewers being unavailable means wait or ask Ramesh; it never supplies a loop waiver.
+**Reviewer identity (R2).** Keep declared provenance through shared
+`codeforester` and audit resolutions against confirmations. Neither handoff
+requires an App. Switch posting identities only after the separate package 26
+decision and verified configuration and operation (§4.3). An unavailable
+required reviewer or configured publisher means pause and escalation to
+Ramesh. Never waive review or silently substitute an identity.
 
 **Priority, not freeze (R3).** Governance work that establishes, safely operates or verifies the current stage is the priority, including a demonstrated bug fix needed by an essential operation. Nonessential work is lower priority, not prohibited: Ramesh may take up ordinary bugs, historical cleanup, broader testing improvements, unrelated product work or polish under the applicable issue rule and PR loop. Such work neither gates a governance release nor counts as stage exit evidence. A later stabilization release or series is a planning destination, not a ban or a mandatory gate for every candidate. Required regression tests, local/hosted checks, compatibility/BOM evidence, stabilization gates, completed field cutovers and migration-value preservation remain. Historical backfill is not a prerequisite for prospective controls. The 8 January 2027 target is a planning aim, not a promise or gate waiver.
 
@@ -79,14 +84,20 @@ Stage samples use essential same-stage governance work and retain their technica
 
 ## 2. Release sequence
 
-Each governance stage is a release. There is no feature freeze or fixed calendar schedule; decision 13 stays in force. Governance has priority under §1.1, but lower-priority work is not prohibited and cannot gate a governance release or count as exit evidence. A release ships when its exit evidence is met and the maintainer chooses to cut it.
+Normally each governance stage has its own release. The
+[28 December scope decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728)
+splits Stage 1 across 1.12 and 1.13. Shipping 1.12 grants no activation,
+pilot credit or Stage 1 completion. Both stages must meet their exit
+requirements before 1.13 ships.
+
+There is no feature freeze or fixed calendar schedule; decision 13 stays in force. Governance has priority under §1.1, but lower-priority work is not prohibited and cannot gate a governance release or count as exit evidence. A release ships when its exit evidence is met and the maintainer chooses to cut it.
 
 | Base release | Role | Scope and exit evidence |
 |---|---|---|
 | **1.11.0** | Foundation | Adopt this plan; renumber Base milestones; correct the design; define areas; inventory and reorganize Base documentation; bring `base-demo` into lockstep; reconcile governance issue scopes and dependencies; #2745 remains its own lower-priority, separately authorized train and is not a completion gate. Use the accepted design as the interim document contract; the ADR template/index and conversion of durable decisions begin with #2666 in Stage 1. No new governance automation is enabled. |
-| **1.12.0** | Stage 1: attended review | Deliver the #2928 bootstrap and prerequisite contracts under independent review. Demonstrate both routes and safe local handoff under §4.1 before exit. |
-| **1.13.0** | Stage 2: deterministic checks | Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. |
-| **1.14.0** | Stage 3: drift checks and read-only review | Verify package 26 separately. Pin the checker from the released 1.13.0 artifact; run drift checks and the least-privilege read-only reviewer only after their security gates. Exit with reviewed evidence and rollback demonstrated. |
+| **1.12.0** | Stage 1 foundations | Deliver the #2928 bootstrap and prerequisite contracts under independent review, with the remaining scope in §4.1. Keep independent review until explicit activation. |
+| **1.13.0** | Stage 1 exit and Stage 2 deterministic checks | Complete §4.1, including both review routes and safe local handoff. Implement readiness/lifecycle checks and status reconciliation; dry-run first; introduce warn-only rules and the override record. Exit when dry-run results match maintainer decisions on a declared sample and warnings remain non-blocking. |
+| **1.14.0** | Stage 3: drift checks and effectiveness | Verify the released 1.13.0 pin, drift samples, rollback and effectiveness evidence with maintainer acceptance under §4.3. |
 | **1.15.0** | Stage 4: organization adoption | Adopt the released profile repository by repository, including Base-supported `banyanlabs`, organization templates in `basefoundry/.github`. Essential repository-local adoption samples stay in local milestones; open-title cleanup is lower priority and not exit evidence. Each product repository keeps its own issue milestones and release; Base 1.15 coordinates and pins ecosystem releases. |
 | **After 1.15.0** | AI-context retirement and cleanup | #2686/#2687 generation is superseded. #2875 targets compatibility-reviewed command retirement for 1.16.0 subject to stability/deprecation obligations; #2688 waits for released/verified retirement and needed migrations. #2860 independently removes routine Base maintenance in 1.11; current bundling stays working. |
 
@@ -195,7 +206,7 @@ The crosswalk must:
 The reviewed crosswalk must propose these specific relationship changes and state their evidence in the affected issue comments before any link is edited:
 
 - Remove #2666 as a blocker of #2675. Under DESIGN §§11.5 and 12.13, package 10 inventories documents while package 23 reorganizes them and identifies durable-decision candidates; neither depends on #2666. Package 1's ADR template/index and durable-decision migration remain owned by #2666 in 1.12.
-- Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the #2573 manual PR pilot. Conversation-resolution policy is enabled before that pilot; required approving reviews remain zero.
+- Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the #2573 attended PR pilot. Conversation-resolution policy is enabled before that pilot; required approving reviews remain zero.
 - Retain #2684 as a blocker of #2689 and #2685 as the template prerequisite of #2690. Existing-title migration is lower priority, not a 1.15 completion gate; no milestone or relationship move is performed here. Remove #2581 and #2602 as blockers of #2583 and attach them to the restored metrics-report issue. Remove #2578, #2579, #2582, and #2602 as blockers of #2580 and attach them to the restored controller-L2 issue. Keep #2580's governance blockers #2570, #2571, #2572, #2599, #2675, #2677–#2679, #2680, and #2683. #2668 is blocked by #1613; include #1613's current governance-key validation scope in package 3 (1.12), while preserving its broader full-JSON-Schema scope separately.
 - As part of Step 7, execute package 25 (#2671) through its own issue/PR in 1.11 and complete it before Step 10. The [accepted S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [Ramesh acceptance](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448) settle the support-language/handoff dependency for #2672's Status-order slice; S2 delivers the Base guidance before Step 10. #2704's separate field cutover is already complete and is not rerun (DESIGN §18.2).
 
@@ -205,13 +216,13 @@ The accepted design governs human-reviewed issue/PR loops and a read-only review
 
 | Original scope | Current plan coverage | Required disposition before package milestones are assigned |
 |---|---|---|
-| #2576 state machine, event schema, autonomy levels, stop conditions | Manual issue-loop pilot and lifecycle rules cover only the human lifecycle and parts of the state transitions. | The accepted design does not adopt this scope; any adoption needs its own design issue and PR (DESIGN §20). |
-| #2573 structured Agent Assignment proposal | The accepted design rejects an Agent Assignment field in the issue contract; the current #2573 scope is the manual PR review loop. | Keep the current PR-loop scope in package 6. Record the original assignment proposal as rejected by the accepted design, and preserve any distinct authority requirement only through an explicit #2555/design decision. |
+| #2576 state machine, event schema, autonomy levels, stop conditions | Attended issue-loop pilot and lifecycle rules cover only the human lifecycle and parts of the state transitions. | The accepted design does not adopt this scope; any adoption needs its own design issue and PR (DESIGN §20). |
+| #2573 structured Agent Assignment proposal | The accepted design rejects an Agent Assignment field in the issue contract; the #2573 target is the attended PR review loop. | Keep the current PR-loop scope in package 6. Record the original assignment proposal as rejected by the accepted design, and preserve any distinct authority requirement only through an explicit #2555/design decision. |
 | #2577 durable event ledger | Package 7's issue/PR review-round ledger records governance review rounds; it is not #2577's durable agent-event ledger. | Keep #2577 separate from package 7. Assign it only after the design names its owner, event contract, storage/recovery model and stage gate; combine only if a later reviewed design proves the contracts equivalent. |
 | #2578 controller L1; #2579 claim/lease; #2582 replay fixtures/evals; #2602 crash-safe ledger; #2575 worktree hygiene | Not delivered by a manual pilot, status reconciler, or pre-pilot baseline. The [attended procedure](../github-workflow.md#cleaning-up-one-pr) covers merged PRs only. #2575 retains visibility and loop integration for interrupted or abandoned work. Controller and scheduling authority remain separate. | Keep original scope and dependencies; propose separate issues/packages only after the design states who owns Status, the ledger, controller authority, and stage gates. |
 | #2580 controller L2 that verifies and proposes a draft PR | Package 21 is a read-only reviewer and does not author PRs. | Keep the authoring controller separate; require an amendment and its own issue/PR before implementation. |
 | #2581 bounded repair | The accepted design defers automated fixes pending authorization, threat review and permission tests. | Keep as deferred security work; do not treat the deferred design gate as implementation completion. |
-| #2574 PR classes that may merge without human review | Closed as superseded by the accepted design in #2664, which requires a human maintainer to merge every PR. | Do not implement an allow-list for merging without human review. Apply the sensitive-path review boundaries in #2680, #2580 and the deferred repair gate #2581. |
+| #2574 PR classes that may merge without human review | Closed when the design accepted in #2664 reserved every merge for a human. [ADR-0003](../decisions/0003-human-approval-gates.md) replaced that rule on 28 December 2026 (#2988). | Do not reopen #2574. Merge is delegated through the gates in DESIGN §14.7 or, until it expires, Ramesh's temporary v1.12.0 decision (DESIGN §14.3). Every PR still needs independent review. Apply the sensitive-path review boundaries in #2680, #2580 and the deferred repair gate #2581. |
 | #2583 loop metrics report | Package 17 is a manually captured pre-pilot baseline, not an ongoing report. | Keep the baseline in package 17 and restore the original metrics-report scope as a separate issue blocked by #2581 and #2602. The report also owns token-use reporting; link baseline and report distinctly. |
 | #2584 manifest `agent:` path/size/autonomy policy | Package 3’s `governance:` config and package 15 consumer defaults are not equivalent. | Preserve or recreate the original agent-policy scope; do not mark it covered by consumer defaults. |
 | #2599 controller authority, credentials, approvals and audit | Package 21’s read-only threat model covers only a subset. | Keep the read-only and authoring-agent threat boundaries separate; get maintainer approval before authoring authority is designed. |
@@ -251,7 +262,26 @@ Run the foundation stage-end sweep in §8, verify every 1.11 issue is closed or 
 ## 4. Governance stage runbooks
 
 <a id="41-base-112--stage-1-manual-loops"></a>
-### 4.1 Base 1.12 — Stage 1, attended review
+<a id="41-base-112--stage-1-attended-review"></a>
+### 4.1 Base 1.12 and 1.13 — Stage 1, attended review
+
+**1.12 release boundary.** The remaining work under the §2 decision is
+#2988, #2982 and #2976. Include #2975 only if ready by 20:00 IST on
+28 December 2026. The release still requires the §8 checks and maintainer
+authorization. The earlier ledger below records the starting scope.
+
+**Start sequencing.** [#2982](https://github.com/basefoundry/base/issues/2982#issuecomment-8149091201)
+may deliver personal starts after #2988 S1. S2 and S4 are deferred beyond
+1.12. Preserve attended verification for possible delegation and revisit
+event attribution before enabling any gate.
+
+**1.13 Stage 1 exit.** Deliver #2974 and verify the guarded self-review
+path before requesting activation. Ramesh must record activation before
+sampling. Verify conversation resolution on main under #2973 before the
+PR pilot, and complete #2977 reviewer calibration and findings capture
+before counting results. Require representative issue (#2576) and PR
+(#2573) pilots, comparison with #2583 and all [pilot exit evidence](#local-pilot-and-exit)
+without bypass.
 
 Use the [verified ledger](https://github.com/basefoundry/base/issues/2924#issuecomment-8098292293)
 to reconcile #2665 and the milestone descriptions. The 31 original open items
@@ -270,10 +300,10 @@ schedule, without rewriting dated snapshots or moving any issue automatically.
 
 4. Deliver the one planned-work issue form and Ready contract (package 2), and the PR template/release-note contract (package 5). The form is an intake aid, not the enforcement boundary: blank issues, CLI/API issues, and external connectors can bypass it. Keep support intake and private security advisories distinct. Triage assigns exactly one existing category label; native Issue Type and category label are separate. No category prefix is added to issue or PR titles.
 5. Publish trusted, versioned reviewer rules and prompts (#2680). Deliver the shared fingerprint (#2842), bounded preflight (#2896) and checkout configuration warning (#2799). Use reviewed fixed limits pending package 3. Hold the pilot if it needs deferred safety work.
-6. Capture #2583 before both pilots. Review the separate local relay (#2929) against the controls below before any real call.
+6. Capture #2583 before both pilots. Keep the offline #2929 rehearsal separate from authorization of its live follow-up below.
 7. Enable required conversation resolution through a reviewed setting change (package 9) before the PR pilot. Keep required approving reviews at zero. On the independent route the reviewer confirms findings but does not resolve threads; the author resolves only after confirmation, and the maintainer audits each resolution against it (DESIGN §8.5, Appendix E, decision 17).
 8. Apply the plain-language title rule to new issues and PRs. Package 18 retains the #2684/#2685 adoption/template prerequisites as applicable; scheduling of existing open-title migration belongs to the separate scope pass in §1.1 R7 and is not a Stage 4 gate or exit criterion. Closed/merged titles remain historical.
-9. Declare representative essential Stage 1 governance issue and PR samples, their available baseline, reviewers, technical prerequisites and completion/stop conditions. Do not import post-1.15 product work or exclude governance packages. Apply §1.1 at both gates. New/Triage/Backlog issues need current review evidence, while an unchanged existing-set issue retains its maintainer Ready under §1.1. After Ready and direction, use `basectl gh issue start <N>` without `--no-project`; record In Review when each planned slice has reviewable evidence. The maintainer retains Ready, Done, corrections and merge. Keep Pull request linked to issue off and audit unexpected automation transitions (DESIGN §5.2); a Ready issue with a linked non-draft PR remains a missed-transition signal, not proof of which transition was skipped.
+9. Declare representative essential Stage 1 governance issue and PR samples, their available baseline, reviewers, technical prerequisites and completion/stop conditions. Do not import post-1.15 product work or exclude governance packages. Apply §1.1 at both gates. New/Triage/Backlog issues need current review evidence, while an unchanged existing-set issue retains its maintainer Ready under §1.1. After Ready and direction, use `basectl gh issue start <N>` without `--no-project`; record In Review when each planned slice has reviewable evidence. The maintainer retains Done and corrections. DESIGN §14.7 decides who sets Ready and merges. Keep Pull request linked to issue off and audit unexpected automation transitions (DESIGN §5.2); a Ready issue with a linked non-draft PR remains a missed-transition signal, not proof of which transition was skipped.
 
 10. Audit missing links on closed one-PR `Part of #N` issues whose PR has merged: that PR must appear in the issue's Development section and the Project's "Linked pull requests" column. A link added after merge passes this check (DESIGN §8.2).
 11. Audit unsafe manual links: investigate a manual link to an unmerged PR, a manual link made before its PR merged (compare the ConnectedEvent time with the merge time), and a GitHub link whose PR description does not associate the issue under DESIGN §8.2. A link added after merge to a PR whose description says `Part of #N` for this issue is valid; the absence of a closing keyword alone is not a violation. If a premature automated close needs correction, the maintainer may reopen it; never reopen an issue the maintainer closed as Done after accepting the evidence (§5.2).
@@ -311,7 +341,7 @@ or an accepted transfer. Related issues below identify consumers only.
 | --- | --- |
 | H010 / D-06 | Preserve [all nine candidate principles](https://github.com/basefoundry/base/issues/2666#issuecomment-7807962124) as proposed. Only Ramesh decides PRD changes. |
 | H073 / I02 | Preserve both [protocols](https://github.com/basefoundry/base/issues/2666#issuecomment-7811702779) as proposed. Decide source authority and mismatch handling separately from the escalation label, view and scratch test (#2680). Existing fold-back and escalation still apply. |
-| I03 / I28 / AR1-R14 / O13 | AR1-D12 settled risk assessment and lowering authority. Keep Low-risk Ready delegation open pending pilot evidence. Ramesh sets Ready. |
+| I03 / I28 / AR1-R14 / O13 | AR1-D12 settled risk assessment and lowering authority. [ADR-0003](../decisions/0003-human-approval-gates.md) later resolved Ready delegation for every risk tier through the gates in DESIGN §14.7 (#2988). |
 | H088 / I17 / AR1-R10 / O7 | Resolve only Base ADR placement, format and the single migration. Preserve approved #2834 homes. Leave any broader layout, schema, design, initiative and guide proposals open. |
 | O2 | Keep comment-only review and zero required approvals. Formal enforcement awaits ruleset evidence and a new decision (#2599/#2580). |
 | O8 | Retain the native dependency versus blocked-label question for live-use review. No label migration. |
@@ -337,7 +367,7 @@ The default stays in force until all the following checks pass.
   differences, owners and resolution. Recheck #2674 before #2573.
 - Require explicit prospective acceptance by Ramesh. Missing evidence,
   contradictory instructions or unresolved enforcement gaps keep the
-  independent rules in force. Neither the App nor #2929 is enabled here.
+  independent rules in force. Neither the App nor a live relay is enabled here.
 
 On drift, unsafe behavior or stale evidence stop affected work, suspend the
 relay and selective routing, and restore attended independent review. Record
@@ -346,14 +376,25 @@ the readbacks and obtain fresh maintainer acceptance before resuming.
 
 #### Local pilot and exit
 
-#2929 needs separate security review and authorization. Before provider calls
-demonstrate trusted inputs, clean startup outside untrusted trees, no execution
-of reviewed content, no repository credentials or writes for the reviewer,
-redaction, approved provider disclosure and retention, time and cost limits,
-and safe stop and rollback. Bind results to repository, issue fingerprint,
-base and full head where applicable, rule version, model, tool and session.
-Reject stale or malformed output. Only attended Codex corrects authorized
-scope. This does not authorize hosted review, a controller or automated repair.
+Ramesh selects the work. Apply [DESIGN §6.1](DESIGN.md#attended-handoff)
+to #2576 and #2573. [#2929](https://github.com/basefoundry/base/issues/2929)
+delivered an offline rehearsal only. The 28 December scope defers the live
+adapter. Require a separately scoped follow-up, security review, verified
+isolation, provider terms and limits under DESIGN §14.6 and Ramesh's explicit
+authorization before real dispatch. When verified, use the local relay by
+default for eligible selected first-party independent reviews. Keep GitHub
+posting separate. Never select work automatically or run autonomous repairs.
+
+Exercise both transports with the trusted #2680 rules, #2842 fingerprint,
+#2896 preflight and #2799 checkout warning. On an issue, return a finding,
+an attended author response and independent verification at the current
+contract. On a PR, repeat against the exact slice, base and head and audit
+thread confirmation before author resolution. Test a relay outage at each
+checkpoint. Transfer the same sanitized request and ledger manually to an
+eligible isolated reviewer, verify the returned identifiers and preserve
+the round count. Stop on a stale reply, missing reviewer, unsafe transfer
+or disclosure uncertainty. Prove rollback under §4.6. A manual pass cannot
+stand in for live adapter evidence.
 
 #2576 requires #2583, #2680 and #2667. #2573 requires #2583, #2680, #2669
 and #2674. After activation exercise both paths on real first-party work,
@@ -361,7 +402,8 @@ including at least one issue and PR. Consider #2871 only if suitable.
 Never lower risk to fit a sample. If no eligible routine work exists, keep
 the exit open and ask Ramesh to select another sample.
 Demonstrate escalation, stale rejection, safe stop and rollback. Compare
-human minutes, rounds, tokens and meaningful findings with v1.11 using §7.3,
+maintainer minutes, manual transfers, rounds, available token costs,
+meaningful findings and rework with v1.11 using #2583 and §7.3,
 marking unknowns. A rehearsal cannot count as an authorized live pilot.
 8 January 2027 is a demonstration aim, never an exit waiver.
 Exit also requires current SHA and provenance, tests, release-note dispositions, recorded rounds and extensions, findings verified under DESIGN §6.2 and threads handled under §8.5 and Appendix E decision 17.
@@ -412,8 +454,8 @@ No simulation grants approval, policy activation or live pilot credit.
 | #2837 twelve outcomes | Closed Not planned/superseded; preserved under S3 | Never report retirement as delivery; preserve maintainer-assigned v1.11 provenance |
 | #2838 CodeQL, v1.13 | Open; verify setup and representative Python/applicable Actions analysis on internal/fork PRs, at identified revisions | Preserve existing scanners; no privileged untrusted execution. Review aggregate versus alternate merge-rule integration before activation; later S2 aligns only actual evidence-dependent delta |
 | #2564 nightly reporting, v1.13 | Open; S1 runtime and S2 authorized hosted verification remain | Specific-failure issues/dedup, one consolidated email, durable issues on email failure. Decide stable correlation, closed/recovered recurrence, concurrency, recipient/transport/consent, credentials and failure-injection fixtures before implementation |
-| #2842 fingerprint capability, v1.12 | Open; deliver shared versioned deterministic capability | Settle extraction/normalization/serialization/digest/interface with fixtures; no generalization from one-off issue recipe |
-| #2571 readiness integration, v1.13 | Open; consume #2842 and retain legacy headings until reviewed retirement | Mechanical readiness is not issue approval; do not backfill invented verdicts |
+| #2842 fingerprint capability, v1.12 | Delivered in #2952 with [shared v1 vectors](../../tests/fixtures/issue_fingerprint/). #2961 integrated it into the [Base preflight](../github-workflow.md#base-issue-preflight) under #2896 | Use the [v1 contract](../github-workflow.md#issue-fingerprint) independently of historical one-off recipes |
+| #2571 advisory intake, v1.13 | Open. Reuse v1 for intake automation and retain legacy headings until reviewed retirement | Mechanical readiness is not issue approval; do not backfill invented verdicts |
 | #2668 repository config, v1.13 | Open behind #1613; manifest is future target, existing sources/readers remain | Decide keys/schema/bounds/CLI/opt-in/approval-resume compatibility; unsupported keys are not written by S3 |
 | #2839 provenance/comparison | Open, no new release commitment | Core manual-before-generated baseline in S3; artifact markers, unprivileged reproducibility, fixtures and staged enforcement remain separate with #2676/#2678/#2683 |
 | #2840 fork implementation | Open, v1.14 | Core accepted baseline in S3; #2570 shared validator/order and §19.5 request/isolation/activation remain unresolved; preserve required check/peer gates |
@@ -428,6 +470,11 @@ are preserved planning decisions, not new milestone/date assignments.
 
 ### 4.2 Base 1.13 — Stage 2, deterministic checks
 
+Preserve the pilot dependencies within this release. #2571 and #2673
+wait for both #2576 and #2573. #2572 waits for #2573. #2682 needs #2673
+as well as #2571 and #2572. Separately, #2979 waits for #2974. Keep all
+other prerequisites in force.
+
 Carry #1613/#2668 configuration, #2681 navigation, remaining #2672 Status,
 #2570 preflight, #2813/#2814/#2642 safety, #2838 CodeQL and #2564 nightly
 reporting into 1.13. Preserve existing scanners and the completed cutover.
@@ -436,27 +483,84 @@ Continue manual release-note checks and pilot measurement in the meantime.
 
 Implement issue readiness, PR-body validation, slice-based Status reconciliation and the governance review-round ledger (package 7). Keep this ledger separate from #2577's durable agent-event ledger while O14 remains open. Inventory the existing Status writers and implement the writer ownership decided by the reconciler design (O15, DESIGN §5.2); do not let a controller, `basectl gh`, and reconciler compete. Run a read-only/dry-run sample first. Add warn-only behavior and an audit-only override for actions by the shared author-agent/maintainer account (package 19, #2682; DESIGN §14.3). This package depends on #2571 and #2572. Warnings do not block, revert, or mutate Project state. Package 7 retains legacy-heading compatibility until a separately reviewed retirement (DESIGN §§4.7/5.4); no whole-backlog conversion/closure sweep gates 1.13.
 
+Keep GitHub Actions for CI, tests and branch checks. Deterministic checks
+require neither an AI review workflow nor a dedicated posting identity.
+
 Before Stage 2 starts, declare essential Stage 2 governance samples to compare deterministic checks with manual decisions. Do not import later product issues or exclude governance packages. Continue normal feature work under §1.1 priority; there is no feature freeze.
 
 #2682 must ship in 1.13 before its released checker can be pinned. Do not close the pinning issue in the same release that first delivers the checker. Stage exit requires a declared sample, matching maintainer decisions, recorded false positives/negatives, and a rollback path. No hosted CI check uses an unpinned checker.
 
-### 4.3 Base 1.14 — Stage 3, pinned checks and read-only review
+<a id="43-base-114--stage-3-pinned-checks-and-read-only-review"></a>
+### 4.3 Base 1.14 — Stage 3, pinned checks and effectiveness
 
-Before the 1.14 train Ramesh identifies the dedicated package 26 issue.
-Review it and its PR through independent shared-account loops. Ramesh creates
-the App and key and reviews token-helper security. Verify configuration and
-operation before switching identity (§1.1 R2). Keep #2854 startup guidance
-and #2840 fork compatibility here. The separate hosted chain remains #2573
-before #2599 before #2580, with all other native dependencies intact. Local
-fixtures cannot replace package 21, controller gates or #2581 authorization.
+#### Dependency changes
 
-After 1.13 ships, use its exact released tag and full commit SHA as the checker pin; record the release BOM and how CI obtains the artifact. Complete #2683/package 20 before CI relies on the pin. Build one shared path-map runner for the drift checks rather than three competing frameworks. Local and dry-run checks may precede the pin; hosted enforcement waits for it. Extend existing documentation/link tests rather than creating a parallel test system.
+The [27 December direction](https://github.com/basefoundry/base/issues/2938#issuecomment-8119267684)
+changes the following release gates. Preserve #2854 startup guidance and
+#2840 fork compatibility here. Do not move unrelated product work into 1.14.
 
-Before Stage 3 starts, declare essential Stage 3 governance samples to test the released pins and read-only review process. Do not import post-1.15 product work into 1.14; technical/security gates and rollback evidence remain.
+| Work | Prior requirement | Revised requirement |
+| --- | --- | --- |
+| #2576 and #2573 | Attended pilots with manual transfers and a proposed relay | Keep §4.1 prerequisites and activation. Default to the authorized, verified adapter when eligible and test manual fallback. |
+| #2682 → #2683 | Ship warnings before pinning | Unchanged. Deterministic CI and drift checks need neither package 21 nor 26. |
+| Package 26 | Identify the App issue before 1.14 and set up the identity | Conditional identity decision only. No App, private key or switch required for stage exit. |
+| Package 21 | Run a read-only reviewer in Stage 3 | Conditional hosting decision only. Retain #2573 → #2599 → #2580 and every other native prerequisite if pursued. |
+| #2684 → #2685 | Adopt the released result in 1.15 | Unchanged. Preserve repository choices, compatibility tests and local rollback. |
 
-Run per-kind checks and the read-only reviewer only after package 21’s threat review, least-privilege permissions, untrusted-input handling, provider disclosure, and no-code-execution tests pass. Findings cite evidence and create issues; they do not silently edit policy. Do not enable automated fixes. Stage exit includes a demonstrated pin rollback and reviewed pilot evidence.
+S2 of #2938 reconciles planning records after acceptance. Check #2665,
+#2924, #2925, #2929, both pilots, #2599, #2580, milestone descriptions
+and native blockers against this map. Preserve closed history and reviewed
+contracts. This plan changes no tracking records or activation state.
+
+#### Required exit evidence
+
+1. Before Stage 3, declare a representative sample of essential governance
+   work, expected outcomes and comparison limits. Include known drift and
+   legitimate changes. After 1.13 ships, verify its exact released tag,
+   full commit SHA, BOM and artifact retrieval under #2683. Complete the
+   pin before hosted CI uses it. Local checks and dry runs may precede it.
+2. Run #2676–#2679 with one path map and shared runner extending the
+   existing documentation and link tests. Use #2937 and existing reviews
+   to assess cumulative architectural drift across changes and consumers.
+   Record expected and observed outcomes for both kinds of drift, false
+   positives, misses, evidence and reviewer dispositions. File actionable
+   findings separately. Scope new automation in its own issue.
+3. Demonstrate rollback to a trusted pin or safe disablement (§4.6).
+   Compare the §4.1 pilot measures with #2583, explaining unavailable
+   measures and sample bias. Record whether the controls justify their
+   cost and what evidence would change that conclusion.
+4. Require independent review of the evidence and explicit maintainer
+   acceptance. Local results confer no hosting or identity authority.
+
+#### Optional capabilities
+
+Evaluate these separately against the pilot evidence. For each require
+a reviewed threat model, permission tests and Ramesh's explicit authorization
+before enablement. Enforce [DESIGN §14.6](DESIGN.md#146-automated-review-and-fix-security)
+on both paths. Declining either leaves the other decision open.
+
+- **Posting identity (26).** Reconsider when independently attributable
+  actions, narrower permissions, multiple maintainers or the cost of auditing
+  a shared account justify it. If selected, identify a dedicated issue,
+  review it and its PR under existing shared-account controls and test least
+  privilege, key custody, token delivery, audit and revocation. Ramesh owns
+  App and key setup. Verify operation before switching. Stop on subsequent
+  unavailability. No hosted reviewer is implied.
+- **Hosted execution (21).** Reconsider when unattended review is needed.
+  Retain #2599's hosted runner, provider, fork, token and publisher threat
+  analysis and denial tests before #2580's exact-revision read-only job.
+  Verify the released pin, trusted trigger, isolated analysis, redaction,
+  disclosure, retention, usage limits, no secrets or code execution, separate
+  comment-only publication and safe shutdown. No automatic posting through a
+  shared login. Resolve publisher authority explicitly. The local path still
+  requires the same untrusted-input, revision and isolation safeguards.
+  No fixture satisfies these hosted tests, #2581 or controller gates.
 
 ### 4.4 Base 1.15 — Stage 4, repository adoption
+
+After the pilot, assess whether combining 1.14 and 1.15 could preserve
+all verification, compatibility, adoption and rollback gates. Keep both
+releases separate unless a new decision approves consolidation.
 
 After 1.14 ships, adopt the accepted profile one repository at a time. The Base repository is first (#2684); it must follow the released checker gate. Then update `basefoundry/.github` templates (#2685) and the nine other repositories through their own issue/PR trains. Apply the ecosystem defaults to Base ecosystem repositories and consumer defaults to `banyanlabs`. Update repo-specific Projects only after inventory and before/after evidence, migrating Priority, Effort, Risk tier and dates to issue fields under the per-repository source setting (DESIGN §10.2). Migrate issue templates and PR templates from their actual source; seven repos inherit organization issue forms, and homebrew-base also inherits the organization PR template. After Stage 4, a later release removes the Project-field code path once all eleven repositories use issue fields; the preceding release carries its deprecation note (DESIGN §10.2).
 
@@ -489,9 +593,9 @@ make later retirement/cleanup a v1.11 gate. #2627's seeding remains Not planned.
 
 ### 4.6 Rollback and stop conditions
 
-- **Stage 1:** Roll back new tooling/settings to the declared-provenance manual process while preserving evidence/history; never restore the review pause or pilot-only eligibility. Restore migrated Project field options/item values from the captured before-state, not inferred from the new schema. The current issue rule and every-PR loop continue.
+- **Stage 1:** Stop dispatch, preserve the current pins and round ledger, and return to manual independent review if safe under §4.1. Roll back new settings and preserve history. Never restore the review pause or pilot-only eligibility. Restore migrated Project field options/item values from the captured before-state, not inferred from the new schema. The current issue rule and every-PR loop continue.
 - **Stage 2:** Disable warn-only checks and any reconciliation path, retain the round ledger and sample results, and return to the manual Status process. `.github/workflows/project-intake.yml` and the five enabled built-in Project workflows keep running; Pull request linked to issue stays off. Stage 2 warnings must not mutate Project state, so no issue-value rollback should be necessary.
-- **Stage 3:** Revert hosted checks to the last known-good pin; if there is none, disable the hosted checks. Disable the read-only reviewer and return to the reviewed Stage 2 behavior. Retain findings, pin identity, and rollback evidence.
+- **Stage 3:** Revert hosted checks to the last known-good pin; if there is none, disable the hosted checks. Return to reviewed Stage 2 behavior. If separately enabled, stop affected reviewer jobs, revoke affected credentials and pause on identity loss pending approved recovery. Retain findings, pin identity, and rollback evidence.
 - **Stage 4:** Revert the affected repository's adoption PR and restore its Project fields from the captured repository-specific snapshot. Never overwrite or normalize local configuration to match Base defaults during rollback.
 
 Stop a stage when its security, correctness or acceptance evidence fails. The maintainer records the failure and decides whether to repair within the stage's issue/PR, roll back, or defer the affected package; a failed gate does not silently advance the release.
@@ -505,12 +609,12 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 1 | Document kinds, owners, impact taxonomy, ADR contract | #2666; ADR template/index and decision migration; standards stay in `STANDARDS.md` | 1.12 |
 | 2 | Single work-item form and manual Ready contract | #2667; readiness contract also feeds #2571 | 1.12 |
 | 3 | Repository governance config and manifest validation | #2668 plus #1613's governance-key validation; full schema/editor work is #2783 in v1.16.0 | 1.13 |
-| 4 | Attended issue-loop pilot | #2576 for the attended issue pilot with #2929; event JSON Schema, documentation and contract-tested fixtures are #2784 in v1.16.0 | 1.12 |
+| 4 | Attended issue-loop pilot | #2576 with tested manual fallback and separately authorized #2929 follow-up. The event JSON Schema, documentation and contract-tested fixtures are #2784 in v1.16.0 | 1.13 |
 | 5 | PR template and release-note contract | #2669 contract and #2670 assembly; update both PR template and `github.pr.required_sections` | 1.12 / 1.16 |
-| 6 | Attended PR review with #2929 | #2573 where its live scope matches; reviewer rules in #2680 | 1.12 |
+| 6 | Attended PR review | #2573 with the same §4.1 handoff, fallback and #2680 rules | 1.13 |
 | 7 | Readiness, PR-body, slice Status and round-ledger checks | #2571, #2572, #2673 | 1.13 |
 | 8 | Issue-field migration and Status order | #2704 completed Base cutover in v1.11 through #2710; retain its evidence/rollback. #2672 separately owns remaining Status order/meaning after #2671. Other repositories migrate under Stage 4; no rerun of Base field cutover. | Base cutover delivered / remaining Status 1.13 / adoption 1.15 |
-| 9 | Conversation-resolution setting and human merge boundary | #2674; approvals remain zero | 1.12 |
+| 9 | Conversation-resolution setting and human merge boundary | #2674 preflight, #2973 live verification before #2573. Required approvals remain zero | 1.12 / 1.13 |
 | 10 | Evidence-backed document inventory | #2675; reuse the 2026 audits and verify live org facts | 1.11 |
 | 11 | Documentation path map and per-kind drift checks | #2676–#2679; distinct from the Project Area options in package 22; shared runner; CI waits for #2683 | 1.14 |
 | 12 | First-party and consumer repository adoption | #2684, #2685 and nine repo-local adoption issues | 1.15 |
@@ -522,19 +626,19 @@ The package number is an identifier, not execution order. Dependencies and the s
 | 18 | Plain-language titles for open issues/PRs | Prospective rule stays; #2689/#2690 and local tracked migrations retain adoption prerequisites. Historical cleanup is lower priority, not an exit gate; this amendment moves no milestone. | Scheduling in separate scope pass |
 | 19 | Warn-only checks and auditable override | #2682; requires #2571 and #2572 | 1.13 |
 | 20 | Pin released checker and promote rules by evidence | #2683; only after #2682 is released | 1.14 |
-| 21 | Read-only reviewer pilot and threat model | #2599 and #2580 for read-only review; authoring security is #2785, and L2 controller work is #2782 (Future) | 1.14 |
+| 21 | Hosted read-only reviewer | #2599 before #2580 under §4.3. Keep #2785 authoring security and #2782 controller work separate. | Conditional |
 | 22 | Redefine Base areas | #2832; existing shared vocabulary remains source until approved remap | 1.11 |
 | 23 | Reorganize Base documents | #2834 after #2675/#2832 and accepted #2803; core/new S3 homes are link-only. README last; separate base-demo train; identify ADR candidates for #2666 without migrating them | 1.11 |
 | 24 | Renumber Base milestones | Completed through #2697 (Step 2) | 1.11 |
 | 25 | Public community-support and Triage guidance | #2671: accepted S1 settles the #2672 support-language/handoff dependency; S2 delivers one Base documentation PR. Both slices need maintainer acceptance before package closure/Step 10. #2704's field cutover is complete, not rerun (DESIGN §§10.2, 18.2). | 1.11 |
-| 26 | Loop reviewer App | Ramesh files or identifies the dedicated implementation issue before starting it. Its issue/PR loops run manually before the App exists; switch identity after configuration/readback. | 1.14 tooling |
+| 26 | Dedicated reviewer App | Separate publishing identity decision under §4.3, independent of package 21 | Conditional |
 | 27 | One-time Base issue metadata, encoded labels and closed titles | #2745 safety, S1 evidence/docs and separately authorized S2/S3/D7 trains remain; cleanup no longer gates 1.11 or Stage 4. No milestone move here. | Lower-priority scheduling in separate scope pass |
 
 The dependency/release sequence is especially important:
 
 - #2682 (warn-only checker) ships in 1.13; #2683 pins the released artifact in 1.14.
 - #2684 (Base profile adoption) starts after 1.14 ships and is the first 1.15 adoption; the remaining repositories adopt in 1.15.
-- Remove #2666 as a blocker of #2675: under DESIGN §§11.5 and 12.13, package 10 inventories documents and package 23 reorganizes them; neither depends on #2666, which owns the ADR template/index and durable-decision migration in 1.12. Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the manual PR pilot. Retain #2684 as a blocker of #2689; #2690 waits for #2685. Step 7 records and reviews these relationship changes before any link is edited.
+- Remove #2666 as a blocker of #2675: under DESIGN §§11.5 and 12.13, package 10 inventories documents and package 23 reorganizes them; neither depends on #2666, which owns the ADR template/index and durable-decision migration in 1.12. Remove #2573 as a blocker of #2674 and make #2674 a prerequisite of the #2573 attended PR pilot. Retain #2684 as a blocker of #2689; #2690 waits for #2685. Step 7 records and reviews these relationship changes before any link is edited.
 - #2686/#2687 are superseded, closed generation proposals. #2875 owns later compatibility-reviewed export-command retirement; #2688 cleanup waits for released/verified retirement and needed asset migrations. This does not delay #2860 maintenance relief in 1.11.
 - #2677–#2679 may be developed and run locally before pinning, but hosted CI use waits for #2683. They share the same area map and runner.
 - The separate metrics-report issue retains #2583's original scope and depends on #2581/#2602.
@@ -567,14 +671,14 @@ checkpoints and compare the results with each consuming surface.
 
 | Input after activation | Expected action and resumption |
 | --- | --- |
-| Low typo or reversible, bounded Medium with passing deterministic checks | Codex documents scope, reversal and results. Ramesh checks eligibility and decides Ready or merge. |
+| Low typo or reversible, bounded Medium with passing deterministic checks | Codex documents scope, reversal and results. Ramesh checks eligibility, sets Ready and merges. A self-review alone is never delegated. |
 | Unbounded Medium or High policy documentation | Request independent Claude issue and PR review. Wait for current verdicts and Ramesh. |
 | Mixed authors or unavailable reviewer | Stop. Ramesh resolves eligibility or availability. Resume only with a qualified independent reviewer. |
 | Low issue whose diff touches credentials | Stop and escalate both gates. Require independent review and mandatory maintainer checks before proceeding. |
 | Changed intent | Return through DESIGN §5.4. Resume after renewed review, Ready and direction. |
-| Stale fingerprint or changed head | Stop and revalidate the affected review under §§6.3 and 8.5. Require current evidence before Ramesh proceeds. |
-| Maintainer-designated urgent patch | Failing test first and both independent loops before human merge. Preserve the separate stabilization decision. |
-| Unrelated base movement | Retain valid unchanged review under §8.5. Ramesh checks fresh integration, actual merge result and checks before merge. |
+| Stale fingerprint or changed head | Stop and revalidate the affected review under §§6.3 and 8.5. Require current evidence before anyone proceeds. |
+| Maintainer-designated urgent patch | Failing test first and both independent loops before merge under DESIGN §14.7. Preserve the separate stabilization decision. |
+| Unrelated base movement | Retain valid unchanged review under §8.5. Whoever merges checks fresh integration, actual merge result and checks first. |
 
 ### Reviewer selection exercises
 
@@ -601,18 +705,40 @@ Apply §1.1's issue rule: new and Backlog/Triage-to-Ready issues use this full l
 1. Intake may use the work-item form, `basectl gh issue create`, GitHub API, or an allowed blank issue. The current native Issue Type and one category label are verified at Triage.
 2. The author writes the issue contract and delivery slices in the issue body. Before Ready, every impact category has a destination/reason, expected behavior is distinct from scope, dependencies use real issue numbers, bug reports include reproduction details, and open questions are real rather than a blanket `none`.
 3. A separate reviewer under DESIGN §6.1 (fresh AI session and a different tool where configured) checks product and design contracts, scope, impacts, acceptance-to-validation mapping, slices, and risks. The issue limit is three rounds including initial review. The maintainer may extend it only under DESIGN §6.2 step 6; every finding receives an author response and reviewer verification/resolution, and disputes or findings still open at the final limit go to the maintainer.
-4. A Ready verdict records the current contract fingerprint and uses the line `Verdict: Ready at <fingerprint>`; a negative issue-loop verdict uses `Verdict: Changes needed at <fingerprint>`. The verdict body carries the remaining details in DESIGN §6.3. A changed Type or material amendment makes it stale. Check §5.4 continuity before relying on an unchanged approval across a correction. At Ready, the maintainer confirms the verdict and sets Ready.
+4. A Ready verdict records the current contract fingerprint and uses the line `Verdict: Ready at <fingerprint>`; a negative issue-loop verdict uses `Verdict: Changes needed at <fingerprint>`. The verdict body carries the remaining details in DESIGN §6.3. A changed Type or material amendment makes it stale. Check §5.4 continuity before relying on an unchanged approval across a correction. Whoever sets Ready under DESIGN §14.7 confirms the verdict first.
 
 ### 7.2 PR loop
 
 By default every PR uses this independent current-head loop. Historical application: for amended #2787 (merged 9 December 2026), IR1-D4 started a new loop at round 1 with default limit three and extensions only under DESIGN §6.2 step 6. Earlier PR rounds 1 and 2 are historical for the previous contract.
 
-1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change and multi-PR slices use `Part of #N`. Draft PRs keep the issue In Progress only while implementation remains authorized.
+1. The PR links one issue and names one planned slice. Follow DESIGN §8.2: a single-PR train uses `Fixes #N` when its required evidence is available before merge; the one-PR exception requiring the merged change, multi-PR slices and every delegated merge (DESIGN §14.7) use `Part of #N`. Draft PRs keep the issue In Progress only while implementation remains authorized.
 2. A separate reviewer reads the issue, slice, current PR diff, tests, documentation, and versioned rules under DESIGN §6.1. Record issue number, versioned fingerprint, slice, full head SHA, §13.3 provenance, rules version, findings and round.
 3. Authors and reviewers follow DESIGN §8.5 for finding responses, verification, thread resolution and disputes. Changed code starts the next review round subject to §8.5 restart rules.
 4. Review validity differs from merge readiness: unrelated target-branch changes alone do not invalidate unchanged approved content, but current integration, actual merge result, applicable checks and their freshness remain required. An unchanged approved head alone is insufficient merge evidence; do not manufacture change records when no applicable change occurred. A base-only update skips a round only under the exact verified `git range-diff` and merge-diff criteria in the accepted design; any uncertainty, conflict-resolution addition or changed non-merge commit requires a full review.
-5. When no actionable finding remains, the reviewer posts `Verdict: Approved at <full-head-SHA>`. Stage 3 App behavior and the formal review gate follow DESIGN §14.6 and Appendix E decision 21. Required approving reviews stay zero under DESIGN §8.6.
-6. The maintainer checks the verdict SHA, current integration/merge result, check freshness, findings/resolutions, impact evidence, and release-note disposition, then merges. At the configured PR-loop limit, the maintainer may grant an extension only under DESIGN §6.2 step 6; findings still open at the final limit go to the maintainer, and nothing approves by timeout.
+5. When no actionable finding remains, the reviewer returns through the §1.1 R2 publisher `Verdict: Approved at <full-head-SHA>`. Optional App behavior and the formal review gate follow DESIGN §14.6 and Appendix E decision 21. Required approving reviews stay zero under DESIGN §8.6.
+6. Whoever merges under DESIGN §14.7 checks the verdict SHA, current integration/merge result, check freshness, findings/resolutions, impact evidence, and release-note disposition before merging. At the configured PR-loop limit, the maintainer may grant an extension only under DESIGN §6.2 step 6; findings still open at the final limit go to the maintainer, and nothing approves by timeout.
+
+### Rules relaxed for the rollout
+
+Ramesh relaxed these rules on purpose on 28 December 2026 so that the rollout can
+finish quickly ([ADR-0003](../decisions/0003-human-approval-gates.md)). This is
+the only list of them. Add a row when a rule is relaxed, and keep the row until
+the full rule is back.
+
+| # | Relaxed rule | Full rule it stands in for | Reason | When to tighten it |
+| --- | --- | --- | --- | --- |
+| 1 | While the matching `ready` gate is `false`, an agent may set Ready on High-risk issues in a named batch. | High-risk issues wait for Ramesh to set Ready. | He already decided when he named the issue, and an independent reviewer checks it. | At the #2989 review. High risk returns to Ramesh unless he records another decision. |
+| 2 | While the matching `pr_merge` gate is `false`, an agent may merge High-risk PRs in a named batch. | Ramesh merges every High-risk PR. | Waiting for a second confirmation holds up finished work. | At the #2989 review, on the same terms as row 1. |
+| 3 | The same delegation applies to work that is not High risk. | Ramesh sets Ready and merges all other work. | Routine work needs no repeated confirmation. | At the #2989 review. This may stay if the records show no harm. |
+| 4 | Naming a governance issue in a batch counts as approval to set it Ready and merge its PR. | Ramesh approves each governance PR at its exact revision. | The rollout is mostly governance work that he has directed issue by issue. | At the #2989 review. |
+| 5 | For a delegated merge, the agent checks that each thread was confirmed before it was resolved, and Ramesh audits the threads afterwards. | Ramesh audits every thread before the merge. | He is not present at a delegated merge. His [audit decision](https://github.com/basefoundry/base/issues/2988#issuecomment-8141164449) sets the terms. | At the #2989 review. |
+| 6 | Under the [v1.12.0 decision](https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728), agents may set Ready and merge for the issues it names, on its own conditions and whatever the gates say. | The gates in DESIGN §14.7 and the full procedure around them. | v1.12.0 needs to ship before the gates are ready. | It ends when v1.12.0 is published or at 23:59 IST on 29 December 2026, whichever comes first. |
+
+None of these waives independent review, a required check or the list of things
+that always need Ramesh. He reviews this list once the rollout is complete and a
+few stabilization releases have shipped, or sooner if other regular contributors
+join. [#2989](https://github.com/basefoundry/base/issues/2989) tracks that review.
+Other projects do not get the gates before it.
 
 ### Issue edit and resumption cases
 
@@ -683,7 +809,7 @@ These comments are contract findings to resolve during Step 7. They are not PR-r
 | #2671 | O10's comparison and exact title/handoff direction are recorded in the [accepted S1 evidence](https://github.com/basefoundry/base/issues/2671#issuecomment-7987564959) and [maintainer acceptance](https://github.com/basefoundry/base/issues/2671#issuecomment-7991984448). S2 aligns Base public/support/starter/claim guidance, links, bounded records and tests in one PR, retaining paths/anchors and unchanged fork gates. Only #2672's remaining Status work depends on S1; #2704's field cutover is complete (DESIGN §18.2). |
 | #2672 | Change Status order and meaning only. Verify that Project option changes preserve existing Status values on the template Project before migrating Base, and include homebrew-base's issues as Base Project items. Complete after #2671's public support/Triage decision. #2704 already completed the separate field migration; do not change Priority or Size here (DESIGN §§5.1, 10.2, 18.2). |
 | #2673 | Name existing `basectl gh` Status writers and implement the writer ownership decided by the reconciler design (O15, DESIGN §5.2); do not let a controller and reconciler compete. Dry-run first and gate hosted writes on the released checker (#2683); use explicit dependency issue numbers. |
-| #2674 | Name the actual branch-protection and branch-ruleset mechanisms and use #2569's investigation. The setting proves conversation resolution, not reviewer identity; the App's identity records reviewer confirmations, while author resolutions use `codeforester` and are audited against those confirmations (DESIGN §§8.5, 13.3, 14.3). Enable the setting before the PR pilot, with required approvals still zero. |
+| #2674 | Name the actual branch-protection and branch-ruleset mechanisms and use #2569's investigation. The setting proves conversation resolution, not reviewer identity; audit author resolutions against attributed reviewer confirmations even if a future App identifies the publisher (DESIGN §§8.5, 13.3, 14.3). Enable the setting before the PR pilot, with required approvals still zero. |
 | #2675 | Start from the existing documentation audits. Correct the inventory: eleven repositories including `.github`; no local Project for homebrew-base; `.github` Issues disabled; seven repositories inherit organization issue forms and homebrew-base also inherits the PR template. Inventory decision-record candidates for #2666; the inventory does not depend on, or perform, the ADR migration. |
 | #2676 | Use the existing area vocabulary and state where the path map lives; the destination remains an issue-level decision. |
 | #2677–#2679 | Share one path-map/check framework. Local and dry-run checks may precede the pin, but hosted CI waits for #2683. #2678 reuses existing link and doc-contract tests and names per-kind checks. #2679 does not duplicate #2572's PR release-note check or #2670's release completeness check. |
@@ -752,7 +878,8 @@ under [DESIGN §§14.2–14.4](DESIGN.md#142-warn-first-revert-later--decided).
 
 ## 9. Deferred scope and non-goals
 
-- Superpowers skills stay deferred unless a manual pilot exposes a concrete spec-driven development or drift-prevention gap.
+- Keep package 26 and hosted package 21 conditional under §4.3. Defer the reverse tool pairing and live adapter pending separate scope and review.
+- Superpowers skills stay deferred unless an attended pilot exposes a concrete spec-driven development or drift-prevention gap.
 - Consumer governance defaults/upgrades stay deferred until first-party adoption provides evidence.
 - Automated fixes stay deferred until their own authorization and security gates pass.
 - MCP and retrieval, matrix/test-bed work, controller authoring, durable loop ledgers, crash recovery, and independent-adopter claims retain their original #2555 roadmap scope unless a reviewed crosswalk explicitly brings a bounded slice into this plan.
@@ -826,6 +953,10 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.23, 28 December 2026 | #2976 records the shared fingerprint and Base preflight deliveries and separates the remaining intake work. |
+| 4.22, 28 December 2026 | #2988 adds the list of rules relaxed for the rollout and points Ready and merge authority to DESIGN §14.7. |
+| 4.21, 28 December 2026 | #2990 splits Stage 1 across two releases. Both pilots and Stage 2 checks remain mandatory for 1.13. |
+| 4.20, 28 December 2026 | #2938 makes verified local handoffs the target and separates conditional identity and hosting decisions from Stage 3 exit. |
 | 4.19, 27 December 2026 | #2666 S1 records the ADR contract, migration scope and outstanding proposal decisions. |
 | 4.18, 27 December 2026 | #2862 adds authorization, approval continuity and PR resumption exercises. |
 | 4.17, 27 December 2026 | #2858 adds reviewer selection and handoff cases for the pilots. |

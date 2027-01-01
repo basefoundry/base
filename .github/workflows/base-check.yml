@@ -101,7 +101,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: basefoundry/base-bash-libs
-          ref: 1333c0e7e4c3004663cda635e04965cb9d76511d
+          ref: bad4a77d87750341fd344f660ff155088d40d8b7
           path: .base/base-bash-libs
 
       - name: Checkout base-cli source

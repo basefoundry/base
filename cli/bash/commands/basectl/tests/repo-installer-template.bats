@@ -69,3 +69,50 @@ run_loaded_repo_helper_script() {
     [[ "$output" == *"Add the maintained Base project installer template."* ]]
     [[ "$output" == *'basectl repo installer-template "/tmp/My Project/install.sh" --repo codeforester/base-demo --issue 705 --category documentation --pr'* ]]
 }
+
+check_project_installer_repair() {
+    local upstream="$TEST_TMPDIR/upstream"
+    local base="$TEST_HOME/work/base"
+    local installer="$TEST_TMPDIR/install.sh"
+    local before checksum
+
+    git init -q "$upstream"
+    mkdir -p "$upstream/bin"
+    printf '#!/bin/sh\ntest -f "$HOME/work/base-bash-libs/lib/bash/std/lib_std.sh"\n' > "$upstream/bin/basectl"
+    chmod +x "$upstream/bin/basectl"
+    touch "$upstream/base_manifest.yaml"
+    git -C "$upstream" add .
+    git -C "$upstream" -c user.name=fixture -c user.email=test@example.org commit -qm initial
+    git clone -q "$upstream" "$base"
+    if [[ "$1" == detached ]]; then
+        git -C "$base" checkout -q --detach
+    fi
+    before="$(git -C "$base" rev-parse HEAD)"
+    git -C "$upstream" -c user.name=fixture -c user.email=test@example.org commit -qm later --allow-empty
+
+    cat > "$installer" <<'SCRIPT'
+#!/usr/bin/env bash
+[[ "$1" == --dir && "$2" == "$HOME/work/base" && "$3" == --no-profile ]] || exit 1
+mkdir -p "$HOME/work/base-bash-libs/lib/bash/std"
+touch "$HOME/work/base-bash-libs/lib/bash/std/lib_std.sh"
+SCRIPT
+
+    checksum="$(shasum -a 256 "$installer")"
+    run env -i PATH="$PATH" HOME="$TEST_HOME" RUN_UPDATE_PROFILE=false BASE_INSTALL_SHA256="${checksum%% *}" \
+        BASE_INSTALL_URL="file://$installer" PROJECT_REPO_URL="$upstream" \
+        "$BASH" "$BASE_REPO_ROOT/templates/project-install.sh"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Verified Base installer SHA-256"* ]]
+    [ -f "$TEST_HOME/work/base-bash-libs/lib/bash/std/lib_std.sh" ]
+    [ "$(git -C "$base" rev-parse HEAD)" = "$before" ]
+    [[ "$output" != *"pull --ff-only"* ]]
+}
+
+@test "project installer repairs missing libraries without moving a Base branch" {
+    check_project_installer_repair branch
+}
+
+@test "project installer repairs missing libraries on a detached release checkout" {
+    check_project_installer_repair detached
+}

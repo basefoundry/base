@@ -8,7 +8,8 @@ Verify owning issue number, current versioned fingerprint, planned slice
 and full PR head SHA against fresh evidence. Check one owner and the
 [association and slice rules](../../docs/governance/DESIGN.md#82-linking).
 Use `Fixes` only for one PR with all evidence before merge. Use `Part of`
-for multi-PR or post-merge acceptance. `Refs` cannot supply ownership.
+for multi-PR or post-merge acceptance and for every
+[delegated merge](../../docs/governance/DESIGN.md#147-human-approval-gates). `Refs` cannot supply ownership.
 One draft or first PR cannot establish issue-wide review coverage.
 
 Record every applicable amendment decision, both revisions, path,

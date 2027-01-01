@@ -2602,3 +2602,39 @@ EOF
     [[ "$output" == *"git worktree add -b enhancement/117-"* ]]
     [ "$(cat "$TEST_STATE_DIR/governed-args")" = "-m base_github_projects.issue_readiness 117 --mode before-start --format text --start" ]
 }
+
+@test "gh watch forwards invalid options and propagates the watcher's usage error" {
+    local sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    run_basectl gh watch --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--authorized-retry-job"* ]]
+    [[ "$output" == *"90-minute"* ]]
+
+    # The BATS job has no project venv. Exercise the real parser in test_monitor.py.
+    cat > "$TEST_MOCKBIN/base-wrapper" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@"
+exit 2
+EOF
+    chmod +x "$TEST_MOCKBIN/base-wrapper"
+    export BASE_GH_PYTHON_WRAPPER="$TEST_MOCKBIN/base-wrapper"
+    for invalid in "--timeout 46" "--timeout 0" "--retries 2" "--release --timeout 91"; do
+        read -ra flags <<< "$invalid"
+        args=(--repo owner/repo --run 1 --sha "$sha" "${flags[@]}")
+        run_basectl gh watch "${args[@]}"
+        [ "$status" -eq 2 ]
+        [[ "$output" == "$(printf '%s\n' --project base base_gh_watch "${args[@]}")" ]]
+    done
+}
+
+@test "basectl gh pr review-evidence requires an explicit trusted record" {
+    run_basectl gh pr review-evidence --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--trusted-record"* ]]
+    mkdir -p "$TEST_HOME/.base.d/base/.venv/bin"
+    ln -s "$(command -v python3)" "$TEST_HOME/.base.d/base/.venv/bin/python"
+    run_basectl gh pr review-evidence 2980 --format json
+    [ "$status" -eq 2 ]
+    [[ "$output" == *'"command": "gh pr review-evidence"'* ]]
+    [[ "$output" == *'"type": "usage_error"'* ]]
+}

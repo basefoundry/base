@@ -10,7 +10,7 @@ Requirements: [PRD — Repository And Release Workflow](../product-requirements.
 
 ## Boundaries
 
-GitHub issues, pull requests and Projects remain the durable execution state. Area names classify responsibility rather than implementation language. Author preparation, independent review and maintainer merge are separate authorities; this design does not grant merge permission.
+GitHub issues, pull requests and Projects remain the durable execution state. Area names classify responsibility rather than implementation language. Author preparation, independent review, Ready and merge are separate authorities. [DESIGN §14.7](../governance/DESIGN.md#147-human-approval-gates) defines when the maintainer can delegate the last two; this design grants neither.
 
 ## Concepts
 
@@ -192,6 +192,8 @@ requires a reason. New tracked paths must resolve without adding another catalog
 | `cli/bash/commands/basectl/subcommands/gh_issue_readiness.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh_issue.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh_pr.sh` | Development Governance | Functional responsibility. |
+| `cli/bash/commands/basectl/subcommands/gh_changed_paths.sh` | Development Governance | Functional responsibility. |
+| `cli/bash/commands/basectl/subcommands/gh_protected_paths.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh_review.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/gh.sh` | Development Governance | Functional responsibility. |
 | `cli/bash/commands/basectl/subcommands/github_policy.sh` | Development Governance | Functional responsibility. |

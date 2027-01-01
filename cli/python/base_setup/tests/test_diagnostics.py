@@ -13,6 +13,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from base_setup import diagnostics
 from base_setup import artifacts, checks as setup_checks, engine, health, ide
 from base_setup.manifest import ArtifactRequest
 from base_setup.manifest import BaseManifest
@@ -26,6 +27,15 @@ from base_setup.python_policy import PythonInterpreter
 from base_setup.registry import get_artifact_definition
 from base_setup.tests.helpers import fake_context, run_engine
 from base_setup.runtime_inspection import unverified_runtime_check, runtime_verification_command
+
+
+class DoctorFindingTests(unittest.TestCase):
+    def test_reject_unusable_lists(self) -> None:
+        for raw in ("", "[", "[broken]", "[] []", "[{}]", '[{"status":"bad"}]',
+                    '[{"id":"x","status":"bad","name":"","message":"","fix":""}]',
+                    '[{"id":"x","status":"ok","name":"","message":"","fix":false}]'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                diagnostics.render_base_doctor_payload((), embedded_payloads=(("project_findings", raw),))
 
 
 class ProjectCheckPresentationTests(unittest.TestCase):

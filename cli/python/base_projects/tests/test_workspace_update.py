@@ -3,6 +3,7 @@ from __future__ import annotations
 # pylint: disable=too-many-lines
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -11,7 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from base_projects import workspace_update
+import pytest
+
+from base_projects import workspace_configure, workspace_update
 from base_projects.tests.workspace_cli_helpers import invoke_engine
 from base_projects.workspace_manifest import WorkspaceManifestRepo
 
@@ -1314,3 +1317,71 @@ def assert_workspace_result(
 ) -> None:
     pattern = rf"^{re.escape(repository)}\s+{re.escape(action)}\s+{re.escape(result)}$"
     test_case.assertRegex(output, re.compile(pattern, re.MULTILINE))
+
+
+def test_explicit_git_target_ignores_inherited_repository(tmp_path: Path) -> None:
+    target, other = tmp_path / "A", tmp_path / "B"
+    for root in (target, other):
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+    overrides = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other)}
+    with mock.patch.dict(os.environ, overrides):
+        result = workspace_update.run_workspace_git(
+            workspace_update.WorkspaceUpdateTarget(name="A", root=target, action="pull"),
+            "rev-parse", "--absolute-git-dir",
+        )
+        assert result.returncode == 0
+        assert Path(result.stdout.strip()).resolve() == (target / ".git").resolve()
+        assert os.environ["GIT_DIR"] == overrides["GIT_DIR"]
+
+
+def local_git(root: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=t@example.com",
+         "-c", "commit.gpgsign=false", *args],
+        capture_output=True, check=True, text=True,
+    ).stdout.strip()
+
+
+@pytest.mark.parametrize("override", ["none", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "all"])
+def test_workspace_update_only_pulls_selected_clone(tmp_path: Path, override: str) -> None:
+    source, target, other = tmp_path / "source", tmp_path / "A", tmp_path / "B"
+    local_git(tmp_path, "init", "--initial-branch=main", "source")
+    (source / "data").write_text("before")
+    local_git(source, "add", "data")
+    local_git(source, "commit", "-m", "before")
+    for clone in (target, other):
+        local_git(tmp_path, "clone", str(source), clone.name)
+    (source / "data").write_text("after")
+    local_git(source, "commit", "-am", "after")
+    before = local_git(other, "rev-parse", "HEAD")
+    other_index = other / ".git/index"
+    initial_index = other_index.read_bytes()
+    settings = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other), "GIT_INDEX_FILE": str(other_index)}
+    overrides = {k: v for k, v in settings.items() if override in ("all", k)}
+    manifest = workspace_update.WorkspaceManifest(tmp_path / "manifest", "fixture", (WorkspaceManifestRepo("A"),))
+    with mock.patch.dict(os.environ, overrides):
+        ctx = mock.Mock(debug=False)
+        assert workspace_update.workspace_update_command(ctx, tmp_path, manifest, dry_run=True) == 0
+        assert (target / "data").read_text() == "before"
+        assert workspace_update.workspace_update_command(ctx, tmp_path, manifest, dry_run=False) == 0
+        assert overrides.items() <= os.environ.items()
+    assert (target / "data").read_text() == "after"
+    assert local_git(target, "rev-parse", "HEAD") == local_git(source, "rev-parse", "HEAD")
+    assert (other / "data").read_text() == "before"
+    assert local_git(other, "rev-parse", "HEAD") == before
+    assert other_index.read_bytes() == initial_index
+
+
+def test_workspace_update_linked_preflight_and_origin_ignore_caller(tmp_path: Path) -> None:
+    primary, linked, other = tmp_path / "primary", tmp_path / "linked", tmp_path / "other"
+    local_git(tmp_path, "init", "primary")
+    local_git(primary, "commit", "--allow-empty", "-m", "initial")
+    local_git(primary, "worktree", "add", "--detach", str(linked))
+    local_git(tmp_path, "init", "other")
+    local_git(primary, "remote", "add", "origin", "https://github.com/example/primary.git")
+    local_git(other, "remote", "add", "origin", "https://github.com/example/other.git")
+    with mock.patch.dict(os.environ, GIT_DIR=str(other / ".git"), GIT_WORK_TREE=str(other)):
+        target = workspace_update.WorkspaceUpdateTarget("linked", linked, "pull")
+        result = workspace_update.preflight_workspace_update_target(target)
+        assert result is not None and result.preflight == ("linked_worktree",)
+        assert workspace_configure.github_origin_repo_spec(primary) == "example/primary"

@@ -126,6 +126,7 @@ def test_command_matrix(case, source, tmp_path, monkeypatch):
         fetch_project_repository_names=lambda *_: {"basefoundry/fixture"},
         fetch_issue_id=lambda *_: "ISSUE",
         find_project_item_state=lambda *_: engine.ProjectItemState("ITEM", {}),
+        verify_item_fields=lambda *_: None,
         update_item_field=lambda _p, _i, u: events.append(("write", u.field_id)),
         create_single_select_field=lambda _p, s: events.append(("create", s.name)),
         update_single_select_field=lambda *_: events.append(("options",)),
@@ -159,8 +160,9 @@ def test_command_matrix(case, source, tmp_path, monkeypatch):
     def item(_lookup):
         return {
             "id": "ITEM",
+            "content": {"id": 1},
             "fields": [
-                {"id": f.field_id, "name": f.name, "value": {"name": {"raw": state.get(f.field_id, "")}}}
+                {"id": f.field_id, "name": f.name, "value": state.get(f.field_id, {})}
                 for f in fields
             ],
         }
@@ -170,7 +172,7 @@ def test_command_matrix(case, source, tmp_path, monkeypatch):
     def update(_p, _i, updates):
         for u in updates:
             assert u.field_id != "ISSUE_PRIORITY"
-            state[u.field_id] = u.option_name
+            state[u.field_id] = {"id": u.option_id, "name": {"raw": u.option_name}}
 
     monkeypatch.setattr(transport, "update_project_item", update)
     request = project_rest.RestIssueFieldRequest(
@@ -388,6 +390,7 @@ def test_rest_issue_only_readback_cannot_verify_project_update(case, monkeypatch
         "find_project_item",
         lambda _: {
             "id": "ITEM",
+            "content": {"id": 1},
             "fields": [{"id": "ISSUE_PRIORITY", "name": "Priority", "value": {"name": {"raw": "P2"}}}],
         },
     )
@@ -404,6 +407,6 @@ def test_rest_issue_only_readback_cannot_verify_project_update(case, monkeypatch
         allow_cross_repo=False,
         resolve_updates=lambda fs, vs: project_schema.resolve_issue_field_updates(fs, vs, project_title="fixture"),
     )
-    with pytest.raises(engine.ProjectError, match="validation failed"):
+    with pytest.raises(engine.ProjectError, match="Unverified update"):
         transport.reconcile_issue_fields(request)
     assert [u.field_id for u in writes] == [resolve_project_field(fields, "Priority").field_id]

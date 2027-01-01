@@ -302,6 +302,27 @@ load ./setup_helpers.bash
     [ ! -f "$TEST_STATE_DIR/project-setup-ran" ]
 }
 
+@test "basectl setup stops on failed venv creation without installing packages" {
+    prepare_failed_venv_creation
+    run_base_command setup
+
+    [ "$status" -eq 17 ]
+    [[ "$output" == *"ensurepip failed"* ]]
+    [[ "$output" == *"Failed to create Python virtual environment at '$TEST_HOME/.base.d/base/.venv'"* ]]
+    [ ! -f "$TEST_STATE_DIR/unexpected-install" ]
+}
+
+@test "basectl setup reports the repair on reuse after failed venv creation" {
+    prepare_failed_venv_creation
+    run_base_command setup
+    [ -f "$TEST_HOME/.base.d/base/.venv/pyvenv.cfg" ]
+    run_base_command setup
+
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"pip"*"basectl setup --recreate-venv"* ]]
+    [[ "$output" != *"Virtual environment already exists"* ]]
+}
+
 @test "basectl setup is idempotent when brew, xcode tools, python, and the venv already exist" {
     local venv_dir="$TEST_HOME/.base.d/base/.venv"
 

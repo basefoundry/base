@@ -2,6 +2,7 @@
 
 # Base shell standards require explicit error handling instead of shell strict mode.
 
+BASE_BOOTSTRAP_BASH_LIBS_COMMIT="bad4a77d87750341fd344f660ff155088d40d8b7"
 BASE_DEFAULT_HOMEBREW_INSTALLER_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 
 bootstrap_script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -250,15 +251,35 @@ bootstrap_linux_debian_github_cli_install_guidance() {
     printf "Configure GitHub CLI's official Debian/Ubuntu apt repository before installing 'gh': %s.\n" "$(bootstrap_linux_debian_github_cli_install_url)"
 }
 
+# Both source paths leave the library checkout to the user. Withhold setup
+# commands if they would lead straight to a missing or unusable provider.
+bootstrap_print_source_libraries() {
+    local sibling="$1/base-bash-libs"
+
+    if [[ -n "${BASE_BASH_LIBS_DIR:-}" ]]; then
+        if [[ ! -f "$BASE_BASH_LIBS_DIR/std/lib_std.sh" ]]; then
+            bootstrap_log "Fix or unset BASE_BASH_LIBS_DIR ('$BASE_BASH_LIBS_DIR' lacks std/lib_std.sh), then rerun bootstrap."
+            return 1
+        fi
+        bootstrap_log "Keep BASE_BASH_LIBS_DIR set to '$BASE_BASH_LIBS_DIR'."
+    elif [[ -f "$sibling/lib/bash/std/lib_std.sh" ]]; then
+        bootstrap_log "Using existing Bash libraries at '$sibling'."
+    elif [[ -e "$sibling" || -L "$sibling" ]]; then
+        bootstrap_log "Move '$sibling' aside and rerun bootstrap. It does not contain lib/bash/std/lib_std.sh."
+        return 1
+    else
+        printf '  git clone https://github.com/basefoundry/base-bash-libs.git %q\n' "$sibling"
+        printf '  git -C %q checkout --detach %s\n' "$sibling" "$BASE_BOOTSTRAP_BASH_LIBS_COMMIT"
+    fi
+}
+
 bootstrap_print_linux_debian_source_path() {
-    local base_bash_libs_dir
     local branch="$3"
     local install_dir="$2"
     local parent_dir
     local repo_url="$1"
 
     parent_dir="$(bootstrap_parent_dir "$install_dir")"
-    base_bash_libs_dir="$parent_dir/base-bash-libs"
 
     bootstrap_log "Ubuntu/Debian Linux bootstrap path"
     bootstrap_log "Install mode: source"
@@ -273,7 +294,7 @@ bootstrap_print_linux_debian_source_path() {
     else
         bootstrap_log "  git clone $repo_url $install_dir"
     fi
-    bootstrap_log "  git clone https://github.com/basefoundry/base-bash-libs.git $base_bash_libs_dir"
+    bootstrap_print_source_libraries "$parent_dir" || return 0
     bootstrap_log "  $install_dir/bin/basectl setup --dry-run"
     bootstrap_log "  $install_dir/bin/basectl setup --yes"
     bootstrap_log "  $install_dir/bin/basectl update-profile"
@@ -813,6 +834,9 @@ bootstrap_print_next_steps() {
 
     bootstrap_log ""
     bootstrap_log "Run these commands to finish Base setup and shell integration:"
+    if [[ "$mode" == "source" ]]; then
+        bootstrap_print_source_libraries "$(bootstrap_parent_dir "$install_dir")" || return 0
+    fi
     bootstrap_log "  $basectl_command setup"
     bootstrap_log "  $basectl_command update-profile"
     bootstrap_log "  exec \"\$SHELL\" -l"

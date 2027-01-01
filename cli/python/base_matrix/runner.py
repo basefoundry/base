@@ -15,6 +15,7 @@ from typing import Any, Sequence
 
 import base_cli
 import jsonschema
+from base_setup.git_commands import explicit_git_environment
 from base_setup.process import redact_command_argv
 from base_setup.process import redact_command_output
 
@@ -190,25 +191,11 @@ def load_scenario(path: Path) -> Scenario:
     )
 
 
-def _git_environment() -> dict[str, str]:
-    environment = os.environ.copy()
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--local-env-vars"],
-            check=False, capture_output=True, text=True,
-        )
-    except OSError:
-        return environment
-    for name in result.stdout.splitlines():
-        environment.pop(name, None)
-    return environment
-
-
 def _git_value(repo_root: Path, ref: str) -> tuple[str, str]:
     try:
         commit = subprocess.run(
             ["git", "-C", str(repo_root), "rev-parse", f"{ref}^{{commit}}"],
-            env=_git_environment(),
+            env=explicit_git_environment(),
             check=False,
             capture_output=True,
             text=True,
@@ -224,7 +211,7 @@ def _repo_root() -> Path:
     try:
         result = subprocess.run(
             ["git", "-C", str(RUNNER_CHECKOUT), "rev-parse", "--show-toplevel"],
-            env=_git_environment(),
+            env=explicit_git_environment(),
             check=False, capture_output=True, text=True,
         )
     except OSError as exc:

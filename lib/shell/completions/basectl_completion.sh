@@ -846,9 +846,10 @@ _base_basectl_completion() {
             ;;
         gh)
             if ((COMP_CWORD == 2)); then
-                _base_basectl_completion_compgen "auth issue pr branch worktree project review" "$cur"
+                _base_basectl_completion_compgen "auth issue pr branch worktree project review watch" "$cur"
             else
                 case "${COMP_WORDS[2]:-}" in
+                watch) _base_basectl_completion_compgen "--repo --run --sha --job --release --timeout --retries --authorized-retry-job --resume -h --help" "$cur" ;;
                 auth)
                     if ((COMP_CWORD == 3)); then
                         _base_basectl_completion_compgen "status refresh" "$cur"
@@ -889,7 +890,9 @@ _base_basectl_completion() {
                     ;;
                 pr)
                     if ((COMP_CWORD == 3)); then
-                        _base_basectl_completion_compgen "create status checks ready merge" "$cur"
+                        _base_basectl_completion_compgen "create status checks ready merge protected-paths review-evidence" "$cur"
+                    elif [[ "${COMP_WORDS[3]:-}" == review-evidence ]]; then
+                        _base_basectl_completion_compgen "--trusted-record --format -h --help" "$cur"
                     elif [[ "${COMP_WORDS[3]:-}" == create ]]; then
                         _base_basectl_completion_compgen "--no-fixes -h --help" "$cur"
                     else

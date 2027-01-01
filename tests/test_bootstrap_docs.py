@@ -1,4 +1,7 @@
+import json
 from pathlib import Path
+
+import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -77,3 +80,31 @@ def test_readme_trust_conscious_proof_reviews_manifest_trust_before_demo() -> No
     assert demo_status < demo_demo
     assert "exact `basectl trust allow" in proof
     assert "replace its leading `basectl` with `~/work/base/bin/basectl`" in normalized_proof
+
+
+@pytest.mark.parametrize(
+    ("document", "heading", "end", "first_base_command"),
+    [
+        (BOOTSTRAP_DOC, "## Quick Start", "## Inherited", "~/work/base/bin/basectl setup"),
+        (BOOTSTRAP_DOC, "### Stable Source Install Recipe", "### Source Checkout", "git clone --branch v1.12.0"),
+        (BOOTSTRAP_DOC, "### Source Checkout Install Recipe", "## Relationship", "git clone --branch main"),
+        (BOOTSTRAP_DOC, "## Relationship To Other Install Paths", "## Boundaries", "curl -fsSL"),
+        (README, "### Source Checkout", "### After Installation", "curl -fsSL"),
+    ],
+)
+def test_source_recipe_pins_libraries_before_base(
+    document: Path, heading: str, end: str, first_base_command: str
+) -> None:
+    train = json.loads((REPO_ROOT / ".release/release-train.json").read_text(encoding="utf-8"))
+    pin = next(
+        entry["resolved_ref"] for entry in train["participants"] if entry["repository"] == "basefoundry/base-bash-libs"
+    )
+    recipe = section(document.read_text(encoding="utf-8"), heading, end)
+    blocks = (block.split("```", 1)[0] for block in recipe.split("```bash\n")[1:])
+    commands = next(block for block in blocks if first_base_command in block)
+    clone = "git clone --no-checkout https://github.com/basefoundry/base-bash-libs.git ~/work/base-bash-libs"
+    checkout = f"git -C ~/work/base-bash-libs checkout --detach {pin}"
+    assert commands.startswith(clone)
+    assert commands.index(checkout) < commands.index(first_base_command)
+    if first_base_command.startswith("git clone"):
+        assert commands.index(first_base_command) < commands.index("~/work/base/bin/basectl setup")

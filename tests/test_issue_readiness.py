@@ -24,7 +24,7 @@ def body_id(body):
 @pytest.fixture(name="sample")
 def sample_fixture():
     digest = fingerprint("Feature", BODY)
-    text = ("Feature #42 · High\nAuthor Codex:model-a · 11111111-1111-1111-1111-111111111111.\n"
+    text = ("Feature #42 · Medium risk\nAuthor Codex:model-a · 11111111-1111-1111-1111-111111111111.\n"
             "Reviewer Claude:model-b · 22222222-2222-2222-2222-222222222222.\n"
             f"No findings.\nVerdict: Ready at {digest}")
     issue = {
@@ -34,6 +34,7 @@ def sample_fixture():
                    "effort": "Small", "risk_tier": "Medium", "start_date": "2026-10-01"},
         "edits": [], "events": [{"id": "ready", "__typename": "ProjectV2ItemStatusChangedEvent",
                                  "createdAt": stamp(4), "status": "Ready", "actor": {"login": "codeforester"},
+                                 "project": {"number": 10, "owner": {"login": "basefoundry"}},
                                  "wasAutomated": False}],
         "comments": [{"url": "review", "body": text, "author": {"login": "codeforester"},
                       "isMinimized": False, "createdAt": stamp(5), "updatedAt": stamp(5)}],
@@ -190,6 +191,7 @@ def test_guarded_write_and_readback(monkeypatch, sample, start, fault, capsys):
 
 def test_json_text_parity(monkeypatch, sample, capsys):
     issue = sample
+    issue["fields"]["risk_tier"] = "High"
     monkeypatch.setattr(gate, "collect", lambda *_: issue)
     args = ["issue_readiness", "42", "--mode", "before-start"]
     monkeypatch.setattr("sys.argv", args)
@@ -243,7 +245,8 @@ def test_ignored_fenced_dependency(sample):
 
 def test_return_to_triage_invalidates_original_approval(sample):
     issue = sample
-    issue["events"].insert(0, {**issue["events"][0], "status": "Triage", "id": "return"})
+    issue["events"].insert(0, {**issue["events"][0], "status": "Triage", "id": "return",
+                               "createdAt": stamp(4.5)})
     assert any("fresh review" in s for s in failures(issue))
 
 
@@ -275,7 +278,7 @@ def test_drift_after_attestation(sample, monkeypatch, start, change):
     monkeypatch.setattr(gate, "collect", lambda *_: next(reads))
     monkeypatch.setattr(gate, "confirm", lambda _: True)
     monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write despite drift"))
-    with pytest.raises(gate.EvidenceError, match="changed during confirmation"):
+    with pytest.raises(gate.EvidenceError, match="changed before transition"):
         gate.run(start)
 
 
@@ -283,6 +286,8 @@ def test_drift_after_attestation(sample, monkeypatch, start, change):
 def test_attended_handoff(sample, start, monkeypatch, action):
     from tests.test_attended_start import Terminal
     from io import StringIO
+    sample["comments"].append({**sample["comments"][0], "url": "question",
+                               "createdAt": stamp(2), "body": "Please check the scope."})
     start.start = action != "readiness"
     answer = f"confirm 42 {body_id(BODY)[:12]}\n" if action != "decline" else "no\n"
     console = Terminal()
@@ -292,10 +297,34 @@ def test_attended_handoff(sample, start, monkeypatch, action):
     monkeypatch.setattr(gate, "collect", lambda *_: sample)
     monkeypatch.setattr(gate, "_transition", writes.append)
     result = gate.run(start)
-    assert bool(result["findings"]) == (action in ("decline", "unattended"))
+    assert bool(result["findings"]) == (action != "confirm")
     assert writes == ([sample] if action == "confirm" else [])
     assert ("Prepared GitHub record" in console.getvalue()) == (action == "confirm")
     assert BODY not in console.getvalue()
+
+
+@pytest.mark.parametrize("ready_by", ["maintainer", "agent under the temporary direction"])
+def test_start_confirms_maintainer_and_delegated_ready(sample, start, monkeypatch, ready_by):
+    from tests.test_attended_start import Terminal
+    statement = "you set Ready yourself"
+    sample["comments"].append({**sample["comments"][0], "url": "readiness",
+                               "createdAt": stamp(2), "updatedAt": stamp(2), "body": "checks"})
+    if ready_by != "maintainer":
+        statement = "named this issue in a batch direction that let an agent set it"
+        delegated(sample, start, monkeypatch)
+    start.start = True
+    console, writes = Terminal(), []
+    monkeypatch.setattr("sys.stdin", Terminal(f"confirm {start.number} {body_id(BODY)[:12]}\n"))
+    monkeypatch.setattr("sys.stderr", console)
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    assert not failures(sample)
+    assert not gate.run(start)["findings"]
+    assert writes == [sample]
+    assert statement in console.getvalue()
+    assert "personally set Ready" not in console.getvalue()
+    if ready_by != "maintainer":
+        assert '"record"' in console.getvalue()
 
 
 @pytest.mark.parametrize("bad", ["actor", "automated", "verdict", "minimized", "edited", "conflicting"])
@@ -326,3 +355,206 @@ def test_challenge_requires_disposition_and_ack(sample):
         comments.append({**comments[0], "createdAt": stamp(days), "updatedAt": stamp(days),
                          "url": f"c{days}", "body": text})
         assert bool(failures(sample)) == (days != 1)
+
+
+def test_directed_walkthrough(sample, start, monkeypatch):
+    writes = []
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("routine confirmation"))
+    monkeypatch.setattr(gate, "_transition", lambda issue: writes.append(issue["number"]))
+    for number, risk in [(42, "Medium"), (43, "High"), (44, "Medium")]:
+        issue = deepcopy(sample)
+        issue["number"] = start.number = number
+        issue["fields"]["risk_tier"] = risk
+        review = issue["comments"][0]
+        review["body"] = review["body"].replace("#42 · Medium", f"#{number} · {risk}")
+        if number == 44:
+            issue["body"] = BODY.replace("Operators", "Administrators")
+        monkeypatch.setattr(gate, "collect", lambda *_, row=issue: row)
+        for mode in ("before-review", "before-start"):
+            start.start, start.mode = False, mode
+            assert bool(gate.run(start)["findings"]) == (number == 44 and mode == "before-start")
+        start.start = True
+        assert bool(gate.run(start)["findings"]) == (number == 44)
+    assert writes == [42, 43]
+
+def delegated(sample, start, monkeypatch):
+    from base_github_projects import readiness_approval
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 31, tzinfo=tz)
+
+    monkeypatch.setattr(readiness_approval, "datetime", Clock)
+    sample["number"] = start.number = 2982
+    review, checks = sample["comments"][:2]
+    review.update(createdAt="2026-12-28T09:00:00Z", updatedAt="2026-12-28T09:00:00Z",
+                  body=review["body"].replace("#42", "#2982"))
+    checks.update(createdAt="2026-12-28T09:01:00Z", updatedAt="2026-12-28T09:01:00Z")
+    sample["events"][0]["createdAt"] = "2026-12-28T09:02:00Z"
+    sample["comments"].append({
+        **review, "url": "record", "createdAt": "2026-12-28T09:03:00Z", "updatedAt": "2026-12-28T09:03:00Z",
+        "body": "Delegated Ready for Feature #2982 · Medium risk\n"
+                "Direction: https://github.com/basefoundry/base/issues/2925#issuecomment-8140517728\n"
+                "Gates read at: not used, temporary v1.12.0 decision\nBasis: review\n"
+                f"Checks: readiness\nFingerprint: {fingerprint('Feature', BODY)}\n"
+                "Ready event: ready 2026-12-28T09:02:00Z",
+    })
+
+
+@pytest.mark.parametrize("fault", ["missing", "duplicate", "stale", "edited", "hold", "risk", "project"])
+def test_stop_on_uncertainty(sample, start, monkeypatch, fault):
+    sample["comments"].append({**sample["comments"][0], "url": "readiness", "body": "checks"})
+    delegated(sample, start, monkeypatch)
+    comments = sample["comments"]
+    if fault == "missing":
+        comments.pop()
+    elif fault == "duplicate":
+        duplicate = comments[-1]["body"].replace("Delegated Ready", "[Delegated Ready](#approval)")
+        comments.append({**comments[-1], "url": "copy", "body": duplicate})
+    elif fault == "stale":
+        comments[-1]["body"] = comments[-1]["body"].replace("ready ", "old ")
+    elif fault == "edited":
+        comments[-1]["updatedAt"] = stamp(1)
+    elif fault == "hold":
+        comments.append({**comments[-1], "url": "hold", "body": "Hold: unresolved objection"})
+    elif fault == "risk":
+        sample["fields"]["risk_tier"] = "High"
+    else:
+        sample["events"][0]["project"]["number"] = 11
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write"))
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    start.start = fault != "missing"
+    result = gate.run(start)
+    assert result["readiness"] == ("needs_confirmation" if fault == "missing" else "not_ready")
+
+def test_ambiguous_ready_time(sample):
+    sample["events"].append({**sample["events"][0], "id": "second"})
+    assert any("ambiguous" in item for item in failures(sample))
+
+
+def test_example_cannot_supply_reviewed_risk(sample):
+    review = sample["comments"][0]
+    review["body"] = "```text\n" + review["body"].replace("risk\n", "risk\n```\n")
+    assert failures(sample)
+
+
+def test_copied_risk_cannot_supply_missing_assessment(sample):
+    review = sample["comments"][0]
+    review["body"] = review["body"].replace("risk\nAuthor", "risk\r\n\r\nCurrent review\nAuthor")
+    assert failures(sample)
+
+
+def test_readiness_exception_never_reads_terminal(sample, start, monkeypatch):
+    sample["comments"].append({**sample["comments"][0], "url": "discussion",
+                               "body": "I set Ready myself. There was no delegated Ready for Feature #42."})
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    start.start = False
+    assert gate.run(start)["readiness"] == "needs_confirmation"
+
+
+def test_existing_set_start_without_verdict(sample, start, monkeypatch):
+    sample["createdAt"] = "2026-11-01T00:00:00Z"
+    sample["events"][0]["createdAt"] = "2026-12-08T00:00:00Z"
+    sample.update(body="## Goal\nKeep this historical contract.", comments=[])
+    writes = []
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    evidence = gate.run(start)["evidence"]
+    assert writes == [sample] and "verdict" not in evidence
+    assert evidence["start_basis"] == "personal_ready_policy"
+
+
+def personal_event(sample, start, monkeypatch, when, number=3015):
+    """Use a fixed inspection date after both possible expiry times."""
+    from base_github_projects import readiness_approval
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 31, tzinfo=tz)
+
+    monkeypatch.setattr(readiness_approval, "datetime", Clock)
+    sample["number"] = start.number = number
+    sample["createdAt"] = "2026-12-26T00:00:00Z"
+    review = sample["comments"][0]
+    review.update(createdAt="2026-12-27T09:00:00Z", updatedAt="2026-12-27T09:00:00Z",
+                  body=review["body"].replace("#42", f"#{number}"))
+    sample["events"][0]["createdAt"] = when
+
+
+def test_personal_ready_after_publication(sample, start, monkeypatch):
+    from base_github_projects import engine
+
+    personal_event(sample, start, monkeypatch, "2026-12-29T18:24:27Z")
+    calls = []
+
+    def collect(number, history):
+        assert number == 3015
+        calls.append("check" if history else "readback")
+        result = deepcopy(sample)
+        if not history:
+            result["fields"]["status"] = "In Progress"
+        return result
+
+    def write(options):
+        assert options.start_date_today_if_empty
+        calls.append("write")
+        return 0
+
+    monkeypatch.setattr(gate, "collect", collect)
+    monkeypatch.setattr(engine, "run_command", write)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    start.start = False
+    assert gate.run(start)["readiness"] == "ready"
+    assert calls == ["check"]
+    calls.clear()
+    start.start = True
+    assert gate.run(start)["evidence"]["start_basis"] == "personal_ready_policy"
+    assert calls == ["check", "check", "write", "readback"]
+
+
+@pytest.mark.parametrize("case", [
+    (2975, "2026-12-28T05:40:07Z", "ready"),
+    (2975, "2026-12-28T05:40:08Z", "needs_confirmation"),
+    (2975, "2026-12-28T05:40:09Z", "needs_confirmation"),
+    (2995, "2026-12-28T14:30:53Z", "ready"),
+    (2996, "2026-12-28T14:30:53Z", "needs_confirmation"),
+    (2996, "2026-12-28T14:30:54Z", "needs_confirmation"),
+    (2996, "2026-12-28T14:30:55Z", "ready"),
+    (2988, "2026-12-29T18:29:59Z", "ready"),
+    (2988, "2026-12-29T18:30:00Z", "ready"),
+    (2988, "2026-12-29T18:30:01Z", "ready"),
+])
+def test_delegation_boundaries(sample, start, monkeypatch, case):
+    number, when, expected = case
+    personal_event(sample, start, monkeypatch, when, number)
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    start.start = False
+    assert gate.run(start)["readiness"] == expected
+
+
+@pytest.mark.parametrize("second", [54, 55])
+def test_delegation_record_at_publication(sample, start, monkeypatch, second):
+    sample["comments"].append({**sample["comments"][0], "url": "readiness", "body": "checks"})
+    delegated(sample, start, monkeypatch)
+    event = sample["events"][0]
+    record = sample["comments"][-1]
+    when = f"2026-12-28T14:30:{second}Z"
+    record["body"] = record["body"].replace(event["createdAt"], when)
+    event["createdAt"] = when
+    record.update(createdAt="2026-12-28T14:31:00Z", updatedAt="2026-12-28T14:31:00Z")
+    monkeypatch.setattr(gate, "collect", lambda *_: sample)
+    monkeypatch.setattr(gate, "confirm", lambda *_: pytest.fail("prompt"))
+    monkeypatch.setattr(gate, "_transition", lambda *_: pytest.fail("write"))
+    start.start = False
+    result = gate.run(start)
+    if second == 54:
+        assert result["readiness"] == "needs_confirmation"
+        assert result["evidence"]["delegation_record"] == "record"
+    else:
+        assert result["readiness"] == "not_ready"
+        assert "unauthorized delegation" in result["findings"][0]

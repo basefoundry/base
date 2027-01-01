@@ -228,8 +228,9 @@ Before opening a PR:
   `.ai-context/**` changes retain `AI Context Impact`. See
   [the context transition](docs/governance/DESIGN.md#129-ai-context--decided).
 - Use `Fixes #<issue>` only for a single PR with acceptance evidence before
-  merge. Every multi-slice PR (including the last), and a single PR requiring
-  merged-change evidence, uses `Part of #<issue>` plus `--no-fixes` when using
+  merge. Every multi-slice PR (including the last), a single PR requiring
+  merged-change evidence, and any PR that an agent will merge
+  ([delegated merge](docs/github-workflow.md#delegated-ready-and-merge)) uses `Part of #<issue>` plus `--no-fixes` when using
   `basectl gh pr create`. `Refs` is non-owning traceability only.
 - Use the [shared PR template](.github/pull_request_template.md) for GitHub
   and Base CLI drafts. Map the slice to its acceptance criteria. Fill all ten

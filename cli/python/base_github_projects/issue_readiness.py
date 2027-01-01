@@ -142,22 +142,29 @@ def run(options: argparse.Namespace) -> Row:
     data = evaluate(issue, options.mode)
     if data["findings"] or not data["evidence"]:
         return data
-    if not confirm(data):
-        data["findings"].append("Direct maintainer confirmation required in an attended terminal.")
-        data["readiness"] = "not_ready"
+    reasons = data["evidence"]["confirmation_reasons"]
+    if reasons and (not options.start or not confirm(data)):
+        data["findings"].extend(reasons)
+        data["findings"].append("Ramesh must reconcile at an attended issue start.")
+        data["readiness"] = "needs_confirmation"
+        return data
+    if not options.start:
         return data
     refreshed = collect(options.number, True)
     if refreshed != issue or evaluate(refreshed, options.mode) != data:
-        raise EvidenceError("Evidence changed during confirmation. Reconcile before starting.")
-    if options.start:
-        _transition(issue)
-        print("Prepared GitHub record (review before posting):", public_record(data), file=sys.stderr)
+        raise EvidenceError("Evidence changed before transition. Reconcile before starting.")
+    _transition(issue)
+    if reasons:
+        data["evidence"]["start_basis"] = "attended_confirmed"
+    print("Prepared GitHub record (review before posting):", public_record(data), file=sys.stderr)
     return data
 
 
 def public_record(data: Row) -> str:
     facts = json.dumps(data["evidence"], sort_keys=True, ensure_ascii=True)
-    return (f"Base #{data['issue_number']} · attended confirmation of Ready attribution, risk, "
+    basis = ("attended confirmation" if data["evidence"]["start_basis"] == "attended_confirmed"
+             else "personal Ready policy reliance")
+    return (f"Base #{data['issue_number']} · {basis} for Ready attribution, risk, "
             "applicable reviewer independence, resolved findings and edit continuity. "
             "Separate implementation direction required.\n" + facts)
 
@@ -169,10 +176,16 @@ def confirm(data: Row) -> bool:
     phrase = f"confirm {data['issue_number']} {data['evidence']['body'][:12]}"
     print("Maintainer only. Agents must not answer. Review the exact GitHub evidence:", file=sys.stderr)
     print(json.dumps(data["evidence"], sort_keys=True, indent=2, ensure_ascii=True), file=sys.stderr)
-    print("Confirm you personally set Ready, the risk is a current assessment, all applicable "
+    if data["evidence"].get("delegation_record"):
+        print("Verify the unedited delegation record and its links. Confirm you named this issue "
+              "in a batch direction that let an agent set it.", file=sys.stderr)
+    else:
+        print("Confirm you set Ready yourself.", file=sys.stderr)
+    print("Confirm the risk is a current assessment, all applicable "
           "reviewers are independent, all findings are resolved and all listed edits were authorized "
           "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
-          "Decline on missing or conflicting evidence. This does not authorize work.", file=sys.stderr)
+          "Decline on any hold, objection, missing or conflicting evidence. "
+          "This does not authorize work.", file=sys.stderr)
     print(f"Type {phrase} to attest, or press Enter to stop: ", end="", file=sys.stderr, flush=True)
     return sys.stdin.readline().rstrip("\r\n") == phrase
 

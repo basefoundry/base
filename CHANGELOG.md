@@ -8,7 +8,93 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Directed issue starts no longer ask for terminal confirmation solely
+  because a personal Ready event followed v1.12.0 publication but preceded
+  the original delegation deadline.
+  Breaking / action required: no.
+
+- The source installer fetches the pinned shared Bash libraries before
+  setup and can repair a missing checkout without updating Base.
+  Breaking / action required: no.
+- `basectl setup` stops when it cannot create its virtual environment and
+  reports how to repair an existing one with missing or broken pip.
+  Breaking / action required: no.
+
+- `basectl doctor --format json` now reports an error when a project or profile
+  check cannot run. CI jobs that previously passed because the failure was
+  hidden will now fail.
+  Breaking / action required: no.
+
+## [1.12.0] - 2026-12-28
+
+### Release process
+
+- The v1.12.0 upgrade changes `base_manifest.yaml`, so an earlier approval to run
+  Base's tests from source can stop applying.
+  Breaking / action required: yes, for Base contributors. After upgrading, run
+  `basectl trust status base`. Review any changes it reports and approve them if
+  required before running `basectl test base`. Upgrading does not approve them. See
+  [readiness and trust](docs/upgrading.md#readiness-trust-and-recovery).
+  Corrected after publication: the v1.12.0 GitHub Release omits this entry.
+
+- Base 1.12.0 selects base-bash-libs 2.3.0, an immutable release. base-cli
+  0.5.1, base-demo 0.2.1, base-cli-demo 0.2.0 and base-bash-libs-demo 0.1.2 are
+  unchanged under a [1.12.0-only exception](docs/release-train.md#base-1120-legacy-carry-28-december-2026).
+  Breaking / action required: no.
+
+- Release preparation now advances `DEVELOPMENT_VERSION` together with `VERSION`.
+  See the [version policy](docs/release-process.md#version-policy).
+  Breaking / action required: no.
+
+- Base 1.12.0 delivers the foundations of governance Stage 1. Both attended
+  pilots remain required before v1.13.0 ships. See the
+  [implementation plan](docs/governance/IMPLEMENTATION-PLAN.md).
+  Breaking / action required: no.
+
+- Base suspends its minimum bake times through the publication of v1.16.0. Validation
+  and review requirements stay the same. See the
+  [timing exception](docs/release-stabilization-policy.md#base-timing-exception).
+  Breaking / action required: no.
+
 ### Added
+
+- Accept repeatable canonical release assets on release check, plan and publish;
+  stage before tagging, upload and byte-verify the exact draft asset set before
+  immutable publication, and support bounded unchanged-main no-BOM recovery.
+  Breaking / action required: no for existing callers; asset input is opt-in.
+
+- `basectl gh branch prune` and `basectl gh worktree prune` accept `--pr` to limit
+  cleanup to one verified pull request. Breaking / action required: no.
+
+- Base publishes [versioned reviewer rules and prompts](governance/rules/README.md)
+  for attended issue and pull request reviews. Breaking / action required: no.
+
+- Base records durable decisions in [docs/decisions](docs/decisions/README.md).
+  Breaking / action required: yes, for Base contributors. Use the template for
+  each new durable decision and add it to the index.
+
+- Contributors can [compare generated workflows](docs/testing.md#comparing-generated-workflows)
+  with their templates without running submitted code.
+  Breaking / action required: no.
+
+- The documentation index maps contributor and agent tasks to their
+  [current sources](docs/README.md#contributor-and-agent-map).
+  Breaking / action required: no.
+
+- `basectl gh pr protected-paths` checks whether a Base pull request changes a path
+  that always needs the maintainer. See the
+  [protected paths check](docs/github-workflow.md#protected-paths-check).
+  Breaking / action required: no.
+
+- Base's governance rules now define when an agent may set Ready or merge for
+  issues that the maintainer names. See the
+  [human approval gates](docs/governance/DESIGN.md#147-human-approval-gates).
+  Both actions stay with the maintainer until a repository setting changes that,
+  except for the issues named in a temporary v1.12.0 decision that ends by
+  29 December 2026.
+  Breaking / action required: no.
 
 - The release checklist and `basectl prompt product-self-review` now include a
   [post-rollout relevance review](docs/product-assessment.md#post-rollout-relevance-review).
@@ -20,6 +106,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   Breaking / action required: yes. Resolve reported evidence gaps before
   starting Base work. Project bypass flags no longer apply to Base.
 
+- Stability compatibility: added `basectl gh watch`. Existing `gh pr checks` calls need no migration.
+- `basectl gh watch` bounds GitHub Actions waits and reports stops without
+  cancelling jobs. Retries require separate authorization. Breaking / action required: no.
+
 - `basectl gh review fetch` warns when a pull request changes agent
   configuration or Base cannot verify the comparison. See
   [review precautions](docs/github-workflow.md#agent-configuration-in-review-checkouts).
@@ -28,6 +118,62 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   [v1 fingerprint](docs/github-workflow.md#issue-fingerprint). Preserve old
   review records and verify continuity before switching versions.
   Breaking / action required: no.
+
+### Changed
+
+- Base [issue starts](docs/github-workflow.md#confirming-the-evidence) no
+  longer prompt for eligible personal Ready decisions. Delegated or uncertain
+  cases still need attended checks. Both readiness modes work without input.
+  Breaking / action required: yes. Inspect with `basectl gh issue readiness`
+  and run `basectl gh issue start` only for directed work.
+
+- Base uses one [Planned work form](.github/ISSUE_TEMPLATE/planned_work.yml) and a
+  [manual Ready checklist](docs/github-workflow.md#manual-ready-checklist) for
+  every planned issue. Breaking / action required: yes, for Base contributors.
+  Reporters use the new form. Planners apply the checklist to every planned
+  issue, whichever way it was created.
+
+- Base [review rules](docs/github-workflow.md#review-policy) now cover reviewer
+  independence after a handoff and issue edits after Ready. Unresolved review
+  threads block a merge. Breaking / action required: yes, for Base contributors.
+  - Check the full authorship history before assigning a reviewer. A reviewer who
+    edits the work directly must hand off the review.
+  - Get human approval before editing an issue body from Ready onward.
+  - Record the reviewed issue revision and slice on each pull request.
+  - Wait for the reviewer to confirm a fix before resolving a thread.
+
+- Base merges are followed by
+  [cleanup limited to that pull request](docs/github-workflow.md#cleaning-up-one-pr).
+  Breaking / action required: yes, for Base maintainers and agents. Check that
+  you have authority for the cleanup, then preview, verify and report it.
+
+- `basectl gh pr create` and GitHub now draft Base pull requests from the same
+  template, and its required sections changed.
+  Breaking / action required: yes, for Base contributors. Update existing drafts
+  and custom automation to the current
+  [template](.github/pull_request_template.md), including the
+  [conditional sections](base_manifest.yaml) for labels and changed paths.
+  Corrected after publication: the v1.12.0 GitHub Release says no action is
+  required.
+
+- New Project Status fields start with Backlog and separate planning, approved
+  work and review. Existing Projects keep their options.
+  Breaking / action required: no.
+
+- `basectl workspace update` traces Git commands and explains why it skipped a
+  dirty repository when DEBUG logging is on. Breaking / action required: no.
+
+- Documentation-only pull requests in Base skip unrelated platform and product
+  jobs after verification. Breaking / action required: no.
+
+- [First-run troubleshooting](docs/first-run-troubleshooting.md) separates
+  commands for an installed Base from commands for a source checkout.
+  Breaking / action required: no.
+
+### Fixed
+
+- Fenced Markdown examples in a pull request template no longer count as required
+  sections or issue links. Breaking / action required: no.
 
 ## [1.11.0] - 2026-12-25
 
@@ -41,11 +187,6 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   Breaking / action required: no.
 
 ### Changed
-
-- Accept repeatable canonical release assets on release check, plan and publish;
-  stage before tagging, upload and byte-verify the exact draft asset set before
-  immutable publication, and support bounded unchanged-main no-BOM recovery.
-  Breaking / action required: no for existing callers; asset input is opt-in.
 
 - Reorganize Base documentation into Area designs and canonical guides, shorten
   the FAQ into linked answers, and group the documentation index by reader goal;
