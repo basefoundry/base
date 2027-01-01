@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 from types import SimpleNamespace
@@ -24,7 +25,7 @@ class EvidenceError(RuntimeError):
 
 
 _METADATA = """
-id number state createdAt updatedAt lastEditedAt body issueType { name }
+id number state createdAt updatedAt lastEditedAt body issueType { name } author { login }
 assignees(first:100){totalCount nodes{login}} labels(first:100){totalCount nodes{name}}
 projectItems(first:20){
   totalCount nodes{
@@ -62,6 +63,13 @@ def _request(number: int, selection: str, cursor: str | None = None) -> Row:
     params = "$n:Int!" + (",$cursor:String" if "$cursor" in selection else "")
     query = ('query(' + params + '){repository(owner:"basefoundry",name:"base"){'
              'issue(number:$n){' + selection + '}}}')
+    issue = _repository(query, number, cursor)["issue"]
+    if not issue:
+        raise EvidenceError("Check issue identity and GitHub history permissions.")
+    return issue
+
+
+def _repository(query: str, number: int, cursor: str | None = None) -> Row:
     args = ["gh", "api", "graphql", "--hostname", "github.com", "-f", "query=" + query,
             "-F", f"n={number}"]
     if cursor:
@@ -70,9 +78,48 @@ def _request(number: int, selection: str, cursor: str | None = None) -> Row:
     if result.returncode:
         raise EvidenceError("Cannot read GitHub evidence. Check issue and Project read access.")
     data = json.loads(result.stdout)
-    if data.get("errors") or not data["data"]["repository"]["issue"]:
+    if data.get("errors") or not data["data"]["repository"]:
         raise EvidenceError("Check issue identity and GitHub history permissions.")
-    return data["data"]["repository"]["issue"]
+    return data["data"]["repository"]
+
+
+_ACTIVATION = """
+query($n:Int!) {
+  repository(owner:"basefoundry", name:"base") {
+    record: object(expression:"refs/heads/main:governance/issue-review.activation") {
+      ... on Blob { text isTruncated }
+    }
+    rules: object(expression:"refs/heads/main:governance/rules") { ... on Tree { oid } }
+    issue(number:$n) {
+      comments(last:1) { nodes { url body createdAt updatedAt author { login } isMinimized } }
+    }
+  }
+}
+"""
+
+
+def read_activation() -> Row | None:
+    """Only a reviewed main pin plus its current, unedited #2924 decision can opt in."""
+    repo = _repository(_ACTIVATION, 2924)
+    record, rules = repo.get("record"), repo.get("rules")
+    if not record or record.get("isTruncated") is not False or not rules:
+        return None
+    pin = re.fullmatch(
+        r"Active (v1@[0-9a-f]{40}) until (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\n"
+        r"(https://github.com/basefoundry/base/issues/2924#issuecomment-[1-9][0-9]*)\n?",
+        record.get("text") or "")
+    if not pin or pin[1] != "v1@" + rules["oid"]:
+        return None
+    comments = repo["issue"]["comments"]["nodes"]
+    if len(comments) != 1:
+        return None
+    decision = comments[0]
+    if (decision["url"] != pin[3] or decision["isMinimized"] is not False
+            or (decision["author"] or {}).get("login") != "codeforester"
+            or decision["createdAt"] != decision["updatedAt"]
+            or decision["body"] != f"Activate Base issue self-review {pin[1]} until {pin[2]}"):
+        return None
+    return {"rules": pin[1], "decision": pin[3], "since": decision["createdAt"], "until": pin[2]}
 
 
 def _complete(connection: Row) -> list[Row]:
@@ -163,4 +210,7 @@ def collect(number: int, history: bool) -> Row:
         issue["comments"] = connection_pages(number, "comments", """
             comments(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor}
             nodes{id url createdAt updatedAt body author{login} isMinimized}}""")
+        if (len(issue["comments"]) == 1 and issue["comments"][0]["body"].startswith("Self-review: ")
+                and issue["fields"]["status"] == "Ready"):
+            issue["activation"] = read_activation()
     return issue

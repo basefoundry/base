@@ -162,6 +162,9 @@ def run(options: argparse.Namespace) -> Row:
 
 def public_record(data: Row) -> str:
     facts = json.dumps(data["evidence"], sort_keys=True, ensure_ascii=True)
+    if data["evidence"].get("self_review"):
+        return (f"Base #{data['issue_number']} · self-review under personal Ready policy. "
+                "Verify named direction in chat separately. No independent verdict claimed.\n" + facts)
     basis = ("attended confirmation" if data["evidence"]["start_basis"] == "attended_confirmed"
              else "personal Ready policy reliance")
     return (f"Base #{data['issue_number']} · {basis} for Ready attribution, risk, "

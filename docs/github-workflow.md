@@ -54,7 +54,8 @@ both modes. Only an implementation prerequisite may remain open for review.
 A reference alone does not add a dependency.
 
 `before-start` also requires an open Ready issue, satisfied dependencies,
-attributable maintainer approval and current independent review. The existing
+attributable maintainer approval and current independent review unless the
+[verified self-review route](#checking-a-self-review) applies. The existing
 [9 December transition](governance/DESIGN.md#6-issue-review-loop) preserves
 verified original contracts without retroactive conversion, an invented
 verdict or renewed expiry. A material change or maintainer Triage return
@@ -71,6 +72,56 @@ the live contract before proceeding. Never infer permission to rerun a
 partially completed start. No branch instructions are emitted on failure.
 Future intake automation can call the read-only `issue_readiness.evaluate`
 with a fresh evidence snapshot. It must keep human decisions separate.
+
+#### Checking a self-review
+
+Until [activation](governance/BASE-PROFILE.md#issue-self-review-evidence),
+use the independent route. For example, a policy change needs a fresh
+independent reviewer and the [normal verdict](#review-and-change-checks)
+even after activation. Never convert an independent review in progress.
+
+For new routine work after activation, use one unedited author comment.
+This synthetic example shows the exact order. Substitute the live issue,
+Type, fingerprint, author, session, rules tree, UTC comment date and evidence.
+
+```text
+Self-review: Feature #42 at <v1 fingerprint>
+Author: Codex:<model> · <session UUID>
+Rules: v1@<rules tree OID>
+Date: 2026-12-28
+Risk: Medium — only the reader exit status changes
+Scope: single internal CLI reader
+Reversal: revert the reader change
+Checks: PASS https://github.com/basefoundry/base/actions/runs/123 — success and failure covered
+Independent triggers: none
+Findings: none
+Self-review result: Ready
+```
+
+Use Low or bounded, reversible Medium only. The initial route requires a
+single credited AI author, a new unchanged issue filed through
+`codeforester`, one comment, no prior
+Ready cycle and no contrary evidence. Keep independent review for other
+histories, CI, security, urgent, breaking or external work, and the
+Development Governance, Security & Trust, Release & Distribution and
+Provisioning areas. Also exclude the legacy CI, Security, Setup and Packaging
+areas and the `area: release` label. Apply every [§6.5 trigger](governance/DESIGN.md#65-base-review-routing)
+even if metadata fails to identify it.
+
+The maintainer checks the decision, current rules, actual scope, authorship, linked
+passing deterministic checks, coverage, reversal and findings before setting
+Ready personally. A fresh review must precede Ready and be under 30 days old.
+The maintainer directs implementation once in interactive chat for the named issue.
+The agent checks that direction and the full discussion, inspects readiness,
+then runs `basectl gh issue start <number>` on a clean result. Start rereads
+the evidence before writing. Verify readback and record the public evidence
+on the issue. Never publish the private direction. There is no terminal
+challenge or repeated authorization for this path.
+
+Stop and surface later discussion or uncertainty to the maintainer in chat. Ask
+only about the exception. A chat response cannot waive failed checks.
+Multiple comments fall outside this self-review format and require independent
+review. Reassess the PR separately and pause on risk or scope growth.
 
 #### Confirming the evidence
 
@@ -89,8 +140,9 @@ Repeat separately when beginning #124. Never use start for inspection.
 Both readiness modes leave stdin untouched. In before-start JSON,
 `data.readiness` is `ready`, `not_ready` for failed checks or
 `needs_confirmation` for human judgment. For example, a later question
-requires Ramesh to assess it. Only start can ask at a terminal. Review
-the body digest, Type, Ready event, risk, verdict, later discussion and
+requires the maintainer to assess it. For independent and historical review
+exceptions, only start can ask at a terminal. Review
+the body digest, Type, Ready event, risk, review result, later discussion and
 edit chain against GitHub. Never confirm an unresolved hold or objection.
 Resolve failed checks before trying again.
 
@@ -108,8 +160,9 @@ For example, given an explicit direction to implement #123 and #124 in
 v1.13.0, start #123 as above if eligible. Before #124, repeat the operator
 checks and read-only inspection. Stop if direction expired or was withdrawn,
 a dependency reopened, approval expired, the contract changed or a hold
-appeared. Do not carry the first result forward. Only Ramesh can reconcile
-an exception at the terminal. Stop on uncertain write or readback and
+appeared. Do not carry the first result forward. Surface exceptions in chat.
+Never answer a human-only terminal prompt for the maintainer. Stop on
+uncertain write or readback and
 reconcile the Project before any retry.
 
 Apply the [temporary decision](#if-you-act-under-the-temporary-v1120-decision)

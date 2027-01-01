@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.33 · 1 January 2027 · Owner: maintainer.
+Version 1.34 · 1 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -705,6 +705,28 @@ verdict or use this change to waive a finding.
    after activation. Resume only after explicit direction. Recheck current inputs under §§6.3 and 8.5.
    Refresh integration and check evidence even when the reviewed content holds.
 
+#### Starting work after issue self-review
+
+Keep independent review until activation. For an eligible issue start,
+verify the [reviewed pin on main](BASE-PROFILE.md#issue-self-review-evidence)
+against the latest visible, unedited maintainer decision, current rules
+and expiry. The pin prevents local opt-in. The live check lets the
+maintainer suspend the route immediately.
+
+For a new, unchanged issue with one author and one current self-review,
+the maintainer checks eligibility, identity, scope, reversal, findings and
+passing deterministic evidence before personally setting Ready. A shared
+login cannot establish identity. The maintainer directs implementation
+once in interactive chat for the named issue. The agent verifies that
+direction and the discussion, [checks readiness](../github-workflow.md#checking-a-self-review)
+and runs `basectl gh issue start <number>`. The command rechecks evidence
+before writing. Verify the result and record public evidence on the issue.
+Keep chat private. This route requires no human terminal step.
+
+Stop on drift, holds or later discussion. Ask the maintainer in chat only
+about the exception and recheck before proceeding. Require independent
+review for uncertain eligibility, additional comments or stricter triggers.
+Preserve independent and historical procedures. Assess the PR separately.
 
 ## 7. Risk tiers and priority
 
@@ -2050,7 +2072,8 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
-| 1.33, 1 January 2027 | Define tool identities, interim authority checks and the Base release boundary. | [Scope](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050), [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975) |
+| 1.34, 1 January 2027 | Define tool identities, interim authority checks and the Base release boundary. | [Scope](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050), [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975) |
+| 1.33, 1 January 2027 | Define safeguards for starting work after eligible issue self-review. | [#2974](https://github.com/basefoundry/base/issues/2974) · [#3093](https://github.com/basefoundry/base/pull/3093) |
 | 1.32, 1 January 2027 | Link contributor tasks and put review, merge and completion in order. | [#3016](https://github.com/basefoundry/base/issues/3016) |
 | 1.31, 1 January 2027 | Align issue classification, planning and PR evidence with the shipped forms. | [#3015](https://github.com/basefoundry/base/issues/3015) |
 | 1.30, 1 January 2027 | Separate binding rules from rollout evidence, expired exceptions and open decisions. | [#3017](https://github.com/basefoundry/base/issues/3017) |

@@ -184,6 +184,15 @@ applies to other repositories when Project coordinates are omitted.
 or `not_ready`. Empty labels or assignees are empty arrays, never the text
 sentinel `none`.
 
+For an eligible Base issue self-review, `data.evidence.self_review` links
+the author comment. `activation` contains `decision`, `rules`, `since` and
+`until`. Inspect `Author`, `fingerprint`, `reviewed_risk`, `rationale`, `scope`,
+`reversal`, `checks` and `coverage`. There is no independent `Reviewer` or
+`verdict` on this route. An eligible before-start inspection returns zero with
+`readiness` set to `ready` and `start_basis` set to `personal_ready_policy`.
+The agent verifies named chat direction separately. Additional discussion
+on a self-review returns `not_ready` and requires reconciliation. See the [walkthrough](github-workflow.md#checking-a-self-review).
+
 The body record has `status` and `missing_sections`. The project record has
 `requested`, `status`, `owner`, `number`, `missing_fields`, and `fields`.
 Project `status` is `ok`, `error`, or `skipped`; unrequested coordinates and
