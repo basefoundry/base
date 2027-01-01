@@ -116,6 +116,11 @@ when no delegation or other uncertainty applies. This accepts the residual
 risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
 Follow the [start procedure](../github-workflow.md#confirming-the-evidence).
+The [temporary v1.13.0 direction](https://github.com/basefoundry/base/issues/3006#issuecomment-8246888021)
+requires an operator check before each named start. It leaves ADR-0004
+and Ramesh’s Ready and merge decisions intact. The earlier v1.12.0
+delegation ended at publication. Retain attended review for Ready events
+in the same second when ordering is uncertain.
 Only Ramesh can answer an exception prompt at a trusted terminal. Agents must
 never type, simulate, pipe or relay the answer. Stop if direct confirmation is
 required but unavailable. A terminal cannot authenticate a person. Never

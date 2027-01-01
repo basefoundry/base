@@ -43,6 +43,12 @@ class ResolveIssueFieldUpdates(Protocol):
         """Resolve issue field updates from command arguments."""
 
 
+class ReadIssueFields(Protocol):
+    def __call__(
+        self, owner: str, repo: str, issue_number: int, *, expected_ids: dict[str, int] | None = None
+    ) -> dict[str, str]: ...
+
+
 class UpdateProject(Protocol):
     def __call__(
         self,
@@ -87,7 +93,8 @@ class ProjectOperations:
     missing_option_names: Callable[[ProjectField, SelectFieldSpec], tuple[str, ...]]
     project_config_for_args: Callable[[ProjectArguments], ProjectConfig]
     project_field_defaults_for_config: Callable[[ProjectConfig], dict[str, str]]
-    read_issue_field_values: Callable[[str, str, int], dict[str, str]]
+    read_issue_field_values: ReadIssueFields
+    verify_item_fields: Callable[[str, str, str, tuple[FieldUpdate, ...]], None]
     require_owner: Callable[[ProjectArguments], str]
     require_repo: Callable[[ProjectArguments], str]
     resolve_issue_field_updates: ResolveIssueFieldUpdates

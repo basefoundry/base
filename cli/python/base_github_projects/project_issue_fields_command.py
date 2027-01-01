@@ -7,6 +7,7 @@ import base_cli
 from base_projects.command_helpers import ProjectUsageError
 
 from .project_config import ProjectConfig
+from .project_errors import ProjectError, guarded_field_update
 from .project_model import FieldUpdate, OwnerInfo, ProjectArguments, ProjectInfo, ProjectItemState
 from .project_operations import ProjectOperations
 
@@ -59,19 +60,33 @@ def issue_set_fields_command(args: ProjectArguments, ops: ProjectOperations) -> 
         print_dry_run(args, updates, issue_writes)
         return base_cli.ExitCode.SUCCESS
 
-    item_id, pending_updates = pending_project_updates(ops, project.project_id, item_state, updates, issue_id)
-    for update in pending_updates:
-        ops.update_item_field(project.project_id, item_id, update)
+    number = args.issue_number or 0
+    with guarded_field_update(number, (update.field_name for update in updates)):
+        item_id, pending_updates = pending_project_updates(ops, project.project_id, item_state, updates, issue_id)
+        for update in pending_updates:
+            ops.update_item_field(project.project_id, item_id, update)
+        if pending_updates:
+            ops.verify_item_fields(project.project_id, issue_id, item_id, pending_updates)
     if issue_writes:
-        ops.write_issue_field_values(
-            repo_owner,
-            repository,
-            args.issue_number or 0,
-            issue_writes,
-            field_ids=issue_field_ids,
-        )
+        write_and_verify_native(ops, repository, number, issue_writes, issue_field_ids)
     report_update(args, pending_updates, issue_writes)
     return base_cli.ExitCode.SUCCESS
+
+
+def write_and_verify_native(
+    ops: ProjectOperations,
+    repository: str,
+    number: int,
+    writes: dict[str, str],
+    field_ids: dict[str, int],
+) -> None:
+    repo_owner, repo_name = ops.split_repo(repository)
+    targets = {name: field_ids[name] for name in writes}
+    with guarded_field_update(number, writes):
+        ops.write_issue_field_values(repo_owner, repository, number, writes, field_ids=field_ids)
+        current = ops.read_issue_field_values(repo_owner, repo_name, number, expected_ids=targets)
+        if any(current.get(name) != value for name, value in writes.items()):
+            raise ProjectError("Issue field verification failed.")
 
 
 def require_project_for_repository(
