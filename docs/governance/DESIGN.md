@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.31 · 1 January 2027 · Owner: maintainer.
+Version 1.32 · 1 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -10,8 +10,19 @@ New work still requires its own reviewed issue and maintainer direction.
 
 ### How to read this document
 
-Read §0 for the work loop, §§3–8 for author/reviewer duties, §§10–12 for metadata
-and document authority, and §§14–15 for security and configuration constraints.
+Start with the [work loop](#0-summary) or the [contributor and agent map](../README.md#contributor-and-agent-map).
+
+| Task | Where to go |
+| --- | --- |
+| Plan work | Write the [issue contract](#42-single-issue-form-and-ready-contract), divide it into [slices](#43-the-plan-and-delivery-slices) (units of completion) and [assess risk](#71-risk-tiers). For urgent work or undisclosed vulnerabilities, check [timing and privacy](#urgent-and-private-work) first. |
+| Review an issue | Check [activation](IMPLEMENTATION-PLAN.md#activation-and-rollback) and [routing](#65-base-review-routing) before choosing an [independent reviewer](#61-roles-and-reviewer-independence). Follow the [issue loop](#62-issue-loop). |
+| Start work | Distinguish a [current verdict](#63-verdicts-and-staleness) from [setting Ready](#64-ready-approval) and [direction to implement](#52-status-derivation-and-ownership). Check [amendments](#54-returning-to-triage) before relying on approval. |
+| Open a PR | Choose the [owning association](#82-linking) and [record the evidence](#84-pull-request-template). |
+| Merge | Verify [findings and approval](#85-review-comments-responses-and-approval-freshness), [integration](#86-merge-gate) and [human decisions and delegation](#147-human-approval-gates). |
+| Finish work | Check [every slice](#52-status-derivation-and-ownership), including work without a PR, before [closure](#53-completion-and-later-work). |
+
+See §§10–12 for metadata and document authority and §§14–15 for security and configuration constraints.
+
 Explicit **PROPOSED**, **OPEN** and **DEFERRED** blocks are unadopted unless a
 separately identified invariant is already approved. A cross-reference or
 acceptance of proposal retention does not approve its content. §21 preserves
@@ -69,29 +80,28 @@ on supported vendors. Begin with one author/implementer and one independent
 reviewer. A reviewer starts a new session without the author's transcript,
 session state or persistent authoring memory (§6.1).
 
-1. Record the problem, expected result, scope, plan, risk, impacts and named
-   delivery slices in the issue body. Complete the applicable issue review (§6.5).
-   Ready is set under §14.7, and the maintainer directs implementation. The existing-set
-   transition in §6 preserves its specifically authorized maintainer Ready.
-2. Each PR has exactly one owning issue and one planned slice. An issue may
-   have several slices/PRs. A slice without repository changes instead supplies
-   reviewable evidence and explicit maintainer acceptance (§§4.3/5.2).
-3. Start implementation through the issue workflow. In Review requires
-   reviewable evidence for every slice; Done requires accepted terminal
-   evidence for every slice. A draft or first PR alone is insufficient.
-4. Respond to every review finding. The reviewer verifies fixes or withdraws
-   findings at the full head SHA; the author resolves only afterward (§8.5).
-   Issue and PR loops have separate limits, initially three rounds, and bounded
-   maintainer extensions (§6.2). No timeout implies approval.
-5. Fold lasting behavior, contracts, rationale, tests and guidance into their
-   canonical homes in the same PR (§3.4). Use the ten impact categories (§12.10).
-6. The issue owns planning metadata. PRs carry association, slice, review and
-   validation evidence; issue fields are not copied to PRs (§10).
-7. Declare tools, models, sessions and the reviewed fingerprint/head. Account
-   attribution alone proves neither independence nor model identity (§13).
-8. Review validity and merge readiness are separate: unchanged approved content
-   may retain its review under §8.5, while current integration, merge-result and
-   check freshness still gate merge (§8.6).
+1. Plan the work in the issue body, including impacts, risk and slices.
+   The [fingerprint](#44-readiness-and-issue-approval) identifies the reviewed
+   contract text and Type. Declare tools, models, sessions and the reviewed
+   fingerprint or PR head. Account attribution alone proves neither independence
+   nor model identity (§13).
+2. Complete the applicable issue review. A verdict does not set Ready.
+   Check the [existing set](#existing-set) (open issues already at Ready or
+   later at the 9 December 2026 decision). Start through the issue workflow
+   only after Ready and maintainer direction (§5.2).
+3. Keep planning metadata on the issue (§10). Each PR names one owning issue
+   and one planned slice and carries review and validation evidence.
+   [Fold-back](#34-fold-back) means updating the canonical homes of lasting
+   behavior, contracts, rationale, tests and guidance in the same PR.
+   Check all ten impacts (§12.10).
+4. Respond to every finding. For PR threads, wait for reviewer verification
+   or withdrawal at the full head SHA before resolving (§8.5). Issue and PR
+   rounds have separate limits and bounded [extensions](#round-limit).
+   No timeout implies approval.
+5. Check [merge readiness](#86-merge-gate) even if approval remains valid.
+   For mixed or evidence-only work, follow [§5.2](#52-status-derivation-and-ownership).
+   In Review requires reviewable evidence for every slice. Done requires
+   accepted terminal evidence for every slice.
 
 The contributor/agent [map](../README.md#contributor-and-agent-map) links to this summary; no separate METHOD.md
 is planned. Post-reconciler Status ownership remains OPEN in [O15](#21-open-questions).
@@ -137,6 +147,8 @@ to refine it; do not make broader product work a prerequisite for this proof.
 
 These constraints apply across the technical design:
 
+**Conventions and prevention**
+
 1. Write cross-cutting conventions once; commands inherit them.
 2. Turn a demonstrated incident into a convention, test, lint or checklist
    that detects that class of failure.
@@ -144,11 +156,17 @@ These constraints apply across the technical design:
    tested documentation, then explicit review checklists (§12.8).
 4. Approve the plan before implementation.
 5. Bound blast radius and provide clear diagnostics when mistakes ship.
+
+**Planning, evidence and checks**
+
 6. Use the issue for planning and the PR for a change.
 7. Drive metadata and agent work from observable events and verified evidence.
 8. Define reviewer automation through repository-owned rules, prompts and triggers.
 9. Use deterministic gates for routing; reserve judgment and risk acceptance for humans.
 10. Preserve manual discoveries with automated regression coverage.
+
+**Configuration and metadata**
+
 11. Version configuration; retire values through the preservation rules in §10.3.
 12. Migrate vocabulary deliberately. Native Type and category labels stay distinct
     while current branch policy reads labels; O12 owns any convergence.
@@ -156,6 +174,9 @@ These constraints apply across the technical design:
 14. Give Types, fields, labels, milestones and relationships their distinct roles (§10).
 15. Materialize consumer defaults through explicit versioned, reviewed changes;
     never follow moving remote settings at runtime.
+
+**Decision records and shared structure**
+
 16. Record durable decisions outside chat in their canonical repository home.
 17. Keep one authoritative home per fact: behavior in code, rationale in decision
     records and product intent in the maintainer-owned PRD.
@@ -163,6 +184,9 @@ These constraints apply across the technical design:
 19. Keep the same templates, statuses, gates and document kinds across project
     sizes; scale detail and review intensity rather than removing checks.
 20. Keep common sections and order consistent for humans and agents.
+
+**Discussion and review**
+
 21. Apply structure when discussion produces an issue, decision or PRD proposal;
     do not impose forms on exploratory conversation.
 22. Adapt tool workflows to the human's task and dialogue.
@@ -170,6 +194,9 @@ These constraints apply across the technical design:
     the same issue/PR gates as other changes.
 24. Review rules that catch nothing or only add friction for possible retirement.
 25. A lighter path reduces writing, never required checking.
+
+**Enforcement and automation**
+
 26. Run enforcement from a pinned, released checker independent of the change
     being checked (§14.4).
 27. Before adding or expanding a control, name the failure it should prevent.
@@ -198,10 +225,17 @@ The normal path applies to behavior, public contracts, architecture, security, r
 
 1. **Conversation (free).** Ideas form in conversation. No form is imposed here.
 2. **Issue.** Start with **Problem** on the [planned-work form](../../.github/ISSUE_TEMPLATE/planned_work.yml). Complete the issue body during Triage (§4.2), including the **Plan** and its delivery slices, **Impact and evidence**, and the Authorship block under **Assisted-by**.
-3. **Triage.** When the author agent starts the issue plan, it records Triage. Under the default route a genuinely separate reviewer checks the contract against relevant code, docs and standards. The maintainer resolves disputes. Ready is set under §14.7, and only after the reviewer verdict is current.
-4. **Implementation.** Only after Ready is set and the maintainer directs the work does the author agent run `basectl gh issue start <N>` without `--no-project` to record In Progress. Each PR declares one issue and one slice. When every planned slice has a non-draft PR or reviewable non-PR evidence, the author agent records In Review. A slice may omit a PR only if it changes no repository content; its evidence is attached to the issue and accepted by the maintainer. The maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions.
-5. **Review.** On the independent route a separate reviewer examines the diff and relevant rules, tests, docs and decisions. The author responds to every finding. Review cycles repeat within the configured limit; under §6.2 step 6, the maintainer may grant up to two extra rounds per loop when the eligibility test is met. The maintainer handles disputes and findings still open at the final limit.
-6. **Merge and release.** The PR is merged under §§8.6 and 14.7. The maintainer approves every release. The release process assembles reviewed PR release-note entries and checks completeness.
+3. **Triage.** The author agent records Triage when starting the plan. Check [routing](#65-base-review-routing) first. On the default route a separate reviewer checks the contract against relevant code, docs and standards. The maintainer resolves disputes. Check [verdict freshness](#63-verdicts-and-staleness) and the [existing-set exception](#existing-set) before [Ready approval](#64-ready-approval).
+4. **Implementation.** After Ready and maintainer direction, the author agent runs `basectl gh issue start <N>` without `--no-project`. For repository changes, [associate each PR](#82-linking) with its issue and slice. Otherwise attach the planned evidence to the issue. For either path or a mix, apply [§5.4](#54-returning-to-triage) before deriving [Status across all slices](#52-status-derivation-and-ownership).
+5. **Review.** On the independent route a separate reviewer examines the diff and relevant rules, tests, docs and decisions. For [work without a PR](#52-status-derivation-and-ownership), review the evidence on the issue. The author responds to every finding. Follow [§6.2 step 6](#round-limit) for limits, extensions and escalation.
+6. **Merge.** For each PR apply the [merge gate](#86-merge-gate) and [§14.7](#147-human-approval-gates). If acceptance depends on the merged change, [record the evidence after merge](#82-linking).
+7. **Completion.** The maintainer accepts non-PR evidence separately and closes as Done only under [§5.2](#52-status-derivation-and-ownership). Check [later work](#53-completion-and-later-work) separately.
+
+**Release.** The maintainer approves every release. The release process assembles reviewed PR release-note entries and checks completeness.
+
+For urgent work or an undisclosed vulnerability, follow [§4.5](#urgent-and-private-work).
+
+<a id="light-path"></a>
 
 **Light path.** A typo, wording correction, or comment-only change may use one review pass and reduced issue/impact detail only when it changes no behavior, architecture, safety property, or public contract. It remains issue-first. The reviewer decides whether it qualifies and whether it stays light; a finding alone does not promote it. Fix in-scope findings in the same change. Security, trust, credentials, installers, workflows or rulesets, releases, and MCP are never light-path work. This path does not depend on the Risk field.
 The light path controls detail. It never selects the review route or waives a gate.
@@ -300,7 +334,9 @@ independent verdict nor Ready authority (§14.7).
 
 During Triage, write **Plan** in the issue body. A comment alone does not satisfy this requirement. Specify the scope, exact files and sections, confirmed documentation and decision impacts, and how to validate each criterion. Use `### Approach` with `#### Delivery slices` beneath it, followed by `### Rejected alternative` and `### Risks`. Include rollback as described in the [Manual Ready checklist](../github-workflow.md#manual-ready-checklist). Identify maintainer questions in the plan and track their answers under **Open questions**. Keep the plan consistent with **Scope and non-goals** and **Impact and evidence**, including the category 6 validation mapping. Those sections cannot substitute for the plan.
 
-The plan names delivery slices `S1`, `S2`, … and the outcome of each. A slice is the unit of completion; it does not name a permanent PR number. Each PR declares its slice. One PR per issue is the default. A slice may omit a PR only if it changes no repository content; the plan names its reviewable completion evidence and the maintainer who will accept it. The author attaches the slice's evidence, and the maintainer accepts that evidence separately. The author records In Review only when every planned slice meets §5.2's review conditions; the maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions. §5.2 governs the issue-wide transitions. A replacement PR may deliver the same slice after the earlier PR is explicitly marked superseded; changing a slice's identifier, outcome or acceptance criteria is a material plan change and returns the issue to Triage.
+The plan names delivery slices `S1`, `S2`, … and the outcome of each. A slice is the unit of completion; it does not name a permanent PR number. Each PR declares its slice. One PR per issue is the default. A slice may omit a PR only if it changes no repository content; the plan names its reviewable completion evidence and the maintainer who will accept it. For evidence attachment, separate maintainer acceptance and issue-wide transitions, follow [§5.2](#52-status-derivation-and-ownership).
+
+A replacement PR may deliver the same slice after the earlier PR is explicitly marked superseded; changing a slice's identifier, outcome or acceptance criteria is a material plan change and returns the issue to [Triage](#54-returning-to-triage).
 
 <a id="44-readiness-and-issue-approval--proposed"></a>
 ### 4.4 Readiness and issue approval
@@ -332,7 +368,9 @@ uses v1. Advisory intake automation remains with [package 7](IMPLEMENTATION-PLAN
 
 A change to any input, including Rejected alternative, triggers the §5.4 check. Only verified lightweight continuity can preserve prior coverage across changed fingerprints. The verdict line is exactly `Verdict: Ready at <fingerprint>` or `Verdict: Changes needed at <fingerprint>`; the verdict body records reviewer evidence, findings, Type, author/reviewer provenance and date (§6.3).
 
-Ready verdicts have a 30-day default freshness period. Repository configuration of that period remains with [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). Freshness expiry alone does not require a new loop for the existing set in §6; its two fresh-loop triggers remain §5.4 input changes or the maintainer returning the issue to Triage. The Risk field exists, and §14.7 decides who may set Ready for each tier. New affected areas or document destinations discovered during implementation are recorded in the PR's actual-impact matrix and verified by its reviewer; they do not stale the issue fingerprint by themselves. A maintainer returns an issue to Triage when new evidence materially changes a fingerprinted contract or its assumptions.
+Check [freshness](#63-verdicts-and-staleness) and [expiry consequences](#64-ready-approval) before relying on the verdict. The [light path](#light-path) changes detail, not routing.
+
+The Risk field exists, and [§14.7](#147-human-approval-gates) decides who may set Ready for each tier. New affected areas or document destinations discovered during implementation are recorded in the PR's actual-impact matrix and verified by its reviewer; they do not stale the issue fingerprint by themselves. A maintainer returns an issue to Triage when new evidence materially changes a fingerprinted contract or its assumptions.
 
 <a id="45-issue-type-category-labels-and-branch-policy--decided"></a>
 ### 4.5 Issue Type, category labels, and branch policy
@@ -342,6 +380,8 @@ The [Base profile](BASE-PROFILE.md#metadata-and-current-sources) defines three n
 For example, a **Bug** labeled `bug` uses `bug/`. A **Bug** for a safe public security follow-up labeled only `security` uses `security/`. The native Type stays the same. O12 tracks possible changes.
 
 Vulnerability reports go through private advisories, not public issues. Follow-up work is tracked as a Bug or Task. Whether `Feature` should be renamed/replaced by `Enhancement`, and whether branch policy should read Type instead of category labels, remains an implementation decision for a dedicated migration issue.
+
+<a id="urgent-and-private-work"></a>
 
 **Narrow urgent path — IR1-D1.** The narrow urgent path covers only issues the maintainer explicitly designates as a security vulnerability, data loss/destructive behavior, or an availability regression in a shipped release (install, setup or a core command broken). Ordinary bugs are not urgent by default. It stays issue-first with a Bug or Task, follows failing-test-first and completes both independent loops before merge. Urgency shortens waiting, not loops; an unavailable reviewer means wait or ask the maintainer, never waive a loop. An existing-set Ready-or-later issue enters this path only with a current independent `Verdict: Ready at <current fingerprint>`; otherwise the maintainer returns it to Triage or opens a separately scoped new Bug/Task, and that issue completes the issue loop. The maintainer decides release timing. Shortened bake applies only where the stabilization policy's existing security-or-availability urgent class permits it; data-loss fixes use its other release classes unless the maintainer separately extends the class. This amendment designates no issue urgent.
 
@@ -361,7 +401,7 @@ Conversation may produce an issue through the chosen AI tool or `basectl gh issu
 
 - **Closed issues** keep their bodies. Their field values are copied once as part of the migration in §10.2.
 - **Open issues** convert to the §4.2 form when they are next prepared for Ready. Before rewriting a body, post the original text as a comment.
-- **Existing Ready-or-later issues:** preserve the contract under which the maintainer set Ready; apply §6's 9 December transition without implying an independent verdict. A material fingerprint-equivalent edit or form conversion triggers §5.4.
+- **Existing Ready-or-later issues:** preserve the contract under which the maintainer set Ready; apply the [9 December transition](#existing-set) without implying an independent verdict. A material fingerprint-equivalent edit or form conversion triggers §5.4.
 - **No blanket conversion gate:** do not convert or close the remaining backlog merely to ship 1.13. [Package 7](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk) retains legacy-heading compatibility until a separately reviewed retirement. Conversion on next preparation for Ready remains; historical cleanup is lower priority, not prohibited.
 - **Historical transition:** Before the common issue form shipped, 1.11 issues kept the headings required by the readiness check at the time, plus §4.2’s content.
 
@@ -370,7 +410,9 @@ Conversation may produce an issue through the chosen AI tool or `basectl gh issu
 <a id="51-statuses--decided"></a>
 ### 5.1 Statuses
 
-The intended order is **Backlog → Triage → Ready → In Progress → In Review → Done**. Backlog is queued work; Triage is internal analysis and readiness work; Ready is an approved, current issue contract; In Progress means at least one planned slice is being implemented; In Review means each slice has reviewable implementation or other evidence; Done means every slice is merged or has a maintainer-approved terminal disposition. Public support is an activity; Triage is Base's internal planning stage. [Community Support and Contributions](../community-triage.md) describes entry into this same Base lifecycle with the same readiness/start requirements; other repositories retain their own contribution guidance until adoption. The [S1 evidence](#support-and-handoff), accepted by Ramesh, resolves O10's support-language/handoff dependency for [package 8](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). Inventory existing Project values before its separate Status-order migration. No transition is inferred from silence.
+The intended order is **Backlog → Triage → Ready → In Progress → In Review → Done**. Backlog is queued work. Triage covers internal analysis and readiness. Ready identifies an approved, current contract. For implementation, review and completion use the [owners and evidence table](#52-status-derivation-and-ownership) after checking [authorization](#54-returning-to-triage).
+
+Public support is an activity; Triage is Base's internal planning stage. [Community Support and Contributions](../community-triage.md) describes entry into this same Base lifecycle with the same readiness/start requirements; other repositories retain their own contribution guidance until adoption. The [S1 evidence](#support-and-handoff), accepted by Ramesh, resolves O10's support-language/handoff dependency for [package 8](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). Inventory existing Project values before its separate Status-order migration. No transition is inferred from silence.
 
 <a id="52-status-derivation-and-ownership--decided"></a>
 ### 5.2 Status derivation and ownership
@@ -387,17 +429,17 @@ The owner of each transition is:
 |---|---|
 | **Backlog** | Project Intake sets it on opened or reopened issues. In the lifecycle, only a Triage issue may return to Backlog, when the maintainer defers its analysis; it never returns from Ready, In Progress or In Review. A reopen-triggered write from another status is automation behavior, not authorization, and the maintainer corrects it under this rule. |
 | **Triage** | The author agent records it with `basectl gh project issue set-fields --status` when it starts the issue plan. The maintainer resolves disputes and owns any manual correction. |
-| **Ready** | For new and Backlog/Triage issues, whoever sets Ready first requires a current reviewer Ready verdict, answered blocking questions, resolved findings and a matching fingerprint or verified §5.4 continuity to that fingerprint. The existing set in §6 keeps its maintainer Ready under that transition, without an invented independent verdict. The maintainer sets Ready. An agent may do so only for an issue in a named batch, when the gate in §14.7 allows it. The Risk field alone delegates nothing. |
+| **Ready** | For new and Backlog/Triage issues, whoever sets Ready first requires a current reviewer Ready verdict, answered blocking questions, resolved findings and a matching fingerprint or verified §5.4 continuity to that fingerprint. The [existing set](#existing-set) keeps its maintainer Ready under that transition, without an invented independent verdict. The maintainer sets Ready. An agent may do so only for an issue in a named batch, when the gate in §14.7 allows it. The Risk field alone delegates nothing. |
 | **In Progress** | After Ready is set and the maintainer has directed work, the author agent runs `basectl gh issue start <N>` without `--no-project`. If evidence later regresses while that work remains authorized (for example, a PR returns to draft), the author agent records In Progress with the manual `set-fields --status` command. An issue still at Ready while a linked non-draft PR exists (linked as defined in §8.2) is a Stage 1 process-miss signal: a Status transition was skipped, but the signal does not establish whether issue start, In Review, or both were missed. |
 | **In Review** | The author agent records it with `basectl gh project issue set-fields --status` when every planned slice has a non-draft PR or reviewable non-PR evidence. If a `github-project-automation` change moves an In Review issue, the maintainer restores In Review when the evidence still satisfies this rule. |
 | **Done** | The maintainer closes the issue only after every slice is merged or has an explicitly approved terminal disposition and required evidence is recorded. Since close-trigger automation can set Done regardless of close reason, the maintainer verifies the reason and resulting Status. |
 
-**Precedence.** Apply §5.4 before deriving Status from slices. While
+**Precedence.** Apply [§5.4](#54-returning-to-triage) before deriving Status from slices. While
 Ready is invalid, a draft, an old review request or repeated reconciliation
 cannot advance the issue or restore authorization. After renewed Ready
 wait for explicit resumption authority, even if old PRs still exist.
 
-**Work without a PR.** A slice may omit a PR only if it changes no repository content. The issue plan names the reviewable evidence and its acceptance owner. After Ready is set and the maintainer directs the work, the author agent runs `basectl gh issue start <N>` to record In Progress. The author attaches the evidence to the issue, answers reviewer findings through the same bounded review loop, and records In Review when every planned slice has reviewable evidence. The maintainer accepts the evidence and closes the issue as Done, or records an approved terminal disposition. Any repository change requires a PR.
+**Work without a PR.** A slice may omit a PR only if it changes no repository content. The issue plan names the reviewable evidence and its acceptance owner. After Ready is set and the maintainer directs the work, the author agent runs `basectl gh issue start <N>` to record In Progress. The author attaches the evidence to the issue, answers reviewer findings through the same bounded review loop, and records In Review when every planned slice has reviewable evidence. The maintainer accepts the evidence separately and closes the issue as Done, or records an approved terminal disposition. Any repository change requires a PR.
 
 **OPEN — [O15](#21-open-questions).** Future per-transition writer ownership, migration,
 rollback and manual overrides require an accepted reconciler design and
@@ -468,9 +510,22 @@ material change. A Type change is always material.
 
 Apply these rules to Problem, Expected behavior, Scope and non-goals, Approach,
 Rejected alternative, Risks, each delivery-slice identifier and outcome and
-current Type (§4.4). This includes the existing set in §6. For legacy-form issues its fingerprint-equivalent inputs are Goal, Scope, Acceptance Criteria, Non-Goals, any plan or slice sections, and current Type. Background and Validation are evidence/validation outside the fingerprint (§§4.4/6.3); §5.3 still returns material corrections to Triage. Governance-driven trimming, re-scoping or form conversion can change these inputs. Milestone/field/dependency moves alone and freshness expiry alone do not trigger a fresh loop for the existing set; the maintainer may return an issue to Triage explicitly. New affected areas/document destinations go in the PR impact matrix without themselves staling the fingerprint. Comments and machine-owned metadata do not change it; the maintainer assesses whether new evidence materially changes the contract.
+current Type (§4.4). This includes the existing set in §6. For legacy-form issues its fingerprint-equivalent inputs are Goal, Scope, Acceptance Criteria, Non-Goals, any plan or slice sections, and current Type. Background and Validation are evidence/validation outside the fingerprint (§§4.4/6.3); §5.3 still returns material corrections to Triage. Governance-driven trimming, re-scoping or form conversion can change these inputs. For the two triggers that require a fresh loop for the existing set, see the [transition](#existing-set).
+
+New affected areas/document destinations go in the PR impact matrix without themselves staling the fingerprint. Comments and machine-owned metadata do not change it; the maintainer assesses whether new evidence materially changes the contract.
 
 ## 6. Issue review loop
+
+Check [routing](#65-base-review-routing) before selecting a reviewer. On the
+ordinary independent route, verify [eligibility](#61-roles-and-reviewer-independence),
+run the [issue loop](#62-issue-loop), then check [freshness](#63-verdicts-and-staleness)
+and [Ready authority](#64-ready-approval).
+
+- For reduced detail, check the [light path](#light-path).
+- For urgent work or confidential evidence, follow [§4.5](#urgent-and-private-work).
+- For edits, check [authorization and materiality](#54-returning-to-triage).
+
+<a id="existing-set"></a>
 
 **9 December transition — IR1-D3.** The existing set is open issues already at Ready, In Progress or In Review when [Ramesh's decisions were recorded on 9 December 2026 at 12:10:52 UTC](#proposals-and-authority). They keep Status and may start or continue without a fresh issue loop. Their Ready is a maintainer decision, not an independent verdict; never invent a verdict or describe that decision as independent review. A fresh issue loop is required for this set only when §5.4 identifies a material change, including governance-driven trimming, re-scoping or form conversion, or when the maintainer returns the issue to Triage. Milestone, field or dependency moves alone and freshness expiry alone do not trigger one. Do not require a missing-verdict inventory, change Status in bulk or reopen closed work. New issues and Backlog/Triage issues being prepared for Ready use the full independent issue loop. Every PR receives independent current-head review before merge; mechanical readiness is never a verdict.
 
@@ -549,18 +604,20 @@ or merge authority.
 3. The author replies to every finding with a fix/evidence or a challenge and rationale.
 4. The reviewer verifies each response. It marks a finding addressed only when its evidence is sufficient; disputed findings go to the maintainer.
 5. The reviewer posts new findings discovered during revision. The author responds and the loop continues.
-6. Count the initial evaluation as round one. The repository-configured limit (default three) remains the default. When that limit is reached with findings open, the maintainer may extend the loop only if every open finding is a bounded correction or evidence check the reviewer can recheck within the granted rounds; if any finding needs a contract or scope change, do not extend and let the maintainer decide the findings. Grant one or two rounds at a time, up to two extra rounds per loop in total, and apply the eligibility test to every extension. An extended round checks only the recorded findings and the edits that address them, not the whole issue. Before the next round starts, record on the issue or PR the rounds granted, the new limit, and why each open finding is bounded. Disputes still go to the maintainer. Findings still open at the final limit go to the maintainer; no extension, timeout or exhausted limit implies approval.
-7. New and Backlog/Triage issues require a current independent Ready verdict. The existing set follows §6's maintainer-Ready transition and its two triggers; material contract changes restart approval under §5.4. Every PR still completes its independent loop.
+6. <a id="round-limit"></a>Count the initial evaluation as round one. The repository-configured limit (default three) remains the default. When that limit is reached with findings open, the maintainer may extend the loop only if every open finding is a bounded correction or evidence check the reviewer can recheck within the granted rounds; if any finding needs a contract or scope change, do not extend and let the maintainer decide the findings. Grant one or two rounds at a time, up to two extra rounds per loop in total, and apply the eligibility test to every extension. An extended round checks only the recorded findings and the edits that address them, not the whole issue. Before the next round starts, record on the issue or PR the rounds granted, the new limit, and why each open finding is bounded. Disputes still go to the maintainer. Findings still open at the final limit go to the maintainer; no extension, timeout or exhausted limit implies approval.
+7. New and Backlog/Triage issues require a current independent Ready verdict. Apply the [existing-set transition](#existing-set) and [amendment rules](#54-returning-to-triage). Every PR still completes its independent loop.
 
 <a id="63-verdicts-and-staleness--decided"></a>
 ### 6.3 Verdicts and staleness
 
-Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. A changed fingerprint stops reliance on the verdict unless every intervening edit has verified §5.4 continuity. Material changes and Type changes always stale it. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. The Ready freshness period defaults to 30 days and must be repository-configurable under [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk); this is a target capability, not a shipped manifest-key claim. Expiry alone does not trigger a fresh loop for §6's existing set; only a material §5.4 change or an explicit maintainer Triage return does. Pure metadata/comment edits do not stale a verdict; maintainer Ready in the existing set is not itself a verdict.
+Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. A changed fingerprint stops reliance on the verdict unless every intervening edit has verified §5.4 continuity. Material changes and Type changes always stale it. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. **Freshness.** The Ready freshness period defaults to 30 days and must be repository-configurable under [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). This is a target capability, not a shipped manifest-key claim. Pure metadata/comment edits do not stale a verdict. For expiry and the [existing set](#existing-set), see [§6.4](#64-ready-approval).
 
 <a id="64-ready-approval--decided"></a>
 ### 6.4 Ready approval
 
-The maintainer owns the Ready transition. An agent may set Ready only for an issue in a named batch, when the gate in [§14.7](#147-human-approval-gates) allows it and every condition there holds. Agents record Triage, In Progress and In Review only as authorized by §5.2. They never set Done or post overrides. Later automation may apply the same deterministic gate after its writer is decided. A materially changed contract returns to Triage under §5.4. Expired approval requires renewed review for issues outside §6's existing set; expiry alone does not re-review that set. Its maintainer Ready is preserved only under the stated transition, never inferred from silence or relabelled an independent verdict.
+The maintainer owns the Ready transition. An agent may set Ready only for an issue in a named batch, when the gate in [§14.7](#147-human-approval-gates) allows it and every condition there holds. Agents record Triage, In Progress and In Review only as authorized by §5.2. They never set Done or post overrides. Later automation may apply the same deterministic gate after its writer is decided. A materially changed contract returns to Triage under §5.4.
+
+**Expiry.** Expired approval requires renewed review for issues outside §6's existing set; expiry alone does not re-review that set. Its maintainer Ready is preserved only under the stated transition, never inferred from silence or relabelled an independent verdict.
 
 For the §5.2 transition, [ADR-0004](../decisions/0004-personal-ready.md)
 preserves separate implementation direction. An eligible personal Ready
@@ -666,11 +723,18 @@ Every PR has exactly one owning issue and declares one planned slice. One PR per
 <a id="82-linking--decided"></a>
 ### 8.2 Linking
 
-Use exactly one owning association. For a single-PR issue whose required evidence is available before merge, use `Fixes #N`. If acceptance needs the merged change, use `Part of #N` instead; the maintainer closes the issue after accepting the after-merge evidence (decision of 27 November 2026). For a multi-PR issue, every PR, including the last, uses `Part of #N`; none uses `Fixes`, because an early merge must not close the issue while other slices remain. The maintainer closes the issue when all slices satisfy §5.2; later automation may do so. A superseding PR links the same issue and slice and states which earlier PR it replaces. `Refs #N` is non-owning traceability only; it counts toward neither delivery, closure nor Status. It is not the keyword for partial delivery of the owning issue. A PR that an agent will merge under §14.7 always uses `Part of #N`, even for a single-PR issue. `Fixes` would close the issue and set Done, which stays with the maintainer.
+Use exactly one owning association in the PR description. Check all applicable exceptions before using the default.
 
-After a one-PR `Part of #N` PR merges, whoever records the after-merge evidence links the merged PR to the issue in its Development section or with `addCloseIssueReferences`, and confirms that the issue is still open. Never link an open PR for this step: merging a linked PR into the default branch closes the issue before the maintainer can accept that evidence. Linking does not authorize the evidence agent to close the issue or change Status.
+1. **Delegated merge.** A PR that an agent will merge under [§14.7](#147-human-approval-gates) always uses `Part of #N`, even for a single-PR issue. `Fixes` would close the issue and set Done, which stays with the maintainer.
+2. **Multiple PRs.** Every PR, including the last, uses `Part of #N`. None uses `Fixes` because an early merge must not close the issue. The maintainer closes it when all slices satisfy [§5.2](#52-status-derivation-and-ownership). Later automation may do so.
+3. **After-merge acceptance.** If acceptance needs the merged change, use `Part of #N`. The maintainer closes the issue after accepting that evidence (decision of 27 November 2026).
+4. **Single PR by default.** With all required evidence available before merge and no exception above, use `Fixes #N`.
 
-In this design, a PR is linked to an issue when its description declares the sole owner with `Fixes #N` or `Part of #N`. A `Part of` reference alone creates no GitHub link: it appears as a cross-reference in the issue's timeline, not in the Development section or the Project's "Linked pull requests" field. A check that uses linked PRs reads both kinds. A timeline cross-reference only finds candidate PRs; the PR's description decides whether it is linked.
+**Replacement and references.** A superseding PR links the same issue and slice and states which earlier PR it replaces. `Refs #N` provides non-owning traceability only. It counts toward neither delivery, closure nor Status and cannot indicate partial delivery of the owning issue.
+
+**Native linkage after merge.** After a one-PR `Part of #N` PR merges, whoever records the after-merge evidence links the merged PR to the issue in its Development section or with `addCloseIssueReferences`, and confirms that the issue is still open. Never link an open PR for this step: merging a linked PR into the default branch closes the issue before the maintainer can accept that evidence. Linking does not authorize the evidence agent to close the issue or change Status.
+
+**Finding associated PRs.** In this design, a PR is linked to an issue when its description declares the sole owner with `Fixes #N` or `Part of #N`. A `Part of` reference alone creates no GitHub link: it appears as a cross-reference in the issue's timeline, not in the Development section or the Project's "Linked pull requests" field. A check that uses linked PRs reads both kinds. A timeline cross-reference only finds candidate PRs; the PR's description decides whether it is linked.
 
 <a id="83-draft-and-review-state--decided"></a>
 ### 8.3 Draft and review state
@@ -694,7 +758,11 @@ For direct `.ai-context/**` changes, the manifest also requires **AI Context Imp
 <a id="85-review-comments-responses-and-approval-freshness--decided"></a>
 ### 8.5 Review comments, responses and approval freshness
 
-Apply §6.1 to the PR independently of issue authorship. Reviewers comment only and never push fixes or edit the body. The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale. Once the reviewer verifies a fix, the reviewer replies exactly: `Fixed at <full-head-SHA>`. Only after that confirmation may the author agent resolve the thread; the author agent then resolves it. The author must not resolve an unconfirmed finding. If the reviewer withdraws a finding, the reviewer replies: `Withdrawn at <full-head-SHA>: <reason>`. The author may resolve it after that explicit withdrawal. The maintainer resolves directly only when overriding a finding and records the rationale. Resolution is not a substitute for evidence. Unresolved disputes go to the maintainer, as do findings still unresolved at the final round limit. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
+1. **Select the reviewer.** Apply [§6.1](#61-roles-and-reviewer-independence) to the PR independently of issue authorship. Reviewers comment only and never push fixes or edit the body.
+2. **Discuss.** The reviewer posts actionable findings as review threads. The author responds to every thread with a fix/evidence or a challenge and rationale.
+3. **Confirmed fix.** Once the reviewer verifies a fix, the reviewer replies exactly: `Fixed at <full-head-SHA>`. Only after that confirmation may the author agent resolve the thread; the author agent then resolves it. The author must not resolve an unconfirmed finding.
+4. **Withdrawal.** If the reviewer withdraws a finding, the reviewer replies: `Withdrawn at <full-head-SHA>: <reason>`. The author may resolve it after that explicit withdrawal.
+5. **Escalation.** The maintainer resolves directly only when overriding a finding and records the rationale. Resolution is not a substitute for evidence. Unresolved disputes go to the maintainer, as do findings still unresolved at the final round limit. PR loops may be extended only under the eligibility, cap, scope and recording rules in §6.2 step 6; an extended PR round checks the recorded findings and their fixes, not the whole PR.
 
 When author and maintainer share an account, the maintainer audits resolution
 evidence. Before a delegated merge, the merging agent makes this check and lists
@@ -702,7 +770,13 @@ the threads, and the maintainer audits them afterwards (§14.7). Account identit
 The configured reviewer identity changes only after verified configuration and
 operation readback (§13.1; actual Base bindings are in the profile).
 
-The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` and §13.3 provenance. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass: (1) `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged; (2) each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base; and (3) the patch emitted by `git show --format= --remerge-diff <merge-commit>` is empty for each such merge. Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
+**Check the head.** The reviewer verdict includes `Verdict: Approved at <full-head-SHA>` and §13.3 provenance. A new code push needs fresh review at the new head. A base-only update may get full-head re-verification without consuming a round only when all checks pass.
+
+1. `git range-diff`, using recorded old/new base and head SHAs, shows each non-merge PR commit unchanged.
+2. Each introduced merge commit is a base-update merge on the PR's first-parent chain and its second parent is an ancestor of the updated base.
+3. The patch emitted by `git show --format= --remerge-diff <merge-commit>` is empty for each such merge.
+
+Any other merge, uncertainty, hand-written conflict resolution or code change requires a full review round. Record re-verification and evidence separately from the round ledger.
 
 **Which requirements were reviewed?** Bind every PR verdict to the owning
 issue number, versioned issue fingerprint, delivery slice and full PR head
@@ -742,9 +816,11 @@ not establish a valid fresh merge result.
 <a id="86-merge-gate--decided"></a>
 ### 8.6 Merge gate
 
-Unless §6.5 authorizes a recorded self-review, every PR requires an independent current-head `Verdict: Approved at <full-head-SHA>` before merge. The existing-set issue transition in §6 never waives the PR loop. Extensions follow §6.2 step 6.
+1. **Review.** Unless [§6.5](#65-base-review-routing) authorizes a recorded self-review, every PR requires an independent current-head `Verdict: Approved at <full-head-SHA>` before merge. The existing-set issue transition in §6 never waives the PR loop. Extensions follow [§6.2 step 6](#round-limit).
+2. **Integration.** Before merging, the maintainer checks the current-head verdict or eligible §6.5 self-review, every finding response/resolution, current integration, the actual merge result and check freshness, required validation, documentation impact and any escalations. Unchanged approved content does not excuse stale merge/check evidence.
+3. **Authority.** An agent may merge only for an issue in a named batch, when the gate in [§14.7](#147-human-approval-gates) allows it. It makes the same checks and meets every condition there. No agent enables auto-merge.
 
-Required approving reviews remain **0** during Stage 1 and through the later comment-only App pilot. Do not use formal App APPROVE or REQUEST_CHANGES reviews until a ruleset test and a new maintainer decision establish their behavior. Before merging, the maintainer checks the current-head verdict or eligible §6.5 self-review, every finding response/resolution, current integration, the actual merge result and check freshness, required validation, documentation impact and any escalations. An agent may merge only for an issue in a named batch, when the gate in [§14.7](#147-human-approval-gates) allows it. It makes the same checks and meets every condition there. Unchanged approved content does not excuse stale merge/check evidence. No agent enables auto-merge. Required conversation resolution should be enabled through a separate, reviewed branch-policy change; until that change is live, it is a manual gate rather than an asserted GitHub enforcement. The required approval count must not be raised as a substitute.
+**GitHub enforcement.** Required approving reviews remain **0** during Stage 1 and through the later comment-only App pilot. Do not use formal App APPROVE or REQUEST_CHANGES reviews until a ruleset test and a new maintainer decision establish their behavior. Required conversation resolution should be enabled through a separate, reviewed branch-policy change. Until that change is live, it is a manual gate rather than an asserted GitHub enforcement. The required approval count must not be raised as a substitute.
 
 For Base, the agent verifying each merge owns the
 [attended cleanup attempt](../github-workflow.md#cleaning-up-one-pr), even
@@ -1864,6 +1940,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.32, 1 January 2027 | Link contributor tasks and put review, merge and completion in order. | [#3016](https://github.com/basefoundry/base/issues/3016) |
 | 1.31, 1 January 2027 | Align issue classification, planning and PR evidence with the shipped forms. | [#3015](https://github.com/basefoundry/base/issues/3015) |
 | 1.30, 1 January 2027 | Separate binding rules from rollout evidence, expired exceptions and open decisions. | [#3017](https://github.com/basefoundry/base/issues/3017) |
 | 1.29, 31 December 2026 | Show the fingerprint, commit ID and withdrawal reason in rendered review examples. | [#3014](https://github.com/basefoundry/base/issues/3014) |
