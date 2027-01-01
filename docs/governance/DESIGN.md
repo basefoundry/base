@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.30 · 1 January 2027 · Owner: maintainer.
+Version 1.31 · 1 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -197,7 +197,7 @@ record before terminal closure. Retention does not edit or adopt the PRD.
 The normal path applies to behavior, public contracts, architecture, security, releases and workflow policy:
 
 1. **Conversation (free).** Ideas form in conversation. No form is imposed here.
-2. **Issue.** Record the problem, expected behavior, scope, approach, rejected alternative, risks, document impacts, decisions and named delivery slices.
+2. **Issue.** Start with **Problem** on the [planned-work form](../../.github/ISSUE_TEMPLATE/planned_work.yml). Complete the issue body during Triage (§4.2), including the **Plan** and its delivery slices, **Impact and evidence**, and the Authorship block under **Assisted-by**.
 3. **Triage.** When the author agent starts the issue plan, it records Triage. Under the default route a genuinely separate reviewer checks the contract against relevant code, docs and standards. The maintainer resolves disputes. Ready is set under §14.7, and only after the reviewer verdict is current.
 4. **Implementation.** Only after Ready is set and the maintainer directs the work does the author agent run `basectl gh issue start <N>` without `--no-project` to record In Progress. Each PR declares one issue and one slice. When every planned slice has a non-draft PR or reviewable non-PR evidence, the author agent records In Review. A slice may omit a PR only if it changes no repository content; its evidence is attached to the issue and accepted by the maintainer. The maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions.
 5. **Review.** On the independent route a separate reviewer examines the diff and relevant rules, tests, docs and decisions. The author responds to every finding. Review cycles repeat within the configured limit; under §6.2 step 6, the maintainer may grant up to two extra rounds per loop when the eligibility test is met. The maintainer handles disputes and findings still open at the final limit.
@@ -235,11 +235,11 @@ Tracker-specific access belongs to the adapter (§15.4).
 - If the work was done properly, losing the issue loses nothing. Everything lasting reaches the repo **in the same PR**: behavior into user docs and tests, rules and contracts into the area design doc, the why and rejected alternatives into a decision record.
 - **The test question:** "If this issue vanished tomorrow, would anything be lost?" If yes, the PR isn't done.
 - **Destinations are decided up front, not inferred.** Agents write an update well once told where it goes, and decide unreliably where it belongs. So:
-  1. The issue names a destination for each lasting fact (Documentation impact).
-  2. The plan names exact files and sections.
-  3. The PR review checks each one off.
+  1. The issue names a destination for each lasting fact in **Impact and evidence**.
+  2. The **Plan** names exact files and sections.
+  3. The reviewer follows **Plan and acceptance trace** to the changes and checks each destination against the PR’s **Impact and evidence**.
 - Expected-behavior items that became lasting promises move into the area design doc's **Contracts** section, keeping the "When …, then …" wording (§12.6).
-- The PR template uses **Documentation impact** and **Decision record** for these obligations.
+- For a decision, link the record and [decision index](../decisions/README.md) in category 9 of the PR (§8.4).
 
 <a id="35-relationship-to-spec-kit-and-kiro--decided"></a>
 <a id="35-relationship-to-spec-kit-and-kiro"></a>
@@ -272,7 +272,7 @@ not a governance-stage exit gate.
 <a id="42-single-issue-form-and-ready-contract--decided"></a>
 ### 4.2 Single issue form and Ready contract
 
-Use one planned-work form with the same sections in the same order for every planned issue, regardless of Type or size. It is an intake aid, not the enforcement boundary: blank issues, CLI/API issue creation and connectors can bypass forms, so readiness validates the issue body, its current native Type and the required native metadata. Keep public support intake and private security advisories separate from planned work.
+Use the [planned-work form](../../.github/ISSUE_TEMPLATE/planned_work.yml) for every Type and size. It collects five fields. Only **Problem** is mandatory at submission. A dash in the **At intake** column means the planner adds that section during Triage. Blank issues, CLI/API submissions and connectors can bypass the form, so readiness checks the completed body in this order, the current native Type and required metadata. Keep public support intake and private security advisories separate.
 
 | Section | At intake (reporter) | At Ready (planner) | Type-specific content |
 |---|---|---|---|
@@ -280,12 +280,12 @@ Use one planned-work form with the same sections in the same order for every pla
 | **Expected behavior** | Optional | Numbered, observable acceptance criteria; use “When …, then …” where it clarifies the contract. | **Bug:** running the reproduction gives the expected result, and the regression test is named. |
 | **Scope and non-goals** | Optional | Intended boundaries and explicit exclusions. | — |
 | **Affected areas** | — | Each product area touched, with a short explanation. | — |
-| **Impact and evidence** | — | For every §12.10 category, the expected file or section, or “No impact” with an evidence-based reason. Category 6 maps tests and acceptance checks to criteria and explains exclusions. “Unknown: reason” is allowed in Backlog and Triage, not at Ready. | The light path keeps its reduced detail. |
+| **Impact and evidence** | — | For every §12.10 category, the expected file or section, or “No impact” with an evidence-based reason. Keep all ten in order. Map tests and acceptance checks to criteria and explain exclusions in 6, identify decision records in 9 and include the release entry or reasoned none with the action marker in 10. “Unknown: reason” is allowed in Backlog and Triage, not at Ready. | The light path keeps its reduced detail. |
 | **Open questions** | Optional | Required; “None” allowed, nothing blocking. Do not guess. | — |
 | **Plan** | — | Fixed subheadings Approach, Rejected alternative and Risks, plus delivery slices, exact file/section changes, decision impact and validation. | **Bug:** failing-test-first evidence, or why a test can't capture the bug. **Feature:** a real rejected alternative. Bug and Task may write “None: reason” under Rejected alternative. |
 | **Assisted-by** | Optional | Required | One line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). |
 
-Keep the §13.3 Authorship block in the existing Assisted-by section at Ready. The issue body has no separate **Project Fields** or **Agent Assignment** sections. At Ready, the checker reads the current native Type, Priority and Effort from the repository's configured source, Area, the native assignee, and the Assisted-by line. It also requires Risk tier whenever the repository's field-source setting is set (§§4.4, 10.2).
+Keep the §13.3 Authorship block in the existing Assisted-by section at Ready. Include one `Author:` line before the assistant credits. The issue body has no separate **Project Fields** or **Agent Assignment** sections. At Ready, the checker reads the current native Type, Priority and Effort from the repository's configured source, Area, the native assignee, and the Assisted-by line. It also requires Risk tier whenever the repository's field-source setting is set (§§4.4, 10.2).
 
 At Ready, the checker evaluates the issue's current native Type. Changing Type after Ready is a substantive contract edit and makes the verdict stale. Every user-found bug gets a failing test before its fix unless a test genuinely cannot capture it; the implementation PR explains why, and the pilot counts these exceptions.
 
@@ -298,12 +298,14 @@ independent verdict nor Ready authority (§14.7).
 <a id="43-the-plan-and-delivery-slices--decided"></a>
 ### 4.3 The plan and delivery slices
 
-The planner writes the plan in the issue body during Triage, not in a comment. It contains the approach and rejected alternative, scope, confirmed documentation impact, acceptance-to-validation mapping, decision impact, risk, and maintainer questions.
+During Triage, write **Plan** in the issue body. A comment alone does not satisfy this requirement. Specify the scope, exact files and sections, confirmed documentation and decision impacts, and how to validate each criterion. Use `### Approach` with `#### Delivery slices` beneath it, followed by `### Rejected alternative` and `### Risks`. Include rollback as described in the [Manual Ready checklist](../github-workflow.md#manual-ready-checklist). Identify maintainer questions in the plan and track their answers under **Open questions**. Keep the plan consistent with **Scope and non-goals** and **Impact and evidence**, including the category 6 validation mapping. Those sections cannot substitute for the plan.
 
 The plan names delivery slices `S1`, `S2`, … and the outcome of each. A slice is the unit of completion; it does not name a permanent PR number. Each PR declares its slice. One PR per issue is the default. A slice may omit a PR only if it changes no repository content; the plan names its reviewable completion evidence and the maintainer who will accept it. The author attaches the slice's evidence, and the maintainer accepts that evidence separately. The author records In Review only when every planned slice meets §5.2's review conditions; the maintainer closes the issue as Done only when every planned slice meets §5.2's completion conditions. §5.2 governs the issue-wide transitions. A replacement PR may deliver the same slice after the earlier PR is explicitly marked superseded; changing a slice's identifier, outcome or acceptance criteria is a material plan change and returns the issue to Triage.
 
 <a id="44-readiness-and-issue-approval--proposed"></a>
 ### 4.4 Readiness and issue approval
+
+Check the completed issue body against §4.2, including the Authorship block under **Assisted-by**. A PR has its own **Authorship** section (§8.4).
 
 The approved readiness contract requires validation of the common section order, non-empty Problem and Expected behavior, current Type-specific requirements, affected areas, every impact disposition, test/acceptance mapping in category 6, delivery slices, open questions and required native metadata. It reads Priority and Effort from the repository's configured field source, Area from its Project field, the native assignee, and the Assisted-by line. Risk tier is required whenever the repository's field-source setting is set (§10.2). Only a value assessed for the current Ready contract is a review-intensity assessment; record-only values defined in §7.1 do not satisfy that assessment or supply readiness/pilot evidence. Reassess a record-only value when preparing the issue for Ready, including an in-flight issue returning to Triage. A Bug always requires reproduction steps in the issue. The test-impossibility exception applies only to the failing-test rule for implementation PRs (§17.2); area floors remain deferred until the field and pilot exist.
 
@@ -335,7 +337,9 @@ Ready verdicts have a 30-day default freshness period. Repository configuration 
 <a id="45-issue-type-category-labels-and-branch-policy--decided"></a>
 ### 4.5 Issue Type, category labels, and branch policy
 
-The current Base adapter uses native Issue Types **Task, Bug, and Feature** ([profile](BASE-PROFILE.md#metadata-and-current-sources)). Do not document or configure Bug, Enhancement, Documentation, CI, or Security as native types. GitHub type is the work classification. The accepted category labels (`bug`, `enhancement`, `documentation`, `ci`, `security`) are separate labels, not a second type system. The current branch policy reads exactly one category label to choose its branch prefix; notably `bug` overlaps semantically with the native Bug type. Keep that behavior explicit until a separately reviewed migration changes the policy.
+The [Base profile](BASE-PROFILE.md#metadata-and-current-sources) defines three native Issue Types for classifying work (§10.1). Choose **Task**, **Bug** or **Feature**. Separately, choose exactly one category label from `bug`, `enhancement`, `documentation`, `ci` and `security`. That label selects the branch prefix.
+
+For example, a **Bug** labeled `bug` uses `bug/`. A **Bug** for a safe public security follow-up labeled only `security` uses `security/`. The native Type stays the same. O12 tracks possible changes.
 
 Vulnerability reports go through private advisories, not public issues. Follow-up work is tracked as a Bug or Task. Whether `Feature` should be renamed/replaced by `Enhancement`, and whether branch policy should read Type instead of category labels, remains an implementation decision for a dedicated migration issue.
 
@@ -676,9 +680,16 @@ A draft PR indicates work in progress only while implementation remains authoriz
 <a id="84-pull-request-template--decided"></a>
 ### 8.4 Pull request template
 
-Use one PR template with these sections: Summary; linked issue and slice; plan/acceptance trace; the impact-and-evidence matrix using exact §12.10 categories; Risk, rollback and reviewer notes; and a release-note entry or reasoned none with the breaking/action-required marker from §12.10. In Risk, rollback and reviewer notes, say where review should start and what was not verified; `Not verified: nothing` is valid when all relevant behavior was checked. Include the §13.3 Authorship block in the PR body. Every PR body also carries one `Assisted-by` line per AI assistant, or `Assisted-by: none` for human-only work (§13.3). Category 6 carries validation commands/results and test exclusions, so it does not create a second validation section. Decision records, demos/examples, docs and the current .ai-context transition are handled in the common matrix. Do not ask authors to copy Project fields from the linked issue.
+The [PR template](../../.github/pull_request_template.md) and [manifest](../../base_manifest.yaml) define six default headings. Follow [PR Body Sections](../github-workflow.md#pr-body-sections) when preparing a body.
 
-The current .github/pull_request_template.md already asks for issue linkage, validation commands, tests, bug regression proof, documentation, demo impact and release-note linkage. Keep those useful checks in the revised sections; replace the old Closes-only wording with §8.2's `Fixes #N` / `Part of #N` rule, including the one-PR exception when acceptance needs the merged change. For Base, routine issues and PRs need no separate AI-context impact assessment, checkbox or no-impact explanation. The `base_manifest.yaml` path rule supplies `AI Context Impact` for direct `.ai-context/**` changes; keep normal documentation/governance impact evidence. The retained files follow §12.9 until separately reviewed retirement/cleanup. The generator/CLI PR-body contract in base_manifest.yaml must converge on the same required sections.
+1. **Summary** explains the change and why it matters.
+2. **Issue** names one owner and the planned slice. Apply all [§8.2 association rules](#82-linking), including the exceptions to automatic closure. Leave Project fields on the issue.
+3. **Plan and acceptance trace** maps the slice to the criteria and explains deviations and decisions.
+4. **Impact and evidence** covers all ten §12.10 categories in order. Give destinations and evidence or explain each absence of impact. Keep validation commands, results, acceptance mapping, bug regression proof and justified exclusions together in category 6. Identify demos and examples in 7, link applicable decision records and their index in 9, and put the release entry or reasoned `none` and the breaking/action-required marker in 10.
+5. **Risk, rollback and reviewer notes** covers mitigations, rollback, where to start, what remains unverified and the link to author review evidence. Use `Not verified: nothing` when all relevant behavior was checked.
+6. **Authorship** identifies one accountable author and includes one `Assisted-by` line per AI assistant or `Assisted-by: none` for human-only work (§13.3).
+
+For direct `.ai-context/**` changes, the manifest also requires **AI Context Impact**. Include conditional sections yourself in an explicit body. Routine issues and PRs need no separate AI-context assessment, checkbox or no-impact explanation. Keep normal documentation and governance evidence. §12.9 governs retained files pending separate retirement or cleanup.
 
 <a id="85-review-comments-responses-and-approval-freshness--decided"></a>
 ### 8.5 Review comments, responses and approval freshness
@@ -835,7 +846,7 @@ Existing language-specific and architectural rules remain in their canonical sta
 | **Issue Type** | Classifies the kind of work | Native `Task`, `Bug`, `Feature` today; assess any additional types only through a separate migration. |
 | **Project fields** | Operational tracking and per-repository workflow | Status, Area and Initiative. Priority and Size remain here while a repository's source setting is unset or as rollback fields under §10.2: Stage 4 repositories keep them for one release, while Base Project #10 deletes them before the first release that ships its cutover. |
 | **Issue Fields** | Organization-wide structured metadata on issues | Priority, Effort, Risk tier, Start date and Target date. All five fields are Public and pinned to every Issue Type. Each repository's `.github/base-project.yml` selects which source `basectl` and Project Intake use; see §10.2. |
-| **Labels** | Cross-cutting tags and repository workflow signals | Current category labels drive branch policy; other labels such as `good first issue` and `help wanted` remain plain labels. |
+| **Labels** | Cross-cutting tags and repository workflow signals | Exactly one category label selects the branch prefix (§4.5). Other labels such as `good first issue` and `help wanted` remain plain labels. |
 | **Milestone** | Release planning | Native issue milestone; not copied to PR Project fields. |
 | **Relationships** | Work hierarchy and dependencies | Use sub-issues for real decomposition and native blocked-by relationships for dependencies; do not use labels as a substitute when native relationships fit. |
 | **Linked PRs** | Delivery navigation | Native issue-to-PR relationship; no issue fields copied onto the PR. |
@@ -1853,6 +1864,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.31, 1 January 2027 | Align issue classification, planning and PR evidence with the shipped forms. | [#3015](https://github.com/basefoundry/base/issues/3015) |
 | 1.30, 1 January 2027 | Separate binding rules from rollout evidence, expired exceptions and open decisions. | [#3017](https://github.com/basefoundry/base/issues/3017) |
 | 1.29, 31 December 2026 | Show the fingerprint, commit ID and withdrawal reason in rendered review examples. | [#3014](https://github.com/basefoundry/base/issues/3014) |
 | 1.28, 31 December 2026 | Separate the rules from their sources and restore links to unnumbered changes. | [#3013](https://github.com/basefoundry/base/issues/3013), [placement direction](https://github.com/basefoundry/base/issues/3013#issuecomment-8195255194) |
