@@ -255,17 +255,24 @@ applicable changed; retain all mandatory truthful evidence/provenance.
 
 ### Run an attended Base PR review
 
-1. **Pin the handoff.** Record the repository, date, owning issue and
-   fingerprint, planned slice, base and full head SHAs, round, and both
-   tools, models and session IDs. At the trusted base revision, link the
+1. **Pin the handoff.** Record the repository, date, issue number, native
+   Type, versioned fingerprint, planned slice, full base and head SHAs,
+   round, risk and rationale. Record both tools, models and session IDs.
+   At assignment and before relying on the verdict, check the issue and PR
+   histories separately for edits, commits and transfers. Record contributors
+   and exclusions under [R2](../governance/rules/README.md#r2--verify-independence).
+   Exclude material contributors and their tools from reviewing that artifact.
+   Record the trusted rules as `v1@<full-base-SHA>` separately from the
+   PR base. At that trusted revision link the
    [reviewer map](../governance/rules/README.md), [PR rules](../governance/rules/pr.md)
    and [PR review prompt](../governance/prompts/pr-review.md).
    For the pilot, give a fresh eligible Claude Code reviewer the redacted material under the
    [attended handoff](governance/DESIGN.md#attended-handoff). Exclude the
    Codex author's transcript, state and persistent memory. Stop and ask
    Ramesh about mixed authorship, unavailable reviewers or missing evidence.
-   Before posting, compare the returned identifiers with the live issue,
-   slice, base and head. Reject a stale reply even if it says Approved.
+   Before posting, compare the returned issue number, versioned fingerprint,
+   slice and full head with live evidence. Verify the base and rules pin.
+   Reject a stale reply even if it says Approved.
 2. **Review the change.** Compare the actual diff, tests and documentation
    with the slice and pinned rules. Reassess risk and routing from changed
    paths and behavior. Escalate scope or risk increases at both checkpoints
@@ -282,13 +289,22 @@ applicable changed; retain all mandatory truthful evidence/provenance.
    Ramesh. Only he can extend under [§6.2 step 6](governance/DESIGN.md#62-issue-loop).
    Before review resumes he records one or two additional rounds (two extra
    total), the new limit and why each finding is a bounded correction or
-   evidence check. Recheck only those findings and their edits. Scope changes
-   require a decision. Silence or exhaustion never grants approval.
+   evidence check. If any open finding requires a contract or scope change,
+   no extension is allowed. Stop for Ramesh’s decision. During an extension
+   recheck only the recorded findings and their edits. Silence or exhaustion
+   never grants approval.
 4. **Bind the verdict.** With no actionable finding left, the independent
-   reviewer records `Verdict: Approved at <full-head-SHA>`. If the base
+   reviewer records `Verdict: Approved at <full-head-SHA>`. A material
+   issue amendment requires [issue reapproval](#review-policy), renewed
+   Ready, explicit direction and fresh independent review of every open PR,
+   even at unchanged heads. If only the base
    advances alone, keep the unchanged head's verdict and refresh integration
-   and checks. A code push requires a full new round. For a claimed base-only
-   update record both base/head pairs and inspect the following evidence.
+   and checks. An implementation change requires a full new round.
+   For a claimed base-only update, record both base/head pairs. From a
+   trusted full checkout, use [`basectl gh pr review-evidence`](#inspect-a-reviewed-revision-before-merge)
+   with a verified record. For manual inspection use the same trusted
+   checkout and check each introduced merge below. Stop on conflicting
+   evidence. Never run either procedure from the PR checkout.
 
    ```bash
    git range-diff "$old_base..$old_head" "$new_base..$new_head"
@@ -302,22 +318,25 @@ applicable changed; retain all mandatory truthful evidence/provenance.
    two-parent base updates from the old head to the new one. Each first
    parent must be the preceding head. For each merge set `merge` to its
    SHA and require both commands to succeed, with no remerge patch.
-   See [revision inspection](#inspect-a-reviewed-revision-before-merge).
    The reviewer records re-verification at the new full head separately from the round ledger.
    An unrelated merge, manual conflict resolution or doubt requires a full
-   round. For this pilot Ramesh audits shared-account actions and checks
-   the live head, integration, actual merge result, fresh checks, impacts
-   and release notes before deciding whether to merge. Stale checks block
-   that decision even when the verdict stands.
+   round.
+5. **Check before merge.** For this pilot Ramesh compares the live issue
+   number, versioned fingerprint, slice and full head with the eligible
+   verdict. He checks holds, shared-account actions, all findings and the
+   confirmation and resolution order on each thread. Verify the current
+   base, actual merge result, required checks, impacts and release notes.
+   Stale checks block merge even when the verdict stands.
 
 #### Record the paired pilot
 
-Before sampling, verify #2583, #2669, #2674 and #2680 against live evidence.
-Read back effective main conversation resolution **enabled** and **zero**
-required approvals. Keep the sample on hold pending proof under
-[#2973](https://github.com/basefoundry/base/issues/2973), recorded activation
-on [#2924](https://github.com/basefoundry/base/issues/2924) and separate
-sample authorization. A closed issue or a rehearsal cannot establish success.
+Link the [accepted #2973 exercise](https://github.com/basefoundry/base/issues/2973#issuecomment-8282312229).
+Immediately before sampling, verify #2583, #2669, #2674 and #2680 against
+live evidence. Recheck that effective main rules require conversation
+resolution and zero approvals. Stop on drift or uncertainty. Require
+recorded activation on [#2924](https://github.com/basefoundry/base/issues/2924)
+and separate sample authorization. A closed issue or a rehearsal cannot
+establish success.
 
 After activation record the [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
 at both checkpoints. Preserve in-flight independent reviews. Self-review
