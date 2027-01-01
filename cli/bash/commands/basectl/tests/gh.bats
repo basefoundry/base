@@ -2538,6 +2538,20 @@ EOF
     chmod +x "$BASE_SETUP_VENV_DIR/bin/python"
 }
 
+@test "another repository's issue start does not consult Base activation or self-review" {
+    local repo="$TEST_TMPDIR/repo"
+    init_git_repo "$repo"
+    git -C "$repo" remote add origin https://github.com/upstream/base.git
+    printf 'hello\n' > "$repo/README.md"
+    commit_all "$repo" "Initial commit"
+    write_governed_issue_mock
+
+    BASE_GH_TEST_CWD="$repo" run_gh_subcommand issue start 117 --no-project
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"To create a worktree:"* ]]
+    [ ! -e "$TEST_STATE_DIR/governed-args" ]
+}
+
 @test "Base readiness sends read-only modes to the same governed evaluator" {
     write_governed_issue_mock
     run_gh_subcommand issue readiness 117 --repo GitHub.com/BaseFoundry/Base

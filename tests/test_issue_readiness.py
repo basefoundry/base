@@ -467,6 +467,243 @@ def test_existing_set_start_without_verdict(sample, start, monkeypatch):
     assert evidence["start_basis"] == "personal_ready_policy"
 
 
+@pytest.fixture(name="routine")
+def routine_fixture(sample):
+    """Prospective, bounded work with separate author and activation records."""
+    review = sample["comments"][0]
+    rules = "v1@" + "a" * 40
+    decision = "https://github.com/basefoundry/base/issues/2924#issuecomment-123"
+    sample["author"] = {"login": "codeforester"}
+    sample["activation"] = {"rules": rules, "decision": decision, "since": stamp(15), "until": stamp(-5)}
+    review["url"] = "https://github.com/basefoundry/base/issues/42#issuecomment-456"
+    review["body"] = (
+        f"Self-review: Feature #42 at {fingerprint('Feature', BODY)}\n"
+        "Author: Codex:model-a · 11111111-1111-1111-1111-111111111111\n"
+        f"Rules: {rules}\nDate: {stamp(5)[:10]}\n"
+        "Risk: Medium — bounded reader change\nScope: CLI read exit status only\n"
+        "Reversal: revert the reader change\n"
+        "Checks: PASS https://github.com/basefoundry/base/actions/runs/123 — both reader exits tested\n"
+        "Independent triggers: none\nFindings: none\nSelf-review result: Ready")
+    return sample
+
+
+def test_directed_routine_start_uses_personal_ready(monkeypatch, routine, start):
+    writes = []
+    monkeypatch.setattr(gate, "collect", lambda *_: deepcopy(routine))
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected human prompt"))
+    result = gate.run(start)
+    assert not result["findings"] and len(writes) == 1
+    assert result["evidence"]["self_review"] == routine["comments"][0]["url"]
+    assert result["evidence"]["later_comments"] == []
+    assert result["evidence"]["confirmation_reasons"] == []
+    assert "Reviewer" not in result["evidence"] and "verdict" not in result["evidence"]
+
+
+@pytest.mark.parametrize("old,new", [
+    ("Feature", "Task"), ("#42", "#43"), ("v1:sha256:", "v1:sha256:1"), ("Codex:model-a", "Codex:other"),
+    ("Rules: v1@", "Rules: v2@"), ("Date: 20", "Date: 19"), ("Medium", "Low"), ("bounded reader change", "TBD"),
+    ("Scope:", "Missing:"), ("Reversal:", "Other:"), ("PASS", "FAIL"), ("github.com/", "example.com/"),
+    ("triggers: none", "triggers: policy"), ("Findings: none", "Findings: disputed"), ("result: Ready", "result: no"),
+])
+def test_incomplete_self_review_cannot_write(monkeypatch, routine, start, old, new):
+    review = routine["comments"][0]
+    assert old in review["body"]
+    review["body"] = review["body"].replace(old, new)
+    monkeypatch.setattr(gate, "collect", lambda *_: routine)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected confirmation"))
+    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
+    assert gate.run(start)["findings"]
+
+
+@pytest.mark.parametrize("case", ["missing", "expired", "prior", "rules", "high", "policy", "security",
+                                  "amendment", "old_ready", "edited", "stale", "delegated"])
+def test_stricter_route(routine, case):
+    if case == "missing":
+        del routine["activation"]
+    elif case == "expired":
+        routine["activation"]["until"] = stamp(1)
+    elif case == "prior":
+        routine["activation"]["since"] = stamp(10)
+    elif case == "rules":
+        routine["activation"]["rules"] = "v1@" + "f" * 40
+    elif case == "high":
+        routine["fields"]["risk_tier"] = "High"
+    elif case == "policy":
+        routine["fields"]["area"] = "Development Governance"
+    elif case == "security":
+        routine["labels"] = ["security"]
+    elif case == "amendment":
+        routine["lastEditedAt"] = stamp(7)
+    elif case == "old_ready":
+        routine["events"].insert(0, {**routine["events"][0], "createdAt": stamp(8)})
+    elif case == "edited":
+        routine["comments"][0]["updatedAt"] = stamp(3)
+    elif case == "stale":
+        routine["activation"]["since"] = stamp(60)
+        routine["createdAt"] = stamp(50)
+        routine["comments"][0].update(createdAt=stamp(40), updatedAt=stamp(40))
+        routine["comments"][0]["body"] = routine["comments"][0]["body"].replace(stamp(5)[:10], stamp(40)[:10])
+    else:
+        routine["comments"].append({**routine["comments"][0], "body": "Delegated Ready for Feature #42"})
+    assert failures(routine)
+
+
+@pytest.mark.parametrize("area,label", [
+    ("Security", "enhancement"), ("CI", "enhancement"), ("Setup", "enhancement"),
+    ("Packaging", "enhancement"), ("CLI", "area: release"), ("CLI", "SECURITY"),
+])
+def test_routine_rejects_legacy_sensitive_metadata(routine, area, label):
+    routine["fields"]["area"] = area
+    routine["labels"] = [label]
+    assert failures(routine)
+
+
+def test_independent_route_does_not_need_activation(sample):
+    sample["activation"] = None
+    evidence = gate.evaluate(sample, "before-start")["evidence"]
+    assert evidence["verdict"] == "review"
+    assert evidence["start_basis"] == "personal_ready_policy"
+
+
+def activation_response(routine):
+    pin = routine["activation"]
+    return {"record": {"isTruncated": False,
+                       "text": f"Active {pin['rules']} until {pin['until']}\n{pin['decision']}\n"},
+            "rules": {"oid": pin["rules"][3:]},
+            "issue": {"comments": {"nodes": [{
+                "url": pin["decision"], "author": {"login": "codeforester"}, "isMinimized": False,
+                "createdAt": pin["since"], "updatedAt": pin["since"],
+                "body": f"Activate Base issue self-review {pin['rules']} until {pin['until']}",
+            }]}}}
+
+
+@pytest.mark.parametrize("change", ["rollback", "suspend", "new_decision", "rules", "edit", "hidden", "actor",
+                                    "duplicate", "truncated", "conflict"])
+def test_activation_rechecked_before_write(monkeypatch, routine, start, change):
+    response = activation_response(routine)
+    decision = response["issue"]["comments"]["nodes"][0]
+
+    def repository(query, number):
+        assert number == 2924 and "refs/heads/main:" in query
+        return response
+
+    def read(*_):
+        observed = {**routine, "activation": github.read_activation()}
+        if observed["activation"]:
+            change_after_read()
+        return observed
+
+    def change_after_read():
+        if change == "rollback":
+            response["record"] = None
+        elif change == "suspend":
+            decision["body"] = "Suspended"
+        elif change == "new_decision":
+            decision["url"] += "1"
+        elif change == "rules":
+            response["rules"]["oid"] = "b" * 40
+        elif change == "edit":
+            decision["updatedAt"] = stamp(1)
+        elif change == "hidden":
+            decision["isMinimized"] = True
+        elif change == "actor":
+            decision["author"] = None
+        elif change == "duplicate":
+            response["record"]["text"] *= 2
+        elif change == "truncated":
+            response["record"]["isTruncated"] = True
+        else:
+            decision["body"] += "\nStop"
+
+    monkeypatch.setattr(github, "_repository", repository)
+    monkeypatch.setattr(gate, "collect", read)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
+    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("write after drift"))
+    with pytest.raises(gate.EvidenceError, match="changed before transition"):
+        gate.run(start)
+    assert github.read_activation() is None
+
+
+def test_self_review_inspection_is_read_only(monkeypatch, routine, capsys):
+    monkeypatch.setattr(gate, "collect", lambda *_: routine)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("inspection prompted"))
+    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("inspection wrote"))
+    for mode in ("before-review", "before-start"):
+        monkeypatch.setattr("sys.argv", ["readiness", "42", "--mode", mode, "--format", "json"])
+        assert gate.main() == 0
+        result = json.loads(capsys.readouterr().out)["data"]
+        if mode == "before-start":
+            assert result["readiness"] == "ready"
+            assert result["evidence"]["start_basis"] == "personal_ready_policy"
+        else:
+            assert result["readiness"] == "ready" and not result["evidence"]
+
+
+@pytest.mark.parametrize("risk", ["Low", "Medium"])
+def test_collect_reads_verified_activation(monkeypatch, routine, risk):
+    routine["fields"]["risk_tier"] = risk
+    review = routine["comments"][0]
+    review["body"] = review["body"].replace("Risk: Medium", f"Risk: {risk}")
+    response = activation_response(routine)
+    monkeypatch.setattr(github, "_repository", lambda *_: response)
+    metadata = {**routine, "projectItems": {}, "labels": {"totalCount": 1, "nodes": [{"name": "enhancement"}]},
+                "assignees": {"totalCount": 1, "nodes": [{"login": "owner"}]}}
+    del metadata["activation"]
+    monkeypatch.setattr(github, "_request", lambda *_: deepcopy(metadata))
+    monkeypatch.setattr(github, "project_fields", lambda *_: routine["fields"])
+    monkeypatch.setattr(github, "read_project_config", lambda *_: Namespace(field_source=None))
+    rows = {"blockedBy": [], "timelineItems": routine["events"], "userContentEdits": [], "comments": [review]}
+    monkeypatch.setattr(github, "connection_pages", lambda _, key, __: rows[key])
+    issue = github.collect(42, True)
+    assert issue["activation"] == routine["activation"]
+    assert not failures(issue)
+    issue["comments"].append({**review, "body": "Challenge: unresolved"})
+    assert failures(issue)
+
+
+def test_self_review_no_tty(monkeypatch, routine, start, capsys):
+    writes = []
+    monkeypatch.setattr(gate, "collect", lambda *_: deepcopy(routine))
+    monkeypatch.setattr(gate, "_transition", writes.append)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    assert gate.run(start)["readiness"] == "ready"
+    assert len(writes) == 1
+    evidence = capsys.readouterr().err
+    assert "personal Ready" in evidence and "self-review" in evidence
+    assert routine["activation"]["decision"] in evidence
+    assert "attended confirmation" not in evidence
+
+
+@pytest.mark.parametrize("actor", [None, {"login": "outside"}])
+def test_external_report_needs_independent_review(routine, actor):
+    routine["author"] = actor
+    assert failures(routine)
+
+
+def test_discussion_arriving_between_reads_stops_start(monkeypatch, routine, start):
+    changed = deepcopy(routine)
+    changed["comments"].append({**routine["comments"][0], "body": "Hold", "url": "later"})
+    reads = iter([routine, changed])
+    monkeypatch.setattr(gate, "collect", lambda *_: next(reads))
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
+    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
+    with pytest.raises(gate.EvidenceError, match="changed before transition"):
+        gate.run(start)
+
+
+def test_self_review_discussion_stops_for_chat(monkeypatch, routine, start):
+    routine["comments"].append({**routine["comments"][0], "body": "Is this reversible?",
+                                "url": "later", "createdAt": stamp(2), "updatedAt": stamp(2)})
+    monkeypatch.setattr(gate, "collect", lambda *_: routine)
+    monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
+    monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("unexpected write"))
+    result = gate.run(start)
+    assert result["readiness"] == "not_ready"
+    assert "maintainer in chat" in result["findings"][0]
+    assert "independent" in result["findings"][0]
+
+
 def personal_event(sample, start, monkeypatch, when, number=3015):
     """Use a fixed inspection date after both possible expiry times."""
     from base_github_projects import readiness_approval

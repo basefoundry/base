@@ -349,6 +349,12 @@ or an accepted transfer. Related issues below identify consumers only.
 
 #### Activation and rollback
 
+Before requesting activation, run the [self-review walkthrough](../github-workflow.md#checking-a-self-review)
+with synthetic fixtures in `tests/test_issue_readiness.py`. Check the
+independent control, prompt-free personal Ready, suspension and rollback with
+no writes on drift. Verify [the evidence source](BASE-PROFILE.md#issue-self-review-evidence)
+against the current rules. Keep #2576 and #2573 separate from this rehearsal.
+
 Ramesh records a dated decision on [#2924](https://github.com/basefoundry/base/issues/2924).
 The default stays in force until all the following checks pass.
 
