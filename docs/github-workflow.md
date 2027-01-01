@@ -54,7 +54,8 @@ both modes. Only an implementation prerequisite may remain open for review.
 A reference alone does not add a dependency.
 
 `before-start` also requires an open Ready issue, satisfied dependencies,
-attributable maintainer approval and current independent review. The existing
+attributable maintainer approval and current independent review unless the
+[verified self-review route](#checking-a-self-review) applies. The existing
 [9 December transition](governance/DESIGN.md#6-issue-review-loop) preserves
 verified original contracts without retroactive conversion, an invented
 verdict or renewed expiry. A material change or maintainer Triage return
@@ -103,7 +104,8 @@ single credited AI author, a new unchanged issue filed through
 Ready cycle and no contrary evidence. Keep independent review for other
 histories, CI, security, urgent, breaking or external work, and the
 Development Governance, Security & Trust, Release & Distribution and
-Provisioning areas. Apply every [§6.5 trigger](governance/DESIGN.md#65-base-review-routing)
+Provisioning areas. Also exclude the legacy CI, Security, Setup and Packaging
+areas and the `area: release` label. Apply every [§6.5 trigger](governance/DESIGN.md#65-base-review-routing)
 even if metadata fails to identify it.
 
 Ramesh checks the decision, current rules, actual scope, authorship, linked

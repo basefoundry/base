@@ -550,6 +550,23 @@ def test_stricter_route(routine, case):
     assert failures(routine)
 
 
+@pytest.mark.parametrize("area,label", [
+    ("Security", "enhancement"), ("CI", "enhancement"), ("Setup", "enhancement"),
+    ("Packaging", "enhancement"), ("CLI", "area: release"), ("CLI", "SECURITY"),
+])
+def test_routine_rejects_legacy_sensitive_metadata(routine, area, label):
+    routine["fields"]["area"] = area
+    routine["labels"] = [label]
+    assert failures(routine)
+
+
+def test_independent_route_does_not_need_activation(sample):
+    sample["activation"] = None
+    evidence = gate.evaluate(sample, "before-start")["evidence"]
+    assert evidence["verdict"] == "review"
+    assert evidence["start_basis"] == "personal_ready_policy"
+
+
 def activation_response(routine):
     pin = routine["activation"]
     return {"record": {"isTruncated": False,

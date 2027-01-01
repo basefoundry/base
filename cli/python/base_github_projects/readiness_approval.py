@@ -131,8 +131,10 @@ def _self_review(issue: Row, ready: Row, days: int) -> Row:
         raise EvidenceError("Recheck Type, issue, fingerprint, rule version and assessed risk.")
     if (_single(r"^Author: (\S+)$", body, "author") != author
             or assistants != [author] or issue["fields"]["area"] in {
-                "Development Governance", "Security & Trust", "Release & Distribution", "Provisioning"}
-            or set(issue["labels"]) & {"ci", "security", "urgent", "breaking", "external"}):
+                "Development Governance", "Security & Trust", "Release & Distribution", "Provisioning",
+                "CI", "Security", "Setup", "Packaging"}
+            or {label.casefold() for label in issue["labels"]} & {
+                "ci", "security", "urgent", "breaking", "external", "area: release"}):
         raise EvidenceError("Verify the contract and obtain independent review for stricter or uncertain work.")
     if any(value.strip().casefold() in {"none", "n/a", "unknown", "tbd", "todo", "?"}
            for value in (rationale, scope, reversal, checks)):
