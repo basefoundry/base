@@ -1,4 +1,5 @@
 """Validate the optional approval settings on a version-checked manifest."""
+from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
@@ -32,5 +33,7 @@ def read_governance(path: Path, data: dict[str, Any]) -> GovernanceConfig:
     normal, high = gates("non_high_risk"), gates("high_risk")
     for action in ("ready", "pr_merge"):
         if getattr(normal, action) and not getattr(high, action):
-            raise ManifestError(f"{path}: {name}.high_risk.{action} cannot relax the non_high_risk gate.")
+            raise ManifestError(
+                f"{path}: {name}.high_risk.{action} must require approval when non_high_risk.{action} does."
+            )
     return GovernanceConfig(non_high_risk=normal, high_risk=high)

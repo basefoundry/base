@@ -1,4 +1,5 @@
 """Schema v2 expresses approval requirements, never an authorization."""
+from __future__ import annotations
 from itertools import product
 
 import pytest
@@ -65,7 +66,9 @@ def test_invalid_settings_rejected(tmp_path, bad):
         read_manifest(manifest(tmp_path, f"schema_version: 2\ngovernance: {bad}"))
 
 
-@pytest.mark.parametrize("value", ["null", "0", "off", "no", '"false"', "[]", "{}", "!!bool bogus"])
+@pytest.mark.parametrize("value", [
+    "null", "0", "off", "no", "yes", "on", "True", "False", '"false"', "[]", "{}", "!!bool bogus",
+])
 def test_only_boolean_switches(tmp_path, value):
     text = f"schema_version: 2\ngovernance:\n  human_approval_required:\n    non_high_risk:\n      ready: {value}"
     with pytest.raises(ManifestError):
