@@ -136,8 +136,8 @@ before enabling it. Only the trusted Base CLI reads this evidence.
 
 1. Use the reviewed schema v2 switch on trusted main. Omitted or false
    keeps independent review. For rollout, change only the root manifest,
-   adding the two-space-indented line `self_review_enabled: true` under
-   `governance` or changing that line from false. Keep all four human
+   changing `governance.self_review_enabled` from false to true on its
+   existing line. Keep all four human
    approval gates unchanged. Review older clients and renew trust explicitly.
 2. After independent approval, the maintainer posts one unedited decision
    on that PR in the format below and personally merges the approved head.
@@ -286,8 +286,10 @@ Shared Project defaults/options live in `cli/python/base_github_projects/project
 Do not duplicate these in new catalogs. `github.pr.required_sections` in
 `base_manifest.yaml` remains the current PR-body contract. The legacy
 `.github/base-review-policy.yml` reader remains until #2668 ships compatible
-replacement/deprecation. Repository governance loop/schema/CLI settings are
-approved targets; the existing manifest has no `governance:` configuration.
+replacement/deprecation. Base's schema v2 root sets
+`governance.self_review_enabled: false`. Independent review continues.
+The omitted `human_approval_required` mapping keeps all four human gates
+in effect. Broader settings and display remain with #2668.
 
 Base Project #10 completed #2704's issue-field cutover at
 `2026-11-26T13:03:23Z` (PR #2710, `da93ba7b`). The Risk-record-only population

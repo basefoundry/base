@@ -167,6 +167,20 @@ then open a fresh shell and confirm `command -v basectl` again. The checkouts
 share the user's managed Base environment; keeping an older checkout does not
 create an isolated runtime or an automatic rollback guarantee.
 
+## Reading Base’s schema v2 root
+
+Base v1.12.0 rejects the governance section. Early v2 readers can also
+reject `self_review_enabled`. If setup or validation fails on either key,
+use `./bin/basectl check --ci base` from a reviewed Base checkout containing
+[the switch reader](https://github.com/basefoundry/base/pull/3112) or
+a compatible build. Check the executable selected by `command -v basectl`
+before relying on a packaged install. If you cannot upgrade, keep the older
+tool paired with its matching older checkout. Do not strip governance keys
+to get past validation. Other projects can retain v1 or omit the version.
+
+Recheck [manifest command trust](manifest-command-trust.md) before running
+project commands, including after rollback.
+
 ## Readiness, Trust, And Recovery
 
 After selecting the intended executable and reviewing its runtime inputs:
