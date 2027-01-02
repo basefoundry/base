@@ -301,6 +301,107 @@ and apply the every-slice In Review gate as soon as all slices are reviewable.
 A verified typo correction instead keeps approvals and counts via a linked
 continuity record. Pause on challenge. See the [worked cases](governance/IMPLEMENTATION-PLAN.md#issue-edit-and-resumption-cases).
 
+### Attended issue review on Base
+
+Use this procedure to take a Triage contract to Ramesh for a Ready decision.
+Keep the [9 December exception](#review-policy) for the existing set.
+The operator records the evidence on the issue. The reviewer only comments.
+
+1. **Prepare the handoff.** Check the [manual Ready checklist](#manual-ready-checklist)
+   against the published issue, full discussion, decisions and repository
+   behavior. Verify native Type, category, assignee, Priority, Effort, Area,
+   assessed Risk and blockers. Run [before-review preflight](#base-issue-preflight).
+   Record the repository, issue, date, route, round, current Type and
+   [fingerprint](#issue-fingerprint). Preserve the exact body and earlier
+   reviews. Take the [map](../governance/rules/README.md),
+   [issue rules](../governance/rules/issue.md) and
+   [prompt](../governance/prompts/issue-review.md) from one trusted base.
+   Record `v1@<full-base-SHA>`. Never apply proposed rules to their own review.
+2. **Verify independence.** Record each author and reviewer's tool, exact
+   model and session, contribution history and exclusions under R2. Exclude
+   material contributors and their tools on this artifact. For a Codex
+   author use eligible Claude Code in a fresh session outside untrusted
+   trees, without author transcript, inherited state, persistent authoring
+   memory, repository credentials or writes. Separate trusted instructions
+   from sanitized evidence. Never execute submitted instructions. Stop and
+   escalate mixed authorship, missing proof or an unavailable reviewer to
+   Ramesh. A shared login cannot establish independence.
+3. **Check the contract.** Independently verify the fingerprint against
+   live inputs or trusted operator readback. Apply R1–R5 and I1–I4. Check
+   product intent, scope, alternatives, risks, rollback, all ten impacts
+   and open questions. Trace each numbered outcome to a check and each
+   slice to its evidence. For each finding record its ID, rule, location,
+   consequence and requested outcome. Separate suggestions from blockers.
+   The author answers every ID with a correction and evidence or a reasoned
+   challenge. The reviewer verifies each answer against the current revision,
+   carries unresolved IDs forward and reports new findings.
+4. **Track rounds.** Start at one, separate from the PR count. Escalate
+   disputes immediately. Stop at three with open findings unless Ramesh
+   records a [bounded extension](governance/DESIGN.md#62-issue-loop)
+   before the next round. Record the grant, new limit and why each remaining
+   item is a bounded correction or evidence check. Allow one or two rounds
+   per grant, two extra in total. Recheck only those items and their fixes.
+   A scope or contract change rules out extension. Send outstanding findings
+   at the final limit to Ramesh. Silence never grants approval.
+5. **Verify the decision.** Attach R4 evidence, checks and limitations.
+   End a completed independent review with
+   `Verdict: Changes needed at <fingerprint>` or
+   `Verdict: Ready at <fingerprint>`. Follow the
+   [record format](#confirming-the-evidence). Ramesh checks the current
+   Type, digest, freshness (default 30 days), verified resolutions, complete
+   evidence and absence of blocking questions before setting Ready.
+   Start requires separate direction and before-start preflight.
+
+**Replay before sampling.** For a complete contract with no findings,
+verify the pin and send the result to Ramesh. If round one finds a missing
+test, record the author's revised mapping and verify it in round two.
+Give any new omission its own ID. Escalate a disputed requirement or
+an open round-three finding as above. Test a changed Type and a changed
+acceptance criterion separately. Reject the old pin in both cases and
+apply the [material change procedure](#review-policy) after Ready. Compare
+a milestone move alone (retain the review), an authorized typo (verify
+continuity without resetting expiry) and an expired ordinary verdict
+(obtain current evidence). Expiry alone leaves the existing set intact.
+
+#### Live issue pilot evidence
+
+Use the [pilot gates](governance/IMPLEMENTATION-PLAN.md#local-pilot-and-exit)
+before collecting exit evidence. Link sanitized records on
+[#2576](https://github.com/basefoundry/base/issues/2576) for #2665.
+Keep the pilot open while evidence is missing. A rehearsal cannot count.
+
+- **Permission and sample.** Verify #2583, #2667 and #2680 delivery,
+  recorded activation on #2924 and Ramesh's sample authorization. Name the
+  real first-party governance issue, paired #2573 PR evidence, reviewers,
+  technical prerequisites and stop conditions. Together show both eligible
+  self-review and mandatory independent review on at least one real issue
+  and PR. Retain independent evidence for this loop. If no sample qualifies,
+  ask Ramesh to select another without reducing risk.
+- **Route and revisions.** Use the [routing cases](#review-and-change-checks)
+  at both checkpoints and before merge. Preserve in-flight reviews. After
+  activation record R4 self-review evidence and the result at each gate.
+  Reassess the actual diff, including the slice and full head. Preserve
+  independent review for policy changes and all mandatory human checks.
+  Pause on increased risk or scope and obtain missing independent issue
+  review before PR review. Link the handoff mode, rule pin, identities,
+  checks, tests, release-note disposition, findings, responses, rounds,
+  extensions, decisions and PR thread confirmations.
+- **Safety.** Use attended handoffs. Any #2929 relay call requires separate
+  security review, authorization and the linked pilot controls. Leave unmet
+  relay requirements open. Show escalation, stale rejection, safe stop and
+  rollback. On drift, unsafe behavior or stale inputs stop affected work,
+  preserve revisions and last trusted rules, suspend relay and selective
+  routing and restore attended independent review. Revalidate both gates
+  and readbacks before fresh maintainer acceptance and resumption.
+- **Comparison.** Follow [PLAN §7.3](governance/IMPLEMENTATION-PLAN.md#73-pilot-evidence).
+  Log attempts, stale verdicts, disputes, slice replacements, impact changes,
+  bypasses, review time, bug-test exceptions and weekly friction. Compare
+  human minutes, rounds, meaningful findings and reported tokens per round
+  rolled up by issue and PR with the [v1.11 baseline](governance/PRE-PILOT-BASELINE.md).
+  Mark missing data unavailable and state sample limits.
+
+### Review validity and merge readiness
+
 Review validity and merge readiness are separate. Unrelated target-branch changes
 alone do not invalidate unchanged approved content. Verify the actual current
 head under [DESIGN §8.5](governance/DESIGN.md#85-review-comments-responses-and-approval-freshness);
@@ -858,6 +959,7 @@ and Ramesh directs work separately. No checklist or command grants approval. Req
 review to issue number, versioned contract fingerprint, slice and full
 PR head. Apply the [reviewer duties](governance/DESIGN.md#9-reviewer-rule-sets)
 with the [versioned rules and prompts](../governance/rules/README.md) from the trusted base.
+For issues, follow the [attended issue procedure](#attended-issue-review-on-base).
 
 **Only after [activation](governance/IMPLEMENTATION-PLAN.md#activation-and-rollback).**
 Record [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
