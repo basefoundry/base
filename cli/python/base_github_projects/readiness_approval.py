@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import re
 
+from .authorship import check_history, original_owner
 from .issue_fingerprint import fingerprint
 from .issue_structure import visible_prose
 from .readiness_github import EvidenceError, Row, _project
@@ -65,19 +66,28 @@ def _single(pattern: str, text: str, name: str) -> str:
     return matches[0]
 
 
-def _roles(text: str, body: str) -> Row:
+def _roles(text: str, issue: Row) -> Row:
+    body = visible_prose(issue["body"])
     identities = {}
     for label in ("Author", "Reviewer"):
-        match = _single(rf"^{label}[: ]+([\w.-]+:[\w.-]+ · [0-9a-f-]{{36}})\.?$",
+        match = _single(rf"^{label}[: ]+([\w. -]+:[\w.-]+ · [0-9a-f-]{{36}})\.?$",
                         text, f"{label} model and session")
         identities[label] = match
     author, reviewer = identities["Author"], identities["Reviewer"]
-    if _single(r"^Author: (\S+)$", body, "accountable author") != author.split()[0]:
+    if _single(r"^Author: (.+)$", body, "accountable author") != author.split(" · ")[0]:
         raise EvidenceError("Reconcile the reviewed and current author.")
-    reviewer_tool = reviewer.split(":")[0].casefold()
-    contributors = re.findall(r"^(?:Author|Assisted-by): ([\w.-]+)", body, re.M)
-    if reviewer_tool in {name.casefold() for name in contributors} or author.split()[-1] == reviewer.split()[-1]:
-        raise EvidenceError("Require an independent reviewer outside the contribution history.")
+    if author.split()[-1] == reviewer.split()[-1]:
+        raise EvidenceError("Require a separate reviewer session.")
+    edits = sorted(issue["edits"], key=lambda edit: edit["editedAt"])
+    records = [visible_prose(edit["diff"] or "") for edit in edits] + [body]
+    selection = re.findall(r"^Maintainer selection: (.*)$", text, re.M)
+    if check_history(records, reviewer, selection, f"#{issue['number']}"):
+        identities["legacy_history"] = "incomplete"
+        identities["maintainer_selection"] = selection[0]
+    if edits and edits[0]["editedAt"] == issue["createdAt"]:
+        owner = original_owner(records[0])
+        if owner and owner != author.split(" · ")[0]:
+            identities["original_author"] = owner
     return identities
 
 
@@ -133,7 +143,8 @@ def _self_review(issue: Row, ready: Row, days: int) -> Row:
             or digest != fingerprint(kind, body) or rules != activation["rules"]
             or risk != issue["fields"]["risk_tier"]):
         raise EvidenceError("Recheck Type, issue, fingerprint, rule version and assessed risk.")
-    if (_single(r"^Author: (\S+)$", body, "author") != author
+    if ("Legacy history: incomplete" in body.splitlines()
+            or _single(r"^Author: (\S+)$", body, "author") != author
             or assistants != [author] or issue["fields"]["area"] in {
                 "Development Governance", "Security & Trust", "Release & Distribution", "Provisioning",
                 "CI", "Security", "Setup", "Packaging"}
@@ -170,7 +181,7 @@ def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
         raise EvidenceError("Verify explicit resolution of findings in the final verdict.")
     kind = issue["issueType"]["name"]
     _single(r"^((?:Feature|Task|Bug) #.*)$", text, "review heading")
-    roles = _roles(text, issue["body"])
+    roles = _roles(text, issue)
     risk = _single(
         rf"^{kind} #{issue['number']} · (Low|Medium|High) risk\n"
         rf"Author[: ]+{re.escape(roles['Author'])}\.?\n"

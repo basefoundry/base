@@ -35,6 +35,12 @@ each candidate is excluded. Ramesh may select a qualified third tool or
 independent human, or defer. Ramesh can review only when personally eligible.
 Keep the required human decisions and account controls in force.
 
+For legacy artifacts apply [§6.1](DESIGN.md#61-roles-and-reviewer-independence)
+and [§13.3](DESIGN.md#133-verdict-provenance). Only missing contributor
+history alone can be settled by explicit maintainer selection. Keep the
+gap visible in the [attended record](../github-workflow.md#legacy-authorship).
+All known exclusions and isolation rules remain in force.
+
 Example after an authorized transfer (replace bracketed identifiers):
 
 ```text

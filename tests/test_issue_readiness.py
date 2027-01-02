@@ -795,3 +795,89 @@ def test_delegation_record_at_publication(sample, start, monkeypatch, second):
     else:
         assert result["readiness"] == "not_ready"
         assert "unauthorized delegation" in result["findings"][0]
+
+
+@pytest.mark.parametrize("tool", ["ChatGPT", "cOdEx", "Unlisted"])
+def test_reviewer_family_or_unknown(sample, tool):
+    review = sample["comments"][0]
+    review["body"] = review["body"].replace("Claude:", tool + ":")
+    assert failures(sample)
+
+
+@pytest.mark.parametrize("tool", ["Claude", "Claude Code", "Claude-Code", "Unlisted"])
+def test_previous_contributor_survives_transfer(sample, tool):
+    previous = BODY.replace("Codex:model-a", tool + ":old")
+    sample["edits"] = [{"id": str(day), "editedAt": stamp(day), "deletedAt": None, "diff": text}
+                       for day, text in [(9, previous), (8, BODY)]]
+    assert failures(sample)
+
+
+def test_original_signature_order_is_only_for_ownership(sample):
+    from base_github_projects.authorship import original_owner
+
+    first = "Assisted-by: ChatGPT:original"
+    second = "Assisted-by: Codex:new"
+    assert original_owner("") is None
+    assert original_owner(f"{first}\n{second}") == "ChatGPT:original"
+    assert original_owner(f"{second}\n{first}") == "Codex:new"
+    assert original_owner(f"{first}\nAuthor: Claude Code:model\n{second}") == "Claude Code:model"
+    sample["edits"] = [
+        {"id": "original", "editedAt": sample["createdAt"], "deletedAt": None, "diff": f"{first}\n{second}"},
+        {"id": "transfer", "editedAt": stamp(7), "deletedAt": None, "diff": BODY},
+    ]
+    evidence = gate.evaluate(sample, "before-start")["evidence"]
+    assert evidence["original_author"] == "ChatGPT:original"
+    assert evidence["Author"].startswith("Codex:model-a")
+
+
+def test_selection_covers_only_missing_history(sample):
+    sample["body"] += "Legacy history: incomplete\n"
+    review = sample["comments"][0]
+    reviewer = "Claude:model-b · 22222222-2222-2222-2222-222222222222"
+    selection = f"Maintainer selection: #42 · {reviewer}\n"
+    original = review["body"]
+    for invalid in ("", selection.replace("#42", "#41"), selection.replace("model-b", "other"),
+                    selection.replace("2222", "3333"), selection * 2):
+        review["body"] = invalid + original
+        assert failures(sample)
+    review["body"] = selection + original
+    assert not failures(sample)
+    assert gate.evaluate(sample, "before-start")["evidence"]["legacy_history"] == "incomplete"
+    for tool in ("Claude-Code", "Unknown"):
+        sample["body"] = BODY + f"Legacy history: incomplete\nAssisted-by: {tool}:old\n"
+        assert failures(sample)
+    sample["body"] = BODY + "Legacy history: incomplete\n"
+    review["body"] = review["body"].replace("2222", "1111")
+    assert failures(sample)
+
+
+def test_unknown_original_stays_unknown(sample):
+    sample["edits"] = [
+        {"id": "original", "editedAt": sample["createdAt"], "deletedAt": None, "diff": "Legacy issue"},
+        {"id": "designation", "editedAt": stamp(7), "deletedAt": None, "diff": BODY},
+    ]
+    assert failures(sample)
+    review = sample["comments"][0]
+    review["body"] = ("Maintainer selection: #42 · Claude:model-b · 22222222-2222-2222-2222-222222222222\n"
+                      + review["body"])
+    assert not failures(sample)
+    assert "original_author" not in gate.evaluate(sample, "before-start")["evidence"]
+    sample["edits"][0]["diff"] += "\nAssisted-by: Claude Code:old"
+    assert failures(sample)
+
+
+def test_spaced_name_and_comment_only_review(sample):
+    sample["comments"][0]["body"] = sample["comments"][0]["body"].replace("Claude:", "Claude Code:")
+    sample["comments"].insert(0, dict(sample["comments"][0], createdAt=stamp(7), updatedAt=stamp(7),
+                                      body="Reviewer suggestion only", url="earlier"))
+    assert not failures(sample)
+
+
+def test_alias_collision_blocks_review(sample, monkeypatch, tmp_path):
+    from base_github_projects import authorship
+
+    path = tmp_path / "families.json"
+    monkeypatch.setattr(authorship, "ALIASES", path)
+    assert failures(sample)
+    path.write_text('[["Codex"], ["Claude", "CODEX"]]', encoding="utf-8")
+    assert failures(sample)
