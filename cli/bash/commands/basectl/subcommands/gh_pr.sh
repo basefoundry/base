@@ -107,7 +107,7 @@ base_gh_pr_report() {
 
 # One read-only gate. The caller owns the verified issue and repository outputs.
 base_gh_pr_preflight() {
-    local -n checked_issue="$1" checked_repo="$2"
+    local checked_issue="" checked_repo=""
     local format="$3" head="$4" target="$5"
     local branch category actual result id message code=2
     branch="$(git branch --show-current 2>/dev/null)" || {
@@ -138,7 +138,12 @@ base_gh_pr_preflight() {
     result=$?
     case "$result" in
         0)
-            [[ "$format" != create ]] || return 0
+            if [[ "$format" == create ]]; then
+                # Assign the caller's locals without Bash 4.3 namerefs.
+                printf -v "$1" '%s' "$checked_issue"
+                printf -v "$2" '%s' "$checked_repo"
+                return 0
+            fi
             base_gh_pr_report "$format" 0 "" "Validated $branch against $checked_repo#$checked_issue." "$branch" "$checked_repo" "$checked_issue"
             return 0
             ;;
@@ -204,7 +209,7 @@ base_gh_pr_submit() {
                         ;;
                     --body=*|--body-file=*|-b*|-F*) no_fixes=1 ;;
                     -[defw]*[HR]*)
-                        base_gh_error "Use explicit head and repository options for preflight."
+                        base_gh_error "Pass --head and --repo separately from other flags to pr create."
                         return 2
                         ;;
                 esac
