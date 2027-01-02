@@ -505,6 +505,7 @@ schema_version: 2
 project:
   name: demo
 governance:
+  self_review_enabled: false
   human_approval_required:
     non_high_risk: {ready: true, pr_merge: true}
     high_risk: {ready: true, pr_merge: true}
@@ -518,7 +519,12 @@ keys at the top level or anywhere in that section are invalid, including
 collisions introduced by YAML merges. Correct invalid keys, values or
 unreadable input before continuing. No invalid manifest can relax a gate.
 
-A false setting only allows consideration under the
+The optional `self_review_enabled` Boolean defaults to false. True permits
+[eligible self-review](governance/BASE-PROFILE.md#issue-self-review-evidence)
+only after a reviewed activation on main. It leaves the four approval gates
+unchanged.
+
+A false human approval gate only allows consideration under the
 [delegation rules](governance/DESIGN.md#147-human-approval-gates).
 Use trusted current main for decisions. This reader enables no actions.
 Keep existing manifests unchanged unless you need version 2. Upgrade older
@@ -941,6 +947,10 @@ basectl repo configure ~/work/example --repo basefoundry/example
 The JSON form is a stable v1 inspection contract for automation. The same
 envelope is available from release readiness, issue readiness, and stale-branch
 inspection; see [Inspection JSON](inspection-json.md).
+
+For Base issue starts, a missing or unverifiable self-review switch requires
+independent review. A merged true setting still requires
+[current activation evidence](governance/BASE-PROFILE.md#issue-self-review-evidence).
 
 Seed optional repo-local agent guidance with:
 

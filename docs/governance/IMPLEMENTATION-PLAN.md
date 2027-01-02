@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.24 · 1 January 2027 · Owner: maintainer.
+Version 4.25 · 2 January 2027 · Owner: maintainer.
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -355,7 +355,11 @@ independent control, prompt-free personal Ready, suspension and rollback with
 no writes on drift. Verify [the evidence source](BASE-PROFILE.md#issue-self-review-evidence)
 against the current rules. Keep #2576 and #2573 separate from this rehearsal.
 
-Ramesh records a dated decision on [#2924](https://github.com/basefoundry/base/issues/2924).
+Record the dated decision on the enabling PR under the
+[profile](BASE-PROFILE.md#issue-self-review-evidence). Support ships disabled.
+After the prerequisites pass, a separate rollout sets
+`governance.self_review_enabled: true` in Base’s root `base_manifest.yaml`.
+Verify the switch, decision and actual route after maintainer merge.
 The default stays in force until all the following checks pass.
 
 - Link the merged #2928 SHA, issue fingerprint, independent issue and PR
@@ -376,7 +380,8 @@ The default stays in force until all the following checks pass.
   independent rules in force. Neither the App nor a live relay is enabled here.
 
 On drift, unsafe behavior or stale evidence stop affected work, suspend the
-relay and selective routing, and restore attended independent review. Record
+relay and restore attended independent review. To disable the switch, merge
+a reviewed rollback and verify the inactive default. Record
 affected revisions and the last trusted rules. Revalidate both gates, repeat
 the readbacks and obtain fresh maintainer acceptance before resuming.
 
@@ -1024,6 +1029,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.25, 2 January 2027 | [Separate inactive support from Base rollout](https://github.com/basefoundry/base/issues/3109#issuecomment-8298814399) |
 | 4.24, 1 January 2027 | [Base identity pilot and 1.13 release evidence](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050) |
 | 4.23, 28 December 2026 | #2976 records the shared fingerprint and Base preflight deliveries and separates the remaining intake work. |
 | 4.22, 28 December 2026 | #2988 adds the list of rules relaxed for the rollout and points Ready and merge authority to DESIGN §14.7. |

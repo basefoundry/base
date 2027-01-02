@@ -127,6 +127,7 @@ class ApprovalGates:
 class GovernanceConfig:
     non_high_risk: ApprovalGates = ApprovalGates()
     high_risk: ApprovalGates = ApprovalGates()
+    self_review_enabled: bool = False
 
     def requires_human_approval(self, action: str, risk: str | None) -> bool:
         """A false gate allows consideration only. Pass disputed risk as unknown."""

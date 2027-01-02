@@ -472,7 +472,7 @@ def routine_fixture(sample):
     """Prospective, bounded work with separate author and activation records."""
     review = sample["comments"][0]
     rules = "v1@" + "a" * 40
-    decision = "https://github.com/basefoundry/base/issues/2924#issuecomment-123"
+    decision = "https://github.com/basefoundry/base/pull/71#issuecomment-123"
     sample["author"] = {"login": "codeforester"}
     sample["activation"] = {"rules": rules, "decision": decision, "since": stamp(15), "until": stamp(-5)}
     review["url"] = "https://github.com/basefoundry/base/issues/42#issuecomment-456"
@@ -566,27 +566,55 @@ def test_independent_route_does_not_need_activation(sample):
     assert evidence["start_basis"] == "personal_ready_policy"
 
 
-def activation_response(routine):
+@pytest.fixture(name="activation")
+def activation_fixture(monkeypatch, routine):
+    """Inert trusted-main history. Exercise the shared manifest loader."""
     pin = routine["activation"]
-    return {"record": {"isTruncated": False,
-                       "text": f"Active {pin['rules']} until {pin['until']}\n{pin['decision']}\n"},
-            "rules": {"oid": pin["rules"][3:]},
-            "issue": {"comments": {"nodes": [{
-                "url": pin["decision"], "author": {"login": "codeforester"}, "isMinimized": False,
-                "createdAt": pin["since"], "updatedAt": pin["since"],
-                "body": f"Activate Base issue self-review {pin['rules']} until {pin['until']}",
-            }]}}}
+    parent, merge, head, main = (c * 40 for c in "bcde")
+    before = "schema_version: 2\nproject: {name: base}\ngovernance:\n  self_review_enabled: false\n"
+    after = before.replace("false", "true")
+    actor = {"login": "codeforester"}
+    pin.update(merge=merge, head=head, main=main, review=17)
+    comment = {"url": pin["decision"], "author": actor, "isMinimized": False, "lastEditedAt": None,
+               "createdAt": stamp(16), "updatedAt": stamp(16),
+               "body": (f"Base self-review v1: enable basefoundry/base main PR #71 at {head}\n"
+                        f"Maintainer: codeforester · scope: eligible issue and PR review · rules: {pin['rules']}\n"
+                        f"Independent review: 17 · effective: merge · until: {pin['until']}")}
+    review = {"databaseId": 17, "state": "COMMENTED", "commit": {"oid": head}, "lastEditedAt": None,
+              "author": actor, "body": "Verdict: Approved at " + head, "submittedAt": stamp(17)}
+    pr = {"state": "MERGED", "mergedBy": actor, "mergedAt": pin["since"], "baseRefName": "main",
+          "headRefOid": head, "mergeCommit": {"oid": merge}, "changedFiles": 1,
+          "files": {"nodes": [{"path": "base_manifest.yaml"}]},
+          "comments": {"totalCount": 1, "nodes": [comment]}, "reviews": {"nodes": [review]}}
+    change = {"oid": merge, "parents": {"totalCount": 1, "nodes": [{"oid": parent}]},
+              "associatedPullRequests": {"totalCount": 1, "nodes": [{"number": 71, "mergeCommit": {"oid": merge}}]}}
+    policy = {"nodes": [{"oid": "f" * 40}]}
+    snapshot = {"manifest": {"text": after, "isTruncated": False}, "rules": {"oid": pin["rules"][3:]},
+                "ref": {"target": {"oid": main, "history": {"nodes": [change]}, "policy": policy}}}
+    responses = {20: snapshot, 71: {"pullRequest": pr}, parent + ":base_manifest.yaml": {
+        "parent": {"text": before, "isTruncated": False}}, merge: {"merge": {"policy": deepcopy(policy)}}}
+
+    def repository(query, key):
+        assert "issue(number:" not in query and "issue-review.activation" not in query
+        return deepcopy(responses[key])
+
+    monkeypatch.setattr(github, "_repository", repository)
+    return Namespace(snapshot=snapshot, pr=pr, decision=comment, review=review, responses=responses, lookup=repository)
+
+
+def test_activation_ignores_unrelated_tracker_comments(routine, activation):
+    assert github.read_activation() == routine["activation"]
+    activation.pr["comments"]["nodes"].append({"body": "Unrelated discussion"})
+    activation.pr["comments"]["totalCount"] += 1
+    assert github.read_activation() == routine["activation"]
 
 
 @pytest.mark.parametrize("change", ["rollback", "suspend", "new_decision", "rules", "edit", "hidden", "actor",
-                                    "duplicate", "truncated", "conflict"])
-def test_activation_rechecked_before_write(monkeypatch, routine, start, change):
-    response = activation_response(routine)
-    decision = response["issue"]["comments"]["nodes"][0]
-
-    def repository(query, number):
-        assert number == 2924 and "refs/heads/main:" in query
-        return response
+                                    "duplicate", "truncated", "conflict", "replay", "review", "expiry",
+                                    "policy_revert", "early", "merge_actor", "unmerged", "missing", "main"])
+def test_activation_rechecked_before_write(monkeypatch, routine, start, change, activation):
+    pin = routine["activation"]
+    snapshot, pr, decision = activation.snapshot, activation.pr, activation.decision
 
     def read(*_):
         observed = {**routine, "activation": github.read_activation()}
@@ -595,34 +623,37 @@ def test_activation_rechecked_before_write(monkeypatch, routine, start, change):
         return observed
 
     def change_after_read():
-        if change == "rollback":
-            response["record"] = None
-        elif change == "suspend":
-            decision["body"] = "Suspended"
-        elif change == "new_decision":
-            decision["url"] += "1"
-        elif change == "rules":
-            response["rules"]["oid"] = "b" * 40
-        elif change == "edit":
-            decision["updatedAt"] = stamp(1)
-        elif change == "hidden":
-            decision["isMinimized"] = True
-        elif change == "actor":
-            decision["author"] = None
-        elif change == "duplicate":
-            response["record"]["text"] *= 2
-        elif change == "truncated":
-            response["record"]["isTruncated"] = True
-        else:
-            decision["body"] += "\nStop"
+        changes = {
+            "rollback": (snapshot, "manifest", None),
+            "suspend": (snapshot["manifest"], "text", snapshot["manifest"]["text"].replace("true", "false")),
+            "new_decision": (decision, "url", "wrong"),
+            "rules": (snapshot["rules"], "oid", "b" * 40),
+            "edit": (decision, "updatedAt", stamp(1)),
+            "hidden": (decision, "isMinimized", True),
+            "actor": (decision, "author", None),
+            "duplicate": (pr, "comments", {"totalCount": 2, "nodes": [decision, decision]}),
+            "truncated": (snapshot["manifest"], "isTruncated", True),
+            "replay": (pr, "headRefOid", "1" * 40),
+            "review": (activation.review, "state", "DISMISSED"),
+            "expiry": (decision, "body", decision["body"].replace(pin["until"], stamp(2))),
+            "policy_revert": (snapshot["ref"]["target"]["policy"]["nodes"][0], "oid", "2" * 40),
+            "early": (activation.review, "submittedAt", stamp(14)),
+            "merge_actor": (pr, "mergedBy", None),
+            "unmerged": (pr, "state", "OPEN"),
+            "missing": (pr["comments"], "totalCount", 2),
+            "main": (snapshot["ref"]["target"], "oid", "9" * 40),
+            "conflict": (decision, "body", decision["body"] + "\nStop"),
+        }
+        target, key, value = changes[change]
+        target[key] = value
 
-    monkeypatch.setattr(github, "_repository", repository)
     monkeypatch.setattr(gate, "collect", read)
     monkeypatch.setattr(gate, "confirm", lambda _: pytest.fail("unexpected prompt"))
     monkeypatch.setattr(gate, "_transition", lambda _: pytest.fail("write after drift"))
     with pytest.raises(gate.EvidenceError, match="changed before transition"):
         gate.run(start)
-    assert github.read_activation() is None
+    if change != "main":
+        assert github.read_activation() is None
 
 
 def test_self_review_inspection_is_read_only(monkeypatch, routine, capsys):
@@ -641,12 +672,11 @@ def test_self_review_inspection_is_read_only(monkeypatch, routine, capsys):
 
 
 @pytest.mark.parametrize("risk", ["Low", "Medium"])
+@pytest.mark.usefixtures("activation")
 def test_collect_reads_verified_activation(monkeypatch, routine, risk):
     routine["fields"]["risk_tier"] = risk
     review = routine["comments"][0]
     review["body"] = review["body"].replace("Risk: Medium", f"Risk: {risk}")
-    response = activation_response(routine)
-    monkeypatch.setattr(github, "_repository", lambda *_: response)
     metadata = {**routine, "projectItems": {}, "labels": {"totalCount": 1, "nodes": [{"name": "enhancement"}]},
                 "assignees": {"totalCount": 1, "nodes": [{"login": "owner"}]}}
     del metadata["activation"]
@@ -881,3 +911,53 @@ def test_alias_collision_blocks_review(sample, monkeypatch, tmp_path):
     assert failures(sample)
     path.write_text('[["Codex"], ["Claude", "CODEX"]]', encoding="utf-8")
     assert failures(sample)
+
+
+@pytest.mark.parametrize("text", [
+    "schema_version: 1\nproject:\n  name: base\n",
+    "schema_version: 1\ngovernance:\n  self_review_enabled: true\n",
+    "schema_version: 2\ngovernance:\n  self_review_enabled: 'true'\n",
+    "schema_version: 2\ngovernance:\n  self_review_enabled: false\n  self_review_enabled: true\n",
+    "schema_version: 9999\ngovernance:\n  self_review_enabled: true\n",
+])
+def test_ineligible_manifest_never_grants_activation(text):
+    def lookup(query, _):
+        assert "refs/heads/main" in query
+        return {"manifest": {"text": text, "isTruncated": False}}
+
+    assert github.self_review_activation.read_activation(lookup) is None
+
+
+def test_activation_stops_at_newest_enablement(activation, routine):
+    # A revert or reenabling merge cannot inherit the older PR's approval.
+    target = activation.snapshot["ref"]["target"]
+    changes = target["history"]["nodes"]
+    replay = deepcopy(changes[0])
+    replay["oid"] = "1" * 40
+    changes.insert(0, replay)
+    activation.responses[replay["oid"]] = {"merge": {"policy": target["policy"]}}
+    assert routine["activation"]["merge"] == changes[1]["oid"]
+    assert github.read_activation() is None
+
+
+def test_activation_rereads_main_before_returning(activation, monkeypatch):
+    original = activation.lookup
+
+    def lookup(query, key):
+        response = original(query, key)
+        if key == 71:
+            activation.snapshot["ref"]["target"]["oid"] = "8" * 40
+        return response
+
+    monkeypatch.setattr(github, "_repository", lookup)
+    assert github.read_activation() is None
+
+
+def test_switch_only_supports_omission_and_rejects_other_changes(activation, routine):
+    before = "schema_version: 2\nproject: {name: base}\ngovernance:\n  human_approval_required: {}\n"
+    after = before.replace("governance:\n", "governance:\n  self_review_enabled: true\n")
+    activation.responses["b" * 40 + ":base_manifest.yaml"]["parent"]["text"] = before
+    activation.snapshot["manifest"]["text"] = after
+    assert github.read_activation() == routine["activation"]
+    activation.snapshot["manifest"]["text"] += "project: {}\n"
+    assert github.read_activation() is None

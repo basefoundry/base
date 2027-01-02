@@ -87,6 +87,11 @@ current version until a separately reviewed change. Settings alone grant
 no authority. The [approval policy](../governance/DESIGN.md#147-human-approval-gates)
 controls which actions are eligible for delegation.
 
+For schema v2 the optional Boolean `governance.self_review_enabled`
+defaults to false. Base reads it from trusted main. True only permits
+[eligible self-review](../governance/BASE-PROFILE.md#issue-self-review-evidence)
+with current evidence. It does not change the human approval gates.
+
 `project.languages` is additive project taxonomy. It is an explicit,
 allowlisted list that may describe a polyglot repository; it does not infer
 toolchain ownership or make unsupported language setup automatic. The

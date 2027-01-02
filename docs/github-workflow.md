@@ -80,6 +80,11 @@ use the independent route. For example, a policy change needs a fresh
 independent reviewer and the [normal verdict](#review-and-change-checks)
 even after activation. Never convert an independent review in progress.
 
+Check the [enabling PR and dated decision](governance/BASE-PROFILE.md#issue-self-review-evidence)
+against current main. Only a merged switch change enables or disables
+the route. A pending rollback leaves the setting unchanged. Respect holds
+immediately and use independent review whenever authority is uncertain.
+
 For new routine work after activation, use one unedited author comment.
 This synthetic example shows the exact order. Substitute the live issue,
 Type, fingerprint, author, session, rules tree, UTC comment date and evidence.

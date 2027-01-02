@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.37 · 2 January 2027 · Owner: maintainer.
+Version 1.38 · 2 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -750,10 +750,11 @@ verdict or use this change to waive a finding.
 #### Starting work after issue self-review
 
 Keep independent review until activation. For an eligible issue start,
-verify the [reviewed pin on main](BASE-PROFILE.md#issue-self-review-evidence)
-against the latest visible, unedited maintainer decision, current rules
-and expiry. The pin prevents local opt-in. The live check lets the
-maintainer suspend the route immediately.
+verify the [reviewed switch and decision](BASE-PROFILE.md#issue-self-review-evidence)
+on trusted main. Only an eligible case with current rules, approval and
+expiry can use self-review. Enablement and suspension take effect on merge
+so the review route follows the same boundary as the other settings.
+The switch grants no authority to set Ready, start work or merge.
 
 For a new, unchanged issue with one author and one current self-review,
 the maintainer checks eligibility, identity, scope, reversal, findings and
@@ -2128,6 +2129,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.38, 2 January 2027 | Use a merged switch and bounded evidence for eligible self-review. | [Decision](https://github.com/basefoundry/base/issues/3109#issuecomment-8298814399) |
 | 1.37, 2 January 2027 | Distinguish a selected prior author from independent issue review. | [Scope](https://github.com/basefoundry/base/issues/3106) |
 | 1.36, 2 January 2027 | Separate legacy ownership from eligibility and bound reviewer selection for missing history. | [Issue](https://github.com/basefoundry/base/issues/3102) · [Decision](https://github.com/basefoundry/base/issues/3102#issuecomment-8288818730) |
 | 1.35, 2 January 2027 | Clarify deterministic checks and reviewer judgment. | [Scope](https://github.com/basefoundry/base/issues/3105) |
