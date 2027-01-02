@@ -82,8 +82,10 @@ Schema version 2 adds optional [human approval settings](../command-reference.md
 The shared loader checks the version before reporting unknown sections. For
 a manifest with governance settings it checks the YAML keys as well as the
 resulting values so a repeated key cannot silently replace a decision.
-Existing projects can keep version 1. Base's own manifest stays on its
-current version until a separately reviewed change. Settings alone grant
+Existing projects can keep version 1. Base's root uses v2 with
+`governance.self_review_enabled: false` so a later rollout can be reviewed
+as a single switch change. Omitting `human_approval_required` keeps human
+Ready and merge approval for both risk tiers. Settings alone grant
 no authority. The [approval policy](../governance/DESIGN.md#147-human-approval-gates)
 controls which actions are eligible for delegation.
 

@@ -145,6 +145,14 @@ manifest requires them.
 
 ## Reusable GitHub Actions Workflow
 
+When checking Base's own root, use a reviewed workflow revision containing
+[the self-review reader](https://github.com/basefoundry/base/pull/3112)
+or equivalent. Source mode defaults to the workflow SHA. Check any
+`base-ref` override and the actual `basectl` on PATH in preinstalled mode.
+An older pin can reject the disabled switch even with schema v2 support.
+Select a compatible source revision or stop the check and follow the
+[upgrade guidance](upgrading.md). The caller's manifest remains the input.
+
 Base also publishes a reusable workflow for repositories that want the standard
 `basectl check --ci` readiness contract without copying the setup steps into
 every repository:
