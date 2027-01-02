@@ -1,0 +1,126 @@
+"""Schema v2 expresses approval requirements, never an authorization."""
+from __future__ import annotations
+from itertools import product
+
+import pytest
+
+from base_setup.manifest import ManifestError, read_manifest
+
+
+def manifest(tmp_path, text):
+    path = tmp_path / "base_manifest.yaml"
+    path.write_text("project: {name: demo}\n" + text, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("header", ["", "schema_version:", "schema_version: 1", "schema_version: 2"])
+def test_omitted_governance_requires_approval(tmp_path, header):
+    loaded = read_manifest(manifest(tmp_path, header))
+    assert loaded.schema_version == (2 if header.endswith("2") else 1)
+    for action in ("ready", "pr_merge"):
+        for risk in ("Low", "Medium", "High", "Unknown", None):
+            assert loaded.governance.requires_human_approval(action, risk)
+
+
+@pytest.mark.parametrize("ready,merge,high_ready,high_merge", product((True, False), repeat=4))
+def test_approval_matrix(tmp_path, ready, merge, high_ready, high_merge):
+    path = manifest(tmp_path, f"""schema_version: 2
+governance:
+  human_approval_required:
+    non_high_risk: {{ready: {ready}, pr_merge: {merge}}}
+    high_risk: {{ready: {high_ready}, pr_merge: {high_merge}}}
+""".lower())
+    if (ready and not high_ready) or (merge and not high_merge):
+        with pytest.raises(ManifestError, match="high_risk"):
+            read_manifest(path)
+        return
+    settings = read_manifest(path).governance
+    for risk in ("Low", "Medium"):
+        assert settings.requires_human_approval("ready", risk) is ready
+        assert settings.requires_human_approval("pr_merge", risk) is merge
+    for risk in ("High", "Disputed", "unknown", None):
+        assert settings.requires_human_approval("ready", risk) is high_ready
+        assert settings.requires_human_approval("pr_merge", risk) is high_merge
+    assert settings.requires_human_approval("other", "Low")
+
+
+@pytest.mark.parametrize("header", ["", "schema_version: 1\n"])
+def test_governance_requires_v2(tmp_path, header):
+    with pytest.raises(ManifestError, match="schema_version: 2"):
+        read_manifest(manifest(tmp_path, header + "governance: {}"))
+
+
+def test_future_version_precedes_unknown_keys(tmp_path):
+    with pytest.raises(ManifestError, match="Upgrade Base"):
+        read_manifest(manifest(tmp_path, "future: {}\nschema_version: 3"))
+
+
+@pytest.mark.parametrize("bad", [
+    "null", "[]", "{unknown: true}", "{human_approval_required: false}",
+    "{human_approval_required: {other: {}}}", "{human_approval_required: {high_risk: null}}",
+    "{human_approval_required: {non_high_risk: {merge: false}}}",
+    "{human_approval_required: {high_risk: {ready: false}}}",
+])
+def test_invalid_settings_rejected(tmp_path, bad):
+    with pytest.raises(ManifestError, match="governance"):
+        read_manifest(manifest(tmp_path, f"schema_version: 2\ngovernance: {bad}"))
+
+
+@pytest.mark.parametrize("value", [
+    "null", "0", "off", "no", "yes", "on", "True", "False", '"false"', "[]", "{}", "!!bool bogus",
+])
+def test_only_boolean_switches(tmp_path, value):
+    text = f"schema_version: 2\ngovernance:\n  human_approval_required:\n    non_high_risk:\n      ready: {value}"
+    with pytest.raises(ManifestError):
+        read_manifest(manifest(tmp_path, text))
+
+
+@pytest.mark.parametrize("extra", [
+    "governance: {<<: {}, <<: {human_approval_required: {}}}",
+    "<<: {governance: {}}\ngovernance: {}",
+    "project: {name: demo}\ngovernance: {}",
+    "schema_version: 2\ngovernance: {}",
+    "governance: {}\ngovernance: {}",
+    "governance: {human_approval_required: {}, human_approval_required: {}}",
+    "governance: {human_approval_required: {high_risk: {}, high_risk: {}}}",
+    "governance: {human_approval_required: {high_risk: {ready: true, ready: true}}}",
+    "governance: {human_approval_required: {non_high_risk: {pr_merge: true, 'pr_merge': false}}}",
+    "governance: {human_approval_required: {non_high_risk: {<<: {ready: true}, ready: false}}}",
+])
+def test_repeated_keys_rejected(tmp_path, extra):
+    with pytest.raises(ManifestError, match="duplicate"):
+        read_manifest(manifest(tmp_path, "schema_version: 2\n" + extra))
+
+
+def test_partial_settings_default_each_action_separately(tmp_path):
+    path = manifest(tmp_path, """schema_version: 2
+governance:
+  human_approval_required:
+    non_high_risk: {ready: false}
+""")
+    settings = read_manifest(path).governance
+    assert not settings.requires_human_approval("ready", "Low")
+    assert settings.requires_human_approval("ready", "High")
+    assert settings.requires_human_approval("pr_merge", "Low")
+
+
+def test_alias_cannot_hide_duplicate_switch(tmp_path):
+    path = manifest(tmp_path, """schema_version: 2
+governance:
+  human_approval_required:
+    non_high_risk: &gates {ready: true, ready: false}
+    high_risk: *gates
+""")
+    with pytest.raises(ManifestError, match="duplicate"):
+        read_manifest(path)
+
+
+def test_unreadable_settings_never_return_relaxed_gates(tmp_path):
+    with pytest.raises(ManifestError, match="unable to read"):
+        read_manifest(tmp_path / "missing.yaml")
+
+
+def test_v1_merge_overrides_still_work_without_governance(tmp_path):
+    path = tmp_path / "base_manifest.yaml"
+    path.write_text("<<: {project: {name: old}}\nproject: {name: demo}\n", encoding="utf-8")
+    assert read_manifest(path).project_name == "demo"

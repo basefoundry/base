@@ -262,6 +262,12 @@ already supplied.
 
 ## Repository And GitHub Workflow
 
+For a [selected prior author](github-workflow.md#selected-prior-author),
+`basectl gh issue readiness --mode before-start` checks two issue records
+and current repository authority. Evidence includes `selection`, `handoff`
+and `verdict` URLs. Resolve missing permission readback, stale scope or
+ambiguous identity before start. There is no exception flag or force path.
+
 This section is intentionally GitHub-specific except for local baseline
 inspection. Use ordinary Git to clone non-GitHub repositories, then use the
 daily project loop commands from the local checkout.
@@ -281,6 +287,7 @@ daily project loop commands from the local checkout.
 | `basectl gh issue start <number>` | Move the linked Project item to `In Progress` and verify it when a linked Project is available, then start the issue-backed branch workflow after verifying the issue has exactly one standard category; an explicit `--category` must match that label. For `basefoundry/base`, obtain explicit direction before starting. Eligible personal Ready starts can write without a terminal. Delegated and uncertain cases need attended verification. Base requires the before-start gate and verifies In Progress and Start date before handoff. Other repositories allow a missing or unlinked Project with a warning or an intentional Project-independent start with `--no-project`. | `--category <category>`, `--title <title>`, `--repo <owner/name>`, `-R <owner/name>`, `--project <title>`, `--project-owner <login>`, `--no-project`, `--allow-cross-repo` |
 | `basectl gh auth status` | Inspect GitHub authentication state without displaying token values. Warns when an environment token takes precedence over stored credentials and distinguishes network failures from unavailable login. | `--hostname <host>` |
 | `basectl gh auth refresh` | Explicitly refresh the stored GitHub credential and optionally request additional OAuth scopes. It does not alter `GH_TOKEN` or other environment-provided credentials. | `--hostname <host>`, repeatable `--scope <scope>`, `--scopes <scope,...>`, `--clipboard` |
+| `basectl gh pr preflight` | Experimental. Check the current branch and owning issue without writing. Exit 0 for success, 2 for usage or policy findings and 1 for environment or lookup errors. See [finding IDs](inspection-json.md#gh-pr-preflight). | `--repo` / `-R OWNER/REPO`, `--head` / `-H BRANCH`, `--format text\|json` |
 | `basectl gh pr create/status/checks/ready/merge` | Create and manage pull requests through Base's workflow wrapper. `pr create` rejects a noncanonical current branch before invoking GitHub, uses `github.pr` for [generated drafts](github-workflow.md#pr-body-sections) and adds `Fixes #<issue>` by default. An explicit body or body file overrides generation. Use `--no-fixes` with an authored `Part of #<issue>` body for multi-slice or post-merge acceptance. | passes through `gh` options; `pr create` also accepts `--no-fixes` |
 | `basectl gh pr review-evidence <number>` | Experimental read-only Base [revision inspection](github-workflow.md#inspect-a-reviewed-revision-before-merge). Supply operator-verified JSON on stdin in a trusted full checkout. Exit 0 means unchanged reviewed head, 3 means further action, 1 means incomplete evidence and 2 means invalid usage. No approval or merge authority. | `--trusted-record`, `--format <text\|json>` |
 | `basectl gh pr protected-paths <number>` | Experimental. Check whether a pull request to `basefoundry/base` changes a path that always needs the maintainer. Compare its changes and GitHub's merge result with [`governance/protected-paths.txt`](../governance/protected-paths.txt) on current main. Read-only. Run `./bin/basectl` from a clean checkout of current main. Exit 0 means no match, 3 a match and 1 an incomplete check. See [the steps](github-workflow.md#protected-paths-check). | None |
@@ -488,6 +495,34 @@ commands:
 an integer compatibility marker for the manifest contract, not a Base release
 number. Base rejects manifests with a newer schema version than it understands
 and asks the user to upgrade Base.
+
+<a id="human-approval-settings"></a>
+**Human approval settings.** Version 2 accepts the following optional
+settings. This example shows the defaults for both risk tiers.
+
+```yaml
+schema_version: 2
+project:
+  name: demo
+governance:
+  human_approval_required:
+    non_high_risk: {ready: true, pr_merge: true}
+    high_risk: {ready: true, pr_merge: true}
+```
+
+Use literal `true` or `false`. An omitted gate requires human approval.
+Low and Medium use `non_high_risk`. High, unknown and disputed risk use
+`high_risk`. A high-risk gate cannot be false if the corresponding
+non-high-risk gate requires approval. With `governance` present, duplicate
+keys at the top level or anywhere in that section are invalid, including
+collisions introduced by YAML merges. Correct invalid keys, values or
+unreadable input before continuing. No invalid manifest can relax a gate.
+
+A false setting only allows consideration under the
+[delegation rules](governance/DESIGN.md#147-human-approval-gates).
+Use trusted current main for decisions. This reader enables no actions.
+Keep existing manifests unchanged unless you need version 2. Upgrade older
+readers first and review and renew local manifest trust after a change.
 
 The manifest intentionally describes what the project needs and which
 project-owned commands Base should expose. Base's direction is

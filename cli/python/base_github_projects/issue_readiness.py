@@ -162,6 +162,9 @@ def run(options: argparse.Namespace) -> Row:
 
 def public_record(data: Row) -> str:
     facts = json.dumps(data["evidence"], sort_keys=True, ensure_ascii=True)
+    if data["evidence"].get("selection"):
+        return (f"Base #{data['issue_number']} · maintainer-selected prior-author exception. "
+                "Human origin unproved. Verify personal Ready and separate implementation direction.\n" + facts)
     if data["evidence"].get("self_review"):
         return (f"Base #{data['issue_number']} · self-review under personal Ready policy. "
                 "Verify named direction in chat separately. No independent verdict claimed.\n" + facts)

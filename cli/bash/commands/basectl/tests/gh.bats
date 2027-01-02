@@ -75,6 +75,10 @@ if [[ "$*" == "auth status -h github.com" ]]; then
 fi
 if [[ "$1" == "api" && "$2" == repos/*/issues/117 ]]; then
     case "${BASE_GH_TEST_ISSUE_MODE:-valid}" in
+        wrong-repo)
+            [[ "$2" == repos/other/project/issues/117 ]] && exit 1
+            exit 96
+            ;;
         nonexistent)
             printf 'gh: Not Found (HTTP 404)\n' >&2
             exit 1
@@ -159,6 +163,12 @@ create_branch_pr_repo() {
 }
 
 run_branch_pr_create() {
+    local repo="$1" mode="$2"
+    shift 2
+    run_branch_pr "$repo" "$mode" create "$@"
+}
+
+run_branch_pr() {
     local issue_mode="$2"
     local repo="$1"
     shift 2
@@ -174,7 +184,7 @@ run_branch_pr_create() {
             shift
             source "$BASE_HOME/base_init.sh"
             source "$BASE_HOME/cli/bash/commands/basectl/subcommands/gh.sh"
-            base_gh_subcommand_main pr create "$@"
+            base_gh_subcommand_main pr "$@"
         ' bash "$repo" "$@"
 }
 
@@ -2102,6 +2112,60 @@ EOF
     [[ "$output" == *"/repo-worktrees/117-alpha-beta-gamma-delta-epsilon-zeta-eta origin/"* ]]
     [[ "$output" != *"cut should not run"* ]]
     [[ "$output" != *"sed should not run"* ]]
+}
+
+@test "basectl gh pr preflight and create share CI verdicts and owner" {
+    local repo="$TEST_TMPDIR/repo" branch mode owner finding target expected
+    create_branch_pr_repo "$repo" initial
+    while IFS=$'\t' read -r branch mode owner finding; do
+        git -C "$repo" switch -q -c "$branch"
+        target=basefoundry/base
+        [[ "$mode" != wrong-repo ]] || target=other/project
+        expected=2
+        case "$finding" in
+            ok) expected=0 ;;
+            issue_lookup) expected=1 ;;
+        esac
+        : > "$TEST_STATE_DIR/gh-calls"
+        run_branch_pr "$repo" "$mode" preflight --repo "$target" --format json
+        [ "$status" -eq "$expected" ]
+        output="$(printf '%s\n' "$output" | tail -1)"
+        jq -e --arg id "$finding" --arg owner "$owner" '
+            .command == "gh pr preflight" and
+            ((.data.issue // .error.details.issue // "-") | tostring) == $owner and
+            (.data.findings[0] // .error.details.finding // "ok") == $id
+        ' <<< "$output"
+        ! grep -q "pr create" "$TEST_STATE_DIR/gh-calls" || return 1
+        : > "$TEST_STATE_DIR/gh-calls"
+        run_branch_pr_create "$repo" "$mode" -R "$target"
+        [ "$status" -eq "$expected" ]
+        if [[ "$owner" != - ]]; then
+            grep -F "api repos/$target/issues/$owner " "$TEST_STATE_DIR/gh-calls"
+        fi
+        if [[ "$finding" == ok ]]; then
+            grep -F "Fixes #$owner" "$TEST_STATE_DIR/body"
+        else
+            [[ "$output" == *"[$finding]"* ]]
+            [[ "$(cat "$TEST_STATE_DIR/gh-calls")" != *"pr create"* ]]
+        fi
+    done < "$BASE_REPO_ROOT/tests/fixtures/issue-branch-policy/cases.tsv"
+}
+
+@test "basectl gh pr preflight checks head overrides even without linking" {
+    local repo="$TEST_TMPDIR/repo" branch=enhancement/117-20270101-valid
+    create_branch_pr_repo "$repo" "$branch"
+    run_branch_pr "$repo" valid preflight --head "$branch"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Validated $branch against basefoundry/base#117"* ]]
+    run_branch_pr "$repo" valid preflight --format json --unknown
+    [ "$status" -eq 2 ]
+    jq -e '.error.type == "usage_error"' <<< "$output"
+    run_branch_pr_create "$repo" valid --head=bug/22-20270101-other --no-fixes
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"[head_conflict]"* ]]
+    run_branch_pr_create "$repo" valid -H other --body "Custom"
+    [ "$status" -eq 2 ]
+    [ ! -f "$TEST_STATE_DIR/gh-args" ]
 }
 
 @test "basectl gh pr create links current branch issue" {

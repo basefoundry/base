@@ -78,6 +78,15 @@ manifests with a schema version newer than the installed Base understands so
 future team-facing manifest expansion can fail with a clear upgrade message
 instead of ambiguous parser behavior.
 
+Schema version 2 adds optional [human approval settings](../command-reference.md#human-approval-settings).
+The shared loader checks the version before reporting unknown sections. For
+a manifest with governance settings it checks the YAML keys as well as the
+resulting values so a repeated key cannot silently replace a decision.
+Existing projects can keep version 1. Base's own manifest stays on its
+current version until a separately reviewed change. Settings alone grant
+no authority. The [approval policy](../governance/DESIGN.md#147-human-approval-gates)
+controls which actions are eligible for delegation.
+
 For schema v2 the optional Boolean `governance.self_review_enabled`
 defaults to false. Base reads it from trusted main. True only permits
 [eligible self-review](../governance/BASE-PROFILE.md#issue-self-review-evidence)

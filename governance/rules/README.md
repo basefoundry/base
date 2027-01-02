@@ -64,6 +64,13 @@ direction or selecting an option differs from writing requirements.
 Inspect the actual edit. Whoever writes substantive acceptance criteria
 is an author. If the contribution is unclear, stop.
 
+For Base issues after a transfer, check [§6.1](../../docs/governance/DESIGN.md#61-roles-and-reviewer-independence)
+and the [selected prior-author procedure](../../docs/github-workflow.md#selected-prior-author)
+before applying a recorded exception. Use the trusted
+[family map](../tool-families.v1.json). Keep exclusions for ordinary
+review. Never clear current contributors, a PR reviewer or an unknown
+identity this way.
+
 A controller-driven author follows the same rules. Base requires a fresh
 session of a different tool (normally Codex author, Claude Code reviewer).
 Base ecosystem repositories default to different tools. Supported consumer
@@ -78,8 +85,8 @@ issue and PR revision. Honor the Author and authorized transfers. Only for
 legacy ownership, use the first recoverable original signature in recorded
 order when there is no clear Author. Never restrict exclusions to that owner.
 Under [§6.1](../../docs/governance/DESIGN.md#61-roles-and-reviewer-independence),
-explicit maintainer selection is final only for missing legacy history alone.
-Preserve that uncertainty. Stop on unknown aliases, known contributors,
+the legacy selection resolves missing history alone.
+Preserve that uncertainty. On this route stop on unknown aliases, known contributors,
 other blockers or later disqualifying evidence.
 
 ## R3 · Isolate the review

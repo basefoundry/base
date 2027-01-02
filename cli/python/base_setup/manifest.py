@@ -9,6 +9,7 @@ from base_setup.github_manifest import GithubConfig
 from base_setup.github_manifest import GithubManifestError
 from base_setup.github_manifest import read_github_config
 from base_setup.manifest_build import read_build_config
+from base_setup.manifest_governance import read_governance
 from base_setup.manifest_loader import ManifestError
 from base_setup.manifest_loader import read_manifest_mapping
 from base_setup.manifest_loader import yaml  # pylint: disable=unused-import
@@ -31,7 +32,7 @@ from base_setup.manifest_model import TestConfig
 from base_setup.manifest_reader_common import read_optional_runner as _read_optional_runner
 from base_setup.manifest_release import read_release_config
 from base_setup.manifest_schema import COMMAND_NAME_RE
-from base_setup.manifest_schema import CURRENT_MANIFEST_SCHEMA_VERSION
+from base_setup.manifest_schema import DEFAULT_MANIFEST_SCHEMA_VERSION
 from base_setup.manifest_schema import ENVIRONMENT_VARIABLE_NAME_RE
 from base_setup.manifest_schema import PORT_HEALTH_STATES
 from base_setup.manifest_schema import PROJECT_LANGUAGE_ALIASES
@@ -47,7 +48,7 @@ from .ide_schema import SUPPORTED_IDES
 
 def read_manifest(path: Path) -> BaseManifest:
     data = read_manifest_mapping(path)
-    schema_version = _read_schema_version(path, data.get("schema_version"))
+    schema_version = data.get("schema_version", DEFAULT_MANIFEST_SCHEMA_VERSION)
     project_name, project_languages = _read_project(path, data.get("project"))
     brewfile = _read_brewfile(path, data.get("brewfile"))
     mise = _read_mise(path, data.get("mise"))
@@ -76,6 +77,7 @@ def read_manifest(path: Path) -> BaseManifest:
         mise=mise,
         test=test,
         schema_version=schema_version,
+        governance=read_governance(path, data),
         health=health,
         commands=commands,
         activate=activate,
@@ -91,21 +93,6 @@ def read_manifest(path: Path) -> BaseManifest:
 def _validate_manifest_cross_fields(path: Path, test: TestConfig | None, python: PythonConfig) -> None:
     if test is not None and test.uv_extras and python.manager != "uv" and test.runner != "uv":
         raise ManifestError(f"{path}: test.uv_extras requires python.manager: uv or test.runner: uv.")
-
-
-def _read_schema_version(path: Path, schema_version_data: Any) -> int:
-    if schema_version_data is None:
-        return CURRENT_MANIFEST_SCHEMA_VERSION
-    if isinstance(schema_version_data, bool) or not isinstance(schema_version_data, int):
-        raise ManifestError(f"{path}: schema_version must be an integer when provided.")
-    if schema_version_data < 1:
-        raise ManifestError(f"{path}: schema_version must be greater than or equal to 1.")
-    if schema_version_data > CURRENT_MANIFEST_SCHEMA_VERSION:
-        raise ManifestError(
-            f"{path}: schema_version {schema_version_data} is newer than supported schema version "
-            f"{CURRENT_MANIFEST_SCHEMA_VERSION}. Upgrade Base to read this manifest."
-        )
-    return schema_version_data
 
 
 def _read_project(path: Path, project_data: Any) -> tuple[str, tuple[str, ...]]:

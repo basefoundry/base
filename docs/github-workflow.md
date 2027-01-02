@@ -128,6 +128,67 @@ only about the exception. A chat response cannot waive failed checks.
 Multiple comments fall outside this self-review format and require independent
 review. Reassess the PR separately and pause on risk or scope growth.
 
+#### Selected prior author
+
+Use this Base issue route only under [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence).
+Normally an uninvolved reviewer returns the independent verdict. The [legacy selection](#legacy-authorship)
+cannot qualify a known prior author. Never combine these routes. For a known former author,
+check the original revisions, handoff and contributions. Compare tools
+case-insensitively using the [trusted families](../governance/tool-families.v1.json).
+An earlier Claude author may review a Codex revision only by explicit
+selection. Claude Code editing that revision disqualifies the family.
+ChatGPT cannot review a Codex revision this way.
+
+1. Verify personal direction, actor authority, scope, isolation and the full
+   history. Preserve earlier credits and advice. In v1.13 the receiving
+   author agent may attest a direct voice or typed instruction. Human origin
+   remains unproved. An agent relay cannot create a decision. Stop on
+   contrary evidence or uncertainty, including uncertain revocation.
+2. After the handoff and revision, post the decision before review. Supply
+   its link and verified evidence to a fresh selected reviewer. Keep the
+   existing review limit. The reviewer judges substance and confirms every
+   disposition. Preserve the actual report, evidence and findings. Earlier
+   advice remains advisory. Require a fresh review when the evidence cannot
+   support an explicit current verdict. Never promote, re-date or infer one.
+3. For a qualifying result relay the actual reviewer record separately.
+   Check the pair before personal Ready. Recheck before a separately directed
+   start. A hold, unresolved finding, change, stale evidence or lost access
+   stops the route. Do not delete evidence or bypass a refusal.
+
+**Record format.** Use two unedited, visible comments via the configured
+shared account. Each contains the exact header below on its own first line
+and one JSON object. No extra keys, duplicates, Markdown or surrounding
+prose. The operator checks provenance and the full report separately.
+The checker reads the configured maintainer's repository permission,
+not an identity supplied by issue text. A false attestation may escape
+detection. GitHub comment deletion can obscure history.
+
+- `Base selection v1` binds `repository` (`basefoundry/base`), integer `issue`,
+  `type`, `fingerprint`, `body` (raw UTF-8 SHA-256 hex), `handoff` (same-issue
+  comment URL), `handoff_digest` (same digest method for that comment),
+  `prior` (earlier Author credit), `current_contributors` (array of current
+  tool:model credits), `author`, `reviewer`, `reporter` (receiving author),
+  `maintainer` (profile login), `reason`, `scope` (`issue-review`),
+  `direction` (`direct-attested`), `issued`, `expires` and boolean `revoked`.
+  Use `tool:model · session-uuid` for author, reviewer and reporter.
+- `Base verdict v1` binds `decision` (selection URL), the same `reviewer`,
+  `body` and `fingerprint`, boolean `isolated`, `risk`, `findings` (ID to
+  resolved or withdrawn, empty object for none), `result` (Ready only for
+  approval), `report` (verbatim R4 assessment including the round and
+  limitations) and `reviewed` (original result time). Use UTC seconds ending
+  in Z. The original time controls freshness. No repost renews approval.
+
+The checker accepts one unambiguous pair for the current revision and
+no later discussion. A new revision requires a new decision and review.
+Keep earlier records intact. Include
+the actual report in the verdict record. Check round limits, any extensions,
+all dispositions and the original time against reviewer output. Never
+interpret report prose as structured proof. Preserve
+all findings in the review history. Stop and reconcile conflicting records
+or subsequent comments with the maintainer. Keep other review routes,
+personal Ready and start checks in force. See the synthetic
+[record examples](../tests/test_prior_author_selection.py).
+
 #### Confirming the evidence
 
 Before personal Ready, Ramesh checks the current risk, reviewer eligibility
@@ -1401,6 +1462,18 @@ needs the merged change use `Part of #<issue>` and
 `basectl gh pr create --no-fixes`. `Refs #<issue>` is non-owning traceability;
 it supplies no delivery, closure or Status evidence. An invalid branch fails before
 `gh pr create` runs.
+
+Run `basectl gh pr preflight` to check the current branch without creating a PR.
+For example, `enhancement/117-20280229-check-input` passes when #117 is an
+accessible issue with only `enhancement` among the category labels.
+`enhancement/117-20270229-check-input` fails because the date does not exist.
+Use `basectl gh pr preflight --repo OWNER/REPO --format json` for a specific
+target and [machine-readable results](inspection-json.md#gh-pr-preflight).
+The target defaults to `GH_REPO`, then origin. Use the active GitHub host.
+Both commands require an explicit `--head` or `-H` value to match the checked-out
+branch. Check it out first. Use separate options for head and repository.
+Creation repeats the check even with an explicit body or `--no-fixes`.
+CI runs the same validator from the trusted workflow without reading PR code.
 `basectl gh issue start` updates the linked repo Project to `In Progress` and
 verifies the transition before printing the worktree handoff. If the target
 repository has no linked Project, it reports that condition and continues;

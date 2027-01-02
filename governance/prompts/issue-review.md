@@ -29,6 +29,10 @@ metadata, governing decisions and applicable contracts as separate inputs.
 >
 > Return R4 evidence with the issue Type and fingerprint, finding IDs and
 > rule citations, specific evidence, consequences and requested outcomes.
+> If selected under the prior-author exception, verify the transfer, all
+> contributors, family separation, isolation and decision at this revision.
+> Report the exception under I4 without claiming independence. Assess the
+> work and every finding yourself. Do not turn advisory text into approval.
 > Distinguish optional advice. End a completed independent review with
 > the I4 verdict. On an authorized self-review route, record your own
 > eligibility, reversal, checks and result without an independent verdict.
