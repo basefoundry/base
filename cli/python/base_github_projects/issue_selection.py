@@ -4,15 +4,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
-from pathlib import Path
 import re
 from uuid import UUID
 
+from .authorship import family, tool_families
 from .issue_fingerprint import fingerprint
 from .issue_structure import visible_prose
 from .readiness_github import EvidenceError, REPO, Row
 
-FAMILIES = Path(__file__).resolve().parents[3] / "governance/tool-families.v1.json"
 DECISION = """repository issue type fingerprint body handoff handoff_digest prior author reviewer maintainer
 reporter reason scope direction issued expires revoked current_contributors"""
 VERDICT = "decision reviewer body fingerprint isolated risk findings result reviewed report"
@@ -23,28 +22,11 @@ def _require(condition: bool, hint: str) -> None:
         raise EvidenceError("Prior-author selection: " + hint)
 
 
-def family_map() -> dict[str, str]:
-    """One trusted alias table. Preserve raw credits in the evidence."""
-    try:
-        groups = json.loads(FAMILIES.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise EvidenceError("Restore the trusted tool family map.") from exc
-    _require(isinstance(groups, list) and len(groups) >= 2, "check the tool families.")
-    aliases = {}
-    for group in groups:
-        _require(isinstance(group, list) and bool(group), "check the tool family.")
-        for name in group:
-            _require(isinstance(name, str) and bool(name.strip()) and name.casefold() not in aliases,
-                     "resolve missing or ambiguous tool aliases.")
-            aliases[name.casefold()] = group[0]
-    return aliases
-
-
 def _family(credit: str, aliases: dict[str, str]) -> str:
     tool, sep, model = credit.partition(":")
-    _require(bool(sep and re.fullmatch(r"[\w.-]+", model)) and tool.casefold() in aliases,
+    _require(bool(sep and re.fullmatch(r"[\w.-]+", model)),
              "resolve the unknown tool or missing model.")
-    return aliases[tool.casefold()]
+    return family(tool, aliases)
 
 
 def _identity(value: str) -> tuple[str, str]:
@@ -82,8 +64,7 @@ def _time(value: str) -> datetime:
     return instant
 
 
-def _roles(issue: Row, decision: Row) -> None:
-    aliases = family_map()
+def _roles(issue: Row, decision: Row, aliases: dict[str, str]) -> None:
     author, writer = _identity(decision["author"])
     reviewer, reader = _identity(decision["reviewer"])
     selected = _family(reviewer, aliases)
@@ -97,24 +78,33 @@ def _roles(issue: Row, decision: Row) -> None:
              and author in current and set(current) <= set(signatures) and decision["prior"] in signatures
              and len(current) == len(set(current)),
              "reconcile the original and current credits.")
-    for credit in signatures:
-        _family(credit, aliases)
     _require(all(_family(c, aliases) != selected for c in current), "exclude every current contributor.")
 
 
-def _history(issue: Row, decision: Row, issued: datetime) -> None:
+def _credits(text: str, aliases: dict[str, str]) -> set[str]:
+    signatures = re.findall(r"^(Author|Assisted-by):[ \t]*(.*)$", text, re.M)
+    _require(bool(signatures) and "Legacy history: incomplete" not in text.splitlines(),
+             "missing legacy history cannot qualify a prior author.")
+    for label, credit in signatures:
+        if label != "Assisted-by" or credit != "none":
+            _family(credit, aliases)
+    return {credit for _, credit in signatures}
+
+
+def _history(issue: Row, decision: Row, issued: datetime, aliases: dict[str, str]) -> None:
     edits = sorted(issue["edits"], key=lambda edit: edit["editedAt"])
     _require(all(edit["diff"] and not edit["deletedAt"] for edit in edits),
              "restore the entire contribution history.")
-    _require(len(edits) >= 2 and edits[-1]["diff"] == issue["body"]
+    _require(len(edits) >= 2 and edits[0]["editedAt"] == issue["createdAt"]
+             and edits[-1]["diff"] == issue["body"]
              and _time(edits[-1]["editedAt"]) < issued, "verify prior and current revisions before selection.")
     earlier = [visible_prose(e["diff"]) for e in edits[:-1]]
     prior = decision["prior"]
     _require(any(re.findall(r"^Author: (.+)$", text, re.M) == [prior] for text in earlier),
              "verify earlier authorship in the recorded history.")
     # No newly credited assistant may be silently omitted from the current list.
-    history = {credit for text in earlier for credit in re.findall(r"^(?:Author|Assisted-by): (.+)$", text, re.M)}
-    retained = set(re.findall(r"^Assisted-by: (.+)$", visible_prose(issue["body"]), re.M))
+    history = {credit for text in earlier for credit in _credits(text, aliases)}
+    retained = _credits(visible_prose(issue["body"]), aliases)
     _require(retained <= history.union(decision["current_contributors"]),
              "account for all newly credited contributors.")
     _require([e.get("status") for e in issue["events"] if _time(e["createdAt"]) >= issued] == ["Ready"],
@@ -140,9 +130,10 @@ def selected_review(issue: Row, ready: Row, days: int) -> Row:
              and decision["reporter"] == decision["author"] and decision["scope"] == "issue-review"
              and decision["direction"] == "direct-attested" and decision["revoked"] is False,
              "verify the maintainer, direct instruction, scope and revocation.")
-    _roles(issue, decision)
+    aliases = tool_families()
+    _roles(issue, decision, aliases)
     issued, reviewed = _time(decision["issued"]), _time(verdict["reviewed"])
-    _history(issue, decision, issued)
+    _history(issue, decision, issued, aliases)
     links = [c for c in comments[:-2] if c["url"] == decision["handoff"]]
     _require(len(links) == 1 and _time(links[0]["createdAt"]) < issued
              and hashlib.sha256(links[0]["body"].encode()).hexdigest() == decision["handoff_digest"],

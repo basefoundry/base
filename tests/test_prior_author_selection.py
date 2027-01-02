@@ -18,7 +18,7 @@ def handoff_fixture(sample):
     prior = issue["body"].replace("Codex:model-a", "Claude-Code:prior")
     issue["body"] += "Assisted-by: Claude-Code:prior\n"
     issue["edits"] = [
-        {"id": "a", "editedAt": stamp(11), "deletedAt": None, "diff": prior},
+        {"id": "a", "editedAt": issue["createdAt"], "deletedAt": None, "diff": prior},
         {"id": "b", "editedAt": stamp(9), "deletedAt": None, "diff": issue["body"]},
     ]
     issue["selection_admin"] = True
@@ -161,4 +161,36 @@ def test_previous_revision_history_is_preserved(handoff):
     handoff["comments"][1:1] = earlier
     assert gate.evaluate(handoff, "before-start")["readiness"] == "ready"
     del handoff["comments"][-2:]
+    assert gate.evaluate(handoff, "before-start")["findings"]
+
+
+@pytest.mark.parametrize("record", [
+    "Legacy history: incomplete\nAuthor: Claude-Code:prior",
+    "Author: Claude-Code:prior\nAssisted-by: Unlisted:model",
+    "Unsigned historical body",
+])
+def test_selection_cannot_clear_legacy_gaps_or_unknown_credits(handoff, record):
+    handoff["edits"][0]["editedAt"] = stamp(11)
+    handoff["edits"].insert(0, dict(handoff["edits"][0], id="original",
+                                    editedAt=handoff["createdAt"], diff=record))
+    assert gate.evaluate(handoff, "before-start")["findings"]
+
+
+def test_selected_family_cannot_contribute_under_an_alias(handoff):
+    for comment in handoff["comments"][1:]:
+        header, payload = comment["body"].splitlines()
+        record = json.loads(payload)
+        record["reviewer"] = record["reviewer"].replace("Claude-Code:", "cLaUdE Code:")
+        comment["body"] = header + "\n" + json.dumps(record)
+    assert gate.evaluate(handoff, "before-start")["readiness"] == "ready"
+    decision = handoff["comments"][1]
+    header, payload = decision["body"].splitlines()
+    record = json.loads(payload)
+    record["current_contributors"].append(record["prior"])
+    decision["body"] = header + "\n" + json.dumps(record)
+    assert gate.evaluate(handoff, "before-start")["findings"]
+
+
+def test_selection_requires_original_history(handoff):
+    handoff["edits"][0]["editedAt"] = stamp(11)
     assert gate.evaluate(handoff, "before-start")["findings"]

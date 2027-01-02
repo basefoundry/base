@@ -126,8 +126,8 @@ review. Reassess the PR separately and pause on risk or scope growth.
 #### Selected prior author
 
 Use this Base issue route only under [DESIGN §6.1](governance/DESIGN.md#61-roles-and-reviewer-independence).
-Normally an uninvolved reviewer returns the independent verdict. A missing
-legacy signature cannot qualify a prior author. For a known former author,
+Normally an uninvolved reviewer returns the independent verdict. The [legacy selection](#legacy-authorship)
+cannot qualify a known prior author. Never combine these routes. For a known former author,
 check the original revisions, handoff and contributions. Compare tools
 case-insensitively using the [trusted families](../governance/tool-families.v1.json).
 An earlier Claude author may review a Codex revision only by explicit
@@ -290,6 +290,38 @@ rechecks the whole snapshot just before writing, even without a prompt. After su
 prints a public-safe record on stderr for posting on the issue. Never
 reuse a past response for a different invocation. There is no unattended
 confirmation option.
+
+## Legacy authorship
+
+Use [DESIGN §13.3](governance/DESIGN.md#133-verdict-provenance) for issue
+and PR ownership. For example, original Assisted-by credits in the order
+ChatGPT then Codex give the first signer ownership absent a clear Author.
+A documented transfer changes the current Author. Keep both raw credits.
+A reordered copy cannot establish original order. When the original is
+missing, record the maintainer’s designation without inventing an author.
+Current bodies still need one Author.
+
+Compare **every** contributor using the [trusted families](../governance/tool-families.v1.json).
+Each row is one family. Changing spelling or model cannot restore eligibility.
+Unknown tools block reliance. The author edits and reviewers comment only.
+
+For missing legacy history, keep a line `Legacy history: incomplete` in
+Authorship. If this alone prevents review, the maintainer’s explicit choice
+is sufficient and final under [§6.1](governance/DESIGN.md#61-roles-and-reviewer-independence).
+In the existing verdict handoff include a separate line before the heading,
+for example:
+
+```text
+Maintainer selection: #42 · Claude-Code:model-b · 22222222-2222-2222-2222-222222222222
+```
+
+Match the local artifact number and exact Reviewer identity. The operator
+verifies direct selection, original order, authorized transfers and isolation.
+The shared login cannot prove them. The issue checker compares the handoff
+with the gap marker or unsigned historical revisions and checks all recorded
+tool credits. Missing or mismatched selection keeps the hold. Keep unknowns
+visible and withdraw reliance if contrary evidence appears. Selection grants
+no verdict, Ready transition or merge. No additional confirmation is needed.
 
 ## Recording durable decisions
 
