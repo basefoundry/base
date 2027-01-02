@@ -8,6 +8,13 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Changed
+
+- Base can check a maintainer-selected prior AI author's review of one
+  revised issue after handoff. This requires a scoped selection and a
+  separate verdict. PRs and current authors remain excluded from this route.
+  Breaking / action required: no.
+
 ### Fixed
 
 - Issue readiness checks now reject reviewers from the same tool family
