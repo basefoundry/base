@@ -78,6 +78,15 @@ manifests with a schema version newer than the installed Base understands so
 future team-facing manifest expansion can fail with a clear upgrade message
 instead of ambiguous parser behavior.
 
+Schema version 2 adds optional [human approval settings](../command-reference.md#human-approval-settings).
+The shared loader checks the version before reporting unknown sections. For
+a manifest with governance settings it checks the YAML keys as well as the
+resulting values so a repeated key cannot silently replace a decision.
+Existing projects can keep version 1. Base's own manifest stays on its
+current version until a separately reviewed change. Settings alone grant
+no authority. The [approval policy](../governance/DESIGN.md#147-human-approval-gates)
+controls which actions are eligible for delegation.
+
 `project.languages` is additive project taxonomy. It is an explicit,
 allowlisted list that may describe a polyglot repository; it does not infer
 toolchain ownership or make unsupported language setup automatic. The

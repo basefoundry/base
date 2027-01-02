@@ -495,6 +495,34 @@ an integer compatibility marker for the manifest contract, not a Base release
 number. Base rejects manifests with a newer schema version than it understands
 and asks the user to upgrade Base.
 
+<a id="human-approval-settings"></a>
+**Human approval settings.** Version 2 accepts the following optional
+settings. This example shows the defaults for both risk tiers.
+
+```yaml
+schema_version: 2
+project:
+  name: demo
+governance:
+  human_approval_required:
+    non_high_risk: {ready: true, pr_merge: true}
+    high_risk: {ready: true, pr_merge: true}
+```
+
+Use literal `true` or `false`. An omitted gate requires human approval.
+Low and Medium use `non_high_risk`. High, unknown and disputed risk use
+`high_risk`. A high-risk gate cannot be false if the corresponding
+non-high-risk gate requires approval. With `governance` present, duplicate
+keys at the top level or anywhere in that section are invalid, including
+collisions introduced by YAML merges. Correct invalid keys, values or
+unreadable input before continuing. No invalid manifest can relax a gate.
+
+A false setting only allows consideration under the
+[delegation rules](governance/DESIGN.md#147-human-approval-gates).
+Use trusted current main for decisions. This reader enables no actions.
+Keep existing manifests unchanged unless you need version 2. Upgrade older
+readers first and review and renew local manifest trust after a change.
+
 The manifest intentionally describes what the project needs and which
 project-owned commands Base should expose. Base's direction is
 delegation-first: use mature tools for the domains they already own, and keep
