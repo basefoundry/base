@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from base_setup.github_manifest import GithubConfig
-from base_setup.manifest_schema import CURRENT_MANIFEST_SCHEMA_VERSION
+from base_setup.manifest_schema import DEFAULT_MANIFEST_SCHEMA_VERSION
 
 
 @dataclass(frozen=True)
@@ -118,6 +118,27 @@ class PythonConfig:
 
 
 @dataclass(frozen=True)
+class ApprovalGates:
+    ready: bool = True
+    pr_merge: bool = True
+
+
+@dataclass(frozen=True)
+class GovernanceConfig:
+    non_high_risk: ApprovalGates = ApprovalGates()
+    high_risk: ApprovalGates = ApprovalGates()
+
+    def requires_human_approval(self, action: str, risk: str | None) -> bool:
+        """A false gate allows consideration only. Pass disputed risk as unknown."""
+        gates = self.non_high_risk if risk in ("Low", "Medium") else self.high_risk
+        if action == "ready":
+            return gates.ready
+        if action == "pr_merge":
+            return gates.pr_merge
+        return True
+
+
+@dataclass(frozen=True)
 class BaseManifest:
     path: Path
     project_name: str
@@ -127,7 +148,7 @@ class BaseManifest:
     ide: dict[str, IdeConfig] = field(default_factory=dict)
     mise: str | None = None
     test: TestConfig | None = None
-    schema_version: int = CURRENT_MANIFEST_SCHEMA_VERSION
+    schema_version: int = DEFAULT_MANIFEST_SCHEMA_VERSION
     health: HealthConfig = field(default_factory=HealthConfig)
     commands: dict[str, CommandConfig] = field(default_factory=dict)
     activate: ActivateConfig = field(default_factory=ActivateConfig)
@@ -137,3 +158,4 @@ class BaseManifest:
     build: BuildConfig | None = None
     release: ReleaseConfig | None = None
     python_declared: bool = False
+    governance: GovernanceConfig = field(default_factory=GovernanceConfig)
