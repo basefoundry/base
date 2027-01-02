@@ -1,7 +1,7 @@
 schema_version: 2
 
 governance:
-  self_review_enabled: false
+  self_review_enabled: true
 
 project:
   # Project name used by Base for setup logs and the project virtual
