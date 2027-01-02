@@ -355,7 +355,11 @@ independent control, prompt-free personal Ready, suspension and rollback with
 no writes on drift. Verify [the evidence source](BASE-PROFILE.md#issue-self-review-evidence)
 against the current rules. Keep #2576 and #2573 separate from this rehearsal.
 
-Ramesh records a dated decision on [#2924](https://github.com/basefoundry/base/issues/2924).
+Record the dated decision on the enabling PR under the
+[profile](BASE-PROFILE.md#issue-self-review-evidence). Support ships disabled.
+After the prerequisites pass, a separate rollout sets
+`governance.self_review_enabled: true` in Base’s root `base_manifest.yaml`.
+Verify the switch, decision and actual route after maintainer merge.
 The default stays in force until all the following checks pass.
 
 - Link the merged #2928 SHA, issue fingerprint, independent issue and PR
@@ -376,7 +380,8 @@ The default stays in force until all the following checks pass.
   independent rules in force. Neither the App nor a live relay is enabled here.
 
 On drift, unsafe behavior or stale evidence stop affected work, suspend the
-relay and selective routing, and restore attended independent review. Record
+relay and restore attended independent review. To disable the switch, merge
+a reviewed rollback and verify the inactive default. Record
 affected revisions and the last trusted rules. Revalidate both gates, repeat
 the readbacks and obtain fresh maintainer acceptance before resuming.
 

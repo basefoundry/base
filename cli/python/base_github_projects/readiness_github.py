@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from pathlib import Path
 import subprocess
 from types import SimpleNamespace
 from typing import Any
 
+from . import self_review_activation
 from .issue_field_values import issue_field_value_map
 from .project_config import read_project_config
 from .project_field_resolution import resolve_project_field
@@ -69,7 +69,7 @@ def _request(number: int, selection: str, cursor: str | None = None) -> Row:
     return issue
 
 
-def _repository(query: str, number: int, cursor: str | None = None) -> Row:
+def _repository(query: str, number: int | str, cursor: str | None = None) -> Row:
     args = ["gh", "api", "graphql", "--hostname", "github.com", "-f", "query=" + query,
             "-F", f"n={number}"]
     if cursor:
@@ -83,43 +83,9 @@ def _repository(query: str, number: int, cursor: str | None = None) -> Row:
     return data["data"]["repository"]
 
 
-_ACTIVATION = """
-query($n:Int!) {
-  repository(owner:"basefoundry", name:"base") {
-    record: object(expression:"refs/heads/main:governance/issue-review.activation") {
-      ... on Blob { text isTruncated }
-    }
-    rules: object(expression:"refs/heads/main:governance/rules") { ... on Tree { oid } }
-    issue(number:$n) {
-      comments(last:1) { nodes { url body createdAt updatedAt author { login } isMinimized } }
-    }
-  }
-}
-"""
-
-
 def read_activation() -> Row | None:
-    """Only a reviewed main pin plus its current, unedited #2924 decision can opt in."""
-    repo = _repository(_ACTIVATION, 2924)
-    record, rules = repo.get("record"), repo.get("rules")
-    if not record or record.get("isTruncated") is not False or not rules:
-        return None
-    pin = re.fullmatch(
-        r"Active (v1@[0-9a-f]{40}) until (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\n"
-        r"(https://github.com/basefoundry/base/issues/2924#issuecomment-[1-9][0-9]*)\n?",
-        record.get("text") or "")
-    if not pin or pin[1] != "v1@" + rules["oid"]:
-        return None
-    comments = repo["issue"]["comments"]["nodes"]
-    if len(comments) != 1:
-        return None
-    decision = comments[0]
-    if (decision["url"] != pin[3] or decision["isMinimized"] is not False
-            or (decision["author"] or {}).get("login") != "codeforester"
-            or decision["createdAt"] != decision["updatedAt"]
-            or decision["body"] != f"Activate Base issue self-review {pin[1]} until {pin[2]}"):
-        return None
-    return {"rules": pin[1], "decision": pin[3], "since": decision["createdAt"], "until": pin[2]}
+    """Use current trusted main and its reviewed activation merge."""
+    return self_review_activation.read_activation(_repository)
 
 
 def _complete(connection: Row) -> list[Row]:

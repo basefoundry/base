@@ -126,27 +126,44 @@ and complete the
 [activation checklist](IMPLEMENTATION-PLAN.md#activation-and-rollback)
 before enabling it. Only the trusted Base CLI reads this evidence.
 
-1. The maintainer records dated evidence on #2924. The final unedited decision
-   comment must be the latest comment, visible under `codeforester`, with
-   exactly `Activate Base issue self-review v1@<tree> until <expiry>`.
-   Use the Git tree OID of `governance/rules` on trusted main (40 lowercase
-   hex digits) and UTC expiry `YYYY-MM-DDTHH:MM:SSZ`. The GitHub creation
-   timestamp is the prospective start. Verify actual human authorship.
-2. In a separately reviewed change to main, pin the decision in
-   `governance/issue-review.activation` as two plain lines. The first is
-   `Active v1@<tree> until <expiry>` and the second is the full
-   `https://github.com/basefoundry/base/issues/2924#issuecomment-<id>` URL.
-   Never accept a local file, PR ref, date alone, label or CLI flag.
+1. Use the reviewed schema v2 switch on trusted main. Omitted or false
+   keeps independent review. For rollout, change only the root manifest,
+   adding the two-space-indented line `self_review_enabled: true` under
+   `governance` or changing that line from false. Keep all four human
+   approval gates unchanged. Review older clients and renew trust explicitly.
+2. After independent approval, the maintainer posts one unedited decision
+   on that PR in the format below and personally merges the approved head.
+   Use the PR number, full head, current rules tree, numeric review ID and
+   UTC expiry. Review, decision and merge must be in that order with distinct
+   timestamps. The merge starts the grant. Retain the comment URL and merge
+   SHA in the evidence. Verify actual authorship, reviewer independence,
+   holds and any revocation before use. The shared account cannot establish
+   identity or recover deleted comments. Stop if evidence is uncertain.
 3. Verify the [review evidence](../github-workflow.md#checking-a-self-review)
    before personal Ready. The maintainer directs the agent once in interactive chat
    for the named issue. The agent checks current direction, scope and discussion,
    inspects readiness and runs start. No repeat prompt. Start repeats the
    GitHub reads before writing. Any drift stops the write. Report exceptions
    in chat and record the verified evidence without publishing private direction.
-4. To suspend, append a stop comment on #2924. Any later comment invalidates
-   the decision. To roll back, remove the pin through review. Changed rules,
-   edits, hiding, expiry or an unverifiable read also prevent self-review.
-   Keep independent review and require fresh acceptance before resuming.
+4. To suspend, merge a reviewed change setting the switch to false or
+   removing it. Until that merge the switch remains unchanged. Stop
+   affected work on drift or a hold. A new activation needs a new review,
+   decision and merge. Never reuse a grant after rollback.
+
+Use exactly these three lines for the enabling PR decision.
+
+```text
+Base self-review v1: enable basefoundry/base main PR #<number> at <head>
+Maintainer: codeforester · scope: eligible issue and PR review · rules: v1@<tree>
+Independent review: <review ID> · effective: merge · until: <YYYY-MM-DDTHH:MM:SSZ>
+```
+
+The reader follows the manifest history back to the enabling change.
+It verifies the exact merged PR, latest independent review record and
+specific decision. Unrelated tracker discussion has no effect. Missing,
+edited or ambiguous evidence, changed rules or expired grants require
+independent review. If the last 20 manifest changes or the first 100 PR
+comments cannot establish the full decision, use independent review.
 
 ### Attended confirmation for issue start
 

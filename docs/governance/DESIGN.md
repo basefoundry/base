@@ -733,10 +733,11 @@ verdict or use this change to waive a finding.
 #### Starting work after issue self-review
 
 Keep independent review until activation. For an eligible issue start,
-verify the [reviewed pin on main](BASE-PROFILE.md#issue-self-review-evidence)
-against the latest visible, unedited maintainer decision, current rules
-and expiry. The pin prevents local opt-in. The live check lets the
-maintainer suspend the route immediately.
+verify the [reviewed switch and decision](BASE-PROFILE.md#issue-self-review-evidence)
+on trusted main. Only an eligible case with current rules, approval and
+expiry can use self-review. Enablement and suspension take effect on merge
+so the review route follows the same boundary as the other settings.
+The switch grants no authority to set Ready, start work or merge.
 
 For a new, unchanged issue with one author and one current self-review,
 the maintainer checks eligibility, identity, scope, reversal, findings and

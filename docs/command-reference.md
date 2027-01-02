@@ -907,6 +907,10 @@ The JSON form is a stable v1 inspection contract for automation. The same
 envelope is available from release readiness, issue readiness, and stale-branch
 inspection; see [Inspection JSON](inspection-json.md).
 
+For Base issue starts, a missing or unverifiable self-review switch requires
+independent review. A merged true setting still requires
+[current activation evidence](governance/BASE-PROFILE.md#issue-self-review-evidence).
+
 Seed optional repo-local agent guidance with:
 
 ```bash

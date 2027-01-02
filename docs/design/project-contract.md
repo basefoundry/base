@@ -78,6 +78,11 @@ manifests with a schema version newer than the installed Base understands so
 future team-facing manifest expansion can fail with a clear upgrade message
 instead of ambiguous parser behavior.
 
+For schema v2 the optional Boolean `governance.self_review_enabled`
+defaults to false. Base reads it from trusted main. True only permits
+[eligible self-review](../governance/BASE-PROFILE.md#issue-self-review-evidence)
+with current evidence. It does not change the human approval gates.
+
 `project.languages` is additive project taxonomy. It is an explicit,
 allowlisted list that may describe a polyglot repository; it does not infer
 toolchain ownership or make unsupported language setup automatic. The

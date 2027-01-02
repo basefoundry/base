@@ -10,6 +10,11 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Issue start checks use the reviewed self-review setting on main and
+  the enabling PR decision. Unrelated release discussion no longer changes
+  the review route. Independent review remains the default.
+  Breaking / action required: no.
+
 - Issue readiness checks now reject reviewers from the same tool family
   across recorded revisions and report missing legacy selection evidence.
   Breaking / action required: no.
