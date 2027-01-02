@@ -85,7 +85,8 @@ base_project_require_manifest_command_trust() {
     [[ "$trust_required" == true ]] || return 0
     base_project_require_wrapper || return $?
 
-    "$BASE_PROJECT_COMMAND_WRAPPER" --project base base_trust require "$project" --manifest "$manifest_path"
+    shift 3
+    "$BASE_PROJECT_COMMAND_WRAPPER" --project base base_trust require "$project" --manifest "$manifest_path" "$@"
 }
 
 base_project_command_parse_args() {
@@ -254,6 +255,8 @@ base_project_command_resolve_context() {
         base_std_fatal_error "Unable to resolve $command_description for project '$display_project'."
     }
 
+    # shellcheck disable=SC2034 # test.sh pins the exact decoded plan across preflight.
+    BASE_PROJECT_COMMAND_PROTOCOL="$resolve_output"
     BASE_PROJECT_COMMAND_RESOLVED_NAME="${BASE_COMMAND_PROTOCOL_FIELDS[project_name]}"
     BASE_PROJECT_COMMAND_RESOLVED_ROOT="${BASE_COMMAND_PROTOCOL_FIELDS[project_root]}"
     BASE_PROJECT_COMMAND_RESOLVED_MANIFEST="${BASE_COMMAND_PROTOCOL_FIELDS[manifest_path]}"

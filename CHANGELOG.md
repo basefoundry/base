@@ -27,6 +27,17 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
   hidden will now fail.
   Breaking / action required: no.
 
+### Security
+
+- [#2642](https://github.com/basefoundry/base/issues/2642) S1 binds `test` and
+  `workspace test` to the reviewed revision in linked, detached and stack
+  checkouts. Breaking / action required: yes. From a trusted external Base
+  checkout, inspect `trust status` and supply the reviewed `--identity-sha256`
+  to `trust allow`. Revoke with `trust revoke` before refreshing. Primary
+  attached checkouts keep their current approval. Until S2, `run`, `build`,
+  `demo` and `activate` retain their path-based checks. See the
+  [trust guide](docs/manifest-command-trust.md#trust-identity).
+
 ## [1.12.0] - 2026-12-28
 
 ### Release process

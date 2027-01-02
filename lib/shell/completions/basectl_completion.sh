@@ -636,12 +636,12 @@ _base_basectl_completion() {
                 case "${COMP_WORDS[2]:-}" in
                     status)
                         _base_basectl_completion_project_or_options \
-                            "--workspace --project --format -v -h --help" "$cur" "--workspace --project --format" 3
+                            "--workspace --project --format --other-commands -v -h --help" "$cur" "--workspace --project --format" 3
                         ;;
                     allow)
                         _base_basectl_completion_project_or_options \
-                            "--workspace --project --manifest-sha256 --test-requirements-sha256 -v -h --help" "$cur" \
-                            "--workspace --project --manifest-sha256 --test-requirements-sha256" 3
+                            "--workspace --project --manifest-sha256 --test-requirements-sha256 --identity-sha256 --other-commands -v -h --help" "$cur" \
+                            "--workspace --project --manifest-sha256 --test-requirements-sha256 --identity-sha256" 3
                         ;;
                     revoke)
                         _base_basectl_completion_project_or_options \

@@ -17,6 +17,10 @@ create_review_repo() {
 
     git -C "$repo" switch -c review-source >/dev/null 2>&1
     printf 'review\n' >> "$repo/README.md"
+    if [[ "${revision_fixture:-}" == true ]]; then
+        printf 'project:\n  name: demo\nartifacts: []\ntest:\n  command: sh test.sh\n' > "$repo/base_manifest.yaml"
+        printf 'echo first\n' > "$repo/test.sh"
+    fi
     commit_all "$repo" "Review commit"
     BASE_REVIEW_TEST_HEAD_SHA="$(git -C "$repo" rev-parse HEAD)"
     export BASE_REVIEW_TEST_HEAD_SHA
@@ -132,7 +136,11 @@ assert_review_refresh_artifacts() {
 
 advance_review_head() {
     git -C "$repo" switch review-source >/dev/null 2>&1
-    printf 'updated review\n' >> "$repo/README.md"
+    if [[ "${revision_fixture:-}" == true ]]; then
+        printf 'echo second\n' > "$repo/test.sh"
+    else
+        printf 'updated review\n' >> "$repo/README.md"
+    fi
     commit_all "$repo" "Updated review commit"
     BASE_REVIEW_TEST_HEAD_SHA="$(git -C "$repo" rev-parse HEAD)"
     git -C "$repo" push origin HEAD:refs/pull/2621/head >/dev/null 2>&1
@@ -1345,4 +1353,28 @@ GIT
     BASE_REVIEW_TEST_BASE_SHA+=$'\n'
     fetch_config_change --refresh
     [[ "$stderr" == *"agent configuration was not checked"*malformed* ]]
+}
+
+@test "test_refresh_invalidates_revision_approval after gh review fetch --refresh" {
+    local repo review_root="" worktree="" metadata old_head revision_fixture=true pythonpath
+    local python="${BASE_INTEGRATION_PYTHON:-$HOME/.base.d/base/.venv/bin/python}"
+    [[ -x "$python" ]] || python="$(command -v python3)"
+    pythonpath="$(base_cli_test_pythonpath)"
+    prepare_review_refresh
+    local check='
+import sys
+from pathlib import Path
+from base_setup.manifest_trust import ManifestCommandTrustStore, compute_trust_identity_for_manifest
+identity = compute_trust_identity_for_manifest(Path(sys.argv[1]) / "base_manifest.yaml")
+store = ManifestCommandTrustStore(home=Path(sys.argv[2]))
+if sys.argv[3] == "allowed":
+    store.allow(identity, base_version="fixture")
+assert store.status(identity).reason == sys.argv[3], store.status(identity).reason
+'
+    PYTHONPATH="$pythonpath" "$python" -c "$check" "$worktree" "$TEST_HOME" allowed
+    advance_review_head
+    run_review "$repo" fetch 2621 --name stale-worktree --refresh --root "$review_root"
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$worktree" rev-parse HEAD)" = "$BASE_REVIEW_TEST_HEAD_SHA" ]
+    PYTHONPATH="$pythonpath" "$python" -c "$check" "$worktree" "$TEST_HOME" head_changed
 }

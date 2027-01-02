@@ -18,7 +18,10 @@ from base_projects.workspace_repo_inspection import inspect_workspace_repo
 from base_projects.workspace_scanner import ProjectDiscoveryError
 from base_projects.workspace_process import run_workspace_subprocess
 from base_projects.project_commands import test_command as project_test_command
-from base_projects.test_preflight import project_test_trust_status
+from base_projects.test_preflight import build_launch_plan, project_test_trust_status, validate_launch
+from base_setup.errors import ArtifactError
+from base_setup.manifest import read_manifest
+from base_setup.manifest_loader import ManifestError
 from base_setup.process import decode_subprocess_output
 from base_setup.process import redact_command_output
 from base_setup.manifest_model import BaseManifest
@@ -63,6 +66,8 @@ class WorkspaceTestPreflight:
     command: str | None = None
     trust_status: Literal["allowed", "blocked"] | None = None
     detail: str | None = None
+    plan: str | None = None
+    trust: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -318,8 +323,8 @@ def workspace_test_command(
             preflight = preflights[target.name]
             if output_format == "text":
                 print_workspace_test_start(index, len(targets), target, preflight)
-            execution_started = True
             result = execute_workspace_test_target(ctx, basectl, workspace_root, target, preflight)
+            execution_started = execution_started or result.executed
 
         results.append((target, result))
         counts = update_workspace_test_counts(counts, result)
@@ -335,6 +340,7 @@ def workspace_test_command(
             targets,
             results,
             counts,
+            preflights=preflights,
             fail_fast=fail_fast,
             preflight_status="passed",
             execution_started=execution_started,
@@ -383,6 +389,7 @@ def render_workspace_test_plan(
             targets,
             results,
             counts,
+            preflights=preflights,
             fail_fast=fail_fast,
             preflight_status="blocked" if (preflight_blocked or preflight_failed) else "passed",
             execution_started=False,
@@ -414,16 +421,25 @@ def workspace_test_preflight(
         trust_status = project_test_trust_status(target.manifest, trust_store=trust_store)
 
         command = workspace_test_command_text(command_config.command, command_config.runner)
+        identity = trust_status.identity
+        trust: dict[str, Any] = {"identity_sha256": identity.identity_key, "reason": trust_status.reason}
+        if identity.revision:
+            trust["revision"] = identity.revision.payload()
         if trust_status.is_allowed:
+            try:
+                plan = build_launch_plan(target.manifest, identity)
+            except ArtifactError as exc:
+                preflights[target.name] = WorkspaceTestPreflight("failed", detail=str(exc), trust=trust)
+                continue
             preflights[target.name] = WorkspaceTestPreflight(
-                "allowed", command=command, trust_status="allowed"
+                "allowed", command=command, trust_status="allowed", plan=plan, trust=trust
             )
         else:
             preflights[target.name] = WorkspaceTestPreflight(
                 "blocked",
                 command=command,
                 trust_status="blocked",
-                detail=blocked_command_summary(trust_status),
+                detail=blocked_command_summary(trust_status), trust=trust,
             )
     return preflights
 
@@ -485,7 +501,23 @@ def dry_run_workspace_test_results(
     return results
 
 
-def execute_workspace_test_target(
+def _launch_refusal(target: WorkspaceTestTarget, preflight: WorkspaceTestPreflight, basectl: Path) -> str | None:
+    if preflight.plan is None or target.manifest_path is None:
+        return "plan_missing"
+    try:
+        current = read_manifest(target.manifest_path)
+        status = project_test_trust_status(current)
+        if not status.is_allowed:
+            return status.reason
+        if target.root.resolve() != status.identity.project_root:
+            return "root_changed"
+        validate_launch(build_launch_plan(current, status.identity), preflight.plan, basectl)
+    except (ManifestError, ArtifactError, OSError) as exc:
+        return str(exc)
+    return None
+
+
+def execute_workspace_test_target(  # pylint: disable=too-many-return-statements
     ctx: base_cli.Context,
     basectl: Path,
     workspace_root: Path,
@@ -508,6 +540,10 @@ def execute_workspace_test_target(
     for variable in ("BASE_PROJECT", "BASE_PROJECT_ROOT", "BASE_PROJECT_MANIFEST", "BASE_PROJECT_VENV_DIR"):
         env.pop(variable, None)
 
+    refusal = _launch_refusal(target, preflight, basectl)
+    if refusal:
+        return WorkspaceTestResult("blocked", refusal, trust_status="blocked")
+    env["BASE_TEST_EXPECTED_PLAN"] = preflight.plan or ""
     started_at = time.monotonic()
     try:
         result = run_workspace_subprocess(
@@ -621,6 +657,8 @@ def print_workspace_test_preflight(
             print(f"      reason: {preflight.detail}")
         else:
             print(f"  [{index}/{len(targets)}] SKIP project '{project}': {preflight.detail}")
+        if preflight.trust:
+            print(f"      trust: {preflight.trust['reason']} · identity {preflight.trust['identity_sha256']}")
 
 
 def print_workspace_test_start(
@@ -690,6 +728,7 @@ def render_workspace_test_json(
     counts: WorkspaceTestCounts,
     *,
     fail_fast: bool,
+    preflights: dict[str, WorkspaceTestPreflight],
     preflight_status: Literal["passed", "blocked"],
     execution_started: bool,
     dry_run: bool,
@@ -717,6 +756,9 @@ def render_workspace_test_json(
             "skipped": counts.skipped,
         },
     }
+    for target, row in zip(targets, payload["projects"]):
+        if preflights[target.name].trust:
+            row["trust_preflight"] = preflights[target.name].trust
     base_cli.render_document(payload, requested_format="json")
 
 

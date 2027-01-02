@@ -25,6 +25,8 @@ Options:
                                 the parent of BASE_HOME.
   --format <text|csv|tsv|yaml|json>
                                 Output format for status. Defaults to text.
+  --identity-sha256 <sha256>  Require this reviewed test revision digest.
+  --other-commands            Select separate path-only approval for non-test commands.
   --manifest-sha256 <sha256>    Expected manifest SHA-256 for allow.
   --test-requirements-sha256 <sha256>
                                 Expected SHA-256 for the declared test-requirements file.
@@ -49,6 +51,7 @@ Purpose:
 
 Options:
   --project <name>       Select a project explicitly instead of using [project].
+  --other-commands       Inspect separate path-only approval for non-test commands.
   --workspace <path>     Workspace to scan for command-bearing projects.
                          Defaults to workspace.root, then the parent of BASE_HOME.
   --format <text|csv|tsv|yaml|json>
@@ -71,6 +74,8 @@ Options:
                               <project>.
   --workspace <path>          Workspace used to resolve the project. Defaults
                               to workspace.root, then the parent of BASE_HOME.
+  --identity-sha256 <sha256>  Require this reviewed test revision digest.
+  --other-commands            Select separate path-only approval for non-test commands.
   --manifest-sha256 <sha256>  Require the current manifest to match this digest.
   --test-requirements-sha256 <sha256>
                               Require the declared test-requirements file to match this digest.
@@ -142,7 +147,7 @@ base_trust_subcommand_main() {
                 explicit_project="$1"
                 shift
                 ;;
-            --workspace|--format|--manifest-sha256|--test-requirements-sha256)
+            --workspace|--format|--identity-sha256|--manifest-sha256|--test-requirements-sha256)
                 option_name="$1"
                 args+=("$1")
                 shift

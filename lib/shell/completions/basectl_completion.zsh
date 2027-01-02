@@ -516,6 +516,7 @@ _base_basectl_completion() {
                     _arguments '2:trust command:(status allow revoke)' \
                         '3::Base project:->projects' \
                         '--workspace[Workspace directory to scan]:path:_files' \
+                        '--other-commands[Select non-test approval]' \
                         '--project[Select a project explicitly, including one named help]:Base project:->projects' \
                         '--format[Output format]:format:(text csv tsv yaml json)' \
                         '-v[Enable DEBUG logging]' '(-h --help)'{-h,--help}'[Show help text]'
@@ -524,7 +525,9 @@ _base_basectl_completion() {
                     _arguments '2:trust command:(status allow revoke)' \
                         '3:Base project:->projects' \
                         '--workspace[Workspace directory to scan]:path:_files' \
+                        '--other-commands[Select non-test approval]' \
                         '--project[Select a project explicitly, including one named help]:Base project:->projects' \
+                        '--identity-sha256[Reviewed test revision SHA-256]:sha256:' \
                         '--manifest-sha256[Expected manifest SHA-256]:sha256:' \
                         '--test-requirements-sha256[Expected test-requirements SHA-256]:sha256:' \
                         '-v[Enable DEBUG logging]' '(-h --help)'{-h,--help}'[Show help text]'

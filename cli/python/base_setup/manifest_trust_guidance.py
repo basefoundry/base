@@ -6,7 +6,7 @@ import shlex
 import sys
 from typing import Any
 
-from .manifest_trust import TRUST_SCOPE_WARNING, ManifestCommandTrustIdentity, TrustStatus
+from .manifest_trust import ManifestCommandTrustIdentity, TrustStatus, trust_scope_payload
 
 
 def allow_command_text(identity: ManifestCommandTrustIdentity) -> str:
@@ -20,6 +20,10 @@ def allow_command_text(identity: ManifestCommandTrustIdentity) -> str:
     ]
     if identity.test_requirements_sha256 is not None:
         command.extend(("--test-requirements-sha256", identity.test_requirements_sha256))
+    if identity.other_commands:
+        command.append("--other-commands")
+    if identity.revision:
+        command.extend(("--identity-sha256", identity.identity_key))
     command.extend(("--workspace", str(identity.project_root.parent)))
     return shlex.join(command)
 
@@ -37,7 +41,7 @@ def print_status_text(trust_status: TrustStatus, surfaces: tuple[str, ...]) -> N
         print(f"Manifest command trust is allowed for project '{identity.project_name}'.")
         print_identity("Trusted identity", identity)
         print()
-        print_trust_scope_warning()
+        print_trust_scope_warning(identity=identity)
         return
 
     print(f"{blocked_command_summary(trust_status)}.")
@@ -49,10 +53,13 @@ def print_status_text(trust_status: TrustStatus, surfaces: tuple[str, ...]) -> N
             print(f"Recorded Manifest SHA-256: {changed_project['manifest_sha256']}")
     print_identity("Current identity", identity)
     print()
-    print_trust_scope_warning()
+    print_trust_scope_warning(identity=identity)
     print()
     print_review_guidance(identity, surfaces, stream=sys.stdout)
     print()
+    if identity.revision and identity.revision.refusal:
+        print("Use a trusted external controller and inspect the clean target again.")
+        return
     print("Allow after review:")
     print(f"  {allow_command_text(identity)}")
 
@@ -60,6 +67,8 @@ def print_status_text(trust_status: TrustStatus, surfaces: tuple[str, ...]) -> N
 def blocked_command_summary(trust_status: TrustStatus) -> str:
     """Return the shared blocked-trust explanation without terminal punctuation."""
     project_name = trust_status.identity.project_name
+    if trust_status.identity.revision:
+        return f"Test trust blocked for project '{project_name}': {trust_status.reason}"
     if trust_status.reason in {"manifest_changed", "test_requirements_changed"}:
         return (
             f"Manifest command trust is blocked for project '{project_name}': "
@@ -89,10 +98,13 @@ def print_blocked_command_text(
     if identity.origin is not None:
         print(f"Origin: {identity.origin}", file=stream)
     print(file=stream)
-    print_trust_scope_warning(stream=stream)
+    print_trust_scope_warning(stream=stream, identity=identity)
     print(file=stream)
     print_review_guidance(identity, surfaces, stream=stream)
     print(file=stream)
+    if identity.revision and identity.revision.refusal:
+        print("Use a trusted external controller and inspect the clean target again.", file=stream)
+        return
     print("Allow after review:", file=stream)
     print(f"  {allow_command_text(identity)}", file=stream)
 
@@ -143,12 +155,18 @@ def print_identity(title: str, identity: ManifestCommandTrustIdentity) -> None:
         print(f"  Test requirements SHA-256: {identity.test_requirements_sha256}")
     if identity.origin is not None:
         print(f"  Origin: {identity.origin}")
+    if identity.revision:
+        print(f"  Test identity SHA-256: {identity.identity_key}")
+        print(f"  Ignored artifacts: {identity.revision.ignored}")
     if identity.head is not None:
         print(f"  HEAD: {identity.head}")
 
 
-def print_trust_scope_warning(*, stream: Any | None = None) -> None:
+def print_trust_scope_warning(
+    *, stream: Any | None = None, identity: ManifestCommandTrustIdentity | None = None
+) -> None:
     if stream is None:
         stream = sys.stdout
     print("Trust scope:", file=stream)
-    print(f"  {TRUST_SCOPE_WARNING}", file=stream)
+    warning = trust_scope_payload(identity.revision if identity else None)["warning"]
+    print(f"  {warning}", file=stream)

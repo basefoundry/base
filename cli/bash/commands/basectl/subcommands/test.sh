@@ -37,7 +37,7 @@ base_test_subcommand_main() {
     local project="" resolve_output resolved_name project_root manifest_path test_command command_runner mise_config_path uv_extras
     local command_to_run display_command dry_run
     local args=() extra_args=()
-    local route_venv_dir uses_uv_manager trust_required
+    local route_venv_dir uses_uv_manager trust_required expected_plan controller_path="$PATH"
 
     base_project_command_parse_args \
         test base_test_subcommand_usage base_test_usage_error \
@@ -68,12 +68,16 @@ base_test_subcommand_main() {
 
     if [[ "$dry_run" == "1" ]]; then
         printf '[DRY-RUN] Would run tests for project %q in %q: %s\n' "$resolved_name" "$project_root" "$display_command"
-        return 0
+        base_project_require_manifest_command_trust "$resolved_name" "$manifest_path" "$trust_required" \
+            --test-plan --dry-run
+        return $?
     fi
 
-    base_project_require_manifest_command_trust "$resolved_name" "$manifest_path" "$trust_required" || return $?
+    expected_plan="$(BASE_TEST_PROTOCOL="$BASE_PROJECT_COMMAND_PROTOCOL" \
+        base_project_require_manifest_command_trust "$resolved_name" "$manifest_path" "$trust_required" \
+        --test-plan)" || return $?
     base_project_require_wrapper || return $?
-    resolve_output="$("$BASE_PROJECT_COMMAND_WRAPPER" --project base base_projects test-command \
+    resolve_output="$(BASE_TEST_EXPECTED_PLAN="$expected_plan" "$BASE_PROJECT_COMMAND_WRAPPER" --project base base_projects test-command \
         "${BASE_PROJECT_COMMAND_SELECTION_ARGS[@]}" "${args[@]}" \
         --format command-protocol --test-preflight)" || return $?
     base_command_protocol_decode_one project-command "$resolve_output" || {
@@ -91,5 +95,10 @@ base_test_subcommand_main() {
 
     base_std_log_info "Running tests for project '$resolved_name': $display_command"
     base_validate_command_runner "$command_runner"
+    # Never run the controller through the project venv added by activation.
+    PATH="$controller_path" BASE_TEST_PROTOCOL="$resolve_output" BASE_TEST_EXPECTED_PLAN="$expected_plan" \
+        base_project_require_manifest_command_trust "$resolved_name" "$manifest_path" "$trust_required" \
+        --test-plan >/dev/null || return $?
+    unset BASE_TEST_EXPECTED_PLAN BASE_TEST_PROTOCOL
     base_project_run_shell_command "$project_root" "$command_to_run" basectl-test "$mise_config_path" "${extra_args[@]}"
 }

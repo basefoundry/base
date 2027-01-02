@@ -80,9 +80,8 @@ basectl workspace doctor --workspace /absolute/workspace --verify-project-runtim
 
 `--verify-project-runtime` permits those probes to execute code. It is supported
 only by project and workspace check/doctor. `--yes` and a saved manifest command
-approval never enable it implicitly. Manifest approval records only the manifest
-identity described below; it does not verify the integrity of interpreters,
-installed packages, referenced scripts, or tool configuration. Test execution
+approval never enable it implicitly. The identity below excludes ambient
+interpreters, installed packages and undeclared tool configuration. Test execution
 requires manifest command approval before its executable requirements preflight.
 
 Base-owned inspection modules run with Python's isolated import mode and the
@@ -94,31 +93,106 @@ and explicit provider source overrides remain trusted inputs.
 
 ## Trust Identity
 
-An allow record binds approval to both repository identity and the manifest
-command contract. The identity includes:
+Inspect from a trusted Base checkout outside the target. A test on a linked
+worktree, detached checkout or stack member requires approval for that exact
+revision. Manual worktrees and review checkouts follow the same rule. A
+workspace test checks each selected target before starting the first test
+and checks it again immediately before launch.
 
-- canonical project root path
-- canonical manifest path
-- raw SHA-256 digest of `base_manifest.yaml`
-- project name from the manifest
-- Git repository root when available
-- sanitized `origin` remote URL when available
-- current Git HEAD when available, for display and audit metadata
+| Target | `test`, including `workspace test` | `run`, `build`, `demo`, `activate` |
+| --- | --- | --- |
+| Primary checkout on a branch | Path and digests | Path and digests |
+| Linked, detached or stack | Revision and clean state | Path and digests until S2 |
 
-The enforcement key includes the canonical project root, manifest path, and
-manifest digest. The remote URL and Git HEAD are stored for display and audit,
-but the manifest digest is the only repository input that forces re-approval
-after command declarations change. Status, allow, and blocked-command output
-prints the following warning so the boundary is visible:
+For example, updating a primary branch without changing the manifest or
+requirements keeps its approval. A review refresh changing only a tracked
+script at the same path blocks tests with `head_changed`. Review the new
+source, check the exact target root and inspect the identity again. These
+steps are for operators authorized to execute project code. Reviewers must
+continue to follow the [review restrictions](github-workflow.md#review-worktrees).
 
-> Approval is bound to the `base_manifest.yaml` SHA-256 only. Manifest changes
-> invalidate approval; referenced scripts, direct executable files, Git HEAD,
-> and uncommitted working-tree changes are not independently verified or bound
-> to approval. Re-review those inputs before execution after repository changes.
+```bash
+basectl trust status demo --workspace /work/reviews --format json
+basectl test demo --workspace /work/reviews --dry-run
+# Only after reviewing the source and pin from revision.identity_sha256
+basectl trust allow demo --workspace /work/reviews --identity-sha256 "$REVIEWED_PIN"
+```
 
-This intentionally resembles `direnv allow`: approval is local to the machine
-and is invalidated by a content change in the trusted file. It does not try to
-prove that every script reachable from the manifest is unchanged.
+A missing or mismatched pin writes no approval. Use `--other-commands` on
+`trust status` and `trust allow` to select the separate path-based scope for
+a revision-bound project. This never grants revision-bound test approval.
+A caller selecting stack members must set `BASE_TEST_STACK=1` throughout
+inspection, approval and execution, including for attached branches.
+This input can only require the tighter scope. Stack orchestration and
+aggregate plan approval remain separate work.
+
+### Path and digests
+
+The key combines canonical root and manifest path with the raw SHA-256
+digests of the manifest and declared test requirements. Git HEAD and a
+sanitized remote, when available, are audit metadata in this mode.
+
+> Approval is bound to the base_manifest.yaml SHA-256 and declared local test
+> requirements SHA-256. Manifest or declared test requirements changes invalidate
+> approval; referenced scripts, direct executable files, Git HEAD, and uncommitted
+> working-tree changes are not independently verified or bound to approval. Re-review
+> those inputs before execution after repository changes.
+
+### Revision and clean state
+
+> Test approval binds the exact Git HEAD, tree, tracked files, declared inputs and
+> controller. Staged, tracked and non-ignored untracked changes block tests.
+> Ignored artifacts are reported separately. Other manifest commands still require
+> separate manifest and test-requirements approval.
+
+Revision records use schema 2 and allow only `test`. The digest covers a
+sorted JSON object with `identity_version: 2`, canonical project root and
+manifest, repository common Git directory, mode, commit, tree, clean flag
+and the external controller's absolute launcher, digest and Git revision.
+The sorted `inputs` map binds `manifest`, `test_requirements`,
+`dependency_bindings` (resolved paths and digests of declared requirements,
+mise configuration and activation sources), and `runtime` (resolved virtual
+environment location and uv selection). Extra or unsupported inputs, including
+future workspace and BOM bindings, invalidate the match. Schema 1 cannot
+authorize a revision-bound test.
+
+The controller compares the full resolved command protocol with the reviewed
+route. A workspace child receives the root, identity digest, controller and
+plan digest through `BASE_TEST_EXPECTED_PLAN`. The trusted launcher verifies
+these constraints and current approval before the requirements probe and
+again before running the command. An external controller needs a readable
+Git revision. A controller within the target cannot grant its own approval.
+
+A blocked status explains the cause, including `worktree_dirty`,
+`submodule_unsupported`, `head_missing`, `git_unavailable`, `runtime_changed`
+or `controller_changed`. Resolve the cause and inspect again. The workspace
+JSON includes the initial `trust_preflight` per test, and `detail` identifies
+a later launch refusal. `ignored_count` counts Git's ignored entries, including
+directories. Ignored content outside the declared bindings, installed tools,
+virtual environment contents, PATH and other ambient inputs still require
+operator scrutiny. Concurrent edits after a check remain possible.
+
+Example excerpt from the status of a linked test target, with the digest abbreviated:
+
+```json
+{
+  "status": "blocked",
+  "reason": "head_changed",
+  "revision": {"identity_version": 2, "mode": "linked", "identity_sha256": "<sha256>", "ignored_count": 1},
+  "trust_scope": {
+    "approval_basis": "revision_v2",
+    "commands": ["test"],
+    "manifest_changes_invalidate": true,
+    "declared_test_requirements_changes_invalidate": true,
+    "referenced_script_changes_invalidate": true,
+    "direct_executable_file_changes_invalidate": true,
+    "git_head_changes_invalidate": true,
+    "working_tree_changes_invalidate": true
+  }
+}
+```
+
+The script and executable flags cover tracked files in this mode.
 
 ## Local State
 
@@ -129,7 +203,7 @@ Base stores allow records under Base-managed local state:
   <identity-key>.json
 ```
 
-Each record uses schema version `1`:
+Path-based records use schema version `1`:
 
 ```json
 {
@@ -159,9 +233,9 @@ repositories.
 Use the focused trust command to inspect, allow, or revoke approval:
 
 ```bash
-basectl trust status [project] [--workspace <path>] [--format text|json]
+basectl trust status [project] [--workspace <path>] [--format text|json] [--other-commands]
 basectl trust allow <project> [--workspace <path>] \
-  [--manifest-sha256 <sha256>] [--test-requirements-sha256 <sha256>]
+  [--identity-sha256 <sha256> | --other-commands] [--manifest-sha256 <sha256>] [--test-requirements-sha256 <sha256>]
 basectl trust revoke <project> [--workspace <path>]
 ```
 
@@ -205,10 +279,14 @@ basectl trust allow base-demo \
 The requirements guard is only applicable when the manifest resolves a
 requirements file. A missing or mismatched digest fails closed; it does not
 infer trust from a file name, Git revision, or the requirements file's encoding.
-The guard protects the file used by the test preflight, while referenced
-scripts and installed runtimes remain outside the trust identity.
+This guard protects the file used by the test preflight. Revision approval
+also covers tracked scripts.
 
-`basectl trust revoke` removes all local approval records for the resolved
+Use `basectl trust revoke demo` **before** refreshing to remove the current
+revision record. Restoring a previously approved clean revision can match
+its saved record again. Restore that exact identity to revoke it in S1.
+S2 adds stale per-head management. Revocation also removes all path-based
+approval records for the resolved
 canonical project root and manifest path, including earlier manifest and
 declared test-requirements revisions. Same-named projects in other checkouts
 retain their approvals. Repeating revocation is safe. Unidentified malformed
@@ -246,8 +324,9 @@ Manifest command execution must fail closed in non-interactive shells when no
 matching allow record exists. It should not prompt, wait for input, or infer
 trust from `CI=true`.
 
-CI jobs that intentionally execute manifest commands should add an explicit
-allow step before execution:
+For a primary attached checkout, an authorized CI job can explicitly allow
+the reviewed digests. A detached CI checkout also requires a trusted external
+controller and the reviewed revision pin described above.
 
 ```bash
 basectl trust allow base-demo --manifest-sha256 "$EXPECTED_BASE_MANIFEST_SHA256"
@@ -274,7 +353,8 @@ step, and then call `trust allow` with that digest.
     "head": "<commit-sha>"
   },
   "trust_scope": {
-    "approval_basis": "base_manifest.yaml_sha256",
+    "approval_basis": "base_manifest.yaml_sha256+declared_test_requirements_sha256",
+    "declared_test_requirements_changes_invalidate": true,
     "manifest_changes_invalidate": true,
     "referenced_script_changes_invalidate": false,
     "direct_executable_file_changes_invalidate": false,
@@ -321,3 +401,5 @@ Execution commands print the text block above and exit non-zero; JSON remains on
    consent for project-originated IDE app, extension, and user-setting
    mutations; show the complete dry-run plan; and document that command trust
    is bound to the manifest digest only.
+4. [#2642](https://github.com/basefoundry/base/issues/2642) S1 adds exact
+   revision approval for tests in linked, detached and stack targets.
