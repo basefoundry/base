@@ -1,6 +1,9 @@
 """Contract tests for the issue-backed branch-policy workflow."""
 
+import json
 from pathlib import Path
+
+import pytest
 
 from tests.github_workflow_test_support import (
     issue_branch_policy_run_command,
@@ -14,6 +17,66 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_DIR = REPO_ROOT / ".github" / "workflows"
 ISSUE_BRANCH_POLICY_WORKFLOW = WORKFLOW_DIR / "issue-branch-policy.yml"
 ISSUE_BRANCH_POLICY_TEMPLATE = REPO_ROOT / "templates" / "issue-branch-policy.yml"
+
+
+def validator(content: bytes, prefix: bytes) -> bytes:
+    begin = b"# BEGIN shared branch validator"
+    end = b"# END shared branch validator"
+    assert content.count(begin) == content.count(end) == 1
+    lines = content.splitlines(keepends=True)
+    first = lines.index(prefix + begin + b"\n")
+    last = lines.index(prefix + end + b"\n")
+    assert first < last
+    block = lines[first : last + 1]
+    assert all(line == b"\n" or line.startswith(prefix) for line in block)
+    return b"".join(line.removeprefix(prefix) for line in block)
+
+
+def test_shared_validator_matches_template() -> None:
+    source = REPO_ROOT / "cli/bash/commands/basectl/subcommands/github_policy.sh"
+    expected = validator(source.read_bytes(), b"")
+    template = ISSUE_BRANCH_POLICY_TEMPLATE.read_bytes()
+    prefix = b" " * 10
+    assert validator(template, prefix) == expected
+    for changed in (
+        template.replace(b"# END shared", b"# missing"),
+        template + template,
+        template.replace(prefix + b"base_github_branch_owner()", b"base_github_branch_owner()"),
+        template.replace(b"year >= 1", b"year >= 2"),
+    ):
+        with pytest.raises((AssertionError, ValueError)):
+            assert validator(changed, prefix) == expected
+
+
+CASES = REPO_ROOT / "tests/fixtures/issue-branch-policy/cases.tsv"
+
+
+@pytest.mark.parametrize("case", CASES.read_text(encoding="utf-8").splitlines())
+def test_shared_branch_cases(tmp_path: Path, case: str) -> None:
+    branch, mode, owner, finding = case.split("\t")
+    labels = {
+        "missing-category": ["needs-demo"],
+        "multiple-categories": ["bug", "enhancement"],
+    }.get(mode, ["enhancement", "needs-demo"])
+    issue = {"number": 117, "labels": [{"name": label} for label in labels]}
+    if mode == "pull-request":
+        issue["pull_request"] = {}
+    repository = "other/project" if mode == "wrong-repo" else "basefoundry/base"
+    result = run_issue_branch_policy_script(
+        tmp_path,
+        repository=repository,
+        branch=branch,
+        issue_json=json.dumps(issue),
+        issue_missing=mode in {"nonexistent", "wrong-repo"},
+    )
+    calls = (tmp_path / "gh.log").read_text(encoding="utf-8")
+    if owner == "-":
+        assert "/issues/" not in calls
+    else:
+        assert f"repos/{repository}/issues/{owner}" in calls
+    assert (result.returncode == 0) == (finding == "ok"), result.stderr
+    if finding != "ok":
+        assert f"[{finding}]" in result.stderr
 
 
 def test_issue_branch_policy_workflow_is_trusted_and_template_backed() -> None:

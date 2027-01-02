@@ -4,8 +4,9 @@
 _base_github_policy_sourced=1
 readonly _base_github_policy_sourced
 
+# BEGIN shared branch validator
 BASE_GITHUB_BRANCH_CATEGORIES="bug|enhancement|documentation|ci|security"
-BASE_GITHUB_BRANCH_NAME_PATTERN="^(${BASE_GITHUB_BRANCH_CATEGORIES})/[1-9][0-9]*-[0-9]{8}-[a-z0-9]+(-[a-z0-9]+)*$"
+BASE_GITHUB_BRANCH_NAME_PATTERN="^(${BASE_GITHUB_BRANCH_CATEGORIES})/([1-9][0-9]*)-[0-9]{8}-[a-z0-9]+(-[a-z0-9]+)*$"
 readonly BASE_GITHUB_BRANCH_CATEGORIES BASE_GITHUB_BRANCH_NAME_PATTERN
 
 base_github_branch_category_is_valid() {
@@ -44,15 +45,39 @@ base_github_branch_date_is_valid() {
     ((day <= days_in_month))
 }
 
-base_github_branch_name_is_valid() {
-    local branch="$1"
-    local branch_date issue_and_rest
-
+# Return 1 for syntax and 2 for an impossible date.
+base_github_branch_owner() {
+    local branch="$1" issue date_slug
     [[ "$branch" =~ $BASE_GITHUB_BRANCH_NAME_PATTERN ]] || return 1
-    issue_and_rest="${branch#*/}"
-    branch_date="${issue_and_rest#*-}"
-    branch_date="${branch_date%%-*}"
-    base_github_branch_date_is_valid "$branch_date"
+    issue="${BASH_REMATCH[2]}"
+    date_slug="${branch#*-}"
+    base_github_branch_date_is_valid "${date_slug%%-*}" || return 2
+    printf '%s\n' "$issue"
+}
+
+# Input is the read-only API projection: object kind followed by label names.
+# Only an issue with one matching category can own the branch.
+base_github_validate_owner() {
+    local prefix="$1" response="$2" category="" label
+    case "$response" in
+        pull_request) return 3 ;;
+        issue) return 2 ;;
+        issue$'\n'*) ;;
+        *) return 1 ;;
+    esac
+    while IFS= read -r label; do
+        base_github_branch_category_is_valid "$label" || continue
+        [[ -z "$category" || "$category" == "$label" ]] || return 2
+        category="$label"
+    done <<< "${response#*$'\n'}"
+    [[ -n "$category" ]] || return 2
+    printf '%s\n' "$category"
+    [[ -z "$prefix" || "$prefix" == "$category" ]] || return 4
+}
+# END shared branch validator
+
+base_github_branch_name_is_valid() {
+    base_github_branch_owner "$1" >/dev/null || return 1
 }
 
 base_github_branch_name() {
@@ -92,7 +117,7 @@ base_github_issue_response_values() {
     esac
 }
 
-base_github_issue_labels() {
+base_github_issue_projection() {
     local issue="$2"
     local output
     local repo="$1"
@@ -103,7 +128,13 @@ base_github_issue_labels() {
         gh api "repos/$repo/issues/$issue" \
             --jq 'if has("pull_request") then "pull_request" else "issue", (.labels[].name) end'
     )" || return 1
-    base_github_issue_response_values "$output"
+    printf '%s\n' "$output"
+}
+
+base_github_issue_labels() {
+    local response
+    response="$(base_github_issue_projection "$1" "$2")" || return 1
+    base_github_issue_response_values "$response"
 }
 
 base_github_issue_title() {
@@ -121,29 +152,11 @@ base_github_issue_title() {
 }
 
 base_github_issue_category() {
-    local categories=()
-    local issue="$2"
-    local label
-    local labels
-    local repo="$1"
-    local status
-
-    labels="$(base_github_issue_labels "$repo" "$issue")"
-    status=$?
-    ((status == 0)) || return "$status"
-    while IFS= read -r label; do
-        base_github_branch_category_is_valid "$label" && categories+=("$label")
-    done <<< "$labels"
-
-    ((${#categories[@]} == 1)) || return 2
-    printf '%s\n' "${categories[0]}"
+    local response
+    response="$(base_github_issue_projection "$1" "$2")" || return 1
+    base_github_validate_owner "${3:-}" "$response"
 }
 
 base_github_issue_from_branch_name() {
-    local branch="$1"
-    local issue_and_rest
-
-    base_github_branch_name_is_valid "$branch" || return 1
-    issue_and_rest="${branch#*/}"
-    printf '%s\n' "${issue_and_rest%%-*}"
+    base_github_branch_owner "$1" || return 1
 }

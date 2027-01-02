@@ -890,7 +890,9 @@ _base_basectl_completion() {
                     ;;
                 pr)
                     if ((COMP_CWORD == 3)); then
-                        _base_basectl_completion_compgen "create status checks ready merge protected-paths review-evidence" "$cur"
+                        _base_basectl_completion_compgen "create preflight status checks ready merge protected-paths review-evidence" "$cur"
+                    elif [[ "${COMP_WORDS[3]:-}" == preflight ]]; then
+                        _base_basectl_completion_compgen "--repo -R --head -H --format -h --help" "$cur"
                     elif [[ "${COMP_WORDS[3]:-}" == review-evidence ]]; then
                         _base_basectl_completion_compgen "--trusted-record --format -h --help" "$cur"
                     elif [[ "${COMP_WORDS[3]:-}" == create ]]; then

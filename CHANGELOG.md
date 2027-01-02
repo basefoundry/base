@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Run `basectl gh pr preflight` to check the current branch and owning issue
+  before opening a PR. Creation and CI use the same validation rules.
+  Breaking / action required: no.
+
 - Manifest schema version 2 supports four optional human approval settings.
   All default to human approval. Existing manifests need no edits.
   Breaking / action required: yes. Before adopting the section, upgrade
