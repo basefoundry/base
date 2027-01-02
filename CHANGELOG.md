@@ -8,7 +8,28 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ## [Unreleased]
 
+### Changed
+
+- Run `basectl gh pr preflight` to check the current branch and owning issue
+  before opening a PR. Creation and CI use the same validation rules.
+  Breaking / action required: no.
+
+- Manifest schema version 2 supports four optional human approval settings.
+  All default to human approval. Existing manifests need no edits.
+  Breaking / action required: yes. Before adopting the section, upgrade
+  older readers including Base 1.11.0. Review and renew local manifest
+  trust after changing a switch. Base has not enabled delegation here.
+
+- Base can check a maintainer-selected prior AI author's review of one
+  revised issue after handoff. This requires a scoped selection and a
+  separate verdict. PRs and current authors remain excluded from this route.
+  Breaking / action required: no.
+
 ### Fixed
+
+- Issue readiness checks now reject reviewers from the same tool family
+  across recorded revisions and report missing legacy selection evidence.
+  Breaking / action required: no.
 
 - Directed issue starts no longer ask for terminal confirmation solely
   because a personal Ready event followed v1.12.0 publication but preceded

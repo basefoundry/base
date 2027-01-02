@@ -379,6 +379,7 @@ run_zsh_positional_completion() {
     assert_bash_completion_options_match_help logs logs
     assert_bash_completion_options_match_help logs-last-failed logs last-failed
     assert_bash_completion_options_match_help gh-issue-readiness gh issue readiness
+    assert_bash_completion_options_match_help gh-pr-preflight gh pr preflight
     assert_bash_completion_options_match_help gh-branch-stale gh branch stale
     assert_bash_completion_options_match_help gh-branch-prune gh branch prune
     assert_bash_completion_options_match_help gh-review-fetch gh review fetch 2621
@@ -408,6 +409,7 @@ run_zsh_positional_completion() {
     assert_zsh_completion_options_match_help logs logs
     assert_zsh_completion_options_match_help logs-last-failed logs last-failed
     assert_zsh_completion_options_match_help gh-issue-readiness gh issue readiness
+    assert_zsh_completion_options_match_help gh-pr-preflight gh pr preflight
     assert_zsh_completion_options_match_help gh-branch-stale gh branch stale
     assert_zsh_completion_options_match_help gh-branch-prune gh branch prune
     assert_zsh_completion_options_match_help gh-review-fetch gh review fetch 2621

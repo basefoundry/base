@@ -58,6 +58,7 @@ Usage:
   basectl gh issue create [--category <bug|enhancement|documentation|ci|security>] --title <title> [--body <body>] [--repo <owner/name>] [--assignee <login>|--no-assignee] [--size <T|S|M|L>] [--allow-cross-repo] [project options...]
   basectl gh issue readiness <number> [--mode <before-review|before-start>] [--repo <owner/name>] [--project-owner <login> --project-number <number>] [--format <text|json>]
   basectl gh issue start <number> [--category <bug|enhancement|documentation|ci|security>] [--title <title>] [--repo <owner/name>|-R <owner/name>] [--project <title>] [--project-owner <login>] [--no-project] [--allow-cross-repo]
+  basectl gh pr preflight [--repo OWNER/REPO] [--head BRANCH] [--format text|json]
   basectl gh pr create [--no-fixes] [gh options...]
   basectl gh pr status [gh options...]
   basectl gh pr checks [gh options...]

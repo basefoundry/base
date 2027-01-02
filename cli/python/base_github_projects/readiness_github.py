@@ -178,6 +178,17 @@ def project_fields(issue: Row, native: Row, source: str | None) -> Row:
                 "risk_tier": native.get("Risk tier"), "start_date": native.get("Start date")}
 
 
+def selection_admin() -> bool:
+    """Check the configured maintainer against live repository permissions."""
+    result = subprocess.run(["gh", "api", "--hostname", "github.com",
+                             f"repos/{REPO}/collaborators/codeforester/permission"],
+                            capture_output=True, check=False, timeout=60)
+    if result.returncode:
+        raise EvidenceError("Verify repository authority for the selected-review decision.")
+    data = json.loads(result.stdout)
+    return data.get("user", {}).get("login") == "codeforester" and data.get("permission") == "admin"
+
+
 def collect(number: int, history: bool) -> Row:
     if os.environ.get("GH_HOST", "github.com").lower() != "github.com":
         raise EvidenceError("Resolve the governed repository on github.com.")
@@ -210,6 +221,8 @@ def collect(number: int, history: bool) -> Row:
         issue["comments"] = connection_pages(number, "comments", """
             comments(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor}
             nodes{id url createdAt updatedAt body author{login} isMinimized}}""")
+        if any(c["body"].startswith("Base selection ") for c in issue["comments"]):
+            issue["selection_admin"] = selection_admin()
         if (len(issue["comments"]) == 1 and issue["comments"][0]["body"].startswith("Self-review: ")
                 and issue["fields"]["status"] == "Ready"):
             issue["activation"] = read_activation()

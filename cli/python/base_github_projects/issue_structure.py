@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
+from .authorship import family, tool_families
+from .readiness_github import EvidenceError
 from .issue_fingerprint import _COMMON, _PLAN, _lines, fingerprint
 
 _NUMBERED = re.compile(r"^([0-9]+)[.)]\s*(.*)")
@@ -124,6 +126,17 @@ def _type_errors(kind: str, sections: dict[str, str]) -> list[str]:
     return errors
 
 
+def _credited_models(contributions: list[str]) -> list[str]:
+    families = tool_families()
+    models = []
+    for line in contributions:
+        tool, _, model = line.partition(":")
+        family(tool, families)
+        if re.fullmatch(r"[\w.-]+(?: .*)?", model):
+            models.append(tool + ":" + model.split()[0])
+    return models
+
+
 def _credit_errors(text: str) -> list[str]:
     if not re.match(r"(?:### Authorship|\*\*Authorship\*\*)[ \t]*\n", text):
         return ["Assisted-by: group the author and credits under Authorship."]
@@ -133,7 +146,7 @@ def _credit_errors(text: str) -> list[str]:
         return ["Authorship: name one accountable Author."]
     if contributions == ["none"] and ":" not in authors[0]:
         return []
-    models = [line.split()[0] for line in contributions if re.fullmatch(r"[\w.-]+:[\w.-]+(?: .*)?", line)]
+    models = _credited_models(contributions)
     if not models or "none" in contributions or (":" in authors[0] and authors[0] not in models):
         return ["Assisted-by: credit each AI tool and model, including an AI author, or use none for human-only work."]
     if len(models) < len(contributions) and not (
@@ -171,5 +184,8 @@ def structure_errors(issue_type: str, body: str) -> list[str]:
         errors.append("Open questions: resolve blockers and state None or record the resolution.")
     errors.extend(_impact_errors(sections["Impact and evidence"], len(criteria)))
     errors.extend(_type_errors(issue_type, sections))
-    errors.extend(_credit_errors(sections["Assisted-by"]))
+    try:
+        errors.extend(_credit_errors(sections["Assisted-by"]))
+    except EvidenceError as exc:
+        errors.append(f"Assisted-by: {exc}")
     return errors

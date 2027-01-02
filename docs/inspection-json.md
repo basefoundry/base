@@ -7,6 +7,7 @@ that are useful in CI, release gates, agent handoffs, and dashboards. Use
 - `basectl repo check`
 - `basectl release check`
 - `basectl gh issue readiness`
+- `basectl gh pr preflight`
 - `basectl gh pr review-evidence`
 - `basectl gh branch stale`
 
@@ -39,7 +40,7 @@ The five top-level keys and their types are stable:
 
 - `schema_version` is the integer `1` for this payload family.
 - `command` is one of `repo check`, `release check`,
-  `gh issue readiness`, `gh pr review-evidence`, `gh branch stale`, or `version`.
+  `gh issue readiness`, `gh pr preflight`, `gh pr review-evidence`, `gh branch stale`, or `version`.
 - `status` is `ok`, `warn`, or `error`.
 - `data` is a command-specific object.
 - `error` is `null` for a completed inspection. A controlled usage,
@@ -222,6 +223,16 @@ field values are `null`.
   "error": null
 }
 ```
+
+## `gh pr preflight`
+
+The experimental command reports `branch`, `repository`, numeric `issue`
+(null when unavailable), `message` and `findings` in `data`. A pass exits 0
+with an empty list. A rejection exits 2 with the first finding ID from
+`head_conflict`, `branch_name`, `branch_date`, `issue_kind`, `issue_category`
+or `category_mismatch`. A failed issue lookup exits 1 with `upstream_error`,
+`error.details.finding` set to `issue_lookup` and `error.details.issue`.
+Usage errors exit 2 and environment errors exit 1.
 
 ## `gh pr review-evidence`
 
