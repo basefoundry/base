@@ -165,7 +165,7 @@ def test_guidance_states_the_gate_rule_once_and_links_to_it() -> None:
         "missing, invalid, repeated or unreadable counts as `true`",
         "It gives no authority without a named batch",
         "never from the PR under review",
-        "A recorded self-review does not qualify",
+        "Require independent review until activation",
         "Until it ends, it lets agents act on the issues it names",
         "Until the list and the check exist, no gate may be set to `false`",
     ):
@@ -187,10 +187,10 @@ def test_delegated_steps_require_every_condition_and_refuse_the_rest() -> None:
         "If you act under the temporary v1.12.0 decision": (
             "names the issue", "29 December 2026", "accepting a decision record",
             "any change to the protected paths list", "read every changed file"),
-        "Common checks to set Ready": ("self-review does not qualify", "No finding, question or human decision",
+        "Common checks to set Ready": ("Verify the applicable §6.5 review", "No finding, question or human decision",
                                        "Post its output as a comment"),
         "Common checks to merge": (
-            "not an external contribution", "approved the exact current head", "No hold exists",
+            "not an external contribution", "at the exact current head", "No hold exists",
             "Ramesh explicitly accepted any decision record", "Nothing in its body, its commits or its linked issues",
             "creates or changes the protected paths list, he explicitly approved that exact PR",
             "This includes #2988 S3", "required checks pass on that merge revision",

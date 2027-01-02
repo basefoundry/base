@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -89,6 +90,34 @@ def check_contract(record: Row, live: Row) -> None:
     slices = visible_prose(issue["body"]).split("#### Delivery slices\n")
     require(len(slices) == 2 and len(re.findall(rf"^{record['slice']} — .+", slices[1].split("\n#")[0], re.M)) == 1,
             "Check the planned delivery slice.")
+
+
+
+def verify_checkpoint(review: Row, revision: str, risk: str, activation: Row | None, result: str) -> None:
+    """Check independently observed structured facts, separate from P3 history comparison."""
+    now = datetime.now(timezone.utc)
+    when = datetime.strptime(review["time"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    require(review["revision"] == revision and review["risk"] == risk and risk in ("Low", "Medium", "High")
+            and review["result"] == result and review["eligible"] is True and review["current"] is True
+            and review["checks"] and review["author"] and review["publisher"]
+            and when <= now < when + timedelta(days=30), "Verify current review, exact revision and eligibility.")
+    if activation is not None:
+        until = datetime.strptime(activation["until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        since = datetime.strptime(activation["since"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        own = review["self"]
+        require(since < when <= now < until and activation["rules"] and activation["decision"]
+                and own["activation"] == activation and own["author"] == review["author"]
+                and own["revision"] == revision and own["checks"] == review["checks"]
+                and own["rationale"] and own["reversal"] and own["result"] == "pass",
+                "Require current activation and the author's exact passing self-review.")
+    if review["route"] == "independent":
+        require(review["reviewer"] and review["reviewer"] != review["author"]
+                and review["independence_verified"] is True, "Verify independent reviewer provenance.")
+        return
+    require(activation is not None and review["route"] == "self" and review["triggers"] == []
+            and review["reviewer"] is None and review["discussion"] == []
+            and (risk == "Low" or (risk == "Medium" and review["bounded_reversible"] is True)),
+            "Obtain independent review for this checkpoint.")
 
 
 def matches_review(record: Row, pr: Row) -> bool:

@@ -120,13 +120,14 @@ The maintainer directs implementation once in interactive chat for the named iss
 The agent checks that direction and the full discussion, inspects readiness,
 then runs `basectl gh issue start <number>` on a clean result. Start rereads
 the evidence before writing. Verify readback and record the public evidence
-on the issue. Never publish the private direction. There is no terminal
-challenge or repeated authorization for this path.
+on the issue. Never publish the private direction. An unambiguous personal
+Ready needs no repeat confirmation. If delegation was possible, follow
+[the records procedure](#records). Only a verified Ready receipt is
+excluded from the discussion count.
 
 Stop and surface later discussion or uncertainty to the maintainer in chat. Ask
 only about the exception. A chat response cannot waive failed checks.
-Multiple comments fall outside this self-review format and require independent
-review. Reassess the PR separately and pause on risk or scope growth.
+Additional discussion requires independent review. Reassess the PR separately and pause on risk or scope growth.
 
 #### Selected prior author
 
@@ -572,8 +573,8 @@ neither automated enforcement nor activation of a new review route.
 
 ### Delegated Ready and merge
 
-Ramesh can hand Ready and merge to an agent for issues that he names. An agent
-needs one of two authorities:
+Only the gate route can be considered today. The temporary route below
+expired at publication. Current release reservations still apply.
 
 - **The gates** in [DESIGN §14.7](governance/DESIGN.md#147-human-approval-gates),
   together with a current batch direction.
@@ -589,8 +590,11 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 2. Pick the gate for the action and the actual risk. Unknown or disputed risk is
    High. Continue only if that gate is `false`. If it is `true`, missing or
    unclear, Ramesh acts.
-3. Find the direction in which Ramesh named this issue. Check that it has not
-   ended and that he has not said stop.
+3. Verify direct voice or typed direction for the named issue and action.
+   The receiving agent attests to it. Human origin remains unproved. Reject
+   agent relays, expired or completed batches and disputed or revoked grants.
+   Recheck effective GitHub permissions for both actors on the target Project
+   or repository and branch. Stop if either check is unavailable.
 4. Check the work against the [always-Ramesh list](governance/BASE-PROFILE.md#human-approval-gates).
    Governance work is allowed only when he named the issue, the review of the
    relaxed rules is not complete, and the work touches nothing else that is
@@ -617,8 +621,8 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 
 #### Common checks to set Ready
 
-1. The latest verdict is independent and says Ready at the live fingerprint. A
-   self-review does not qualify.
+1. Verify the applicable §6.5 review at the current Type, fingerprint and body.
+   Require independent review before activation and for all mandatory triggers.
 2. No finding, question or human decision is open.
 3. `basectl gh issue readiness N --format json` passes. Post its output as a
    comment, so that the record can link it.
@@ -627,8 +631,9 @@ action. If a check fails or cannot be verified, stop and ask Ramesh.
 #### Common checks to merge
 
 1. The PR is not an external contribution. Ramesh merges those.
-2. An independent reviewer approved the exact current head. A self-review does not
-   qualify.
+2. Recheck applicable issue and PR review under §6.5 at the exact current head.
+   Reassess the actual diff. On growth obtain missing independent issue review
+   before PR review. Never present a self-review as independent.
 3. No finding or thread is open, and each thread was confirmed or withdrawn before
    it was resolved. Ramesh [audits the threads afterwards](https://github.com/basefoundry/base/issues/2988#issuecomment-8141164449).
 4. No hold exists.
@@ -685,6 +690,47 @@ so the result names the revision that each check covers. Post the full output as
 merge record.
 
 #### Records
+
+Keep the original frozen direction on a separate batch thread. Format a
+single JSON object on stdin with `basectl gh delegation format`. It emits
+one canonical line beginning with `Base delegation v1 `. Formatting checks
+shape only. Never take a permission snapshot or approval from the caller.
+Publish each record once in its own unedited GitHub comment without prose.
+
+- Direction fields are `kind` (direction), `repository` (basefoundry/base),
+  `batch`, `person`, receiving `tool`, `model`, `session`, `receiver`, `channel`
+  (direct-voice or direct-text), `origin` (agent-attested-human-origin-unproved),
+  UTC seconds `issued` and `expires`, `revocation` reference and `items`.
+  Map decimal issue strings to arrays of ready, pr_merge or both in that order.
+- Immediately before acting run `basectl gh delegation ready N` for the issue
+  or `basectl gh delegation pr_merge N` for the PR from trusted main. Both
+  stop until independent observation of permissions and revocation is available.
+  A shared login cannot supply those facts. No command grants a write.
+- After independent event readback, format a receipt with string fields
+  `kind` (receipt), `repository`, `action`, `batch`, `direction` URL, `policy`
+  main SHA, `target`, `issue`, `type`, `fingerprint`, `digest`, `risk`, `person`,
+  `operator`, `tool`, `model`, `session`, `role` (operator), `permissions`,
+  `revocation`, `review`, `checks`, `event` and UTC seconds `performed`.
+  Link current evidence including eligibility, author, reviewer, publisher,
+  review route and exact result. For merge add `head`, `merge` and `audit`
+  linking the protected result and complete thread inventory. Verify each
+  reviewer disposition preceded resolution. On audit failure stop delegation,
+  pause affected dependents and obtain independent keep-or-revert advice.
+  Await the maintainer decision. Never revert automatically.
+- Before every start recheck the Ready event, receipt and original authority.
+  Reject altered, ambiguous or repeated evidence. When delegation was possible
+  and personal attribution is uncertain, only the maintainer may confirm a
+  personal event at the terminal. Confirmation cannot repair delegation.
+
+**Release example.** Freeze A (two independent issues, Ready and merge)
+and B (a dependent issue, Ready only). Reuse the bounded direction.
+New items need new direction. Run A in parallel only with separate authorized
+starts. Check B's dependencies before starting it. The maintainer merges B.
+Pause changes and dependents for a decision. Continue unrelated items only
+with explicit permission. Uncertain or revoked authority stops the batch.
+No release or publication permission follows.
+
+**Historical v1.12 records only.** Preserve the expired formats below.
 
 Post one comment for each action, and do not edit it afterwards. For a delegated
 Ready:
@@ -962,8 +1008,8 @@ Record [§6.5 self-review](governance/DESIGN.md#65-base-review-routing)
 at both gates, reassess the actual diff and preserve stricter requirements,
 including independent review for external work. Record scope, risk, reversal, rule version, results,
 open findings, identities and date with the revision evidence. An eligible
-self-review is never an independent verdict. Ramesh sets Ready and merges work
-that has only a self-review.
+self-review is never an independent verdict. Apply [the separate authority
+checks](#delegated-ready-and-merge) to Ready and merge.
 On drift or missing evidence stop, suspend selective routing and the relay,
 restore attended independent review and revalidate before reactivation.
 

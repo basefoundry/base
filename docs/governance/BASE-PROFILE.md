@@ -179,7 +179,7 @@ Keep decisions and review evidence on GitHub. The shared account cannot
 distinguish Ramesh from an agent. Under [ADR-0004](../decisions/0004-personal-ready.md)
 a valid personal Ready event on Project #10 suffices for a directed start
 when no delegation or other uncertainty applies. For eligible self-review,
-The maintainer judges eligibility before personal Ready. This accepts the residual
+the maintainer judges eligibility before personal Ready. This accepts the residual
 risk of mistaken or malicious impersonation. Suspend this path on doubt.
 
 Follow the [start procedure](../github-workflow.md#confirming-the-evidence).
@@ -223,9 +223,11 @@ The examples help a reviewer. The exact paths are in
 compares a PR with them. Some rows have no path, such as a ruleset edited on
 GitHub, so a clean result does not replace this table.
 
-**Governance exception.** Until Ramesh completes the #2989 review, naming a
-governance issue in a batch counts as his approval to set it Ready and merge its
-PR. It never covers work that also touches another row in this table.
+**Governance exception.** Until Ramesh completes the #2989 review, direct
+instruction for a named governance action covers that action alone. Verify
+§6.5 review, both actors’ effective rights and current revocation evidence.
+The exception excludes work that touches any other reserved area.
+The shared login alone cannot support live delegation.
 Apply [DESIGN §11](DESIGN.md#11-decision-records) to pending governance proposals.
 He also approves the exact PR that changes the protected paths list. After that
 review, all governance work needs his own approval again.

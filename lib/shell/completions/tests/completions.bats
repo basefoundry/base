@@ -544,7 +544,7 @@ run_zsh_positional_completion() {
 
     run_zsh_positional_completion basectl gh ""
     [ "$status" -eq 0 ]
-    [[ "$output" == *"positional=2:gh area:(auth issue pr branch worktree project review watch)"* ]]
+    [[ "$output" == *"positional=2:gh area:(auth issue pr branch worktree project review watch delegation)"* ]]
 
     run_zsh_positional_completion basectl gh auth ""
     [ "$status" -eq 0 ]
@@ -1259,4 +1259,14 @@ EOF
     [ "$status" -eq 0 ]
     [[ "$output" == *"--all["* ]]
     [[ "$output" == *"--json["* ]]
+}
+
+@test "gh delegation offers only the read-only operations" {
+    run bash_completion_candidates basectl gh delegation ""
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"format"* && "$output" == *"ready"* && "$output" == *"pr_merge"* ]]
+    command -v zsh >/dev/null 2>&1 || skip "zsh is not available"
+    run_zsh_positional_completion basectl gh delegation ""
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"positional=3:delegation operation:(format ready pr_merge)"* ]]
 }
