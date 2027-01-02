@@ -1457,6 +1457,18 @@ needs the merged change use `Part of #<issue>` and
 `basectl gh pr create --no-fixes`. `Refs #<issue>` is non-owning traceability;
 it supplies no delivery, closure or Status evidence. An invalid branch fails before
 `gh pr create` runs.
+
+Run `basectl gh pr preflight` to check the current branch without creating a PR.
+For example, `enhancement/117-20280229-check-input` passes when #117 is an
+accessible issue with only `enhancement` among the category labels.
+`enhancement/117-20270229-check-input` fails because the date does not exist.
+Use `basectl gh pr preflight --repo OWNER/REPO --format json` for a specific
+target and [machine-readable results](inspection-json.md#gh-pr-preflight).
+The target defaults to `GH_REPO`, then origin. Use the active GitHub host.
+Both commands require an explicit `--head` or `-H` value to match the checked-out
+branch. Check it out first. Use separate options for head and repository.
+Creation repeats the check even with an explicit body or `--no-fixes`.
+CI runs the same validator from the trusted workflow without reading PR code.
 `basectl gh issue start` updates the linked repo Project to `In Progress` and
 verifies the transition before printing the worktree handoff. If the target
 repository has no linked Project, it reports that condition and continues;

@@ -72,6 +72,7 @@ class IssueBranchPolicyScenario:
     branch: str = "enhancement/117-20260714-valid-branch"
     issue_json: str = '{"number":117,"labels":[{"name":"enhancement"}]}'
     issue_missing: bool = False
+    repository: str = "basefoundry/base"
     issue_event_label: str = ""
     issue_event_number: str = ""
     event_name: str = "pull_request_target"
@@ -177,7 +178,7 @@ def run_issue_branch_policy_script(
         {
             "DEFAULT_BRANCH": "main",
             "GH_TOKEN": "test-token",
-            "GITHUB_REPOSITORY": "basefoundry/base",
+            "GITHUB_REPOSITORY": scenario.repository,
             "GITHUB_RUN_ID": "1234",
             "GITHUB_SERVER_URL": "https://github.com",
             "EVENT_NAME": scenario.event_name,

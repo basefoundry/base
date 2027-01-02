@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Run `basectl gh pr preflight` to check the current branch and owning issue
+  before opening a PR. Creation and CI use the same validation rules.
+  Breaking / action required: no.
+
 - Base can check a maintainer-selected prior AI author's review of one
   revised issue after handoff. This requires a scoped selection and a
   separate verdict. PRs and current authors remain excluded from this route.
