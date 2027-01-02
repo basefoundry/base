@@ -510,7 +510,7 @@ authorized switch. This plan selects no implementation.
    left Approve untested. Neither proves live access. Agree the interim
    evidence interface before #2988 S2b implementation. Keep its protected
    paths, findings and activation gates. Durable recovery (#3088) is deferred.
-2. **S2 · Rehearse offline.** Prepare synthetic cases and a rollback runbook.
+2. **S2 · Rehearse offline.** Use the [fixtures and rollback runbook](identity-rehearsal.md).
    Cover edits, deletion, conflict, stale policy, expiry, revocation, replay,
    interruption and restart. For #2979 change the middle of three named
    items. Stop that item and dependents. Continue only explicitly permitted
