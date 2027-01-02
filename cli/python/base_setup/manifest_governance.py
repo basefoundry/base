@@ -19,7 +19,11 @@ def _section(path: Path, name: str, value: Any, allowed: set[str]) -> dict[str, 
 
 def read_governance(path: Path, data: dict[str, Any]) -> GovernanceConfig:
     """Validate the entire section before exposing any relaxed gate."""
-    section = _section(path, "governance", data.get("governance", {}), {"human_approval_required"})
+    allowed = {"human_approval_required", "self_review_enabled"}
+    section = _section(path, "governance", data.get("governance", {}), allowed)
+    enabled = section.get("self_review_enabled", False)
+    if not isinstance(enabled, bool):
+        raise ManifestError(f"{path}: governance.self_review_enabled must be true or false.")
     name = "governance.human_approval_required"
     tiers = _section(path, name, section.get("human_approval_required", {}), {"non_high_risk", "high_risk"})
 
@@ -36,4 +40,4 @@ def read_governance(path: Path, data: dict[str, Any]) -> GovernanceConfig:
             raise ManifestError(
                 f"{path}: {name}.high_risk.{action} must require approval when non_high_risk.{action} does."
             )
-    return GovernanceConfig(non_high_risk=normal, high_risk=high)
+    return GovernanceConfig(non_high_risk=normal, high_risk=high, self_review_enabled=enabled)

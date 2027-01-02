@@ -1,6 +1,6 @@
 # Base Ecosystem Governance Implementation Plan
 
-Version 4.24 · 1 January 2027 · Owner: maintainer.
+Version 4.25 · 2 January 2027 · Owner: maintainer.
 
 The [technical DESIGN](DESIGN.md) owns approved requirements; the
 [Base profile](BASE-PROFILE.md) owns Base bindings and exceptions. This plan owns
@@ -1029,6 +1029,7 @@ No issue moves to Ready with an unresolved blocking question. No design change i
 
 | Revision | Evidence |
 | --- | --- |
+| 4.25, 2 January 2027 | [Separate inactive support from Base rollout](https://github.com/basefoundry/base/issues/3109#issuecomment-8298814399) |
 | 4.24, 1 January 2027 | [Base identity pilot and 1.13 release evidence](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050) |
 | 4.23, 28 December 2026 | #2976 records the shared fingerprint and Base preflight deliveries and separates the remaining intake work. |
 | 4.22, 28 December 2026 | #2988 adds the list of rules relaxed for the rollout and points Ready and merge authority to DESIGN §14.7. |

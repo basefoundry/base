@@ -568,10 +568,10 @@ def test_independent_route_does_not_need_activation(sample):
 
 @pytest.fixture(name="activation")
 def activation_fixture(monkeypatch, routine):
-    """Inert trusted-main history. Supply the validated S2a loader result separately."""
+    """Inert trusted-main history. Exercise the shared manifest loader."""
     pin = routine["activation"]
     parent, merge, head, main = (c * 40 for c in "bcde")
-    before = "schema_version: 2\ngovernance:\n  self_review_enabled: false\n"
+    before = "schema_version: 2\nproject: {name: base}\ngovernance:\n  self_review_enabled: false\n"
     after = before.replace("false", "true")
     actor = {"login": "codeforester"}
     pin.update(merge=merge, head=head, main=main, review=17)
@@ -598,13 +598,7 @@ def activation_fixture(monkeypatch, routine):
         assert "issue(number:" not in query and "issue-review.activation" not in query
         return deepcopy(responses[key])
 
-    def loader(path):
-        text = path.read_text(encoding="utf-8")
-        assert text in (before, after)
-        return Namespace(schema_version=2, governance=Namespace(self_review_enabled=text == after))
-
     monkeypatch.setattr(github, "_repository", repository)
-    monkeypatch.setattr(github.self_review_activation, "read_manifest", loader)
     return Namespace(snapshot=snapshot, pr=pr, decision=comment, review=review, responses=responses, lookup=repository)
 
 
@@ -959,14 +953,11 @@ def test_activation_rereads_main_before_returning(activation, monkeypatch):
     assert github.read_activation() is None
 
 
-def test_switch_only_supports_omission_and_rejects_other_changes(activation, routine, monkeypatch):
-    before = "schema_version: 2\ngovernance:\n  human_approval_required: {}\n"
+def test_switch_only_supports_omission_and_rejects_other_changes(activation, routine):
+    before = "schema_version: 2\nproject: {name: base}\ngovernance:\n  human_approval_required: {}\n"
     after = before.replace("governance:\n", "governance:\n  self_review_enabled: true\n")
     activation.responses["b" * 40 + ":base_manifest.yaml"]["parent"]["text"] = before
     activation.snapshot["manifest"]["text"] = after
-    monkeypatch.setattr(github.self_review_activation, "read_manifest",
-                        lambda path: Namespace(schema_version=2, governance=Namespace(
-                            self_review_enabled="self_review_enabled: true" in path.read_text(encoding="utf-8"))))
     assert github.read_activation() == routine["activation"]
     activation.snapshot["manifest"]["text"] += "project: {}\n"
     assert github.read_activation() is None

@@ -64,8 +64,7 @@ def _enabled(text: str) -> bool:
         path = Path(directory) / "base_manifest.yaml"
         path.write_text(text, encoding="utf-8")
         manifest = read_manifest(path)
-    return (manifest.schema_version == 2 and
-            getattr(getattr(manifest, "governance", None), "self_review_enabled", False) is True)
+    return manifest.schema_version == 2 and manifest.governance.self_review_enabled is True
 
 
 def _one(connection: Row) -> Row:

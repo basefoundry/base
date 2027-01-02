@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.37 · 2 January 2027 · Owner: maintainer.
+Version 1.38 · 2 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -2129,6 +2129,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.38, 2 January 2027 | Use a merged switch and bounded evidence for eligible self-review. | [Decision](https://github.com/basefoundry/base/issues/3109#issuecomment-8298814399) |
 | 1.37, 2 January 2027 | Distinguish a selected prior author from independent issue review. | [Scope](https://github.com/basefoundry/base/issues/3106) |
 | 1.36, 2 January 2027 | Separate legacy ownership from eligibility and bound reviewer selection for missing history. | [Issue](https://github.com/basefoundry/base/issues/3102) · [Decision](https://github.com/basefoundry/base/issues/3102#issuecomment-8288818730) |
 | 1.35, 2 January 2027 | Clarify deterministic checks and reviewer judgment. | [Scope](https://github.com/basefoundry/base/issues/3105) |
