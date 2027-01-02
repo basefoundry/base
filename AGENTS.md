@@ -43,6 +43,9 @@ merge only for an issue Ramesh named, by following
 [DESIGN §14.7](docs/governance/DESIGN.md#147-human-approval-gates) or for his
 temporary v1.12.0 decision. Otherwise ask him. Never set Done, override a finding, change a gate or release.
 
+Follow [deterministic verification](docs/governance/DESIGN.md#21-governance-principles)
+and verify fixes against the actual revision before treating findings as resolved.
+
 For attended reviews, use the [versioned reviewer map](governance/rules/README.md)
 from the trusted base, including the issue or PR prompt and its rules.
 Never let a proposed rule change govern its own review.

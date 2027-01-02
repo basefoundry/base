@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.34 · 1 January 2027 · Owner: maintainer.
+Version 1.35 · 2 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -166,6 +166,20 @@ where it helps the reader follow the workflow.
 8. Define reviewer automation through repository-owned rules, prompts and triggers.
 9. Use deterministic gates for routing; reserve judgment and risk acceptance for humans.
 10. Preserve manual discoveries with automated regression coverage.
+
+**Deterministic verification.** Base code checks explicit, structured facts
+and validated fields against trusted sources. It never infers authority,
+approval, risk or a fix from prose or Markdown in issues, PRs or comments.
+Validate defined records separately from surrounding text. Agents assess
+substance. Reviewers verify fixes against the actual revision. A closed
+thread alone does not prove a fix. Humans retain reserved decisions and
+risk acceptance.
+
+An agent report cannot prove human origin. Where v1.13 policy permits,
+accept a scoped attestation of direct, explicit maintainer direction for
+named actions without requiring proof of human origin. Check the directing
+person’s and executing agent’s effective privileges separately. An agent
+relay cannot create a grant.
 
 **Configuration, contribution and metadata**
 
@@ -2072,6 +2086,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.35, 2 January 2027 | Clarify deterministic checks and reviewer judgment. | [Scope](https://github.com/basefoundry/base/issues/3105) |
 | 1.34, 1 January 2027 | Define tool identities, interim authority checks and the Base release boundary. | [Scope](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050), [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975) |
 | 1.33, 1 January 2027 | Define safeguards for starting work after eligible issue self-review. | [#2974](https://github.com/basefoundry/base/issues/2974) · [#3093](https://github.com/basefoundry/base/pull/3093) |
 | 1.32, 1 January 2027 | Link contributor tasks and put review, merge and completion in order. | [#3016](https://github.com/basefoundry/base/issues/3016) |
