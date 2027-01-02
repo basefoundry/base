@@ -135,3 +135,38 @@ def test_v1_merge_overrides_still_work_without_governance(tmp_path):
 def test_self_review_requires_one_literal_boolean(tmp_path, raw):
     with pytest.raises(ManifestError):
         read_manifest(manifest(tmp_path, f"schema_version: 2\ngovernance:\n  self_review_enabled: {raw}"))
+
+
+def test_inactive_migration_and_rollback_preserve_gates_and_recheck_trust(tmp_path):
+    from base_setup.manifest_trust import (
+        ManifestCommandTrustStore,
+        compute_trust_identity_for_manifest,
+    )
+
+    store = ManifestCommandTrustStore(home=tmp_path / "home")
+    path = manifest(tmp_path, "schema_version: 1\ntest: {command: pytest}\n")
+    original = path.read_bytes()
+
+    def inspect_manifest(version):
+        loaded = read_manifest(path)
+        assert loaded.schema_version == version
+        assert loaded.governance.self_review_enabled is False
+        for action, risk in product(("ready", "pr_merge"), ("Medium", "High")):
+            assert loaded.governance.requires_human_approval(action, risk)
+        return compute_trust_identity_for_manifest(path)
+
+    prior = inspect_manifest(1)
+    store.allow(prior, base_version="fixture")
+    path.write_bytes(original.replace(
+        b"schema_version: 1",
+        b"schema_version: 2\ngovernance:\n  self_review_enabled: false",
+    ))
+    migrated = inspect_manifest(2)
+    assert migrated.manifest_sha256 != prior.manifest_sha256
+    assert not store.status(migrated).is_allowed
+    assert store.status(migrated).changed_record is not None
+
+    path.write_bytes(original)
+    restored = inspect_manifest(1)
+    assert restored.identity_key == prior.identity_key
+    assert store.status(restored).is_allowed

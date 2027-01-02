@@ -165,6 +165,16 @@ basectl trust allow <project> [--workspace <path>] \
 basectl trust revoke <project> [--workspace <path>]
 ```
 
+Base's v1 to v2 root migration changes the manifest digest even though
+the commands stay the same. Run `./bin/basectl trust status base` from
+the compatible checkout and verify the reported path. Inspect the new
+manifest and requirements before explicitly renewing local approval with
+`./bin/basectl trust allow base` if you choose to run those commands.
+Before any later v2 settings land, a reviewed rollback can restore the
+original manifest bytes. Recheck status because an earlier record can
+match again at the same path. If later settings depend on v2, stop and
+reassess the rollback first.
+
 With a project, `trust status` reports that one manifest. Without a project, it
 reports every discovered project whose manifest declares an executable test,
 run, build, demo, or activation surface. Metadata-only manifests are omitted so
