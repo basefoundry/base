@@ -50,6 +50,9 @@ serial execution, selection, failure, skip, blocked/not-run states, dry-run
 plan, and JSON-report details may evolve while workspace-wide test
 orchestration matures.
 
+`basectl gh pr preflight` is Experimental. Its options and inspection
+findings may evolve as the creation workflow gains additional checks.
+
 `basectl gh pr review-evidence <number>` is Experimental. Its trusted
 input and advisory facts serve attended Base review. The v1 inspection
 envelope remains stable while the record and comparison details evolve.

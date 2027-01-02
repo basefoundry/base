@@ -7,6 +7,7 @@ readonly _base_gh_pr_sourced
 base_gh_pr_usage() {
     cat <<'EOF'
 Usage:
+  basectl gh pr preflight [--repo OWNER/REPO] [--head BRANCH] [--format text|json]
   basectl gh pr create [--no-fixes] [gh options...]
   basectl gh pr status [gh options...]
   basectl gh pr checks [gh options...]
@@ -61,58 +62,189 @@ Additional options are passed through to \`gh pr $pr_command\`.
 EOF
 }
 
-base_gh_pr_create() {
-    local branch branch_category issue issue_category github_repo body_file status
-    local no_fixes=0
-    local passthrough=()
+base_gh_pr_preflight_usage() {
+    cat <<'HELP'
+Usage:
+  basectl gh pr preflight [--repo OWNER/REPO] [--head BRANCH] [--format text|json]
 
-    while (($#)); do
-        case "$1" in
-            --no-fixes)
-                no_fixes=1
-                ;;
-            --body|--body=*|--body-file|--body-file=*|-b*|-F*)
-                # gh accepts only one body source. Preserve explicit link intent.
-                no_fixes=1
-                passthrough+=("$1")
-                ;;
-            *)
-                passthrough+=("$1")
-                ;;
-        esac
-        shift
-    done
+Check the current branch and its issue without creating a PR (experimental).
 
-    base_gh_require_git_repo || return 1
+Options:
+  --repo, -R OWNER/REPO   Select the target repository.
+  --head, -H BRANCH       Require this head to match the current branch.
+  --format text|json      Select text (default) or inspection JSON.
+  -h, --help              Show this help.
+HELP
+}
+
+base_gh_pr_report() {
+    local format="$1" code="$2" id="$3" message="$4" branch="$5" repo="$6" issue="$7"
+    local state=ok data details='{}' findings='[]'
+    if [[ "$format" == json ]]; then
+        if [[ "$id" == usage_error || "$code" == 1 ]]; then
+            if [[ "$id" == upstream_error ]]; then
+                printf -v details '{"finding":"issue_lookup","issue":%s}' "$issue"
+            fi
+            base_inspection_json_emit_error "gh pr preflight" "$id" "$message" "$details"
+        else
+            if [[ -n "$id" ]]; then
+                state=error
+                findings="$(base_inspection_json_string_array "$id")"
+            fi
+            printf -v data '{"branch":%s,"repository":%s,"issue":%s,"findings":%s,"message":%s}' \
+                "$(base_inspection_json_nullable_string "$branch")" \
+                "$(base_inspection_json_nullable_string "$repo")" "${issue:-null}" \
+                "$findings" "$(base_inspection_json_string "$message")"
+            base_inspection_json_envelope "gh pr preflight" "$state" "$data" null
+        fi
+    elif ((code != 0)); then
+        base_gh_error "[$id] $message"
+    else
+        printf '%s\n' "$message"
+    fi
+    return "$code"
+}
+
+# One read-only gate. The caller owns the verified issue and repository outputs.
+base_gh_pr_preflight() {
+    local checked_issue="" checked_repo=""
+    local format="$3" head="$4" target="$5"
+    local branch category actual result id message code=2
     branch="$(git branch --show-current 2>/dev/null)" || {
-        base_gh_error "Unable to determine the current branch."
+        base_gh_pr_report "$format" 1 environment_error "Run inside a Git worktree." "" "" ""
         return 1
     }
-    if ! base_github_branch_name_is_valid "$branch"; then
-        base_gh_error "Branch '$branch' does not follow <category>/<issue>-<YYYYMMDD>-<slug>."
-        printf 'Categories: bug, enhancement, documentation, ci, security.\n' >&2
-        printf "Fix: run 'basectl gh issue start <number>' and move the work to its printed branch/worktree.\n" >&2
+    if [[ -n "$head" && "$head" != "$branch" ]]; then
+        base_gh_pr_report "$format" 2 head_conflict "Check out the requested head first." "$branch" "" ""
         return 2
     fi
-    issue="$(base_gh_current_issue_from_branch)" || return 1
-    branch_category="${branch%%/*}"
-    base_gh_require_command gh || return 1
-    github_repo="$(base_gh_pr_target_repo "${passthrough[@]}")"
-    status=$?
-    if ((status != 0)); then
-        if ((status == 2)); then
-            base_gh_error "Option '--repo' or '-R' requires a repository argument."
-            return 2
-        fi
-        base_gh_error "Unable to determine the target GitHub repository from --repo/-R, GH_REPO, or the origin remote."
-        return 1
-    fi
-    issue_category="$(base_gh_issue_category "$github_repo" "$issue")" || return $?
-    if [[ "$branch_category" != "$issue_category" ]]; then
-        base_gh_error "Branch category '$branch_category' does not match issue #$issue category '$issue_category'."
-        printf "Fix: run 'basectl gh issue start %s' and move the work to its printed branch/worktree.\n" "$issue" >&2
+    checked_issue="$(base_github_branch_owner "$branch")" || {
+        result=$?
+        id=branch_name
+        ((result == 2)) && id=branch_date
+        message="Branch '$branch' does not follow <category>/<issue>-<YYYYMMDD>-<slug>. Use a real calendar date. Categories: bug, enhancement, documentation, ci, security. Fix: run 'basectl gh issue start <number>'."
+        base_gh_pr_report "$format" 2 "$id" "$message" "$branch" "" ""
+        return 2
+    }
+    local GH_REPO="${target:-${GH_REPO:-}}"
+    checked_repo="$(base_gh_pr_target_repo)" || checked_repo=""
+    if [[ ! "$checked_repo" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ||
+          ( "$GH_REPO" == */*/* && "${GH_REPO%%/*}" != "${GH_HOST:-github.com}" ) ]]; then
+        base_gh_pr_report "$format" 2 usage_error "Specify --repo OWNER/REPO on the active GitHub host." "" "" ""
         return 2
     fi
+    category="${branch%%/*}"
+    actual="$(base_github_issue_category "$checked_repo" "$checked_issue" "$category")"
+    result=$?
+    case "$result" in
+        0)
+            if [[ "$format" == create ]]; then
+                # Assign the caller's locals without Bash 4.3 namerefs.
+                printf -v "$1" '%s' "$checked_issue"
+                printf -v "$2" '%s' "$checked_repo"
+                return 0
+            fi
+            base_gh_pr_report "$format" 0 "" "Validated $branch against $checked_repo#$checked_issue." "$branch" "$checked_repo" "$checked_issue"
+            return 0
+            ;;
+        2)
+            id=issue_category
+            message="GitHub issue #$checked_issue in '$checked_repo' must have exactly one category label: bug, enhancement, documentation, ci, or security."
+            ;;
+        3)
+            id=issue_kind
+            message="GitHub reference #$checked_issue in '$checked_repo' is a pull request, not an issue."
+            ;;
+        4)
+            id=category_mismatch
+            message="Branch category '$category' does not match issue #$checked_issue category '$actual'."
+            ;;
+        *)
+            code=1
+            id=upstream_error
+            message="[issue_lookup] Unable to determine the category label for GitHub issue #$checked_issue in '$checked_repo'. Confirm that the issue exists and is accessible."
+            ;;
+    esac
+    base_gh_pr_report "$format" "$code" "$id" "$message Fix: check the repository and run 'basectl gh issue start $checked_issue' with the correct issue." "$branch" "$checked_repo" "$checked_issue"
+}
+
+base_gh_pr_submit() {
+    local format="$1" head="" target="" issue="" github_repo="" body_file status error=""
+    local no_fixes=0 option value
+    local passthrough=()
+    shift
+    while (($#)); do
+        option="$1"
+        shift
+        case "$option" in
+            --repo|-R|--head|-H|--format)
+                value="${1:-}"
+                if [[ -z "$value" || "$value" == -* ]]; then
+                    error="Missing value for $option."
+                    continue
+                fi
+                shift
+                ;;
+            --repo=*|-R=*|--head=*|-H=*|--format=*)
+                value="${option#*=}"
+                option="${option%%=*}"
+                ;;
+            -R?*|-H?*)
+                value="${option:2}"
+                option="${option:0:2}"
+                ;;
+            *)
+                if [[ "$format" != create ]]; then
+                    error="Unknown preflight option '$option'."
+                    continue
+                fi
+                case "$option" in
+                    --no-fixes) no_fixes=1; continue ;;
+                    --body|--body-file|-b|-F|--title|-t|--base|-B|--assignee|-a|--label|-l|--milestone|-m|--project|-p|--reviewer|-r|--template|-T)
+                        case "$option" in --body|--body-file|-b|-F) no_fixes=1 ;; esac
+                        (($#)) || { base_gh_error "Missing value for $option."; return 2; }
+                        passthrough+=("$option" "$1")
+                        shift
+                        continue
+                        ;;
+                    --body=*|--body-file=*|-b*|-F*) no_fixes=1 ;;
+                    -[defw]*[HR]*)
+                        base_gh_error "Pass --head and --repo separately from other flags to pr create."
+                        return 2
+                        ;;
+                esac
+                passthrough+=("$option")
+                continue
+                ;;
+        esac
+        [[ -n "$value" ]] || error="Missing value for $option."
+        case "$option" in
+            --format)
+                if [[ "$format" != create && ( "$value" == json || "$value" == text ) ]]; then
+                    format="$value"
+                else
+                    error="Preflight supports --format text or json."
+                fi
+                ;;
+            --repo|-R)
+                [[ -z "$target" ]] || error="Specify one target repository."
+                target="$value"
+                passthrough+=("$option" "$value")
+                ;;
+            --head|-H)
+                [[ -z "$head" ]] || error="Specify one head."
+                head="$value"
+                passthrough+=("$option" "$value")
+                ;;
+        esac
+    done
+    if [[ -n "$error" ]]; then
+        base_gh_pr_report "$format" 2 usage_error "$error" "" "" ""
+        return 2
+    fi
+    base_gh_pr_preflight issue github_repo "$format" "$head" "$target" || return $?
+    [[ "$format" == create ]] || return 0
+    local -x GH_REPO="$github_repo"
     if [[ -n "$issue" && "$no_fixes" -eq 0 ]]; then
         base_std_make_temp_file body_file basectl-gh-pr || return 1
         base_gh_pr_policy_body "$issue" "$github_repo" > "$body_file" || {
@@ -134,12 +266,19 @@ base_gh_pr_main() {
     shift || true
 
     case "$command" in
+        preflight)
+            if base_gh_args_request_help "$@"; then
+                base_gh_pr_preflight_usage
+                return 0
+            fi
+            base_gh_pr_submit text "$@"
+            ;;
         create)
             if base_gh_args_request_help "$@"; then
                 base_gh_pr_leaf_usage create
                 return 0
             fi
-            base_gh_pr_create "$@"
+            base_gh_pr_submit create "$@"
             ;;
         status)
             if base_gh_args_request_help "$@"; then
