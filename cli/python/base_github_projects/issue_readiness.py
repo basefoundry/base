@@ -162,6 +162,8 @@ def run(options: argparse.Namespace) -> Row:
 
 def public_record(data: Row) -> str:
     facts = json.dumps(data["evidence"], sort_keys=True, ensure_ascii=True)
+    if data["evidence"]["start_basis"] == "delegated_ready":
+        return f"Base #{data['issue_number']} · verified delegated Ready. Separate start direction required.\n" + facts
     if data["evidence"].get("selection"):
         return (f"Base #{data['issue_number']} · maintainer-selected prior-author exception. "
                 "Human origin unproved. Verify personal Ready and separate implementation direction.\n" + facts)
@@ -187,8 +189,8 @@ def confirm(data: Row) -> bool:
               "in a batch direction that let an agent set it.", file=sys.stderr)
     else:
         print("Confirm you set Ready yourself.", file=sys.stderr)
-    print("Confirm the risk is a current assessment, all applicable "
-          "reviewers are independent, all findings are resolved and all listed edits were authorized "
+    print("Confirm current risk, review eligibility and all required independent reviews. "
+          "Verify all findings are resolved and all listed edits were authorized "
           "and meaning-preserving. Verify later comments and reviewer acknowledgment of any disputes. "
           "Decline on any hold, objection, missing or conflicting evidence. "
           "This does not authorize work.", file=sys.stderr)

@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Check delegation evidence separately for Ready and merge. Live delegation
+  stops without verified permissions and revocation. No switch changes.
+  Breaking / action required: no.
+
 - Base's root manifest now uses schema v2 with issue self-review disabled.
   All four human approval requirements remain in effect. Other projects
   can keep v1.
