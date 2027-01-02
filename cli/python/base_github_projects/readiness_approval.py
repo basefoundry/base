@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import re
 
+from .delegation import verify_start
 from .authorship import check_history, original_owner
 from .issue_fingerprint import fingerprint
 from .issue_structure import visible_prose
@@ -38,7 +39,7 @@ def historical_event(issue: Row) -> Row | None:
     return statuses[-1]
 
 
-def _ready(issue: Row) -> Row:
+def _ready(issue: Row, delegated: bool = False) -> Row:
     statuses = [e for e in issue["events"] if e["__typename"] == STATUS]
     if not statuses or statuses[-1]["status"] != "Ready":
         raise EvidenceError("Verify the most recent Project #10 Ready transition.")
@@ -47,7 +48,7 @@ def _ready(issue: Row) -> Row:
             or not event.get("id") or not event.get("project") or not _project(event)
             or any(e["createdAt"] >= event["createdAt"] for e in statuses[:-1])):
         raise EvidenceError("Reconcile ambiguous Ready history on Project #10.")
-    if event["wasAutomated"] is not False or (event["actor"] or {}).get("login") != "codeforester":
+    if event["wasAutomated"] is not False or (not delegated and (event["actor"] or {}).get("login") != "codeforester"):
         raise EvidenceError("Reconcile the automated or unattributed Ready event.")
     if datetime.fromisoformat(event["createdAt"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
         raise EvidenceError("Reconcile the future Ready timestamp.")
@@ -273,7 +274,18 @@ def _check_discussion(comments: list[Row]) -> None:
 
 def approval_evidence(issue: Row, historical: Row | None) -> Row:
     """Return public facts to confirm. These are never sufficient to identify the maintainer."""
-    ready = _ready(issue)
+    entries = [c for c in issue["comments"] if re.search(
+        r"base\s+delegation\s+v|\"kind\"\s*:\s*\"receipt\"", c["body"], re.I)]
+    legacy = r"(?im)^.*delegated.{0,24}ready.*#\d+.*$[\s\S]*?^(?:direction|ready event|gates read at):"
+    if any(re.search(legacy, c["body"]) and not c["body"].startswith("Delegated Ready for ")
+           for c in issue["comments"]):
+        raise EvidenceError("Reconcile competing delegated Ready declarations.")
+    ready = _ready(issue, bool(entries))
+    if entries:
+        verified = verify_start(issue, ready, entries)
+        issue = {**issue, "comments": [c for c in issue["comments"] if c not in entries]}
+        if verified["review"]["route"] == "self" and len(issue["comments"]) != 1:
+            raise EvidenceError("Additional discussion requires independent review.")
     facts = ({"approved": CUTOVER, "existing_set": historical["id"]} if historical
              else _verdict(issue, ready))
     _continuity(issue, facts, historical is not None)
@@ -281,13 +293,31 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
                   and c["url"] != facts.get("verdict", facts.get("self_review"))]
     _check_discussion(subsequent)
     facts.update(start_basis(issue, ready, facts, subsequent))
+    if entries:
+        review = verified["review"]
+        if (historical or "selection" in facts or facts["confirmation_reasons"]
+                or facts.get("self_review", facts.get("verdict")) != verified["observed"]["review"]):
+            raise EvidenceError("Require a single current delegated review without later discussion.")
+        if (facts["approved"] != review["time"] or facts["Author"] != review["author"]
+                or facts.get("Reviewer") != review["reviewer"]
+                or ("self_review" in facts) != (review["route"] == "self")):
+            raise EvidenceError("Reconcile delegated review, risk, provenance and later discussion.")
+        if "self_review" in facts:
+            own = review["self"]
+            if any(own[k] != facts[k] for k in ("rationale", "reversal", "checks")):
+                raise EvidenceError("Reconcile the original self-review evidence.")
+        facts.update(start_basis="delegated_ready", delegation_record=verified["receipt"], verified=verified)
     if "selection" in facts and facts["confirmation_reasons"]:
         raise EvidenceError("Require personal Ready and unambiguous selection evidence.")
     if "self_review" in facts and facts["confirmation_reasons"]:
         raise EvidenceError("Check uncertain personal Ready with the maintainer in chat. Require independent review.")
+    if (issue.get("approval_policy") and not issue["approval_policy"]["settings"].requires_human_approval(
+            "ready", issue["fields"]["risk_tier"]) and not facts["delegation_record"]):
+        facts["confirmation_reasons"].append("Only confirm a personal Ready. Never repair delegation.")
+        facts["start_basis"] = "attended_required"
     return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],
-            "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
-            "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}
+                    "body": _body_id(issue["body"]), "ready_event": ready["id"], "ready_at": ready["createdAt"],
+                    "risk": issue["fields"]["risk_tier"], "later_comments": [c["url"] for c in subsequent]}
 
 
 def start_basis(issue: Row, ready: Row, facts: Row, subsequent: list[Row]) -> Row:

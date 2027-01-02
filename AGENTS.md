@@ -41,7 +41,7 @@ Stop on uncertainty. Preserve provenance and maintainer authority. Set Ready or
 merge only for an issue Ramesh named, by following
 [the steps](docs/github-workflow.md#delegated-ready-and-merge) for the gates in
 [DESIGN §14.7](docs/governance/DESIGN.md#147-human-approval-gates) or for his
-temporary v1.12.0 decision. Otherwise ask him. Never set Done, override a finding, change a gate or release.
+temporary v1.12.0 decision. Otherwise ask him. Require the applicable §6.5 review and verified authority for each delegated action. Never set Done, override a finding, change a gate or release.
 
 Follow [deterministic verification](docs/governance/DESIGN.md#21-governance-principles)
 and verify fixes against the actual revision before treating findings as resolved.

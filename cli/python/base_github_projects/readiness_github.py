@@ -4,9 +4,13 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
+import tempfile
 from types import SimpleNamespace
 from typing import Any
+
+from base_setup.manifest import read_manifest
 
 from . import self_review_activation
 from .issue_field_values import issue_field_value_map
@@ -155,6 +159,37 @@ def selection_admin() -> bool:
     return data.get("user", {}).get("login") == "codeforester" and data.get("permission") == "admin"
 
 
+
+def approval_policy() -> Row:
+    """Read the manifest inside a single immutable main commit. Never use local settings."""
+    query = """
+    query($n:Int!) {
+      repository(owner:"basefoundry", name:"base") {
+        issue(number:$n) { number }
+        ref(qualifiedName:"refs/heads/main") {
+          target { ... on Commit { oid tree { entries { name
+            object { ... on Blob { text isTruncated } }
+          } } } }
+        }
+      }
+    }"""
+    try:
+        main = _repository(query, 2988)["ref"]["target"]
+        blob, = [e["object"] for e in main["tree"]["entries"] if e["name"] == "base_manifest.yaml"]
+        if (not re.fullmatch("[0-9a-f]{40}", main["oid"]) or blob["isTruncated"] is not False
+                or not blob["text"]):
+            raise EvidenceError("Verify the complete approval manifest on current main.")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "base_manifest.yaml"
+            path.write_text(blob["text"], encoding="utf-8")
+            manifest = read_manifest(path)
+            if manifest.project_name != "base":
+                raise EvidenceError("Require Base settings on current main.")
+            return {"oid": main["oid"], "settings": manifest.governance}
+    except (KeyError, TypeError, ValueError, OSError) as exc:
+        raise EvidenceError("Cannot verify approval settings on main. Require personal approval.") from exc
+
+
 def collect(number: int, history: bool) -> Row:
     if os.environ.get("GH_HOST", "github.com").lower() != "github.com":
         raise EvidenceError("Resolve the governed repository on github.com.")
@@ -187,9 +222,12 @@ def collect(number: int, history: bool) -> Row:
         issue["comments"] = connection_pages(number, "comments", """
             comments(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor}
             nodes{id url createdAt updatedAt body author{login} isMinimized}}""")
+        if issue["fields"]["status"] == "Ready":
+            issue["approval_policy"] = approval_policy()
         if any(c["body"].startswith("Base selection ") for c in issue["comments"]):
             issue["selection_admin"] = selection_admin()
-        if (len(issue["comments"]) == 1 and issue["comments"][0]["body"].startswith("Self-review: ")
-                and issue["fields"]["status"] == "Ready"):
+        single = len(issue["comments"]) == 1 and issue["comments"][0]["body"].startswith("Self-review: ")
+        receipt = any(c["body"].startswith("Base delegation v1 ") for c in issue["comments"])
+        if (single or receipt) and issue["fields"]["status"] == "Ready":
             issue["activation"] = read_activation()
     return issue

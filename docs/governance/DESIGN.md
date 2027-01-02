@@ -733,8 +733,10 @@ verdict or use this change to waive a finding.
    boundary, reversal and why the checks cover the change. Record an explicit
    self-review result in place of the independent verdict at each eligible
    gate. Never use the independent verdict format or invent reviewer identity.
-   The maintainer checks that record, then sets Ready and merges. §14.7 never
-   delegates either action on the strength of a self-review.
+   Before activation, delegation requires independent review. After verified
+   activation, the operator checks the applicable review at each checkpoint.
+   Eligible self-review satisfies only that review requirement. Apply every
+   separate direction, permission and protection in §14.7.
 4. For other Medium work require independent review. Stop on missing evidence,
    stale inputs, mixed authorship or uncertain eligibility. Resolve authorship
    under §6.1 before independent review, including its limited rule for missing legacy history. No contributor can review
@@ -764,7 +766,12 @@ once in interactive chat for the named issue. The agent verifies that
 direction and the discussion, [checks readiness](../github-workflow.md#checking-a-self-review)
 and runs `basectl gh issue start <number>`. The command rechecks evidence
 before writing. Verify the result and record public evidence on the issue.
-Keep chat private. This route requires no human terminal step.
+Keep chat private. An unambiguous personal Ready needs no terminal step.
+When the gate permits delegation and the personal event is uncertain,
+only the maintainer may confirm that personal event at a trusted terminal.
+For delegated Ready apply §14.7 as well. Exclude only the one verified
+action receipt from discussion. Never use confirmation to repair a
+missing or invalid delegation record. Start still needs separate direction.
 
 Stop on drift, holds or later discussion. Ask the maintainer in chat only
 about the exception and recheck before proceeding. Require independent
@@ -1778,17 +1785,27 @@ Apply the [delegation procedure](../github-workflow.md#delegated-ready-and-merge
 Governance changes also need the maintainer's approval, with one exception. Until
 the maintainer completes the review of the
 [relaxed rules list](IMPLEMENTATION-PLAN.md#rules-relaxed-for-the-rollout),
-naming a governance issue in a batch counts as approval to set it Ready and to
-merge its PR, once the conditions below are met. The exception never covers work
+explicit direction for a named governance issue counts only for the specified
+action once the conditions below are met. The exception never covers work
 that also touches anything in the list above. For such mixed work, and for all
 governance work after that review, Ready and merge stay with the maintainer.
+
+**Authority for each action.** Require direct, explicit maintainer direction
+naming the action and frozen items. In this phase the receiving agent attests
+to voice or text direction. Human origin remains unproved. Agent relays
+cannot create, renew or widen authority. Verify effective GitHub rights for
+both the directing person and executing agent on the Project for Ready or
+the repository and target branch for merge. Verify trusted current settings
+and the original structured record immediately before use. Stop on unknown
+revocation, disputed authority or missing evidence. Verify the resulting
+event. Implementation direction grants neither Ready nor merge.
 
 **Delegated Ready.** An agent may set Ready only when all of these are true:
 
 1. The `ready` gate for the issue's risk is `false`.
 2. The maintainer named the issue in a current batch.
-3. A current independent verdict says Ready at the live fingerprint. A recorded
-   self-review (§6.5) does not qualify.
+3. Verify §6.5 review at the live Type, fingerprint and body. Require independent
+   review until activation and on every mandatory trigger thereafter.
 4. No finding, question or human decision is open.
 5. The planned work changes nothing that the list above reserves. A planned
    decision record does not block Ready, because the maintainer accepts it in the PR.
@@ -1797,8 +1814,9 @@ governance work after that review, Ready and merge stay with the maintainer.
 
 1. The `pr_merge` gate for the actual risk is `false`.
 2. The maintainer named the PR's issue in a current batch.
-3. An independent reviewer approved the exact current head. A recorded
-   self-review does not qualify.
+3. Verify current issue review and §6.5 review of the exact current head and
+   actual diff. On increased scope or risk, obtain missing independent issue
+   review before PR review. Stop on lost activation or uncertain eligibility.
 4. No finding or thread is open. For each resolved thread, the reviewer's
    confirmation or withdrawal came before the resolution (§8.5).
 5. Required checks pass on the current merge result, and no hold exists. The gate
@@ -1840,7 +1858,8 @@ governance match that the exception allowed and lists the resolved threads. Unti
 the review of the relaxed rules, the maintainer audits them after the merge. If a
 thread was resolved too early or evidence is missing, delegation stops at once,
 and a fresh independent review advises the maintainer whether to keep or revert
-the change.
+the change. Identify and pause dependent work. Report it with the assessment
+and await the maintainer's decision before resuming or reverting anything.
 
 **Changing a mode.** The PR edits the gates in the manifest and no governance
 document. It needs an independent verdict at its exact revision, which is not the
@@ -2129,6 +2148,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.39, 2 January 2027 | Bind each delegated action to current authority and applicable review. | [Scope](https://github.com/basefoundry/base/issues/2988) |
 | 1.38, 2 January 2027 | Use a merged switch and bounded evidence for eligible self-review. | [Decision](https://github.com/basefoundry/base/issues/3109#issuecomment-8298814399) |
 | 1.37, 2 January 2027 | Distinguish a selected prior author from independent issue review. | [Scope](https://github.com/basefoundry/base/issues/3106) |
 | 1.36, 2 January 2027 | Separate legacy ownership from eligibility and bound reviewer selection for missing history. | [Issue](https://github.com/basefoundry/base/issues/3102) · [Decision](https://github.com/basefoundry/base/issues/3102#issuecomment-8288818730) |

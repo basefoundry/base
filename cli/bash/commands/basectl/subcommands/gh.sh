@@ -65,6 +65,7 @@ Usage:
   basectl gh watch --repo <owner/name> --run <id> --sha <full-sha> [--job <name>] [--release] [watch options]
   basectl gh pr ready [gh options...]
   basectl gh pr merge [gh options...]
+  basectl gh delegation format | ready <issue> | pr_merge <pr>
   basectl gh pr protected-paths <number>
   basectl gh pr review-evidence <number> --trusted-record [--format <text|json>]
   basectl gh project doctor --project <title> [--owner <login>] [--schema base-project] [--config <path>]
@@ -1139,6 +1140,10 @@ base_gh_subcommand_main() {
 
     case "$area" in
         auth) base_gh_do_auth "$@" ;;
+        delegation)
+            BASE_CLI_DISPLAY_COMMAND="basectl gh" "$BASE_HOME/bin/base-wrapper" --project base \
+                base_github_projects.delegation "$@"
+            ;;
         issue) base_gh_load_issue_module && base_gh_issue_main "$@" ;;
         watch) base_gh_load_module base_gh_watch_main gh_watch.sh "gh watch helper" && base_gh_watch_main "$@" ;;
         pr) base_gh_load_pr_module && base_gh_pr_main "$@" ;;

@@ -677,6 +677,7 @@ def test_collect_reads_verified_activation(monkeypatch, routine, risk):
     routine["fields"]["risk_tier"] = risk
     review = routine["comments"][0]
     review["body"] = review["body"].replace("Risk: Medium", f"Risk: {risk}")
+    monkeypatch.setattr(github, "approval_policy", lambda: None)
     metadata = {**routine, "projectItems": {}, "labels": {"totalCount": 1, "nodes": [{"name": "enhancement"}]},
                 "assignees": {"totalCount": 1, "nodes": [{"login": "owner"}]}}
     del metadata["activation"]

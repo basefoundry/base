@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Changed
 
+- Check delegation evidence separately for Ready and merge. Live delegation
+  stops without verified permissions and revocation. No switch changes.
+  Breaking / action required: no.
+
 - Run `basectl gh pr preflight` to check the current branch and owning issue
   before opening a PR. Creation and CI use the same validation rules.
   Breaking / action required: no.

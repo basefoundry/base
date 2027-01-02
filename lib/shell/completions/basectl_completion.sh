@@ -846,9 +846,16 @@ _base_basectl_completion() {
             ;;
         gh)
             if ((COMP_CWORD == 2)); then
-                _base_basectl_completion_compgen "auth issue pr branch worktree project review watch" "$cur"
+                _base_basectl_completion_compgen "auth issue pr branch worktree project review watch delegation" "$cur"
             else
                 case "${COMP_WORDS[2]:-}" in
+                delegation)
+                    if ((COMP_CWORD == 3)); then
+                        _base_basectl_completion_compgen "format ready pr_merge -h --help" "$cur"
+                    else
+                        _base_basectl_completion_compgen "-h --help" "$cur"
+                    fi
+                    ;;
                 watch) _base_basectl_completion_compgen "--repo --run --sha --job --release --timeout --retries --authorized-retry-job --resume -h --help" "$cur" ;;
                 auth)
                     if ((COMP_CWORD == 3)); then

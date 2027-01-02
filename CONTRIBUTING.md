@@ -60,7 +60,9 @@ Review uses the current-head rules in the [workflow review policy](docs/github-w
 Use independent review until the [Base activation checkpoint](docs/governance/IMPLEMENTATION-PLAN.md#activation-and-rollback)
 is satisfied. Then record the applicable review at both issue and PR stages
 under [DESIGN §6.5](docs/governance/DESIGN.md#65-base-review-routing).
-External contributions retain independent review.
+External contributions retain independent review. For each delegated action
+verify the applicable review and both actors’ rights under
+[the delegation procedure](docs/github-workflow.md#delegated-ready-and-merge).
 Unrelated target-branch movement alone does not invalidate unchanged approved
 content; material changes need re-review, and fresh integration/check evidence
 still gates merge. Keep all required validation and provenance truthful.
