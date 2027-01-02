@@ -59,6 +59,12 @@ exception. Keep all non-PR acceptance evidence.
 
 ## I4 · Report
 
+For a [selected prior author](../../docs/github-workflow.md#selected-prior-author),
+identify the exception, decision and exact pins. Preserve all R4 evidence
+and the normal round count. Return the actual result and dispositions
+for the structured verdict. Never use the ordinary independent Ready line.
+If the decision fails verification, stop before relying on the result.
+
 After checks, a current independent review ends with exactly one line
 using the verified identifier. A Ready verdict does not set Ready.
 [DESIGN §14.7](../../docs/governance/DESIGN.md#147-human-approval-gates)

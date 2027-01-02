@@ -35,6 +35,14 @@ each candidate is excluded. Ramesh may select a qualified third tool or
 independent human, or defer. Ramesh can review only when personally eligible.
 Keep the required human decisions and account controls in force.
 
+For a known earlier author only, the maintainer may instead use the
+[selected prior-author procedure](../github-workflow.md#selected-prior-author).
+Record the exception explicitly. Keep personal Ready, start authority and
+PR reviews separate. The Base maintainer login is `codeforester`. Check
+current repository admin permission separately from the receiving
+author agent's attestation. Neither the shared login nor this check
+proves who gave the instruction.
+
 Example after an authorized transfer (replace bracketed identifiers):
 
 ```text

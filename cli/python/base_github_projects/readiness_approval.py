@@ -7,6 +7,7 @@ import re
 
 from .issue_fingerprint import fingerprint
 from .issue_structure import visible_prose
+from .issue_selection import family_map, selected_review
 from .readiness_github import EvidenceError, Row, _project
 
 CUTOVER = "2026-12-09T12:10:52Z"
@@ -75,8 +76,12 @@ def _roles(text: str, body: str) -> Row:
     if _single(r"^Author: (\S+)$", body, "accountable author") != author.split()[0]:
         raise EvidenceError("Reconcile the reviewed and current author.")
     reviewer_tool = reviewer.split(":")[0].casefold()
-    contributors = re.findall(r"^(?:Author|Assisted-by): ([\w.-]+)", body, re.M)
-    if reviewer_tool in {name.casefold() for name in contributors} or author.split()[-1] == reviewer.split()[-1]:
+    contributors = re.findall(r"^(?:Author|Assisted-by): ([^:\n]+):", body, re.M)
+    aliases = family_map()
+    names = {name.casefold() for name in contributors}
+    if reviewer_tool not in aliases or not names <= aliases.keys():
+        raise EvidenceError("Resolve unknown reviewer or contributor aliases.")
+    if aliases[reviewer_tool] in {aliases[name] for name in names} or author.split()[-1] == reviewer.split()[-1]:
         raise EvidenceError("Require an independent reviewer outside the contribution history.")
     return identities
 
@@ -150,6 +155,19 @@ def _self_review(issue: Row, ready: Row, days: int) -> Row:
 
 def _verdict(issue: Row, ready: Row, days: int = 30) -> Row:
     comments = issue["comments"]
+    # Preserve superseded records in history. Only the current body can use a selection.
+    revision = max((edit["editedAt"] for edit in issue["edits"]), default=issue["createdAt"])
+    records = [c for c in comments if c["body"].startswith(("Base selection ", "Base verdict "))
+               and c["updatedAt"] >= revision]
+    if records:
+        if (len(records) != 2 or records != comments[-2:] or not all(map(_trusted_channel, records))
+                or any(c["updatedAt"] >= records[0]["createdAt"] for c in comments[:-2])):
+            raise EvidenceError("Check for altered, repeated or superseded selection records and later discussion.")
+        facts = selected_review(issue, ready, days)
+        links = [c for c in comments[:-2] if c["url"] == facts["handoff"]]
+        if len(links) != 1 or not _trusted_channel(links[0]):
+            raise EvidenceError("Verify the unedited author handoff on this issue.")
+        return facts
     candidates = [c for c in comments if re.search(r"^Verdict:", c["body"], re.M | re.I)]
     if not candidates:
         return _self_review(issue, ready, days)
@@ -256,6 +274,8 @@ def approval_evidence(issue: Row, historical: Row | None) -> Row:
                   and c["url"] != facts.get("verdict", facts.get("self_review"))]
     _check_discussion(subsequent)
     facts.update(start_basis(issue, ready, facts, subsequent))
+    if "selection" in facts and facts["confirmation_reasons"]:
+        raise EvidenceError("Require personal Ready and unambiguous selection evidence.")
     if "self_review" in facts and facts["confirmation_reasons"]:
         raise EvidenceError("Check uncertain personal Ready with the maintainer in chat. Require independent review.")
     return {**facts, "issue": issue["number"], "type": issue["issueType"]["name"],

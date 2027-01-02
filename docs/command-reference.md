@@ -262,6 +262,12 @@ already supplied.
 
 ## Repository And GitHub Workflow
 
+For a [selected prior author](github-workflow.md#selected-prior-author),
+`basectl gh issue readiness --mode before-start` checks two issue records
+and current repository authority. Evidence includes `selection`, `handoff`
+and `verdict` URLs. Resolve missing permission readback, stale scope or
+ambiguous identity before start. There is no exception flag or force path.
+
 This section is intentionally GitHub-specific except for local baseline
 inspection. Use ordinary Git to clone non-GitHub repositories, then use the
 daily project loop commands from the local checkout.

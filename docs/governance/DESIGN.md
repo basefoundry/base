@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.34 · 1 January 2027 · Owner: maintainer.
+Version 1.35 · 2 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -588,6 +588,23 @@ tool meeting the isolation and tool rules, select a qualified independent
 human (including the maintainer if eligible), or defer. No one may waive
 required independence. Resolve uncertainty before proceeding.
 
+**Selected prior author (Base issues only).** After a documented author
+transfer, the maintainer may explicitly select an earlier AI author for
+one revised issue. That tool remains excluded from ordinary independent
+review. Its isolated review may satisfy the issue checkpoint by exception
+only under the [selection procedure](../github-workflow.md#selected-prior-author).
+The tool must belong to a different family from the current author and
+must have neither contributed to nor edited this revision. Preserve the
+full history and every finding. Unknown aliases and missing history
+cannot establish this exception. Never apply it to a PR or self-approval.
+
+This is a separate route through §§6.2–6.4, not an override under §14.3.
+The same review loop, budget, freshness, findings and authorization rules
+apply. Record the decision before review and the actual result separately
+under §13.3. Verify both before personal Ready and again at directed
+start. Stop on doubt, changed inputs, revocation or expiry. Neither
+selection nor an earlier advisory assessment grants approval.
+
 **AI isolation.** An AI reviewer must be separate from the author and planner. It starts a genuinely new session with no access to the author's transcript, session state, or persistent authoring memory. It reads only the issue, the repository and code relevant to the issue, the active decisions, and the repository's review rules. A fork or subagent inheriting the author's context is not independent.
 
 The approved repository-configuration requirement supports `fresh-session` and `different-tool`; exact future keys/interfaces belong to [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). The Base profile states actual role bindings and defaults. Other supported projects may reverse/select supported author/reviewer tools subject to their independence policy; no architectural two-vendor ceiling is imposed. Every verdict identifies the people involved and records tool, model and session identifiers for AI participants. If `different-tool` is configured and that tool is unavailable, the review waits or escalates to a maintainer; it never falls back to the same tool. A fresh session reduces anchoring on the author's reasoning; a different model can also reduce shared model blind spots.
@@ -638,7 +655,7 @@ or merge authority.
 <a id="63-verdicts-and-staleness--decided"></a>
 ### 6.3 Verdicts and staleness
 
-Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. A changed fingerprint stops reliance on the verdict unless every intervening edit has verified §5.4 continuity. Material changes and Type changes always stale it. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. **Freshness.** The Ready freshness period defaults to 30 days and must be repository-configurable under [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). This is a target capability, not a shipped manifest-key claim. Pure metadata/comment edits do not stale a verdict. For expiry and the [existing set](#existing-set), see [§6.4](#64-ready-approval).
+Verify the §6.1 role record against the current author and history. A reviewer who became a contributor must be replaced under §6.1. For a §6.1 selection, recheck the exact body and decision as well. The verdict names the contract fingerprint, reviewed issue Type, result, findings, author/reviewer provenance, and date. A changed fingerprint stops reliance on the verdict unless every intervening edit has verified §5.4 continuity. Material changes and Type changes always stale it. Source evidence is not part of the fingerprint: a reviewer or maintainer records whether new evidence materially changes the approved contract or plan, and §5.4 governs a return to Triage. **Freshness.** The Ready freshness period defaults to 30 days and must be repository-configurable under [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). This is a target capability, not a shipped manifest-key claim. Pure metadata/comment edits do not stale a verdict. For expiry and the [existing set](#existing-set), see [§6.4](#64-ready-approval).
 
 <a id="64-ready-approval--decided"></a>
 ### 6.4 Ready approval
@@ -1512,6 +1529,9 @@ Git author/committer identity follows repository contribution rules. GitHub comm
 <a id="133-verdict-provenance--decided"></a>
 ### 13.3 Verdict provenance
 
+Label the §6.1 prior-author route as an exception in the handoff and
+verdict. Retain the raw names, prior advice and original review times.
+
 In each issue and PR body, group a single `Author:` line and the contribution
 credits under **Authorship**. Name the accountable human or AI tool and
 model on the Author line. Preserve earlier credits on transfer. A credit
@@ -1555,6 +1575,8 @@ Check for Done with an open linked PR; a Done issue with merged PRs reopened or 
 
 <a id="143-override--decided"></a>
 ### 14.3 Override
+
+The §6.1 prior-author selection preserves the issue loop and cannot grant a general independence waiver.
 
 An override is an explicit maintainer decision with a reason, scope, expiry or recheck condition, and linked issue/PR. During the manual stage the maintainer records it in the review thread or issue. Agents may explain a proposed exception but must not create, approve, or post an override as if it were a maintainer decision. When the author agent and maintainer share an account, GitHub cannot distinguish author-thread resolutions from maintainer overrides; the maintainer audits the actor sequence and evidence. After verified configuration/readback, the reviewer App is the separate reviewer identity. No override waives a required issue or PR loop; the existing-set transition is the explicit decision in §6. Do not use an `override` label.
 
@@ -2072,6 +2094,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.35, 2 January 2027 | Distinguish a selected prior author from independent issue review. | [Scope](https://github.com/basefoundry/base/issues/3106) |
 | 1.34, 1 January 2027 | Define tool identities, interim authority checks and the Base release boundary. | [Scope](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050), [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975) |
 | 1.33, 1 January 2027 | Define safeguards for starting work after eligible issue self-review. | [#2974](https://github.com/basefoundry/base/issues/2974) · [#3093](https://github.com/basefoundry/base/pull/3093) |
 | 1.32, 1 January 2027 | Link contributor tasks and put review, merge and completion in order. | [#3016](https://github.com/basefoundry/base/issues/3016) |
