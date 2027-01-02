@@ -2716,3 +2716,13 @@ EOF
     [[ "$output" == *'"command": "gh pr review-evidence"'* ]]
     [[ "$output" == *'"type": "usage_error"'* ]]
 }
+
+@test "basectl gh delegation help works without a project Python environment" {
+    local operation
+    for operation in format ready pr_merge; do
+        run_basectl gh delegation "$operation" --help
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"basectl gh delegation $operation"* ]]
+        [[ "$output" == *"No writes."* ]]
+    done
+}

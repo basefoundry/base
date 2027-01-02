@@ -53,6 +53,12 @@ orchestration matures.
 `basectl gh pr preflight` is Experimental. Its options and inspection
 findings may evolve as the creation workflow gains additional checks.
 
+`basectl gh delegation format` is Experimental.
+`basectl gh delegation ready <issue>` is Experimental.
+`basectl gh delegation pr_merge <pr>` is Experimental.
+These Base-only checks depend on the interim evidence format. Live delegation
+stops until actor permissions and revocation can be verified independently.
+
 `basectl gh pr review-evidence <number>` is Experimental. Its trusted
 input and advisory facts serve attended Base review. The v1 inspection
 envelope remains stable while the record and comparison details evolve.

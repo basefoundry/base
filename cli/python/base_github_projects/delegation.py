@@ -8,6 +8,8 @@ import json
 import re
 import sys
 
+import base_cli
+
 from .issue_fingerprint import fingerprint
 from .readiness_github import approval_policy, EvidenceError, REPO, Row
 from .review_evidence import positive, require, unique_keys, verify_checkpoint
@@ -207,8 +209,8 @@ def main() -> int:
             print("Evidence checked. Recheck immediately before acting and verify the resulting event.")
     except (ValueError, TypeError, KeyError, AttributeError, RecursionError, EvidenceError, OSError) as exc:
         print(str(exc) if isinstance(exc, EvidenceError) else "Invalid delegation evidence. Stop.", file=sys.stderr)
-        return 1
-    return 0
+        return base_cli.ExitCode.FAILURE
+    return base_cli.ExitCode.SUCCESS
 
 
 if __name__ == "__main__":

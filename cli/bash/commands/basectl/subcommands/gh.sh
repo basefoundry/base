@@ -1141,6 +1141,22 @@ base_gh_subcommand_main() {
     case "$area" in
         auth) base_gh_do_auth "$@" ;;
         delegation)
+            if base_gh_args_request_help "$@"; then
+                cat <<'EOF'
+Usage:
+  basectl gh delegation format
+  basectl gh delegation ready <issue>
+  basectl gh delegation pr_merge <pr>
+
+Purpose:
+  Format one JSON proposal from stdin or check live delegation evidence.
+  Stop without verified permissions and revocation. No writes.
+
+Options:
+  -h, --help           Show this help text.
+EOF
+                return 0
+            fi
             BASE_CLI_DISPLAY_COMMAND="basectl gh" "$BASE_HOME/bin/base-wrapper" --project base \
                 base_github_projects.delegation "$@"
             ;;
