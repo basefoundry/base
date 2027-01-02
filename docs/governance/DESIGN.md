@@ -1,6 +1,6 @@
 # Base Governance Design
 
-Version 1.34 · 1 January 2027 · Owner: maintainer.
+Version 1.35 · 2 January 2027 · Owner: maintainer.
 
 This document defines approved governance requirements. Approval of a rule does
 not mean its tooling is implemented or activated. The [implementation plan](IMPLEMENTATION-PLAN.md)
@@ -588,6 +588,17 @@ tool meeting the isolation and tool rules, select a qualified independent
 human (including the maintainer if eligible), or defer. No one may waive
 required independence. Resolve uncertainty before proceeding.
 
+**Missing legacy history only.** After checking all available revisions,
+if incomplete legacy contributor history is the sole uncertainty, the
+maintainer’s explicit selection of a reviewer for that artifact is sufficient
+and final. Preserve the gap and selection in the existing attended handoff.
+Selection establishes eligibility for this review without establishing past
+non-involvement. Otherwise keep the hold. Never clear a known contributor,
+an unresolved alias, self-review, compromised isolation or another blocker.
+If later evidence establishes involvement, stop relying on that review.
+Apply the [tool families](../../governance/tool-families.v1.json) across
+all contributions. Reviewers comment and the author edits.
+
 **AI isolation.** An AI reviewer must be separate from the author and planner. It starts a genuinely new session with no access to the author's transcript, session state, or persistent authoring memory. It reads only the issue, the repository and code relevant to the issue, the active decisions, and the repository's review rules. A fork or subagent inheriting the author's context is not independent.
 
 The approved repository-configuration requirement supports `fresh-session` and `different-tool`; exact future keys/interfaces belong to [package 3](IMPLEMENTATION-PLAN.md#5-work-package-crosswalk). The Base profile states actual role bindings and defaults. Other supported projects may reverse/select supported author/reviewer tools subject to their independence policy; no architectural two-vendor ceiling is imposed. Every verdict identifies the people involved and records tool, model and session identifiers for AI participants. If `different-tool` is configured and that tool is unavailable, the review waits or escalates to a maintainer; it never falls back to the same tool. A fresh session reduces anchoring on the author's reasoning; a different model can also reduce shared model blind spots.
@@ -695,7 +706,7 @@ verdict or use this change to waive a finding.
    delegates either action on the strength of a self-review.
 4. For other Medium work require independent review. Stop on missing evidence,
    stale inputs, mixed authorship or uncertain eligibility. Resolve authorship
-   under §6.1 before independent review. No contributor can review
+   under §6.1 before independent review, including its limited rule for missing legacy history. No contributor can review
    their own work independently. Escalate ambiguity and disputes to the
    maintainer. Only the maintainer can lower risk or grant an exception within policy. Required independence cannot be waived.
 5. If scope or risk grows, pause implementation or merge, escalate and
@@ -1518,6 +1529,15 @@ model on the Author line. Preserve earlier credits on transfer. A credit
 alone establishes neither ownership nor reviewer eligibility. Use §6.1
 and the recorded history.
 
+For legacy issues and PRs, honor a clear Author and documented transfers.
+Without a clear Author, use the first original signature in recorded order,
+including Assisted-by, only to identify the original owner. Never infer order
+from a rewritten copy. Later credits cannot transfer ownership. If signatures
+are missing, the maintainer may designate a current author. Retain the raw
+record, order, tool, model, session and unknowns. Use the same versioned
+[alias list](../../governance/tool-families.v1.json) for attribution and
+§6.1 exclusions. Flag unknown or ambiguous tools and stop until clarified.
+
 Every issue and PR body carries one `Assisted-by: AGENT_NAME:MODEL_VERSION` line per AI assistant, or `Assisted-by: none` for human-only work.
 
 | Element | Rule | Example |
@@ -2072,6 +2092,7 @@ to a revision they did not introduce.
 
 | Revision | Change | Evidence |
 | --- | --- | --- |
+| 1.35, 2 January 2027 | Separate legacy ownership from eligibility and bound reviewer selection for missing history. | [Issue](https://github.com/basefoundry/base/issues/3102) · [Decision](https://github.com/basefoundry/base/issues/3102#issuecomment-8288818730) |
 | 1.34, 1 January 2027 | Define tool identities, interim authority checks and the Base release boundary. | [Scope](https://github.com/basefoundry/base/issues/3012#issuecomment-8271385050), [approval study](https://github.com/basefoundry/base/issues/2958#issuecomment-8246924975) |
 | 1.33, 1 January 2027 | Define safeguards for starting work after eligible issue self-review. | [#2974](https://github.com/basefoundry/base/issues/2974) · [#3093](https://github.com/basefoundry/base/pull/3093) |
 | 1.32, 1 January 2027 | Link contributor tasks and put review, merge and completion in order. | [#3016](https://github.com/basefoundry/base/issues/3016) |

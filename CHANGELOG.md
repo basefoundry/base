@@ -10,6 +10,10 @@ numeric next development line is tracked in `DEVELOPMENT_VERSION`.
 
 ### Fixed
 
+- Issue readiness checks now reject reviewers from the same tool family
+  across recorded revisions and report missing legacy selection evidence.
+  Breaking / action required: no.
+
 - Directed issue starts no longer ask for terminal confirmation solely
   because a personal Ready event followed v1.12.0 publication but preceded
   the original delegation deadline.

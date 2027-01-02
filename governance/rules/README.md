@@ -73,6 +73,15 @@ authorship mixed or the required reviewer unavailable, stop
 and ask the maintainer for a qualified uninvolved reviewer under the
 profile or defer. Never substitute a disqualified tool.
 
+Use the trusted [tool families](../tool-families.v1.json) for every
+issue and PR revision. Honor the Author and authorized transfers. Only for
+legacy ownership, use the first recoverable original signature in recorded
+order when there is no clear Author. Never restrict exclusions to that owner.
+Under [§6.1](../../docs/governance/DESIGN.md#61-roles-and-reviewer-independence),
+explicit maintainer selection is final only for missing legacy history alone.
+Preserve that uncertainty. Stop on unknown aliases, known contributors,
+other blockers or later disqualifying evidence.
+
 ## R3 · Isolate the review
 
 The operator supplies the trusted map, relevant rules, prompt, decision
@@ -109,6 +118,10 @@ Any separately authorized repair requires independent review of the
 new head. A repair agent cannot approve or resolve its own changes.
 
 ## R4 · Return verifiable evidence
+
+For a legacy gap record the [selection](../../docs/github-workflow.md#legacy-authorship)
+in the attended handoff. Check the artifact and reviewer against direct
+maintainer direction. Do not infer authority from the posting account.
 
 Include date, checkpoint, route, rule version and trusted SHA, risk and
 rationale, issue number, Type and versioned fingerprint. For PRs include
